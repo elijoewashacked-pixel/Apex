@@ -1,0 +1,49 @@
+# Movement check master switch. Requires checks.yml modules.movement.enabled: true.
+enabled: false
+checks:
+  packet-sanity:
+    enabled: false
+  fly:
+    enabled: false
+  speed:
+    enabled: false
+  timer:
+    enabled: false
+  jesus:
+    enabled: false
+  spider:
+    enabled: false
+  step:
+    enabled: false
+  highjump:
+    enabled: false
+  longjump:
+    enabled: false
+  bunnyhop:
+    enabled: false
+  strafe:
+    enabled: false
+  nofall:
+    enabled: false
+  phase:
+    enabled: false
+  noclip:
+    enabled: false
+  airjump:
+    enabled: false
+  noslow:
+    enabled: false
+  inventorymove:
+    enabled: false
+  elytrafly:
+    enabled: false
+  waterwalk:
+    enabled: false
+  blink:
+    enabled: false
+  invalidmovement:
+    enabled: false
+  positionspoof:
+    enabled: false
+  rotationspoof:
+    enabled: false

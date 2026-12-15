@@ -1,0 +1,14 @@
+# No automated movement correction or interaction cancellation is enabled in this alpha.
+enabled: false
+mode: REVIEW
+activation-threshold: 10.0
+movement:
+  enabled: false
+  setback: false
+combat:
+  enabled: false
+  cancel-invalid-interactions: false
+exemptions:
+  creative: true
+  spectator: true
+  permission: apexac.exempt

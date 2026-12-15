@@ -1,0 +1,10 @@
+# Staff alerts are opt-in; a check must be enabled before it can emit evidence.
+enabled: false
+staff-permission: apexac.alerts
+include:
+  ping: true
+  tps: true
+rate-limit:
+  enabled: true
+  max-per-player-per-minute: 6
+  cooldown-ms: 750

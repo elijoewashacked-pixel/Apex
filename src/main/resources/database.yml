@@ -1,0 +1,12 @@
+# SQLite evidence persistence runs on a bounded single-writer worker thread.
+enabled: true
+type: sqlite
+sqlite:
+  file: data.db
+  journal-mode: WAL
+  busy-timeout-ms: 5000
+queue:
+  max-pending-writes: 2048
+retention:
+  enabled: true
+  days: 30

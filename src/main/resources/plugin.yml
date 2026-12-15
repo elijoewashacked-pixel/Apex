@@ -1,0 +1,49 @@
+name: APEXAC
+version: 0.5.0-alpha
+main: com.apexac.ApexAcPlugin
+api-version: '1.21.11'
+author: APEX AC Team
+description: Review-first Minecraft Paper anti-cheat with bounded telemetry and evidence.
+softdepend: [PacketEvents]
+
+commands:
+  apexac:
+    description: Main APEX AC administration command.
+    usage: /apexac <info|reload|debug|checks|evidence|alerts>
+
+permissions:
+  apexac.admin:
+    description: Grants access to all APEX AC administration commands.
+    default: op
+    children:
+      apexac.info: true
+      apexac.reload: true
+      apexac.debug: true
+      apexac.checks: true
+      apexac.evidence: true
+      apexac.alerts: true
+      apexac.report: true
+  apexac.info:
+    description: Allows viewing APEX AC diagnostic information.
+    default: op
+  apexac.reload:
+    description: Allows reloading APEX AC configuration.
+    default: op
+  apexac.debug:
+    description: Allows changing APEX AC debug mode.
+    default: op
+  apexac.checks:
+    description: Allows viewing implemented detection checks.
+    default: op
+  apexac.evidence:
+    description: Allows viewing recent evidence for a player.
+    default: op
+  apexac.alerts:
+    description: Receives APEX AC staff alerts.
+    default: op
+  apexac.report:
+    description: Allows requesting a player evidence summary.
+    default: op
+  apexac.exempt:
+    description: Exempts a player from future APEX AC mitigation policies.
+    default: false

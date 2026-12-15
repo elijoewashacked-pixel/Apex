@@ -1,0 +1,49 @@
+# Combat check master switch. Requires checks.yml modules.combat.enabled: true.
+enabled: false
+checks:
+  reach:
+    enabled: false
+  autoclicker:
+    enabled: false
+  killaura:
+    enabled: false
+  multiaura:
+    enabled: false
+  aimassist:
+    enabled: false
+  aimbot:
+    enabled: false
+  triggerbot:
+    enabled: false
+  hitbox:
+    enabled: false
+  criticals:
+    enabled: false
+  noswing:
+    enabled: false
+  autoblock:
+    enabled: false
+  velocity:
+    enabled: false
+  antiknockback:
+    enabled: false
+  backtrack:
+    enabled: false
+  fakelag:
+    enabled: false
+  pingspoof:
+    enabled: false
+  fastattack:
+    enabled: false
+  nocooldown:
+    enabled: false
+  wallhit:
+    enabled: false
+  invalidinteract:
+    enabled: false
+  projectileaim:
+    enabled: false
+  autototem:
+    enabled: false
+  autopotion:
+    enabled: false

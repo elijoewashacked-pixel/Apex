@@ -1,0 +1,8 @@
+# Diagnostic logging options. These do not enable detection checks.
+enabled: false
+log-to-console: false
+log-to-file: false
+packet-debug: false
+movement-debug: false
+combat-debug: false
+include-player-uuid: true

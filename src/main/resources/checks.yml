@@ -1,0 +1,11 @@
+# Category master switches. Each concrete check also has its own switch in its category file.
+# Keep these disabled until the relevant checks have been validated on a test server.
+modules:
+  combat:
+    enabled: false
+  movement:
+    enabled: false
+  vehicles:
+    enabled: false
+  packets:
+    enabled: false

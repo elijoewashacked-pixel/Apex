@@ -1,0 +1,6 @@
+# General APEX AC settings.
+max-history-samples: 40
+debug: false
+
+# Violation score bookkeeping half-life. This is not a movement/physics threshold.
+violation-half-life-seconds: 30.0

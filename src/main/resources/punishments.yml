@@ -1,0 +1,10 @@
+# Enforcement is intentionally disabled by default.
+enabled: false
+mode: REVIEW
+require-multiple-checks: true
+minimum-distinct-checks: 2
+minimum-confidence: 0.98
+minimum-total-vl: 50.0
+distinct-window-ms: 60000
+player-cooldown-ms: 120000
+commands: []

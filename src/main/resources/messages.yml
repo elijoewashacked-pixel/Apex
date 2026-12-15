@@ -1,0 +1,9 @@
+prefix: "&8[&bAPEX AC&8] &r"
+messages:
+  no-permission: "&cYou do not have permission to do that."
+  player-only: "&cThis command can only be used by a player."
+  reload-success: "&aConfiguration reloaded."
+  reload-failed: "&cConfiguration reload failed. Check the console for details."
+  debug-enabled: "&eDebug mode enabled."
+  debug-disabled: "&eDebug mode disabled."
+  usage: "&cUsage: /apexac <info|reload|debug|checks|evidence|alerts>"

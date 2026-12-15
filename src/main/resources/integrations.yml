@@ -1,0 +1,11 @@
+# External services are disabled by default.
+discord:
+  enabled: false
+  webhook-url: ""
+  username: "APEX AC"
+  timeout-seconds: 5
+  send-alerts: false
+
+# Install a PacketEvents release compatible with Paper 1.21.11 for packet telemetry.
+packetevents:
+  enabled: true

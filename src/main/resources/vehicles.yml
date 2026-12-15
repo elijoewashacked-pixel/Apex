@@ -1,0 +1,9 @@
+# No vehicle-specific detection checks are implemented in this alpha.
+enabled: false
+checks:
+  boatfly:
+    enabled: false
+  vehiclefly:
+    enabled: false
+  entityfly:
+    enabled: false
