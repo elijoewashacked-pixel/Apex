@@ -29,14 +29,48 @@ jobs:
       - name: Build Fabric mod
         run: gradle clean build --no-daemon --stacktrace
 
-      - name: List build outputs
+      # Loom may give the development JAR a classifier. Do not hard-code a
+      # filename here: select the remapped runtime JAR produced by the build.
+      - name: Prepare runtime JAR for upload
+        shell: bash
         run: |
-          echo "Built JAR files:"
+          set -euo pipefail
+
+          echo "JAR files produced by Gradle:"
           find build/libs -maxdepth 1 -type f -name '*.jar' -print -exec ls -lh {} \;
+
+          mapfile -t runtime_jars < <(
+            find build/libs -maxdepth 1 -type f -name '*.jar' \
+              ! -name '*-sources.jar' \
+              ! -name '*-dev*.jar' \
+              ! -name '*-javadoc.jar' \
+              | sort
+          )
+
+          if [[ ${#runtime_jars[@]} -ne 1 ]]; then
+            echo "Expected exactly one remapped runtime JAR, found ${#runtime_jars[@]}." >&2
+            echo "All build/libs contents:" >&2
+            find build/libs -maxdepth 1 -type f -printf '%f\n' | sort >&2 || true
+            exit 1
+          fi
+
+          mod_version="$(sed -n 's/^mod_version=//p' gradle.properties | head -n 1)"
+          if [[ -z "$mod_version" ]]; then
+            echo "Could not read mod_version from gradle.properties." >&2
+            exit 1
+          fi
+
+          echo "MOD_VERSION=$mod_version" >> "$GITHUB_ENV"
+          mkdir -p build/artifacts
+          cp "${runtime_jars[0]}" "build/artifacts/apex-client-${mod_version}.jar"
+          test -s "build/artifacts/apex-client-${mod_version}.jar"
+          echo "Prepared artifact: build/artifacts/apex-client-${mod_version}.jar"
+          ls -lh "build/artifacts/apex-client-${mod_version}.jar"
 
       - name: Upload Apex Client artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ApexClient-0.6.7-alpha
-          path: build/libs/apex-client-0.6.7-alpha.jar
+          name: ApexClient-${{ env.MOD_VERSION }}
+          path: build/artifacts/apex-client-*.jar
           if-no-files-found: error
+          compression-level: 0
