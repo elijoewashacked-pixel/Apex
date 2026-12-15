@@ -8,7 +8,7 @@ This patch replaces exactly these four files:
 
 Extract/commit these files at the repository ROOT (the same level as src/).
 Choose overwrite/replace when asked. Do not place this patch inside a nested
-ApexClient-0.6.7-alpha/ folder.
+ApexClient-0.6.8-alpha/ folder.
 
 The Gradle build must be launched from the repository root. The workflow in
 this patch explicitly points Gradle at GITHUB_WORKSPACE and checks that the

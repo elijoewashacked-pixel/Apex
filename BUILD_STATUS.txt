@@ -1,13 +1,9 @@
-Apex Client 0.3.1-alpha
+APEX CLIENT 0.6.8-alpha PERFORMANCE PATCH
 
-Fix included:
-- Updated ApexClientScreen.mouseClicked to Minecraft 1.21.11's MouseButtonEvent, boolean signature.
-- Reads the left-button code and pointer coordinates from MouseButtonEvent.button(), x(), and y().
-- Delegates unhandled clicks using super.mouseClicked(event, doubleClick).
+The 0.6.8-alpha changes reduce GUI render allocations and Block ESP scan/render load.
+See BUILD_STATUS.md and PERFORMANCE-FIX-0.6.8.md for details and verification limits.
 
-Verification:
-- The changed callback signature and accessors were checked against the Minecraft 1.21.11 mappings.
-- Full Gradle/Fabric build has not been run in this environment.
-- In-game GUI interaction has not been verified.
+Build with the included GitHub Actions workflow (Java 21, Gradle 9.9.3).
+Expected artifact: build/libs/apex-client-0.6.8-alpha.jar
 
-Use GitHub Actions to build `apex-0.3.1-alpha.jar`.
+This environment did not run a full Gradle build or live in-game FPS test.

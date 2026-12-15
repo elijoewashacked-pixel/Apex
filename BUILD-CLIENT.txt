@@ -1,4 +1,4 @@
-APEX CLIENT 0.6.7-alpha — STANDALONE FABRIC PROJECT
+APEX CLIENT 0.6.8-alpha — STANDALONE FABRIC PROJECT
 
 This repository is the Minecraft Fabric CLIENT only.
 It is not the Apex AC Paper server plugin.
@@ -19,7 +19,7 @@ GitHub Actions workflow:
   .github/workflows/build.yml
 
 Expected remapped mod artifact:
-  build/libs/apex-client-0.6.7-alpha.jar
+  build/libs/apex-client-0.6.8-alpha.jar
 
-There is intentionally no pom.xml, no server/ subproject, and no com/apexac source.
+The active client build is Gradle; ignore the legacy pom.xml, which is not used by this workflow.
 The Fabric source remains under src/main/java/com/apex/client/.

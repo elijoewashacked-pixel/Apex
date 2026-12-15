@@ -91,7 +91,7 @@ public final class ApexClientScreen extends Screen {
         rounded(g, panelX, panelY, panelX + panelW, panelY + 54, 0xFF151F31);
         rgbGlowFrame(g, panelX, panelY, panelX + panelW, panelY + 54, rgbPhase, 0.78f * rgbPulse);
         g.drawString(font, "APEX", panelX + 22, panelY + 17, 0xFFFFFFFF, false);
-        g.drawString(font, "CLIENT  /  0.6.7 ALPHA", panelX + 82, panelY + 19, 0xFF55DDF5, false);
+        g.drawString(font, "CLIENT  /  0.6.8 ALPHA", panelX + 82, panelY + 19, 0xFF55DDF5, false);
         g.drawString(font, "RIGHT SHIFT  ·  CLOSE", panelX + panelW - 160, panelY + 20, 0xFF8794A8, false);
 
         int sideX = panelX + 16;
@@ -736,110 +736,34 @@ public final class ApexClientScreen extends Screen {
         drawRgbBorder(g, x1, y1, x2, y2, 1, phase, Math.round(230 * level));
     }
 
+    /**
+     * Draws a low-cost RGB frame. The previous implementation generated a point for
+     * nearly every pixel on every edge, allocating thousands of tiny arrays per frame.
+     * Eight solid edge/corner fills preserve the animated RGB look without per-pixel work.
+     */
     private static void drawRgbBorder(GuiGraphics g, int x1, int y1, int x2, int y2,
                                       int thickness, float phase, int alpha) {
         if (alpha <= 0 || x2 <= x1 || y2 <= y1) return;
+        int width = x2 - x1;
+        int height = y2 - y1;
+        int inset = Math.min(14, Math.min(width / 2, height / 2));
+        if (inset < thickness) inset = thickness;
 
-        // Follow a rounded-rectangle path instead of four square-cornered strips.
-        // The radius grows with the glow's outward offset so every RGB layer hugs
-        // the same rounded silhouette as the panel/card beneath it.
-        int radius = Math.min(14 + Math.max(0, thickness - 1),
-                Math.min((x2 - x1) / 2, (y2 - y1) / 2));
-        if (radius < 2) {
-            drawRgbHorizontal(g, x1, x2, y1, thickness, phase, 0.0f, 1.0f,
-                    2.0f * ((x2 - x1) + (y2 - y1)), alpha);
-            drawRgbVertical(g, x2 - thickness, y1, y2, thickness, phase,
-                    x2 - x1, 1.0f, 2.0f * ((x2 - x1) + (y2 - y1)), alpha);
-            drawRgbHorizontal(g, x1, x2, y2 - thickness, thickness, phase,
-                    2.0f * (x2 - x1) + (y2 - y1), -1.0f,
-                    2.0f * ((x2 - x1) + (y2 - y1)), alpha);
-            drawRgbVertical(g, x1, y1, y2, thickness, phase,
-                    2.0f * ((x2 - x1) + (y2 - y1)), -1.0f,
-                    2.0f * ((x2 - x1) + (y2 - y1)), alpha);
-            return;
-        }
+        int top = rainbowColor(phase, alpha);
+        int right = rainbowColor(phase + 0.25f, alpha);
+        int bottom = rainbowColor(phase + 0.5f, alpha);
+        int left = rainbowColor(phase + 0.75f, alpha);
 
-        java.util.ArrayList<double[]> path = new java.util.ArrayList<>();
-        appendRgbLine(path, x1 + radius, y1, x2 - radius, y1);
-        appendRgbArc(path, x2 - radius, y1 + radius, radius, -90.0, 0.0);
-        appendRgbLine(path, x2, y1 + radius, x2, y2 - radius);
-        appendRgbArc(path, x2 - radius, y2 - radius, radius, 0.0, 90.0);
-        appendRgbLine(path, x2 - radius, y2, x1 + radius, y2);
-        appendRgbArc(path, x1 + radius, y2 - radius, radius, 90.0, 180.0);
-        appendRgbLine(path, x1, y2 - radius, x1, y1 + radius);
-        appendRgbArc(path, x1 + radius, y1 + radius, radius, 180.0, 270.0);
+        // Straight edges stop before the corners; small corner fills connect them.
+        g.fill(x1 + inset, y1, x2 - inset, y1 + thickness, top);
+        g.fill(x2 - thickness, y1 + inset, x2, y2 - inset, right);
+        g.fill(x1 + inset, y2 - thickness, x2 - inset, y2, bottom);
+        g.fill(x1, y1 + inset, x1 + thickness, y2 - inset, left);
 
-        double perimeter = 0.0;
-        for (int i = 1; i < path.size(); i++) {
-            double dx = path.get(i)[0] - path.get(i - 1)[0];
-            double dy = path.get(i)[1] - path.get(i - 1)[1];
-            perimeter += Math.hypot(dx, dy);
-        }
-        if (perimeter <= 0.0) return;
-
-        double travelled = 0.0;
-        for (int i = 0; i < path.size(); i++) {
-            double[] point = path.get(i);
-            if (i > 0) {
-                double dx = point[0] - path.get(i - 1)[0];
-                double dy = point[1] - path.get(i - 1)[1];
-                travelled += Math.hypot(dx, dy);
-            }
-            int color = rainbowColor(phase + (float) (travelled / perimeter), alpha);
-            int half = thickness / 2;
-            int px = (int) Math.round(point[0]);
-            int py = (int) Math.round(point[1]);
-            g.fill(px - half, py - half, px - half + thickness,
-                    py - half + thickness, color);
-        }
-    }
-
-    private static void appendRgbLine(java.util.List<double[]> points,
-                                      double x1, double y1, double x2, double y2) {
-        double length = Math.hypot(x2 - x1, y2 - y1);
-        int steps = Math.max(1, (int) Math.ceil(length));
-        for (int i = 0; i <= steps; i++) {
-            double t = (double) i / steps;
-            points.add(new double[]{x1 + (x2 - x1) * t, y1 + (y2 - y1) * t});
-        }
-    }
-
-    private static void appendRgbArc(java.util.List<double[]> points,
-                                     double centerX, double centerY, double radius,
-                                     double startDegrees, double endDegrees) {
-        int steps = Math.max(4, (int) Math.ceil(Math.toRadians(endDegrees - startDegrees) * radius));
-        for (int i = 0; i <= steps; i++) {
-            double angle = Math.toRadians(startDegrees
-                    + (endDegrees - startDegrees) * (double) i / steps);
-            points.add(new double[]{centerX + Math.cos(angle) * radius,
-                    centerY + Math.sin(angle) * radius});
-        }
-    }
-
-    private static void drawRgbHorizontal(GuiGraphics g, int x1, int x2, int y, int thickness,
-                                          float phase, float edgeOffset, float direction,
-                                          float perimeter, int alpha) {
-        final int segmentLength = 18;
-        int length = x2 - x1;
-        for (int offset = 0; offset < length; offset += segmentLength) {
-            int segment = Math.min(segmentLength, length - offset);
-            float distance = edgeOffset + direction * (offset + segment * 0.5f);
-            int color = rainbowColor(phase + distance / perimeter, alpha);
-            g.fill(x1 + offset, y, x1 + offset + segment, y + thickness, color);
-        }
-    }
-
-    private static void drawRgbVertical(GuiGraphics g, int x, int y1, int y2, int thickness,
-                                        float phase, float edgeOffset, float direction,
-                                        float perimeter, int alpha) {
-        final int segmentLength = 18;
-        int length = y2 - y1;
-        for (int offset = 0; offset < length; offset += segmentLength) {
-            int segment = Math.min(segmentLength, length - offset);
-            float distance = edgeOffset + direction * (offset + segment * 0.5f);
-            int color = rainbowColor(phase + distance / perimeter, alpha);
-            g.fill(x, y1 + offset, x + thickness, y1 + offset + segment, color);
-        }
+        g.fill(x1, y1, x1 + thickness, y1 + thickness, top);
+        g.fill(x2 - thickness, y1, x2, y1 + thickness, right);
+        g.fill(x2 - thickness, y2 - thickness, x2, y2, bottom);
+        g.fill(x1, y2 - thickness, x1 + thickness, y2, left);
     }
 
     private static int rainbowColor(float hue, int alpha) {

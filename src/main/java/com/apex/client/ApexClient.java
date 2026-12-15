@@ -103,7 +103,13 @@ public final class ApexClient implements ClientModInitializer {
         }
 
         LocalPlayer player = client.player;
-        if (client.screen != null && !(client.screen instanceof ApexClientScreen)) {
+        if (client.screen instanceof ApexClientScreen) {
+            // The menu is configuration-only. Pause module tick work and restore temporary
+            // overrides while it is open; settings take effect again after the menu closes.
+            restoreTemporaryOverrides(client, player);
+            return;
+        }
+        if (client.screen != null) {
             // Do not trigger movement/combat modules while another screen is open.
             restoreTemporaryOverrides(client, player);
             return;

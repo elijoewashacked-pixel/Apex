@@ -10,3 +10,11 @@ Apex Client 0.6.7-alpha — Block ESP performance and UI update
 - Freecam remains available in Movement and on F6. Existing Freecam camera/player mixins are preserved.
 - GUI cards and buttons have rounder corners and a damped spring click animation. Descriptions reserve more space from module toggles.
 - The screen remains blur-free; RGB borders and existing Customize, Combat, and Movement settings remain.
+
+
+0.6.8-alpha performance notes:
+- Retained outline targets capped at 256 (down from 1,400).
+- At most 12 chunk sections are scanned per game tick, regardless of rendered FPS.
+- Nearest-result sorting is throttled to each 24 scanned sections or scan completion.
+- Candidate objects are only allocated if the candidate can enter the bounded nearest-results queue.
+- In-progress scans tolerate up to 32 blocks of horizontal movement before restarting.

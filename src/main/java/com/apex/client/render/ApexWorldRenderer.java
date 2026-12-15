@@ -1,6 +1,7 @@
 package com.apex.client.render;
 
 import com.apex.client.ApexClient;
+import com.apex.client.gui.ApexClientScreen;
 import com.apex.client.module.ModuleRegistry;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.DepthTestFunction;
@@ -37,11 +38,13 @@ import java.util.Set;
 public final class ApexWorldRenderer {
     private static final List<BlockMark> BLOCKS = new ArrayList<>();
     // Keep the nearest targets only; this bounds draw calls for common selections such as stone.
-    private static final int MAX_BLOCK_MARKS = 1_400;
+    private static final int MAX_BLOCK_MARKS = 256;
     private static final int MAX_BLOCK_TRACERS = 96;
-    // Scan a bounded number of matching sections each frame to avoid a long enable-time hitch.
-    private static final int SECTIONS_PER_RENDER = 64;
-    private static final long RESCAN_INTERVAL_TICKS = 80L;
+    // Tie the scan budget to game ticks, not rendered frames. Otherwise high-FPS clients
+    // would scan hundreds of sections per second just because they render more frames.
+    private static final int SECTIONS_PER_TICK = 12;
+    private static final int PUBLISH_EVERY_SECTIONS = 24;
+    private static final long RESCAN_INTERVAL_TICKS = 100L;
 
     /* Clone vanilla's exact line pipeline (including its uniforms and LineWidth vertex element),
        overriding only depth testing so ESP and tracer lines remain visible through blocks. */
@@ -59,6 +62,9 @@ public final class ApexWorldRenderer {
     private static ClientLevel cachedLevel;
     private static List<SectionScan> scanSections = List.of();
     private static int scanSectionIndex;
+    private static int lastPublishedScanSection;
+    private static long scanBudgetTick = Long.MIN_VALUE;
+    private static int scannedSectionsThisTick;
     private static PriorityQueue<BlockMark> scanCandidates;
     private static Set<Block> scanSelectedBlocks = Set.of();
     private static Set<Block> scanOreBlocks = Set.of();
@@ -105,6 +111,8 @@ public final class ApexWorldRenderer {
     private static void render(WorldRenderContext context) {
         Minecraft client = Minecraft.getInstance();
         if (client.player == null || client.level == null) return;
+        // The menu covers the world; skip ESP work and block scanning while it is open.
+        if (client.screen instanceof ApexClientScreen) return;
 
         if (cachedLevel != client.level) {
             cachedLevel = client.level;
@@ -192,8 +200,11 @@ public final class ApexWorldRenderer {
         BlockPos current = client.player.blockPosition();
         int radius = Math.max(16, Math.min(128, ModuleRegistry.blockEspRange));
         int signature = scanSettingsSignature(includeSelected, xray, containers, radius);
+        // While scanning, allow some movement before restarting. Otherwise a player
+        // moving continuously can invalidate the scan before it ever completes.
+        double restartDistanceSq = scanCandidates != null ? 1_024.0 : 64.0;
         boolean movedFar = scanInitialized
-                && horizontalDistanceSq(current.getX(), current.getZ()) > 64.0;
+                && horizontalDistanceSq(current.getX(), current.getZ()) > restartDistanceSq;
         boolean completed = scanInitialized && scanCandidates == null;
         boolean periodicRefresh = completed && tick - lastCompletedScanTick >= RESCAN_INTERVAL_TICKS;
 
@@ -201,8 +212,15 @@ public final class ApexWorldRenderer {
             beginBlockScan(client, includeSelected, xray, containers, radius, signature);
         }
 
+        if (scanBudgetTick != tick) {
+            scanBudgetTick = tick;
+            scannedSectionsThisTick = 0;
+        }
+
         int processed = 0;
-        while (scanSectionIndex < scanSections.size() && processed < SECTIONS_PER_RENDER) {
+        while (scanSectionIndex < scanSections.size()
+                && processed < SECTIONS_PER_TICK
+                && scannedSectionsThisTick < SECTIONS_PER_TICK) {
             SectionScan next = scanSections.get(scanSectionIndex++);
             // Entries are ordered by the nearest point in each 16-cube. Once the closest
             // retained mark is nearer than the next section's lower bound, later sections
@@ -213,6 +231,7 @@ public final class ApexWorldRenderer {
                 break;
             }
             processed++;
+            scannedSectionsThisTick++;
             LevelChunk chunk = client.level.getChunkSource().getChunkNow(next.chunkX(), next.chunkZ());
             if (chunk == null) continue;
             LevelChunkSection[] sections = chunk.getSections();
@@ -221,9 +240,15 @@ public final class ApexWorldRenderer {
             if (section != null && !section.hasOnlyAir()) scanSection(chunk, next.sectionIndex(), section);
         }
 
-        if (processed > 0) publishScanCandidates();
-        if (scanSectionIndex >= scanSections.size() && scanCandidates != null) {
+        boolean scanComplete = scanSectionIndex >= scanSections.size() && scanCandidates != null;
+        // Sorting/copying the nearest-mark queue is intentionally throttled. Doing it
+        // every rendered frame created repeated allocations and sorting work while scanning.
+        if (scanComplete || (processed > 0
+                && scanSectionIndex - lastPublishedScanSection >= PUBLISH_EVERY_SECTIONS)) {
             publishScanCandidates();
+            lastPublishedScanSection = scanSectionIndex;
+        }
+        if (scanComplete) {
             scanCandidates = null;
             lastCompletedScanTick = tick;
         }
@@ -253,6 +278,7 @@ public final class ApexWorldRenderer {
         scanPlayerZ = client.player.getZ();
         scanRadiusSq = (double) radius * radius;
         scanSectionIndex = 0;
+        lastPublishedScanSection = 0;
         scanInitialized = true;
         BLOCKS.clear();
         scanCandidates = new PriorityQueue<>(Comparator.comparingDouble(BlockMark::distanceSq).reversed());
@@ -349,12 +375,15 @@ public final class ApexWorldRenderer {
                     if (!selected && !ore && !container) continue;
 
                     double distanceSq = dxSq + dySq + dzSq;
-                    BlockMark mark = new BlockMark(new BlockPos(x, y, z), selected, ore, container, distanceSq);
+                    // Avoid allocating BlockPos/BlockMark for candidates that cannot enter
+                    // the bounded nearest-results queue (common when scanning dense blocks).
                     if (scanCandidates.size() < MAX_BLOCK_MARKS) {
-                        scanCandidates.add(mark);
+                        scanCandidates.add(new BlockMark(new BlockPos(x, y, z),
+                                selected, ore, container, distanceSq));
                     } else if (distanceSq < scanCandidates.peek().distanceSq()) {
                         scanCandidates.poll();
-                        scanCandidates.add(mark);
+                        scanCandidates.add(new BlockMark(new BlockPos(x, y, z),
+                                selected, ore, container, distanceSq));
                     }
                 }
             }
@@ -373,6 +402,9 @@ public final class ApexWorldRenderer {
         BLOCKS.clear();
         scanSections = List.of();
         scanSectionIndex = 0;
+        lastPublishedScanSection = 0;
+        scanBudgetTick = Long.MIN_VALUE;
+        scannedSectionsThisTick = 0;
         scanCandidates = null;
         scanSelectedBlocks = Set.of();
         scanOreBlocks = Set.of();
