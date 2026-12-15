@@ -739,13 +739,81 @@ public final class ApexClientScreen extends Screen {
     private static void drawRgbBorder(GuiGraphics g, int x1, int y1, int x2, int y2,
                                       int thickness, float phase, int alpha) {
         if (alpha <= 0 || x2 <= x1 || y2 <= y1) return;
-        int w = x2 - x1;
-        int h = y2 - y1;
-        float perimeter = 2.0f * (w + h);
-        drawRgbHorizontal(g, x1, x2, y1, thickness, phase, 0.0f, 1.0f, perimeter, alpha);
-        drawRgbVertical(g, x2 - thickness, y1, y2, thickness, phase, w, 1.0f, perimeter, alpha);
-        drawRgbHorizontal(g, x1, x2, y2 - thickness, thickness, phase, 2.0f * w + h, -1.0f, perimeter, alpha);
-        drawRgbVertical(g, x1, y1, y2, thickness, phase, perimeter, -1.0f, perimeter, alpha);
+
+        // Follow a rounded-rectangle path instead of four square-cornered strips.
+        // The radius grows with the glow's outward offset so every RGB layer hugs
+        // the same rounded silhouette as the panel/card beneath it.
+        int radius = Math.min(14 + Math.max(0, thickness - 1),
+                Math.min((x2 - x1) / 2, (y2 - y1) / 2));
+        if (radius < 2) {
+            drawRgbHorizontal(g, x1, x2, y1, thickness, phase, 0.0f, 1.0f,
+                    2.0f * ((x2 - x1) + (y2 - y1)), alpha);
+            drawRgbVertical(g, x2 - thickness, y1, y2, thickness, phase,
+                    x2 - x1, 1.0f, 2.0f * ((x2 - x1) + (y2 - y1)), alpha);
+            drawRgbHorizontal(g, x1, x2, y2 - thickness, thickness, phase,
+                    2.0f * (x2 - x1) + (y2 - y1), -1.0f,
+                    2.0f * ((x2 - x1) + (y2 - y1)), alpha);
+            drawRgbVertical(g, x1, y1, y2, thickness, phase,
+                    2.0f * ((x2 - x1) + (y2 - y1)), -1.0f,
+                    2.0f * ((x2 - x1) + (y2 - y1)), alpha);
+            return;
+        }
+
+        java.util.ArrayList<double[]> path = new java.util.ArrayList<>();
+        appendRgbLine(path, x1 + radius, y1, x2 - radius, y1);
+        appendRgbArc(path, x2 - radius, y1 + radius, radius, -90.0, 0.0);
+        appendRgbLine(path, x2, y1 + radius, x2, y2 - radius);
+        appendRgbArc(path, x2 - radius, y2 - radius, radius, 0.0, 90.0);
+        appendRgbLine(path, x2 - radius, y2, x1 + radius, y2);
+        appendRgbArc(path, x1 + radius, y2 - radius, radius, 90.0, 180.0);
+        appendRgbLine(path, x1, y2 - radius, x1, y1 + radius);
+        appendRgbArc(path, x1 + radius, y1 + radius, radius, 180.0, 270.0);
+
+        double perimeter = 0.0;
+        for (int i = 1; i < path.size(); i++) {
+            double dx = path.get(i)[0] - path.get(i - 1)[0];
+            double dy = path.get(i)[1] - path.get(i - 1)[1];
+            perimeter += Math.hypot(dx, dy);
+        }
+        if (perimeter <= 0.0) return;
+
+        double travelled = 0.0;
+        for (int i = 0; i < path.size(); i++) {
+            double[] point = path.get(i);
+            if (i > 0) {
+                double dx = point[0] - path.get(i - 1)[0];
+                double dy = point[1] - path.get(i - 1)[1];
+                travelled += Math.hypot(dx, dy);
+            }
+            int color = rainbowColor(phase + (float) (travelled / perimeter), alpha);
+            int half = thickness / 2;
+            int px = (int) Math.round(point[0]);
+            int py = (int) Math.round(point[1]);
+            g.fill(px - half, py - half, px - half + thickness,
+                    py - half + thickness, color);
+        }
+    }
+
+    private static void appendRgbLine(java.util.List<double[]> points,
+                                      double x1, double y1, double x2, double y2) {
+        double length = Math.hypot(x2 - x1, y2 - y1);
+        int steps = Math.max(1, (int) Math.ceil(length));
+        for (int i = 0; i <= steps; i++) {
+            double t = (double) i / steps;
+            points.add(new double[]{x1 + (x2 - x1) * t, y1 + (y2 - y1) * t});
+        }
+    }
+
+    private static void appendRgbArc(java.util.List<double[]> points,
+                                     double centerX, double centerY, double radius,
+                                     double startDegrees, double endDegrees) {
+        int steps = Math.max(4, (int) Math.ceil(Math.toRadians(endDegrees - startDegrees) * radius));
+        for (int i = 0; i <= steps; i++) {
+            double angle = Math.toRadians(startDegrees
+                    + (endDegrees - startDegrees) * (double) i / steps);
+            points.add(new double[]{centerX + Math.cos(angle) * radius,
+                    centerY + Math.sin(angle) * radius});
+        }
     }
 
     private static void drawRgbHorizontal(GuiGraphics g, int x1, int x2, int y, int thickness,
