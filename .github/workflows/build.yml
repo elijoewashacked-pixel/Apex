@@ -1,0 +1,43 @@
+name: Build Apex AC
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - 'pom.xml'
+      - 'src/**'
+      - '.github/workflows/build.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build and test Apex AC
+        run: mvn --batch-mode --no-transfer-progress -U clean verify
+
+      - name: Show plugin artifact
+        run: |
+          echo "Built JAR files:"
+          find target -maxdepth 1 -type f -name 'apex-ac-*.jar' -print -exec ls -lh {} +
+
+      - name: Upload Apex AC plugin
+        uses: actions/upload-artifact@v4
+        with:
+          name: ApexAC
+          path: target/apex-ac-*.jar
+          if-no-files-found: error
