@@ -1,6 +1,6 @@
 plugins {
-    // Minecraft 1.21.11 is an obfuscated version, so use Loom's remapping plugin.
     id 'net.fabricmc.fabric-loom-remap' version '1.14.10'
+    id 'maven-publish'
 }
 
 version = project.mod_version
@@ -11,13 +11,14 @@ base {
 }
 
 repositories {
-    maven { url = 'https://maven.fabricmc.net/' }
+    maven {
+        name = 'Fabric'
+        url = 'https://maven.fabricmc.net/'
+    }
     mavenCentral()
 }
 
 dependencies {
-    // These Loom configurations put Minecraft, Fabric Loader, and Fabric API
-    // on the Java compile classpath. Do not replace this with the plain 'java' plugin.
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     mappings loom.officialMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
@@ -30,6 +31,7 @@ processResources {
         expand 'version': project.version
     }
 }
+
 
 java {
     toolchain {

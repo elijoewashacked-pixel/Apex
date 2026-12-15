@@ -1,0 +1,9 @@
+Apex Client 0.6.6-alpha
+
+- Faster Block ESP: nearest loaded chunks are scanned first, with partial results visible as batches finish. Scan range reaches 128 blocks on fresh installs.
+- Tracers can target selected Block ESP blocks even when block outlines are disabled, as well as Xray ore and Container ESP targets.
+- Block ESP color options are named and include animated Rainbow.
+- Freecam is available with F6 and can be tuned from Movement.
+- GUI controls have rounder corners and spring-like hover/click animations. The blur-free rendering and non-overlapping module descriptions remain in place.
+
+Build and test with GitHub Actions; no local Gradle or in-game test was available for this source package.

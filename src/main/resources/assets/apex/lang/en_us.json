@@ -1,4 +1,5 @@
 {
-  "key.category.apex.client": "Apex Client",
-  "key.apex.open_menu": "Open Apex Client"
+  "key.categories.apex.client": "Apex Client",
+  "key.apex.open_menu": "Open Apex Client",
+  "key.apex.toggle_freecam": "Toggle Freecam"
 }
