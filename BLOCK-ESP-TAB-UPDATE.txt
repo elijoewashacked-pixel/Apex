@@ -1,0 +1,12 @@
+Apex Client 0.6.7-alpha — Block ESP performance and UI update
+
+- Block ESP selection remains in its dedicated tab and lists all non-air block IDs in the live registry, including registered modded blocks.
+- Search, page navigation, individual saved selections, named outline colors, and Rainbow selection are preserved.
+- Block range supports up to 128 blocks. Only chunks already loaded by the client can be scanned; the client does not force-load remote chunks.
+- Scanning first checks each loaded 16x16x16 section palette for selected blocks/ores/containers, then scans only matching sections, nearest first, across frames.
+- Partial results appear progressively. Cache is bounded to the nearest 1,400 outline targets and 96 block tracer targets to protect frame time.
+- Block Lines has its own toggle in the Block ESP tab. The main Tracers module in Visuals must also be enabled. Lines use the exact current outline color, including Rainbow.
+- The through-wall line pipeline is cloned from Minecraft 1.21.11's vanilla line pipeline, retaining its shader, uniforms, and LineWidth vertex format while disabling depth testing/writes.
+- Freecam remains available in Movement and on F6. Existing Freecam camera/player mixins are preserved.
+- GUI cards and buttons have rounder corners and a damped spring click animation. Descriptions reserve more space from module toggles.
+- The screen remains blur-free; RGB borders and existing Customize, Combat, and Movement settings remain.

@@ -1,0 +1,13 @@
+Apex Client 0.3.1-alpha
+
+Fix included:
+- Updated ApexClientScreen.mouseClicked to Minecraft 1.21.11's MouseButtonEvent, boolean signature.
+- Reads the left-button code and pointer coordinates from MouseButtonEvent.button(), x(), and y().
+- Delegates unhandled clicks using super.mouseClicked(event, doubleClick).
+
+Verification:
+- The changed callback signature and accessors were checked against the Minecraft 1.21.11 mappings.
+- Full Gradle/Fabric build has not been run in this environment.
+- In-game GUI interaction has not been verified.
+
+Use GitHub Actions to build `apex-0.3.1-alpha.jar`.

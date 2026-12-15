@@ -1,0 +1,50 @@
+plugins {
+    id 'java'
+}
+
+group = 'com.apexac'
+version = findProperty('version') ?: '1.0.0'
+
+repositories {
+    mavenCentral()
+
+    // Paper API (Bukkit-compatible API for Paper servers)
+    maven {
+        name = 'papermc'
+        url = uri('https://repo.papermc.io/repository/maven-public/')
+    }
+
+    // PacketEvents API
+    maven {
+        name = 'codemc-releases'
+        url = uri('https://repo.codemc.io/repository/maven-releases/')
+    }
+    maven {
+        name = 'codemc-snapshots'
+        url = uri('https://repo.codemc.io/repository/maven-snapshots/')
+    }
+}
+
+dependencies {
+    // The server provides this API at runtime; do not bundle it in the plugin JAR.
+    compileOnly 'io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT'
+
+    // Use the Spigot module for Paper-compatible servers.
+    // PacketEvents should be installed as a separate server plugin at runtime.
+    compileOnly 'com.github.retrooper:packetevents-spigot:2.15.1'
+}
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 21
+}
+
+jar {
+    archiveBaseName = 'ApexAC'
+}
