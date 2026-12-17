@@ -7,9 +7,9 @@ The project focuses on interface design, HUD personalization, material themes, f
 ## Current visual systems
 
 - **Radial studio navigation:** a six-section circular menu with animated selection, Minecraft item-texture icons, and geometry cached once instead of recalculated on every frame.
-- **Material presets:** Liquid Glass-inspired, Frosted Glass, Glassmorphism, Neumorphism, Skeuomorphic, Flat, Material, Clay, Aurora, and Holographic treatments.
+- **Material presets:** Liquid Glass-inspired, Frosted Glass, Glassmorphism, Neumorphism, Skeuomorphic, Flat, Material, Clay, Aurora, and Holographic treatments, with independent accent and secondary color palettes.
 - **Glass performance switch:** enable the Minecraft background-blur pass for the glass look, or disable it to reduce the menu's GPU cost.
-- **HUD editor:** toggle the HUD, remove its background entirely, enable animated two-color transitions, configure fade in/out, show FPS and coordinates, and adjust scale and position with sliders or a live drag-and-drop preview.
+- **HUD editor:** toggle the HUD, remove its background entirely, enable animated two-color transitions, configure fade in/out, show FPS and coordinates, and adjust scale and position with sliders or a live drag-and-drop preview with edge/center snapping.
 - **3D player preview:** the viewmodel page renders the current player model and held item as a live 3D reference. The X/Y/Z, rotation, scale, and front/back swing controls affect the actual first-person hand/item in-game; the preview is not an isolated first-person arm renderer.
 - **Motion controls:** animation speed, reduced-motion mode, interface animation toggle, and swing intensity.
 - **Performance studio:** detects optional optimization mods already loaded in the instance, displays a 30-second FPS history with current/average/low readings, and provides editable render-distance, simulation-distance, entity-distance, entity-shadow, and ambient-occlusion settings.
@@ -38,6 +38,10 @@ The runtime JAR is produced under `build/libs/`. GitHub Actions also uploads the
 - Minecraft: 1.21.11
 - Fabric Loader / Fabric API: versions pinned in `gradle.properties`
 - Java: 21
+
+## Design references
+
+The interface takes UX inspiration from open-source Minecraft projects such as [NexUI](https://github.com/bitzzdev/NexUI) and [Huddable](https://github.com/Toakan-Network/Huddable): design studios, theme systems, draggable HUD placement, and snap guides. The performance work is informed by the general rendering-efficiency goals of [ImmediatelyFast](https://github.com/RaphiMC/ImmediatelyFast). These are references for ideas only; Apex does not copy their source code or bundle their implementations.
 
 ## Design notes
 
