@@ -109,7 +109,7 @@ public final class ApexClientScreen extends Screen {
             int optionIndex = 0;
             for (ModuleCategory category : ModuleCategory.values()) {
                 boolean active = category == selected;
-                rounded(g, sideX, optionY, sideX + 176, optionY + 28,
+                rounded(g, sideX, optionY, sideX + 132, optionY + 28,
                         active ? 0xFF263D55 : 0xF0182638);
                 rgbGlowFrame(g, sideX, optionY, sideX + 176, optionY + 28,
                         rgbPhase + optionIndex * 0.09f, active ? 0.85f * rgbPulse : 0.24f * rgbPulse);
@@ -454,7 +454,7 @@ public final class ApexClientScreen extends Screen {
         if (categoryDropdownOpen) {
             int optionY = sy + 34;
             for (ModuleCategory category : ModuleCategory.values()) {
-                if (inside(mouseX, mouseY, sx, optionY, 176, 28)) {
+                if (inside(mouseX, mouseY, sx, optionY, 132, 28)) {
                     selected = category;
                     categoryDropdownOpen = false;
                     blockSearchFocused = false;
