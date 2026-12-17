@@ -69,6 +69,7 @@ public final class ApexClientScreen extends Screen {
     private int hudPreviewCanvasX, hudPreviewCanvasY, hudPreviewCanvasW, hudPreviewCanvasH;
     private int hudPreviewElementX, hudPreviewElementY, hudPreviewElementW, hudPreviewElementH;
     private double hudPreviewGrabX, hudPreviewGrabY;
+    private int hudSnapGuideX = -1, hudSnapGuideY = -1;
 
     public ApexClientScreen() {
         super(Component.literal("Apex Visual Client"));
@@ -282,6 +283,17 @@ public final class ApexClientScreen extends Screen {
         hudPreviewElementY = Math.max(hudPreviewCanvasY + 26,
                 Math.min(hudPreviewElementY, hudPreviewCanvasY + hudPreviewCanvasH - hudPreviewElementH - 5));
 
+        if (hudSnapGuideX >= 0) {
+            g.fill(hudSnapGuideX, hudPreviewCanvasY + 25, hudSnapGuideX + 1,
+                    hudPreviewCanvasY + hudPreviewCanvasH - 5,
+                    withAlpha(VisualSettings.accentColor, 145));
+        }
+        if (hudSnapGuideY >= 0) {
+            g.fill(hudPreviewCanvasX + 5, hudSnapGuideY,
+                    hudPreviewCanvasX + hudPreviewCanvasW - 5, hudSnapGuideY + 1,
+                    withAlpha(VisualSettings.accentColor, 145));
+        }
+
         boolean hovered = inside(mouseX, mouseY, hudPreviewElementX, hudPreviewElementY,
                 hudPreviewElementW, hudPreviewElementH);
         if (VisualSettings.hudBackground) {
@@ -311,6 +323,14 @@ public final class ApexClientScreen extends Screen {
             g.drawString(font, "DRAG", hudPreviewElementX + hudPreviewElementW - 35,
                     hudPreviewElementY - 10, 0xFFFFFFFF, false);
         }
+    }
+
+    private static int snapPosition(double position, int range) {
+        double[] anchors = {0.0, range / 2.0, range};
+        for (int i = 0; i < anchors.length; i++) {
+            if (Math.abs(position - anchors[i]) <= 7.0) return i;
+        }
+        return -1;
     }
 
     private static String formatPreviewCoord(double value) {
@@ -344,6 +364,26 @@ public final class ApexClientScreen extends Screen {
         int usableY = Math.max(1, safeHeight - hudPreviewElementH);
         double localX = mouseX - hudPreviewCanvasX - 9 - hudPreviewGrabX;
         double localY = mouseY - hudPreviewCanvasY - 28 - hudPreviewGrabY;
+
+        hudSnapGuideX = snapPosition(localX, usableX);
+        hudSnapGuideY = snapPosition(localY, usableY);
+        if (hudSnapGuideX >= 0) {
+            localX = switch (hudSnapGuideX) {
+                case 0 -> 0.0;
+                case 1 -> usableX / 2.0;
+                default -> usableX;
+            };
+            hudSnapGuideX = hudPreviewCanvasX + 9 + (int) Math.round(localX);
+        }
+        if (hudSnapGuideY >= 0) {
+            localY = switch (hudSnapGuideY) {
+                case 0 -> 0.0;
+                case 1 -> usableY / 2.0;
+                default -> usableY;
+            };
+            hudSnapGuideY = hudPreviewCanvasY + 28 + (int) Math.round(localY);
+        }
+
         double amountX = Math.max(0.0, Math.min(1.0, localX / usableX));
         double amountY = Math.max(0.0, Math.min(1.0, localY / usableY));
         VisualSettings.hudX = Math.round((float) (amountX * guiWidth));
@@ -865,6 +905,7 @@ public final class ApexClientScreen extends Screen {
             default -> { return false; }
         }
         client.options.save();
+        ClientConfig.save();
         return true;
     }
 
