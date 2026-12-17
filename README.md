@@ -1,4 +1,4 @@
-# Apex Client 0.7.0-alpha
+# Apex Visuals 1.0.0-alpha
 
 A visual-only Fabric client for Minecraft Java 1.21.11, built with Java 21.
 
