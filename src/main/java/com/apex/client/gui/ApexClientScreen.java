@@ -8,6 +8,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import org.lwjgl.glfw.GLFW;
 import java.util.ArrayList;
 import java.util.List;
@@ -57,13 +60,14 @@ public final class ApexClientScreen extends Screen {
  private void homePage(GuiGraphics g,int x,int y,int w,int h){
   g.drawString(font,"MAKE YOUR WORLD.",x+26,y+101,0xFF91A2B7,false);g.drawString(font,"YOUR OWN.",x+26,y+116,0xFFF5F8FC,false);g.drawString(font,"A premium visual layer for the way you play.",x+26,y+132,0xFF9DAABD,false);
   String[] title={"THEME STUDIO","HUD ARCHITECT","VIEWMODEL LAB","MOTION & FEEL"},sub={"Ten designed styles. Build your own.","Arrange every information widget.","Tune both hands and swing travel.","Set the pace, atmosphere and motion."},ico={"palette","hud","hand","motion"};
-  int cw=(w-58)/2,ch=100;for(int i=0;i<4;i++){int bx=x+22+(i%2)*(cw+12),by=y+145+(i/2)*(ch+12);float p=hover[i],sc=1+p*.025f;g.pose().pushPose();g.pose().translate(bx+cw/2f,by+ch/2f,0);g.pose().scale(sc,sc,1);g.pose().translate(-(bx+cw/2f),-(by+ch/2f),0);
-   rounded(g,bx-2,by-2,cw+4,ch+4,Math.round(VisualSettings.theme.radius),alpha(VisualSettings.theme.accent,(int)(p*VisualSettings.theme.glow*65)));surface(g,bx,by,cw,ch,false);
-   if(p>.02f)outline(g,bx,by,cw,ch,Math.round(VisualSettings.theme.radius),alpha(VisualSettings.theme.accent,(int)(90+p*150)));
-   icon(g,ico[i],bx+16,by+23,31,p>.05f?VisualSettings.theme.accent:0xFFB8C5D5);
-   g.drawString(font,title[i],bx+60,by+21,0xFFF6F9FD,false);g.drawString(font,sub[i],bx+60,by+38,0xFF9EADBF,false);
-   g.drawString(font,i==0?"10 PRESETS / LIVE PREVIEW":i==1?"7 INDEPENDENT WIDGETS":i==2?"MAIN HAND / OFFHAND":"LIGHTWEIGHT EFFECTS",bx+60,by+ch-19,VisualSettings.theme.accent,false);
-   line(g,bx+cw-22,by+ch/2-4,bx+cw-15,by+ch/2,VisualSettings.theme.accent,1);line(g,bx+cw-15,by+ch/2,bx+cw-22,by+ch/2+4,VisualSettings.theme.accent,1);g.pose().popPose();hit("home:"+i,bx,by,cw,ch);
+  int cw=(w-58)/2,ch=100;for(int i=0;i<4;i++){
+   int bx=x+22+(i%2)*(cw+12),by=y+145+(i/2)*(ch+12);float p=hover[i];int grow=Math.round(p*3),dx=bx-grow,dy=by-grow,dw=cw+grow*2,dh=ch+grow*2;
+   rounded(g,dx-2,dy-2,dw+4,dh+4,Math.round(VisualSettings.theme.radius),alpha(VisualSettings.theme.accent,(int)(p*VisualSettings.theme.glow*65)));surface(g,dx,dy,dw,dh,false);
+   if(p>.02f)outline(g,dx,dy,dw,dh,Math.round(VisualSettings.theme.radius),alpha(VisualSettings.theme.accent,(int)(90+p*150)));
+   icon(g,ico[i],dx+16,dy+23,31,p>.05f?VisualSettings.theme.accent:0xFFB8C5D5);
+   g.drawString(font,title[i],dx+60,dy+21,0xFFF6F9FD,false);g.drawString(font,sub[i],dx+60,dy+38,0xFF9EADBF,false);
+   g.drawString(font,i==0?"10 PRESETS / LIVE PREVIEW":i==1?"7 INDEPENDENT WIDGETS":i==2?"MAIN HAND / OFFHAND":"LIGHTWEIGHT EFFECTS",dx+60,dy+dh-19,VisualSettings.theme.accent,false);
+   line(g,dx+dw-22,dy+dh/2-4,dx+dw-15,dy+dh/2,VisualSettings.theme.accent,1);line(g,dx+dw-15,dy+dh/2,dx+dw-22,dy+dh/2+4,VisualSettings.theme.accent,1);hit("home:"+i,bx,by,cw,ch);
   }
  }
  private void themePage(GuiGraphics g,int x,int y,int w,int h){
@@ -186,14 +190,28 @@ public final class ApexClientScreen extends Screen {
   if(action.startsWith("theme:")){String prop=action.substring(6);float val=themeMin(prop)+p*(themeMax(prop)-themeMin(prop));switch(prop){case "opacity"->VisualSettings.theme.opacity=val;case "frost"->VisualSettings.theme.frost=val;case "radius"->VisualSettings.theme.radius=val;case "glow"->VisualSettings.theme.glow=val;case "animation"->VisualSettings.theme.animation=val;case "spacing"->VisualSettings.theme.spacing=val;case "scale"->VisualSettings.theme.scale=val;case "border"->VisualSettings.theme.border=val;case "icon"->VisualSettings.theme.iconScale=val;case "shadow"->VisualSettings.theme.shadow=val;}}
   else if(action.startsWith("view:")){String[] a=action.split(":");setView(a[1],Float.parseFloat(a[2])+p*(Float.parseFloat(a[3])-Float.parseFloat(a[2])));}
  }
- @Override public boolean mouseClicked(double mx,double my,int button){if(button!=0)return super.mouseClicked(mx,my,button);for(int i=hits.size()-1;i>=0;i--){Hit h=hits.get(i);if(!inside(mx,my,h.x,h.y,h.w,h.h))continue;if(h.action.startsWith("theme:")||h.action.startsWith("view:")){activeSlider=h.action;sliderChange(activeSlider,mx);}else activate(h.action);return true;}if(renaming){renaming=false;commitName();return true;}return true;}
- @Override public boolean mouseDragged(double mx,double my,int button,double dx,double dy){if(button==0&&activeSlider!=null){sliderChange(activeSlider,mx);return true;}return super.mouseDragged(mx,my,button,dx,dy);}
- @Override public boolean mouseReleased(double mx,double my,int button){if(button==0&&activeSlider!=null){activeSlider=null;ClientConfig.save();return true;}return super.mouseReleased(mx,my,button);}
- @Override public boolean keyPressed(int key,int scan,int mods){
-  if(renaming){if(key==GLFW.GLFW_KEY_ENTER||key==GLFW.GLFW_KEY_KP_ENTER){renaming=false;commitName();return true;}if(key==GLFW.GLFW_KEY_BACKSPACE&&!nameBuffer.isEmpty()){nameBuffer=nameBuffer.substring(0,nameBuffer.length()-1);return true;}if(key==GLFW.GLFW_KEY_ESCAPE){renaming=false;return true;}}
-  if(key==GLFW.GLFW_KEY_ESCAPE){onClose();return true;}return super.keyPressed(key,scan,mods);
+ @Override public boolean mouseClicked(MouseButtonEvent event,boolean doubleClick){
+  double mx=event.x(),my=event.y();if(event.button()!=GLFW.GLFW_MOUSE_BUTTON_LEFT)return super.mouseClicked(event,doubleClick);
+  for(int i=hits.size()-1;i>=0;i--){Hit h=hits.get(i);if(!inside(mx,my,h.x,h.y,h.w,h.h))continue;if(h.action.startsWith("theme:")||h.action.startsWith("view:")){activeSlider=h.action;sliderChange(activeSlider,mx);}else activate(h.action);return true;}
+  if(renaming){renaming=false;commitName();return true;}return true;
  }
- @Override public boolean charTyped(char c,int mods){if(renaming&&!Character.isISOControl(c)&&nameBuffer.length()<24){nameBuffer+=c;return true;}return super.charTyped(c,mods);}
+ @Override public boolean mouseDragged(MouseButtonEvent event,double deltaX,double deltaY){
+  if(activeSlider!=null&&event.button()==GLFW.GLFW_MOUSE_BUTTON_LEFT){sliderChange(activeSlider,event.x()+deltaX);return true;}
+  return super.mouseDragged(event,deltaX,deltaY);
+ }
+ @Override public boolean mouseReleased(MouseButtonEvent event){
+  if(activeSlider!=null&&event.button()==GLFW.GLFW_MOUSE_BUTTON_LEFT){activeSlider=null;ClientConfig.save();return true;}
+  return super.mouseReleased(event);
+ }
+ @Override public boolean keyPressed(KeyEvent event){
+  int key=event.key();
+  if(renaming){if(key==GLFW.GLFW_KEY_ENTER||key==GLFW.GLFW_KEY_KP_ENTER){renaming=false;commitName();return true;}if(key==GLFW.GLFW_KEY_BACKSPACE&&!nameBuffer.isEmpty()){nameBuffer=nameBuffer.substring(0,nameBuffer.length()-1);return true;}if(key==GLFW.GLFW_KEY_ESCAPE){renaming=false;return true;}}
+  if(key==GLFW.GLFW_KEY_ESCAPE){onClose();return true;}return super.keyPressed(event);
+ }
+ @Override public boolean charTyped(CharacterEvent event){
+  int codePoint=event.codepoint();if(renaming&&Character.isValidCodePoint(codePoint)&&!Character.isISOControl(codePoint)&&nameBuffer.length()<24){nameBuffer+=new String(Character.toChars(codePoint));return true;}
+  return super.charTyped(event);
+ }
  private void commitName(){VisualSettings.theme.name=safeName(nameBuffer);ClientConfig.save();status="PROFILE RENAMED";}
  @Override public void onClose(){ClientConfig.save();Minecraft.getInstance().setScreen(null);}
 }
