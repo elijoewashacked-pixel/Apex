@@ -803,8 +803,21 @@ public final class ApexClientScreen extends Screen {
     private void drawSegment(GuiGraphics g, int cx, int cy, int inner, int outer,
                              int startAngle, int endAngle, int color) {
         int index = Math.floorMod((startAngle + 122) / 60, PAGES.length);
+        int baseAlpha = (color >>> 24) & 255;
+        boolean glassGradient = baseAlpha > 80 && (
+                VisualSettings.themeIndex == 0 || VisualSettings.themeIndex == 1
+                        || VisualSettings.themeIndex == 2 || VisualSettings.themeIndex == 8
+                        || VisualSettings.themeIndex == 9
+        );
         for (int[] span : SEGMENT_SPANS[index]) {
-            g.fill(cx + span[0], cy + span[1], cx + span[2], cy + span[1] + 1, color);
+            int lineColor = color;
+            if (glassGradient) {
+                float gradient = (span[1] + OUTER_RADIUS) / (OUTER_RADIUS * 2.0f);
+                lineColor = withAlpha(blendRgb(
+                        VisualSettings.accentColor, VisualSettings.secondaryColor, gradient
+                ), baseAlpha);
+            }
+            g.fill(cx + span[0], cy + span[1], cx + span[2], cy + span[1] + 1, lineColor);
         }
     }
 
@@ -932,6 +945,14 @@ public final class ApexClientScreen extends Screen {
             g.fill(x1 + inset, y1 + row, x2 - inset, y1 + row + 1, color);
             g.fill(x1 + inset, y2 - row - 1, x2 - inset, y2 - row, color);
         }
+    }
+
+    private static int blendRgb(int from, int to, float amount) {
+        float t = Math.max(0.0f, Math.min(1.0f, amount));
+        int r = Math.round(((from >>> 16) & 255) * (1.0f - t) + ((to >>> 16) & 255) * t);
+        int g = Math.round(((from >>> 8) & 255) * (1.0f - t) + ((to >>> 8) & 255) * t);
+        int b = Math.round((from & 255) * (1.0f - t) + (to & 255) * t);
+        return 0xFF000000 | (r << 16) | (g << 8) | b;
     }
 
     private static int withAlpha(int color, int alpha) {
