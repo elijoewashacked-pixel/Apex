@@ -18,6 +18,10 @@ Open the Apex interface with **Right Shift**. The visual studio includes:
 
 Visual settings are stored in `config/apex-client.json`. Existing HUD and viewmodel values are migrated where possible; legacy module toggles are intentionally not restored.
 
+## Repository scope
+
+The active source tree contains only the visual client. Duplicate client copies and the unused Paper anti-cheat resources and tests have been removed; the project no longer carries the old anti-cheat-specific Gradle test exclusion.
+
 ## Design and rendering notes
 
 The frosted-glass controls render translucent surfaces and highlights using the existing Minecraft GUI pipeline. They do not claim to run a Gaussian or post-processing blur shader. This avoids the previous global-blur crash path.
