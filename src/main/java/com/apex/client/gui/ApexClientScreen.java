@@ -36,13 +36,18 @@ public final class ApexClientScreen extends Screen {
     private String lastFilteredQuery;
     private String blockSearch = "";
     private boolean blockSearchFocused;
-    private final Set<ModuleCategory> expandedCategories = EnumSet.allOf(ModuleCategory.class);
+    private final Set<ModuleCategory> expandedCategories = EnumSet.of(ModuleCategory.MOVEMENT);
     private int blockPage;
     private int panelX, panelY, panelW, panelH;
     private double pointerX, pointerY;
 
     private record Row(Module module, int x, int y, int w, int h) {}
     private record BlockRow(String id, int x, int y, int w, int h) {}
+    private record EditorControl(String action, int x, int y, int w, int h) {}
+    private enum EditorPage { HUD, VIEWMODEL }
+    private final List<EditorControl> editorControls = new ArrayList<>();
+    private EditorPage editorPage = EditorPage.HUD;
+    private boolean editingOffhand;
 
     public ApexClientScreen() { super(Component.literal("Apex Client")); }
 
@@ -87,6 +92,7 @@ public final class ApexClientScreen extends Screen {
         // The menu intentionally has no full-screen tint or enclosing panel.
         rows.clear();
         blockRows.clear();
+        editorControls.clear();
         long now = System.currentTimeMillis();
         float rgbPhase = (now % 7000L) / 7000.0f;
         float rgbPulse = 0.82f + 0.18f * (0.5f + 0.5f * (float) Math.sin(now / 420.0));
@@ -139,8 +145,31 @@ public final class ApexClientScreen extends Screen {
         // Category-specific configuration lives below the floating dropdowns.
         if (selected == ModuleCategory.BLOCKS) {
             renderBlockPicker(g, 16, rgbPhase, rgbPulse);
+        } else if (selected == ModuleCategory.CUSTOMIZE) {
+            renderCustomize(g, 16, rgbPhase, rgbPulse);
         }
     }
+
+
+    private int contentWidth(int contentX) {
+        return Math.max(1, panelW - 34 - contentX);
+    }
+
+    /** Bottom edge of the currently expanded dropdown, including its module rows. */
+    private int categoryPanelsBottom() {
+        int bottom = 16 + 34;
+        int moduleY = 16 + 38;
+        for (ModuleCategory category : ModuleCategory.values()) {
+            if (!expandedCategories.contains(category)) continue;
+            bottom = Math.max(bottom, moduleY + ModuleRegistry.in(category).size() * 29 + 6);
+        }
+        return bottom;
+    }
+
+    private int blockSettingsY() { return categoryPanelsBottom() + 14; }
+    private int blockSearchY() { return blockSettingsY() + 28; }
+    private int blockListY() { return blockSearchY() + 61; }
+    private int blockFooterY() { return panelY + panelH - 29; }
 
     private int[] blockControlWidths(int contentW) {
         int available = Math.max(4, contentW - 18);
@@ -154,8 +183,8 @@ public final class ApexClientScreen extends Screen {
     }
 
     private void renderBlockPicker(GuiGraphics g, int contentX, float rgbPhase, float rgbPulse) {
-        int contentW = panelX + panelW - 18 - contentX;
-        int settingsY = panelY + 126;
+        int contentW = contentWidth(contentX);
+        int settingsY = blockSettingsY();
 
         int[] widths = blockControlWidths(contentW);
         int gap = 6;
@@ -172,7 +201,7 @@ public final class ApexClientScreen extends Screen {
         drawSettingButton(g, linesX, settingsY, widths[3], 24,
                 "Block Lines: " + (ModuleRegistry.blockEspTracers ? "On" : "Off"), rgbPhase + 0.36f, rgbPulse);
 
-        int searchY = panelY + 154;
+        int searchY = blockSearchY();
         rounded(g, contentX, searchY, contentX + contentW, searchY + 28,
                 blockSearchFocused ? 0xFF24384D : 0xFF182536);
         rgbGlowFrame(g, contentX, searchY, contentX + contentW, searchY + 28,
@@ -192,7 +221,7 @@ public final class ApexClientScreen extends Screen {
         g.drawString(font, "Block lines also require Tracers enabled in the Visuals tab · loaded chunks only",
                 contentX, searchY + 50, 0xFF71869D, false);
 
-        int listY = panelY + 215;
+        int listY = blockListY();
         int itemGap = 8;
         int itemW = (contentW - itemGap * (BLOCK_COLUMNS - 1)) / BLOCK_COLUMNS;
         int pageSize = blockPageSize();
@@ -227,7 +256,7 @@ public final class ApexClientScreen extends Screen {
         }
 
         int pageCount = Math.max(1, (filtered.size() + pageSize - 1) / pageSize);
-        int footerY = panelY + panelH - 29;
+        int footerY = blockFooterY();
         int buttonW = 64;
         drawPagerButton(g, contentX, footerY, buttonW, "PREV", blockPage > 0,
                 rgbPhase + 0.08f, rgbPulse);
@@ -252,72 +281,258 @@ public final class ApexClientScreen extends Screen {
             {1, 1}, {2, 2}, {3, 3}, {1, 3}, {2, 4}, {3, 5}
     };
 
+
     private void renderCustomize(GuiGraphics g, int contentX, float rgbPhase, float rgbPulse) {
-        int contentW = panelX + panelW - 18 - contentX;
-        int previewY = panelY + 94;
-        g.drawString(font, "HUD CUSTOMIZATION", contentX, panelY + 74, 0xFFF1F5FA, false);
-        g.drawString(font, "Preview updates live while you change the options below.",
-                contentX, panelY + 84, 0xFF8D9CB0, false);
+        int contentW = contentWidth(contentX);
+        int top = categoryPanelsBottom() + 14;
+        g.drawString(font, "APEX CUSTOMIZE", contentX, top, 0xFFF1F5FA, false);
+        g.drawString(font, "Live HUD and first-person viewmodel controls · changes save automatically",
+                contentX, top + 12, 0xFF8D9CB0, false);
 
-        rounded(g, contentX, previewY, contentX + contentW, previewY + 112, 0xD00B1421);
-        rgbGlowFrame(g, contentX, previewY, contentX + contentW, previewY + 112, rgbPhase, 0.48f * rgbPulse);
-        int accent = ModuleRegistry.hudAccentColor | 0xFF000000;
-        g.fill(contentX + 14, previewY + 15, contentX + 17, previewY + 96, accent);
-        g.drawString(font, "APEX CLIENT", contentX + 27, previewY + 18, accent, false);
-        g.drawString(font, "ACTIVE MODULES", contentX + 126, previewY + 18, 0xFFCCD6E2, false);
-        int sampleY = previewY + 43;
-        String[] samples = {"Speed", "Entity ESP", "Block ESP"};
-        for (int i = 0; i < samples.length; i++) {
-            int sx = contentX + 27 + i * 105;
-            rounded(g, sx, sampleY, sx + 94, sampleY + 29, 0xB9152130);
-            g.fill(sx, sampleY, sx + 3, sampleY + 29, accent);
-            g.drawString(font, samples[i], sx + 9, sampleY + 11, 0xFFF0F4F8, false);
-        }
-        g.drawString(font, "STYLE: " + HUD_STYLE_NAMES[Math.max(0, Math.min(3, ModuleRegistry.hudStyle))]
-                        + "     ANIMATIONS: " + (ModuleRegistry.hudAnimations ? "ON" : "OFF"),
-                contentX + 27, previewY + 84, 0xFF91A1B5, false);
-
-        int controlsY = panelY + 218;
-        int buttonGap = 8;
-        int buttonW = (contentW - buttonGap * 2) / 3;
-        drawSettingButton(g, contentX, controlsY, buttonW, 30,
-                "Style: " + HUD_STYLE_NAMES[Math.max(0, Math.min(3, ModuleRegistry.hudStyle))],
-                rgbPhase + 0.04f, rgbPulse);
-        drawSettingButton(g, contentX + buttonW + buttonGap, controlsY, buttonW, 30,
-                "Animations: " + (ModuleRegistry.hudAnimations ? "ON" : "OFF"),
+        int tabY = top + 29;
+        int tabGap = 8;
+        int tabW = (contentW - tabGap) / 2;
+        drawEditorActionButton(g, "editor.hud", contentX, tabY, tabW, 25,
+                "HUD EDITOR" + (editorPage == EditorPage.HUD ? "  •" : ""),
+                rgbPhase, rgbPulse);
+        drawEditorActionButton(g, "editor.viewmodel", contentX + tabW + tabGap, tabY,
+                tabW, 25, "VIEWMODEL EDITOR" + (editorPage == EditorPage.VIEWMODEL ? "  •" : ""),
                 rgbPhase + 0.18f, rgbPulse);
-        drawSettingButton(g, contentX + (buttonW + buttonGap) * 2, controlsY, buttonW, 30,
-                "Fullbright: " + String.format(Locale.ROOT, "%.1f×", ModuleRegistry.fullbrightGamma),
-                rgbPhase + 0.32f, rgbPulse);
 
-        g.drawString(font, "ACCENT COLOR", contentX, controlsY + 45, 0xFFDCE5EF, false);
-        int paletteY = controlsY + 61;
+        if (editorPage == EditorPage.HUD) {
+            renderHudEditor(g, contentX, contentW, top + 65, rgbPhase, rgbPulse);
+        } else {
+            renderViewmodelEditor(g, contentX, contentW, top + 65, rgbPhase, rgbPulse);
+        }
+    }
+
+    private void renderHudEditor(GuiGraphics g, int contentX, int contentW, int top,
+                                 float rgbPhase, float rgbPulse) {
+        int gap = 8;
+        int w = (contentW - gap * 2) / 3;
+        drawEditorActionButton(g, "hud.modules", contentX, top, w, 27,
+                "Active Modules: " + (ModuleRegistry.hudShowActiveModules ? "ON" : "OFF"), rgbPhase, rgbPulse);
+        drawEditorActionButton(g, "hud.fps", contentX + w + gap, top, w, 27,
+                "FPS: " + (ModuleRegistry.hudShowFps ? "ON" : "OFF"), rgbPhase + 0.08f, rgbPulse);
+        drawEditorActionButton(g, "hud.ping", contentX + (w + gap) * 2, top, w, 27,
+                "Ping: " + (ModuleRegistry.hudShowPing ? "ON" : "OFF"), rgbPhase + 0.16f, rgbPulse);
+
+        int row2 = top + 34;
+        drawEditorActionButton(g, "hud.coords", contentX, row2, w, 27,
+                "Coordinates: " + (ModuleRegistry.hudShowCoordinates ? "ON" : "OFF"), rgbPhase + 0.24f, rgbPulse);
+        drawEditorActionButton(g, "hud.direction", contentX + w + gap, row2, w, 27,
+                "Direction: " + (ModuleRegistry.hudShowDirection ? "ON" : "OFF"), rgbPhase + 0.32f, rgbPulse);
+        drawEditorActionButton(g, "hud.keys", contentX + (w + gap) * 2, row2, w, 27,
+                "Keystrokes: " + (ModuleRegistry.hudShowKeystrokes ? "ON" : "OFF"), rgbPhase + 0.40f, rgbPulse);
+
+        int row3 = top + 69;
+        int halfW = (contentW - gap) / 2;
+        drawEditorActionButton(g, "hud.style", contentX, row3, halfW, 27,
+                "Style: " + HUD_STYLE_NAMES[Math.max(0, Math.min(3, ModuleRegistry.hudStyle))],
+                rgbPhase + 0.12f, rgbPulse);
+        drawEditorActionButton(g, "hud.animations", contentX + halfW + gap, row3, halfW, 27,
+                "Animations: " + (ModuleRegistry.hudAnimations ? "ON" : "OFF"),
+                rgbPhase + 0.28f, rgbPulse);
+
+        int posY = top + 104;
+        int posW = (contentW - gap) / 2;
+        drawAdjustControl(g, "hud.modules.x", contentX, posY, posW, 29,
+                "Modules X", Integer.toString(ModuleRegistry.hudX), rgbPhase, rgbPulse);
+        drawAdjustControl(g, "hud.modules.y", contentX + posW + gap, posY, posW, 29,
+                "Modules Y", Integer.toString(ModuleRegistry.hudY), rgbPhase + 0.1f, rgbPulse);
+        int infoY = posY + 36;
+        drawAdjustControl(g, "hud.info.x", contentX, infoY, posW, 29,
+                "Info X", Integer.toString(ModuleRegistry.hudInfoX), rgbPhase + 0.2f, rgbPulse);
+        drawAdjustControl(g, "hud.info.y", contentX + posW + gap, infoY, posW, 29,
+                "Info Y", Integer.toString(ModuleRegistry.hudInfoY), rgbPhase + 0.3f, rgbPulse);
+
+        int paletteY = infoY + 39;
+        g.drawString(font, "HUD ACCENT", contentX, paletteY, 0xFFDCE5EF, false);
         int swatchGap = 8;
         int swatchW = (contentW - swatchGap * 3) / 4;
         for (int i = 0; i < HUD_PALETTE.length; i++) {
             int col = i % 4;
             int row = i / 4;
             int x = contentX + col * (swatchW + swatchGap);
-            int y = paletteY + row * 34;
+            int y = paletteY + 14 + row * 30;
             boolean active = (ModuleRegistry.hudAccentColor & 0xFFFFFF) == (HUD_PALETTE[i] & 0xFFFFFF);
-            String key = "palette:" + i;
-            float hover = animateHover(key, inside(pointerX, pointerY, x, y, swatchW, 28));
-            float click = animateClick(key);
-            int drawY = y + (int) Math.round(-hover * 1.5f - click * 2.5f);
-            rounded(g, x, drawY + 2, x + swatchW, drawY + 30, 0x50000000);
-            rounded(g, x, drawY, x + swatchW, drawY + 28,
-                    active ? 0xFF293D52 : (hover > 0.05f ? 0xFF24364A : 0xFF182536));
-            g.fill(x + 6, drawY + 6, x + 22, drawY + 22, HUD_PALETTE[i]);
-            if (active) rgbGlowFrame(g, x, drawY, x + swatchW, drawY + 28, rgbPhase + i * 0.08f, 0.95f * rgbPulse);
-            g.drawString(font, HUD_PALETTE_NAMES[i], x + 29, drawY + 10, 0xFFE2EAF3, false);
+            rounded(g, x, y, x + swatchW, y + 25, active ? 0xFF293D52 : 0xFF182536);
+            g.fill(x + 6, y + 5, x + 20, y + 19, HUD_PALETTE[i]);
+            g.drawString(font, HUD_PALETTE_NAMES[i], x + 26, y + 8, 0xFFE2EAF3, false);
+            rgbGlowFrame(g, x, y, x + swatchW, y + 25, rgbPhase + i * 0.08f,
+                    active ? 0.95f * rgbPulse : 0.20f * rgbPulse);
+            editorControls.add(new EditorControl("hud.palette." + i, x, y, swatchW, 25));
+        }
+        g.drawString(font, "TPS is not shown: the client has no dependable server TPS reading.",
+                contentX, paletteY + 79, 0xFF77889D, false);
+    }
+
+    private void renderViewmodelEditor(GuiGraphics g, int contentX, int contentW, int top,
+                                       float rgbPhase, float rgbPulse) {
+        int gap = 8;
+        int halfW = (contentW - gap) / 2;
+        drawEditorActionButton(g, "vm.hand.main", contentX, top, halfW, 27,
+                editingOffhand ? "MAIN HAND" : "MAIN HAND  •", rgbPhase, rgbPulse);
+        drawEditorActionButton(g, "vm.hand.off", contentX + halfW + gap, top, halfW, 27,
+                editingOffhand ? "OFFHAND  •" : "OFFHAND", rgbPhase + 0.16f, rgbPulse);
+
+        int presetY = top + 34;
+        int presetGap = 6;
+        int presetW = (contentW - presetGap * 3) / 4;
+        String[] presets = {"Default", "Low", "Raised", "Centered"};
+        for (int i = 0; i < presets.length; i++) {
+            String key = presets[i].toLowerCase(Locale.ROOT);
+            drawEditorActionButton(g, "vm.preset." + key,
+                    contentX + i * (presetW + presetGap), presetY, presetW, 25,
+                    presets[i], rgbPhase + i * 0.09f, rgbPulse);
         }
 
-        int aimY = panelY + panelH - 55;
-        drawSettingButton(g, contentX, aimY, contentW, 26,
-                "Aim Assist camera step: " + String.format(Locale.ROOT, "%.3f", ModuleRegistry.aimAssistStrength)
-                        + "  ·  click to adjust smoothing", rgbPhase + 0.5f, rgbPulse);
-        g.drawString(font, "Fullbright uses extended client gamma (shader packs may override it).",
-                contentX, aimY - 14, 0xFF77889D, false);
+        int controlY = top + 69;
+        int controlW = (contentW - gap * 2) / 3;
+        drawViewmodelAdjust(g, "x", "X POSITION", controlY, contentX, controlW, rgbPhase, rgbPulse);
+        drawViewmodelAdjust(g, "y", "Y POSITION", controlY, contentX + controlW + gap, controlW, rgbPhase + 0.1f, rgbPulse);
+        drawViewmodelAdjust(g, "z", "Z POSITION", controlY, contentX + (controlW + gap) * 2, controlW, rgbPhase + 0.2f, rgbPulse);
+
+        int rotationY = controlY + 37;
+        drawViewmodelAdjust(g, "pitch", "PITCH", rotationY, contentX, controlW, rgbPhase + 0.15f, rgbPulse);
+        drawViewmodelAdjust(g, "yaw", "YAW", rotationY, contentX + controlW + gap, controlW, rgbPhase + 0.25f, rgbPulse);
+        drawViewmodelAdjust(g, "roll", "ROLL", rotationY, contentX + (controlW + gap) * 2, controlW, rgbPhase + 0.35f, rgbPulse);
+
+        int scaleY = rotationY + 37;
+        drawViewmodelAdjust(g, "scale", "SCALE", scaleY, contentX, controlW, rgbPhase + 0.3f, rgbPulse);
+        drawEditorActionButton(g, "vm.reset", contentX + controlW + gap, scaleY, controlW * 2 + gap, 29,
+                "RESET " + (editingOffhand ? "OFFHAND" : "MAIN HAND"), rgbPhase + 0.42f, rgbPulse);
+        g.drawString(font, "Updates your first-person item and empty-hand position live. Main hand and offhand save separately.",
+                contentX, scaleY + 39, 0xFF77889D, false);
+    }
+
+    private float viewmodelValue(String property) {
+        return switch (property) {
+            case "x" -> editingOffhand ? ModuleRegistry.viewmodelOffX : ModuleRegistry.viewmodelMainX;
+            case "y" -> editingOffhand ? ModuleRegistry.viewmodelOffY : ModuleRegistry.viewmodelMainY;
+            case "z" -> editingOffhand ? ModuleRegistry.viewmodelOffZ : ModuleRegistry.viewmodelMainZ;
+            case "pitch" -> editingOffhand ? ModuleRegistry.viewmodelOffPitch : ModuleRegistry.viewmodelMainPitch;
+            case "yaw" -> editingOffhand ? ModuleRegistry.viewmodelOffYaw : ModuleRegistry.viewmodelMainYaw;
+            case "roll" -> editingOffhand ? ModuleRegistry.viewmodelOffRoll : ModuleRegistry.viewmodelMainRoll;
+            case "scale" -> editingOffhand ? ModuleRegistry.viewmodelOffScale : ModuleRegistry.viewmodelMainScale;
+            default -> 0.0f;
+        };
+    }
+
+    private void setViewmodelValue(String property, float value) {
+        switch (property) {
+            case "x" -> { if (editingOffhand) ModuleRegistry.viewmodelOffX = value; else ModuleRegistry.viewmodelMainX = value; }
+            case "y" -> { if (editingOffhand) ModuleRegistry.viewmodelOffY = value; else ModuleRegistry.viewmodelMainY = value; }
+            case "z" -> { if (editingOffhand) ModuleRegistry.viewmodelOffZ = value; else ModuleRegistry.viewmodelMainZ = value; }
+            case "pitch" -> { if (editingOffhand) ModuleRegistry.viewmodelOffPitch = value; else ModuleRegistry.viewmodelMainPitch = value; }
+            case "yaw" -> { if (editingOffhand) ModuleRegistry.viewmodelOffYaw = value; else ModuleRegistry.viewmodelMainYaw = value; }
+            case "roll" -> { if (editingOffhand) ModuleRegistry.viewmodelOffRoll = value; else ModuleRegistry.viewmodelMainRoll = value; }
+            case "scale" -> { if (editingOffhand) ModuleRegistry.viewmodelOffScale = value; else ModuleRegistry.viewmodelMainScale = value; }
+        }
+    }
+
+    private void drawViewmodelAdjust(GuiGraphics g, String property, String label, int y, int x, int w,
+                                     float rgbPhase, float rgbPulse) {
+        float value = viewmodelValue(property);
+        String display = property.equals("scale")
+                ? String.format(Locale.ROOT, "%.2f", value)
+                : property.equals("x") || property.equals("y") || property.equals("z")
+                    ? String.format(Locale.ROOT, "%.2f", value)
+                    : String.format(Locale.ROOT, "%.0f°", value);
+        drawAdjustControl(g, "vm." + property, x, y, w, 29, label, display, rgbPhase, rgbPulse);
+    }
+
+    private void drawEditorActionButton(GuiGraphics g, String action, int x, int y, int w, int h,
+                                        String label, float rgbPhase, float rgbPulse) {
+        drawSettingButton(g, x, y, w, h, label, rgbPhase, rgbPulse);
+        editorControls.add(new EditorControl(action, x, y, w, h));
+    }
+
+    private void drawAdjustControl(GuiGraphics g, String action, int x, int y, int w, int h,
+                                   String label, String value, float rgbPhase, float rgbPulse) {
+        drawSettingButton(g, x, y, w, h, label + ": " + value, rgbPhase, rgbPulse);
+        g.drawString(font, "−", x + 8, y + (h - 9) / 2, 0xFF9FE7F4, false);
+        g.drawString(font, "+", x + w - 15, y + (h - 9) / 2, 0xFF9FE7F4, false);
+        editorControls.add(new EditorControl(action + ".minus", x, y, 27, h));
+        editorControls.add(new EditorControl(action + ".plus", x + w - 27, y, 27, h));
+    }
+
+    private void applyEditorAction(String action) {
+        switch (action) {
+            case "editor.hud" -> editorPage = EditorPage.HUD;
+            case "editor.viewmodel" -> editorPage = EditorPage.VIEWMODEL;
+            case "hud.modules" -> ModuleRegistry.hudShowActiveModules = !ModuleRegistry.hudShowActiveModules;
+            case "hud.fps" -> ModuleRegistry.hudShowFps = !ModuleRegistry.hudShowFps;
+            case "hud.ping" -> ModuleRegistry.hudShowPing = !ModuleRegistry.hudShowPing;
+            case "hud.coords" -> ModuleRegistry.hudShowCoordinates = !ModuleRegistry.hudShowCoordinates;
+            case "hud.direction" -> ModuleRegistry.hudShowDirection = !ModuleRegistry.hudShowDirection;
+            case "hud.keys" -> ModuleRegistry.hudShowKeystrokes = !ModuleRegistry.hudShowKeystrokes;
+            case "hud.style" -> ModuleRegistry.hudStyle = (ModuleRegistry.hudStyle + 1) % HUD_STYLE_NAMES.length;
+            case "hud.animations" -> ModuleRegistry.hudAnimations = !ModuleRegistry.hudAnimations;
+            case "vm.hand.main" -> editingOffhand = false;
+            case "vm.hand.off" -> editingOffhand = true;
+            case "vm.reset" -> setViewmodelPreset("default");
+            case "vm.preset.default" -> setViewmodelPreset("default");
+            case "vm.preset.low" -> setViewmodelPreset("low");
+            case "vm.preset.raised" -> setViewmodelPreset("raised");
+            case "vm.preset.centered" -> setViewmodelPreset("centered");
+            default -> applyAdjustAction(action);
+        }
+    }
+
+    private void applyAdjustAction(String action) {
+        if (action.startsWith("hud.palette.")) {
+            try {
+                int index = Integer.parseInt(action.substring("hud.palette.".length()));
+                if (index >= 0 && index < HUD_PALETTE.length) ModuleRegistry.hudAccentColor = HUD_PALETTE[index];
+            } catch (NumberFormatException ignored) { }
+            return;
+        }
+        if (action.startsWith("hud.")) {
+            boolean minus = action.endsWith(".minus");
+            int direction = minus ? -1 : 1;
+            if (action.startsWith("hud.modules.x.")) ModuleRegistry.hudX = Math.max(0, Math.min(width - 32, ModuleRegistry.hudX + direction * 4));
+            else if (action.startsWith("hud.modules.y.")) ModuleRegistry.hudY = Math.max(0, Math.min(height - 32, ModuleRegistry.hudY + direction * 4));
+            else if (action.startsWith("hud.info.x.")) ModuleRegistry.hudInfoX = Math.max(0, Math.min(width - 32, ModuleRegistry.hudInfoX + direction * 4));
+            else if (action.startsWith("hud.info.y.")) ModuleRegistry.hudInfoY = Math.max(0, Math.min(height - 32, ModuleRegistry.hudInfoY + direction * 4));
+            return;
+        }
+        if (action.startsWith("vm.")) {
+            int suffix = action.lastIndexOf('.');
+            if (suffix <= 3) return;
+            String property = action.substring(3, suffix);
+            String direction = action.substring(suffix + 1);
+            float step = switch (property) {
+                case "x", "y", "z" -> 0.05f;
+                case "pitch", "yaw", "roll" -> 5.0f;
+                case "scale" -> 0.05f;
+                default -> 0.0f;
+            };
+            if (step == 0.0f) return;
+            float next = viewmodelValue(property) + (direction.equals("minus") ? -step : step);
+            if (property.equals("scale")) next = Math.max(0.5f, Math.min(2.0f, next));
+            else if (property.equals("pitch") || property.equals("yaw") || property.equals("roll")) next = Math.max(-180.0f, Math.min(180.0f, next));
+            else next = Math.max(-1.5f, Math.min(1.5f, next));
+            setViewmodelValue(property, next);
+        }
+    }
+
+    private void setViewmodelPreset(String preset) {
+        float x = 0.0f, y = 0.0f, z = 0.0f;
+        float pitch = 0.0f, yaw = 0.0f, roll = 0.0f, scale = 1.0f;
+        switch (preset) {
+            case "low" -> { y = -0.18f; z = -0.12f; }
+            case "raised" -> { y = 0.18f; z = 0.08f; }
+            case "centered" -> { x = editingOffhand ? -0.12f : 0.12f; y = 0.06f; z = 0.15f; scale = 0.92f; }
+            default -> { }
+        }
+        setViewmodelValue("x", x);
+        setViewmodelValue("y", y);
+        setViewmodelValue("z", z);
+        setViewmodelValue("pitch", pitch);
+        setViewmodelValue("yaw", yaw);
+        setViewmodelValue("roll", roll);
+        setViewmodelValue("scale", scale);
     }
 
     private void renderCombatTuning(GuiGraphics g, int contentX, float rgbPhase, float rgbPulse) {
@@ -398,9 +613,8 @@ public final class ApexClientScreen extends Screen {
     }
 
     private int blockRowsPerPage() {
-        if (panelH >= 440) return 5;
-        if (panelH >= 410) return 4;
-        return 3;
+        int available = blockFooterY() - blockListY() - 24;
+        return Math.max(1, Math.min(5, available / BLOCK_ROW_STEP));
     }
 
     private int blockPageSize() { return BLOCK_COLUMNS * blockRowsPerPage(); }
@@ -428,8 +642,11 @@ public final class ApexClientScreen extends Screen {
         for (ModuleCategory category : ModuleCategory.values()) {
             int x = gridX + categoryIndex * (columnWidth + categoryGap);
             if (inside(mouseX, mouseY, x, gridY, columnWidth, 34)) {
-                if (!expandedCategories.remove(category)) expandedCategories.add(category);
+                boolean wasExpanded = expandedCategories.contains(category);
+                expandedCategories.clear();
+                if (!wasExpanded) expandedCategories.add(category);
                 selected = category;
+                blockPage = 0;
                 blockSearchFocused = false;
                 triggerClick("category:" + category.name());
                 return true;
@@ -439,7 +656,7 @@ public final class ApexClientScreen extends Screen {
 
         if (selected == ModuleCategory.BLOCKS) {
             int searchX = 16;
-            int searchY = 154;
+            int searchY = blockSearchY();
             int searchW = panelW - 34 - searchX;
             if (!inside(mouseX, mouseY, searchX, searchY, searchW, 28)) blockSearchFocused = false;
         }
@@ -453,12 +670,22 @@ public final class ApexClientScreen extends Screen {
             }
         }
 
+        if (selected == ModuleCategory.CUSTOMIZE) {
+            for (EditorControl control : editorControls) {
+                if (inside(mouseX, mouseY, control.x, control.y, control.w, control.h)) {
+                    applyEditorAction(control.action);
+                    ClientConfig.save();
+                    return true;
+                }
+            }
+        }
+
         if (selected == ModuleCategory.BLOCKS) {
             int contentX = 16;
-            int contentW = panelW - 34 - contentX;
-            int settingsY = 126;
-            int searchY = 154;
-            int footerY = panelH - 29;
+            int contentW = contentWidth(contentX);
+            int settingsY = blockSettingsY();
+            int searchY = blockSearchY();
+            int footerY = blockFooterY();
 
             if (inside(mouseX, mouseY, contentX, searchY, contentW, 28)) {
                 blockSearchFocused = true;
@@ -573,10 +800,10 @@ public final class ApexClientScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
         if (selected == ModuleCategory.BLOCKS && verticalAmount != 0.0) {
-            int contentX = panelX + 164;
-            int contentRight = panelX + panelW - 18;
-            int listTop = panelY + 215;
-            int listBottom = panelY + panelH - 48;
+            int contentX = 16;
+            int contentRight = contentX + contentWidth(contentX);
+            int listTop = blockListY();
+            int listBottom = blockFooterY() - 24;
             if (mouseX >= contentX && mouseX <= contentRight && mouseY >= listTop && mouseY <= listBottom) {
                 int pageCount = Math.max(1, (filteredBlockIds().size() + blockPageSize() - 1) / blockPageSize());
                 blockPage = Math.max(0, Math.min(pageCount - 1,

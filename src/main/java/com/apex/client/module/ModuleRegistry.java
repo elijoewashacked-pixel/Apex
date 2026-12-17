@@ -50,6 +50,34 @@ public final class ModuleRegistry {
     public static boolean hudAnimations = true;
     public static double fullbrightGamma = 15.0;
 
+    // HUD editor visibility and live layout positions.
+    public static boolean hudShowActiveModules = true;
+    public static boolean hudShowFps = true;
+    public static boolean hudShowPing = true;
+    public static boolean hudShowCoordinates = true;
+    public static boolean hudShowDirection = true;
+    public static boolean hudShowKeystrokes = false;
+    public static int hudX = 12;
+    public static int hudY = 12;
+    public static int hudInfoX = 12;
+    public static int hudInfoY = 160;
+
+    // First-person viewmodel offsets are independent for the main hand and offhand.
+    public static float viewmodelMainX = 0.0f;
+    public static float viewmodelMainY = 0.0f;
+    public static float viewmodelMainZ = 0.0f;
+    public static float viewmodelMainPitch = 0.0f;
+    public static float viewmodelMainYaw = 0.0f;
+    public static float viewmodelMainRoll = 0.0f;
+    public static float viewmodelMainScale = 1.0f;
+    public static float viewmodelOffX = 0.0f;
+    public static float viewmodelOffY = 0.0f;
+    public static float viewmodelOffZ = 0.0f;
+    public static float viewmodelOffPitch = 0.0f;
+    public static float viewmodelOffYaw = 0.0f;
+    public static float viewmodelOffRoll = 0.0f;
+    public static float viewmodelOffScale = 1.0f;
+
     public static int triggerDelayMin = 1;
     public static int triggerDelayMax = 3;
 

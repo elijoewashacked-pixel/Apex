@@ -10,7 +10,8 @@
     "LocalPlayerAccessor",
     "LocalPlayerMixin",
     "ClientPacketListenerMixin",
-    "CameraMixin"
+    "CameraMixin",
+    "ItemInHandRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

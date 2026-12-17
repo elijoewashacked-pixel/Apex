@@ -52,6 +52,30 @@ public final class ClientConfig {
             root.addProperty("hudStyle", ModuleRegistry.hudStyle);
             root.addProperty("hudAnimations", ModuleRegistry.hudAnimations);
             root.addProperty("fullbrightGamma", ModuleRegistry.fullbrightGamma);
+            root.addProperty("hudShowActiveModules", ModuleRegistry.hudShowActiveModules);
+            root.addProperty("hudShowFps", ModuleRegistry.hudShowFps);
+            root.addProperty("hudShowPing", ModuleRegistry.hudShowPing);
+            root.addProperty("hudShowCoordinates", ModuleRegistry.hudShowCoordinates);
+            root.addProperty("hudShowDirection", ModuleRegistry.hudShowDirection);
+            root.addProperty("hudShowKeystrokes", ModuleRegistry.hudShowKeystrokes);
+            root.addProperty("hudX", ModuleRegistry.hudX);
+            root.addProperty("hudY", ModuleRegistry.hudY);
+            root.addProperty("hudInfoX", ModuleRegistry.hudInfoX);
+            root.addProperty("hudInfoY", ModuleRegistry.hudInfoY);
+            root.addProperty("viewmodelMainX", ModuleRegistry.viewmodelMainX);
+            root.addProperty("viewmodelMainY", ModuleRegistry.viewmodelMainY);
+            root.addProperty("viewmodelMainZ", ModuleRegistry.viewmodelMainZ);
+            root.addProperty("viewmodelMainPitch", ModuleRegistry.viewmodelMainPitch);
+            root.addProperty("viewmodelMainYaw", ModuleRegistry.viewmodelMainYaw);
+            root.addProperty("viewmodelMainRoll", ModuleRegistry.viewmodelMainRoll);
+            root.addProperty("viewmodelMainScale", ModuleRegistry.viewmodelMainScale);
+            root.addProperty("viewmodelOffX", ModuleRegistry.viewmodelOffX);
+            root.addProperty("viewmodelOffY", ModuleRegistry.viewmodelOffY);
+            root.addProperty("viewmodelOffZ", ModuleRegistry.viewmodelOffZ);
+            root.addProperty("viewmodelOffPitch", ModuleRegistry.viewmodelOffPitch);
+            root.addProperty("viewmodelOffYaw", ModuleRegistry.viewmodelOffYaw);
+            root.addProperty("viewmodelOffRoll", ModuleRegistry.viewmodelOffRoll);
+            root.addProperty("viewmodelOffScale", ModuleRegistry.viewmodelOffScale);
             root.add("selectedBlocks", GSON.toJsonTree(ModuleRegistry.selectedBlocks));
             Files.writeString(FILE, GSON.toJson(root));
         } catch (IOException exception) {
@@ -95,6 +119,30 @@ public final class ClientConfig {
             if (root.has("hudStyle")) ModuleRegistry.hudStyle = root.get("hudStyle").getAsInt();
             if (root.has("hudAnimations")) ModuleRegistry.hudAnimations = root.get("hudAnimations").getAsBoolean();
             if (root.has("fullbrightGamma")) ModuleRegistry.fullbrightGamma = root.get("fullbrightGamma").getAsDouble();
+            if (root.has("hudShowActiveModules")) ModuleRegistry.hudShowActiveModules = root.get("hudShowActiveModules").getAsBoolean();
+            if (root.has("hudShowFps")) ModuleRegistry.hudShowFps = root.get("hudShowFps").getAsBoolean();
+            if (root.has("hudShowPing")) ModuleRegistry.hudShowPing = root.get("hudShowPing").getAsBoolean();
+            if (root.has("hudShowCoordinates")) ModuleRegistry.hudShowCoordinates = root.get("hudShowCoordinates").getAsBoolean();
+            if (root.has("hudShowDirection")) ModuleRegistry.hudShowDirection = root.get("hudShowDirection").getAsBoolean();
+            if (root.has("hudShowKeystrokes")) ModuleRegistry.hudShowKeystrokes = root.get("hudShowKeystrokes").getAsBoolean();
+            if (root.has("hudX")) ModuleRegistry.hudX = root.get("hudX").getAsInt();
+            if (root.has("hudY")) ModuleRegistry.hudY = root.get("hudY").getAsInt();
+            if (root.has("hudInfoX")) ModuleRegistry.hudInfoX = root.get("hudInfoX").getAsInt();
+            if (root.has("hudInfoY")) ModuleRegistry.hudInfoY = root.get("hudInfoY").getAsInt();
+            if (root.has("viewmodelMainX")) ModuleRegistry.viewmodelMainX = root.get("viewmodelMainX").getAsFloat();
+            if (root.has("viewmodelMainY")) ModuleRegistry.viewmodelMainY = root.get("viewmodelMainY").getAsFloat();
+            if (root.has("viewmodelMainZ")) ModuleRegistry.viewmodelMainZ = root.get("viewmodelMainZ").getAsFloat();
+            if (root.has("viewmodelMainPitch")) ModuleRegistry.viewmodelMainPitch = root.get("viewmodelMainPitch").getAsFloat();
+            if (root.has("viewmodelMainYaw")) ModuleRegistry.viewmodelMainYaw = root.get("viewmodelMainYaw").getAsFloat();
+            if (root.has("viewmodelMainRoll")) ModuleRegistry.viewmodelMainRoll = root.get("viewmodelMainRoll").getAsFloat();
+            if (root.has("viewmodelMainScale")) ModuleRegistry.viewmodelMainScale = root.get("viewmodelMainScale").getAsFloat();
+            if (root.has("viewmodelOffX")) ModuleRegistry.viewmodelOffX = root.get("viewmodelOffX").getAsFloat();
+            if (root.has("viewmodelOffY")) ModuleRegistry.viewmodelOffY = root.get("viewmodelOffY").getAsFloat();
+            if (root.has("viewmodelOffZ")) ModuleRegistry.viewmodelOffZ = root.get("viewmodelOffZ").getAsFloat();
+            if (root.has("viewmodelOffPitch")) ModuleRegistry.viewmodelOffPitch = root.get("viewmodelOffPitch").getAsFloat();
+            if (root.has("viewmodelOffYaw")) ModuleRegistry.viewmodelOffYaw = root.get("viewmodelOffYaw").getAsFloat();
+            if (root.has("viewmodelOffRoll")) ModuleRegistry.viewmodelOffRoll = root.get("viewmodelOffRoll").getAsFloat();
+            if (root.has("viewmodelOffScale")) ModuleRegistry.viewmodelOffScale = root.get("viewmodelOffScale").getAsFloat();
 
             // Sanitize persisted values, including older configs that used the stronger
             // pre-smoothing aim-assist default.
@@ -104,6 +152,20 @@ public final class ClientConfig {
             ModuleRegistry.freecamSpeed = Math.max(0.1f, Math.min(3.0f, ModuleRegistry.freecamSpeed));
             ModuleRegistry.aimAssistStrength = Math.max(0.025f, Math.min(0.09f, ModuleRegistry.aimAssistStrength));
             ModuleRegistry.fullbrightGamma = Math.max(1.0, Math.min(15.0, ModuleRegistry.fullbrightGamma));
+            ModuleRegistry.viewmodelMainX = finiteClamp(ModuleRegistry.viewmodelMainX, -1.5f, 1.5f, 0.0f);
+            ModuleRegistry.viewmodelMainY = finiteClamp(ModuleRegistry.viewmodelMainY, -1.5f, 1.5f, 0.0f);
+            ModuleRegistry.viewmodelMainZ = finiteClamp(ModuleRegistry.viewmodelMainZ, -1.5f, 1.5f, 0.0f);
+            ModuleRegistry.viewmodelMainPitch = finiteClamp(ModuleRegistry.viewmodelMainPitch, -180.0f, 180.0f, 0.0f);
+            ModuleRegistry.viewmodelMainYaw = finiteClamp(ModuleRegistry.viewmodelMainYaw, -180.0f, 180.0f, 0.0f);
+            ModuleRegistry.viewmodelMainRoll = finiteClamp(ModuleRegistry.viewmodelMainRoll, -180.0f, 180.0f, 0.0f);
+            ModuleRegistry.viewmodelMainScale = finiteClamp(ModuleRegistry.viewmodelMainScale, 0.5f, 2.0f, 1.0f);
+            ModuleRegistry.viewmodelOffX = finiteClamp(ModuleRegistry.viewmodelOffX, -1.5f, 1.5f, 0.0f);
+            ModuleRegistry.viewmodelOffY = finiteClamp(ModuleRegistry.viewmodelOffY, -1.5f, 1.5f, 0.0f);
+            ModuleRegistry.viewmodelOffZ = finiteClamp(ModuleRegistry.viewmodelOffZ, -1.5f, 1.5f, 0.0f);
+            ModuleRegistry.viewmodelOffPitch = finiteClamp(ModuleRegistry.viewmodelOffPitch, -180.0f, 180.0f, 0.0f);
+            ModuleRegistry.viewmodelOffYaw = finiteClamp(ModuleRegistry.viewmodelOffYaw, -180.0f, 180.0f, 0.0f);
+            ModuleRegistry.viewmodelOffRoll = finiteClamp(ModuleRegistry.viewmodelOffRoll, -180.0f, 180.0f, 0.0f);
+            ModuleRegistry.viewmodelOffScale = finiteClamp(ModuleRegistry.viewmodelOffScale, 0.5f, 2.0f, 1.0f);
             ModuleRegistry.triggerDelayMin = Math.max(1, Math.min(20, ModuleRegistry.triggerDelayMin));
             ModuleRegistry.triggerDelayMax = Math.max(ModuleRegistry.triggerDelayMin,
                     Math.min(20, ModuleRegistry.triggerDelayMax));
@@ -114,5 +176,9 @@ public final class ClientConfig {
         } catch (Exception exception) {
             System.err.println("[Apex] Could not load config: " + exception.getMessage());
         }
+    }
+
+    private static float finiteClamp(float value, float min, float max, float fallback) {
+        return Float.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback;
     }
 }
