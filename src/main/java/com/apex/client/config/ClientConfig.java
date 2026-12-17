@@ -1,216 +1,62 @@
 package com.apex.client.config;
 
-import com.apex.client.module.Module;
-import com.apex.client.module.ModuleRegistry;
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
-import net.minecraft.client.Minecraft;
-
+import com.apex.client.visual.VisualSettings;
+import com.google.gson.*;
+import com.google.gson.reflect.TypeToken;
+import net.fabricmc.loader.api.FabricLoader;
 import java.io.IOException;
+import java.lang.reflect.Type;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
+/** Local configuration for visual preferences and named theme profiles only. */
 public final class ClientConfig {
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final Path FILE = Minecraft.getInstance().gameDirectory.toPath().resolve("config/apex-client.json");
-    private ClientConfig() {}
-
-    public static void save() {
-        try {
-            Files.createDirectories(FILE.getParent());
-            JsonObject root = new JsonObject();
-            JsonObject modules = new JsonObject();
-            for (Module module : ModuleRegistry.all()) modules.addProperty(module.name(), module.enabled());
-            root.add("modules", modules);
-            root.addProperty("blockEspColor", ModuleRegistry.blockEspColor);
-            root.addProperty("blockEspColorMode", ModuleRegistry.blockEspColorMode);
-            root.addProperty("blockEspRange", ModuleRegistry.blockEspRange);
-            root.addProperty("blockEspTracers", ModuleRegistry.blockEspTracers);
-            root.addProperty("entityEspColor", ModuleRegistry.entityEspColor);
-            root.addProperty("outlineWidth", ModuleRegistry.outlineWidth);
-            root.addProperty("renderDistance", ModuleRegistry.renderDistance);
-            root.addProperty("triggerDelayMin", ModuleRegistry.triggerDelayMin);
-            root.addProperty("triggerDelayMax", ModuleRegistry.triggerDelayMax);
-            root.addProperty("containerEspColor", ModuleRegistry.containerEspColor);
-            root.addProperty("speedMultiplier", ModuleRegistry.speedMultiplier);
-            root.addProperty("highJumpVelocity", ModuleRegistry.highJumpVelocity);
-            root.addProperty("flySpeed", ModuleRegistry.flySpeed);
-            root.addProperty("freecamSpeed", ModuleRegistry.freecamSpeed);
-            root.addProperty("noSlowMultiplier", ModuleRegistry.noSlowMultiplier);
-            root.addProperty("velocityMultiplier", ModuleRegistry.velocityMultiplier);
-            root.addProperty("reachDistance", ModuleRegistry.reachDistance);
-            root.addProperty("auraRange", ModuleRegistry.auraRange);
-            root.addProperty("auraDelayTicks", ModuleRegistry.auraDelayTicks);
-            root.addProperty("autoClickerDelayTicks", ModuleRegistry.autoClickerDelayTicks);
-            root.addProperty("attackCooldownThreshold", ModuleRegistry.attackCooldownThreshold);
-            root.addProperty("aimAssistStrength", ModuleRegistry.aimAssistStrength);
-            root.addProperty("aimAssistFov", ModuleRegistry.aimAssistFov);
-            root.addProperty("aimAssistRange", ModuleRegistry.aimAssistRange);
-            root.addProperty("hudAccentColor", ModuleRegistry.hudAccentColor);
-            root.addProperty("hudStyle", ModuleRegistry.hudStyle);
-            root.addProperty("hudAnimations", ModuleRegistry.hudAnimations);
-            root.addProperty("fullbrightGamma", ModuleRegistry.fullbrightGamma);
-            root.addProperty("hudShowActiveModules", ModuleRegistry.hudShowActiveModules);
-            root.addProperty("hudShowFps", ModuleRegistry.hudShowFps);
-            root.addProperty("hudShowPing", ModuleRegistry.hudShowPing);
-            root.addProperty("hudShowCoordinates", ModuleRegistry.hudShowCoordinates);
-            root.addProperty("hudShowDirection", ModuleRegistry.hudShowDirection);
-            root.addProperty("hudShowKeystrokes", ModuleRegistry.hudShowKeystrokes);
-            root.addProperty("hudShowTps", ModuleRegistry.hudShowTps);
-            root.addProperty("hudShowArmor", ModuleRegistry.hudShowArmor);
-            root.add("hudWidgetX", GSON.toJsonTree(ModuleRegistry.hudWidgetX));
-            root.add("hudWidgetY", GSON.toJsonTree(ModuleRegistry.hudWidgetY));
-            root.addProperty("hudX", ModuleRegistry.hudX);
-            root.addProperty("hudY", ModuleRegistry.hudY);
-            root.addProperty("hudInfoX", ModuleRegistry.hudInfoX);
-            root.addProperty("hudInfoY", ModuleRegistry.hudInfoY);
-            root.addProperty("viewmodelMainX", ModuleRegistry.viewmodelMainX);
-            root.addProperty("viewmodelMainY", ModuleRegistry.viewmodelMainY);
-            root.addProperty("viewmodelMainZ", ModuleRegistry.viewmodelMainZ);
-            root.addProperty("viewmodelMainPitch", ModuleRegistry.viewmodelMainPitch);
-            root.addProperty("viewmodelMainYaw", ModuleRegistry.viewmodelMainYaw);
-            root.addProperty("viewmodelMainRoll", ModuleRegistry.viewmodelMainRoll);
-            root.addProperty("viewmodelMainScale", ModuleRegistry.viewmodelMainScale);
-            root.addProperty("viewmodelOffX", ModuleRegistry.viewmodelOffX);
-            root.addProperty("viewmodelOffY", ModuleRegistry.viewmodelOffY);
-            root.addProperty("viewmodelOffZ", ModuleRegistry.viewmodelOffZ);
-            root.addProperty("viewmodelOffPitch", ModuleRegistry.viewmodelOffPitch);
-            root.addProperty("viewmodelOffYaw", ModuleRegistry.viewmodelOffYaw);
-            root.addProperty("viewmodelOffRoll", ModuleRegistry.viewmodelOffRoll);
-            root.addProperty("viewmodelOffScale", ModuleRegistry.viewmodelOffScale);
-            root.addProperty("viewmodelSwingSpeed", ModuleRegistry.viewmodelSwingSpeed);
-            root.addProperty("viewmodelSlowSwing", ModuleRegistry.viewmodelSlowSwing);
-            root.add("selectedBlocks", GSON.toJsonTree(ModuleRegistry.selectedBlocks));
-            Files.writeString(FILE, GSON.toJson(root));
-        } catch (IOException exception) {
-            System.err.println("[Apex] Could not save config: " + exception.getMessage());
-        }
+    private static final Gson GSON=new GsonBuilder().setPrettyPrinting().create();
+    private static final Path FILE=FabricLoader.getInstance().getConfigDir().resolve("apex-client.json");
+    private static final Type THEME_MAP=new TypeToken<LinkedHashMap<String,VisualSettings.Theme>>(){}.getType();
+    private ClientConfig(){}
+    public static void save(){
+        try{
+            VisualSettings.sanitize();Files.createDirectories(FILE.getParent());JsonObject r=new JsonObject();
+            r.add("theme",GSON.toJsonTree(VisualSettings.theme));r.add("savedThemes",GSON.toJsonTree(VisualSettings.savedThemes));
+            r.add("hudVisible",GSON.toJsonTree(VisualSettings.hudVisible));r.add("hudX",GSON.toJsonTree(VisualSettings.hudX));r.add("hudY",GSON.toJsonTree(VisualSettings.hudY));
+            String[] f={"viewmodelMainX","viewmodelMainY","viewmodelMainZ","viewmodelMainPitch","viewmodelMainYaw","viewmodelMainRoll","viewmodelMainScale","viewmodelOffX","viewmodelOffY","viewmodelOffZ","viewmodelOffPitch","viewmodelOffYaw","viewmodelOffRoll","viewmodelOffScale","swingSpeed","swingTravel"};
+            float[] v={VisualSettings.viewmodelMainX,VisualSettings.viewmodelMainY,VisualSettings.viewmodelMainZ,VisualSettings.viewmodelMainPitch,VisualSettings.viewmodelMainYaw,VisualSettings.viewmodelMainRoll,VisualSettings.viewmodelMainScale,VisualSettings.viewmodelOffX,VisualSettings.viewmodelOffY,VisualSettings.viewmodelOffZ,VisualSettings.viewmodelOffPitch,VisualSettings.viewmodelOffYaw,VisualSettings.viewmodelOffRoll,VisualSettings.viewmodelOffScale,VisualSettings.swingSpeed,VisualSettings.swingTravel};
+            for(int i=0;i<f.length;i++)r.addProperty(f[i],v[i]);
+            r.addProperty("slowSwing",VisualSettings.slowSwing);r.addProperty("reduceMotion",VisualSettings.reduceMotion);r.addProperty("animatedBackdrop",VisualSettings.animatedBackdrop);r.addProperty("menuVignette",VisualSettings.menuVignette);
+            Path tmp=FILE.resolveSibling(FILE.getFileName()+".tmp");Files.writeString(tmp,GSON.toJson(r));
+            try{Files.move(tmp,FILE,java.nio.file.StandardCopyOption.REPLACE_EXISTING,java.nio.file.StandardCopyOption.ATOMIC_MOVE);}catch(IOException ignored){Files.move(tmp,FILE,java.nio.file.StandardCopyOption.REPLACE_EXISTING);}
+        }catch(Exception ignored){}
     }
-
-    public static void load() {
-        if (!Files.exists(FILE)) return;
-        try {
-            JsonObject root = JsonParser.parseString(Files.readString(FILE)).getAsJsonObject();
-            JsonObject modules = root.getAsJsonObject("modules");
-            if (modules != null) for (Module module : ModuleRegistry.all()) {
-                if (modules.has(module.name())) module.setEnabled(modules.get(module.name()).getAsBoolean());
+    public static void load(){
+        if(!Files.exists(FILE)){VisualSettings.sanitize();save();return;}
+        try{
+            JsonObject r=JsonParser.parseString(Files.readString(FILE)).getAsJsonObject();
+            if(r.has("theme")&&r.get("theme").isJsonObject()){VisualSettings.Theme t=GSON.fromJson(r.get("theme"),VisualSettings.Theme.class);if(t!=null)VisualSettings.theme=t;}
+            if(r.has("savedThemes")){Map<String,VisualSettings.Theme> m=GSON.fromJson(r.get("savedThemes"),THEME_MAP);if(m!=null){VisualSettings.savedThemes.clear();VisualSettings.savedThemes.putAll(m);}}
+            readBooleans(r.get("hudVisible"),VisualSettings.hudVisible);readInts(r.get("hudX"),VisualSettings.hudX);readInts(r.get("hudY"),VisualSettings.hudY);
+            if(!r.has("hudVisible")){
+                String[] keys={"hudShowFps","hudShowPing","hudShowCoordinates","hudShowTps","hudShowDirection","hudShowKeystrokes","hudShowArmor"};
+                boolean[] defaults={true,true,true,false,true,false,false};
+                for(int i=0;i<keys.length;i++)VisualSettings.hudVisible[i]=bool(r,keys[i],defaults[i]);
             }
-            if (root.has("blockEspColor")) ModuleRegistry.blockEspColor = root.get("blockEspColor").getAsInt();
-            if (root.has("blockEspColorMode")) ModuleRegistry.blockEspColorMode = root.get("blockEspColorMode").getAsInt();
-            if (root.has("blockEspRange")) ModuleRegistry.blockEspRange = root.get("blockEspRange").getAsInt();
-            if (root.has("blockEspTracers")) ModuleRegistry.blockEspTracers = root.get("blockEspTracers").getAsBoolean();
-            if (root.has("entityEspColor")) ModuleRegistry.entityEspColor = root.get("entityEspColor").getAsInt();
-            if (root.has("outlineWidth")) ModuleRegistry.outlineWidth = root.get("outlineWidth").getAsFloat();
-            if (root.has("renderDistance")) ModuleRegistry.renderDistance = root.get("renderDistance").getAsInt();
-            if (root.has("triggerDelayMin")) ModuleRegistry.triggerDelayMin = root.get("triggerDelayMin").getAsInt();
-            if (root.has("triggerDelayMax")) ModuleRegistry.triggerDelayMax = root.get("triggerDelayMax").getAsInt();
-            if (root.has("containerEspColor")) ModuleRegistry.containerEspColor = root.get("containerEspColor").getAsInt();
-            if (root.has("speedMultiplier")) ModuleRegistry.speedMultiplier = root.get("speedMultiplier").getAsFloat();
-            if (root.has("highJumpVelocity")) ModuleRegistry.highJumpVelocity = root.get("highJumpVelocity").getAsDouble();
-            if (root.has("flySpeed")) ModuleRegistry.flySpeed = root.get("flySpeed").getAsFloat();
-            if (root.has("freecamSpeed")) ModuleRegistry.freecamSpeed = root.get("freecamSpeed").getAsFloat();
-            if (root.has("noSlowMultiplier")) ModuleRegistry.noSlowMultiplier = root.get("noSlowMultiplier").getAsFloat();
-            if (root.has("velocityMultiplier")) ModuleRegistry.velocityMultiplier = root.get("velocityMultiplier").getAsFloat();
-            if (root.has("reachDistance")) ModuleRegistry.reachDistance = root.get("reachDistance").getAsDouble();
-            if (root.has("auraRange")) ModuleRegistry.auraRange = root.get("auraRange").getAsDouble();
-            if (root.has("auraDelayTicks")) ModuleRegistry.auraDelayTicks = root.get("auraDelayTicks").getAsInt();
-            if (root.has("autoClickerDelayTicks")) ModuleRegistry.autoClickerDelayTicks = root.get("autoClickerDelayTicks").getAsInt();
-            if (root.has("attackCooldownThreshold")) ModuleRegistry.attackCooldownThreshold = root.get("attackCooldownThreshold").getAsFloat();
-            if (root.has("aimAssistStrength")) ModuleRegistry.aimAssistStrength = root.get("aimAssistStrength").getAsFloat();
-            if (root.has("aimAssistFov")) ModuleRegistry.aimAssistFov = root.get("aimAssistFov").getAsFloat();
-            if (root.has("aimAssistRange")) ModuleRegistry.aimAssistRange = root.get("aimAssistRange").getAsDouble();
-            if (root.has("hudAccentColor")) ModuleRegistry.hudAccentColor = root.get("hudAccentColor").getAsInt();
-            if (root.has("hudStyle")) ModuleRegistry.hudStyle = root.get("hudStyle").getAsInt();
-            if (root.has("hudAnimations")) ModuleRegistry.hudAnimations = root.get("hudAnimations").getAsBoolean();
-            if (root.has("fullbrightGamma")) ModuleRegistry.fullbrightGamma = root.get("fullbrightGamma").getAsDouble();
-            if (root.has("hudShowActiveModules")) ModuleRegistry.hudShowActiveModules = root.get("hudShowActiveModules").getAsBoolean();
-            if (root.has("hudShowFps")) ModuleRegistry.hudShowFps = root.get("hudShowFps").getAsBoolean();
-            if (root.has("hudShowPing")) ModuleRegistry.hudShowPing = root.get("hudShowPing").getAsBoolean();
-            if (root.has("hudShowCoordinates")) ModuleRegistry.hudShowCoordinates = root.get("hudShowCoordinates").getAsBoolean();
-            if (root.has("hudShowDirection")) ModuleRegistry.hudShowDirection = root.get("hudShowDirection").getAsBoolean();
-            if (root.has("hudShowKeystrokes")) ModuleRegistry.hudShowKeystrokes = root.get("hudShowKeystrokes").getAsBoolean();
-            if (root.has("hudShowTps")) ModuleRegistry.hudShowTps = root.get("hudShowTps").getAsBoolean();
-            if (root.has("hudShowArmor")) ModuleRegistry.hudShowArmor = root.get("hudShowArmor").getAsBoolean();
-            boolean hasWidgetPositions = root.has("hudWidgetX") && root.has("hudWidgetY");
-            if (hasWidgetPositions) {
-                var widgetX = root.getAsJsonArray("hudWidgetX");
-                var widgetY = root.getAsJsonArray("hudWidgetY");
-                for (int i = 0; i < ModuleRegistry.HUD_WIDGET_COUNT; i++) {
-                    if (i < widgetX.size()) ModuleRegistry.hudWidgetX[i] = widgetX.get(i).getAsInt();
-                    if (i < widgetY.size()) ModuleRegistry.hudWidgetY[i] = widgetY.get(i).getAsInt();
-                }
+            if(r.has("hudWidgetX")&&r.get("hudWidgetX").isJsonArray()){
+                JsonArray ox=r.getAsJsonArray("hudWidgetX"),oy=r.has("hudWidgetY")&&r.get("hudWidgetY").isJsonArray()?r.getAsJsonArray("hudWidgetY"):new JsonArray();
+                for(int i=0;i<VisualSettings.HUD_WIDGET_COUNT;i++){int n=i+1;if(ox.size()>n)VisualSettings.hudX[i]=ox.get(n).getAsInt();if(oy.size()>n)VisualSettings.hudY[i]=oy.get(n).getAsInt();}
             }
-            if (root.has("hudX")) ModuleRegistry.hudX = root.get("hudX").getAsInt();
-            if (root.has("hudY")) ModuleRegistry.hudY = root.get("hudY").getAsInt();
-            if (root.has("hudInfoX")) ModuleRegistry.hudInfoX = root.get("hudInfoX").getAsInt();
-            if (root.has("hudInfoY")) ModuleRegistry.hudInfoY = root.get("hudInfoY").getAsInt();
-            if (!hasWidgetPositions) {
-                ModuleRegistry.hudWidgetX[0] = ModuleRegistry.hudX;
-                ModuleRegistry.hudWidgetY[0] = ModuleRegistry.hudY;
-                for (int i = 1; i < ModuleRegistry.HUD_WIDGET_COUNT; i++) {
-                    ModuleRegistry.hudWidgetX[i] = ModuleRegistry.hudInfoX;
-                    ModuleRegistry.hudWidgetY[i] = ModuleRegistry.hudInfoY + (i - 1) * 22;
-                }
-            }
-            if (root.has("viewmodelMainX")) ModuleRegistry.viewmodelMainX = root.get("viewmodelMainX").getAsFloat();
-            if (root.has("viewmodelMainY")) ModuleRegistry.viewmodelMainY = root.get("viewmodelMainY").getAsFloat();
-            if (root.has("viewmodelMainZ")) ModuleRegistry.viewmodelMainZ = root.get("viewmodelMainZ").getAsFloat();
-            if (root.has("viewmodelMainPitch")) ModuleRegistry.viewmodelMainPitch = root.get("viewmodelMainPitch").getAsFloat();
-            if (root.has("viewmodelMainYaw")) ModuleRegistry.viewmodelMainYaw = root.get("viewmodelMainYaw").getAsFloat();
-            if (root.has("viewmodelMainRoll")) ModuleRegistry.viewmodelMainRoll = root.get("viewmodelMainRoll").getAsFloat();
-            if (root.has("viewmodelMainScale")) ModuleRegistry.viewmodelMainScale = root.get("viewmodelMainScale").getAsFloat();
-            if (root.has("viewmodelOffX")) ModuleRegistry.viewmodelOffX = root.get("viewmodelOffX").getAsFloat();
-            if (root.has("viewmodelOffY")) ModuleRegistry.viewmodelOffY = root.get("viewmodelOffY").getAsFloat();
-            if (root.has("viewmodelOffZ")) ModuleRegistry.viewmodelOffZ = root.get("viewmodelOffZ").getAsFloat();
-            if (root.has("viewmodelOffPitch")) ModuleRegistry.viewmodelOffPitch = root.get("viewmodelOffPitch").getAsFloat();
-            if (root.has("viewmodelOffYaw")) ModuleRegistry.viewmodelOffYaw = root.get("viewmodelOffYaw").getAsFloat();
-            if (root.has("viewmodelOffRoll")) ModuleRegistry.viewmodelOffRoll = root.get("viewmodelOffRoll").getAsFloat();
-            if (root.has("viewmodelOffScale")) ModuleRegistry.viewmodelOffScale = root.get("viewmodelOffScale").getAsFloat();
-            if (root.has("viewmodelSwingSpeed")) ModuleRegistry.viewmodelSwingSpeed = root.get("viewmodelSwingSpeed").getAsFloat();
-            if (root.has("viewmodelSlowSwing")) ModuleRegistry.viewmodelSlowSwing = root.get("viewmodelSlowSwing").getAsBoolean();
-
-            // Sanitize persisted values, including older configs that used the stronger
-            // pre-smoothing aim-assist default.
-            ModuleRegistry.hudStyle = Math.max(0, Math.min(4, ModuleRegistry.hudStyle));
-            ModuleRegistry.blockEspColorMode = Math.max(0, Math.min(ModuleRegistry.BLOCK_ESP_COLOR_NAMES.length - 1, ModuleRegistry.blockEspColorMode));
-            ModuleRegistry.blockEspRange = Math.max(16, Math.min(128, ModuleRegistry.blockEspRange));
-            ModuleRegistry.freecamSpeed = Math.max(0.1f, Math.min(3.0f, ModuleRegistry.freecamSpeed));
-            ModuleRegistry.aimAssistStrength = Math.max(0.025f, Math.min(0.09f, ModuleRegistry.aimAssistStrength));
-            ModuleRegistry.fullbrightGamma = Math.max(1.0, Math.min(15.0, ModuleRegistry.fullbrightGamma));
-            ModuleRegistry.viewmodelMainX = finiteClamp(ModuleRegistry.viewmodelMainX, -1.5f, 1.5f, 0.0f);
-            ModuleRegistry.viewmodelMainY = finiteClamp(ModuleRegistry.viewmodelMainY, -1.5f, 1.5f, 0.0f);
-            ModuleRegistry.viewmodelMainZ = finiteClamp(ModuleRegistry.viewmodelMainZ, -1.5f, 1.5f, 0.0f);
-            ModuleRegistry.viewmodelMainPitch = finiteClamp(ModuleRegistry.viewmodelMainPitch, -180.0f, 180.0f, 0.0f);
-            ModuleRegistry.viewmodelMainYaw = finiteClamp(ModuleRegistry.viewmodelMainYaw, -180.0f, 180.0f, 0.0f);
-            ModuleRegistry.viewmodelMainRoll = finiteClamp(ModuleRegistry.viewmodelMainRoll, -180.0f, 180.0f, 0.0f);
-            ModuleRegistry.viewmodelMainScale = finiteClamp(ModuleRegistry.viewmodelMainScale, 0.5f, 2.0f, 1.0f);
-            ModuleRegistry.viewmodelOffX = finiteClamp(ModuleRegistry.viewmodelOffX, -1.5f, 1.5f, 0.0f);
-            ModuleRegistry.viewmodelOffY = finiteClamp(ModuleRegistry.viewmodelOffY, -1.5f, 1.5f, 0.0f);
-            ModuleRegistry.viewmodelOffZ = finiteClamp(ModuleRegistry.viewmodelOffZ, -1.5f, 1.5f, 0.0f);
-            ModuleRegistry.viewmodelOffPitch = finiteClamp(ModuleRegistry.viewmodelOffPitch, -180.0f, 180.0f, 0.0f);
-            ModuleRegistry.viewmodelOffYaw = finiteClamp(ModuleRegistry.viewmodelOffYaw, -180.0f, 180.0f, 0.0f);
-            ModuleRegistry.viewmodelOffRoll = finiteClamp(ModuleRegistry.viewmodelOffRoll, -180.0f, 180.0f, 0.0f);
-            ModuleRegistry.viewmodelOffScale = finiteClamp(ModuleRegistry.viewmodelOffScale, 0.5f, 2.0f, 1.0f);
-            ModuleRegistry.viewmodelSwingSpeed = finiteClamp(ModuleRegistry.viewmodelSwingSpeed, 0.25f, 3.0f, 1.0f);
-            for (int i = 0; i < ModuleRegistry.HUD_WIDGET_COUNT; i++) {
-                ModuleRegistry.hudWidgetX[i] = Math.max(0, Math.min(16384, ModuleRegistry.hudWidgetX[i]));
-                ModuleRegistry.hudWidgetY[i] = Math.max(0, Math.min(16384, ModuleRegistry.hudWidgetY[i]));
-            }
-            ModuleRegistry.triggerDelayMin = Math.max(1, Math.min(20, ModuleRegistry.triggerDelayMin));
-            ModuleRegistry.triggerDelayMax = Math.max(ModuleRegistry.triggerDelayMin,
-                    Math.min(20, ModuleRegistry.triggerDelayMax));
-            if (root.has("selectedBlocks")) {
-                ModuleRegistry.selectedBlocks.clear();
-                root.getAsJsonArray("selectedBlocks").forEach(v -> ModuleRegistry.selectedBlocks.add(v.getAsString()));
-            }
-        } catch (Exception exception) {
-            System.err.println("[Apex] Could not load config: " + exception.getMessage());
-        }
+            String[] fields={"viewmodelMainX","viewmodelMainY","viewmodelMainZ","viewmodelMainPitch","viewmodelMainYaw","viewmodelMainRoll","viewmodelMainScale","viewmodelOffX","viewmodelOffY","viewmodelOffZ","viewmodelOffPitch","viewmodelOffYaw","viewmodelOffRoll","viewmodelOffScale","swingSpeed","swingTravel"};
+            float[] defaults={0,0,0,0,0,0,1,0,0,0,0,0,0,1,1,.16f};
+            float[] values=new float[fields.length];for(int i=0;i<fields.length;i++)values[i]=number(r,fields[i],i==14?number(r,"viewmodelSwingSpeed",defaults[i]):defaults[i]);
+            VisualSettings.viewmodelMainX=values[0];VisualSettings.viewmodelMainY=values[1];VisualSettings.viewmodelMainZ=values[2];VisualSettings.viewmodelMainPitch=values[3];VisualSettings.viewmodelMainYaw=values[4];VisualSettings.viewmodelMainRoll=values[5];VisualSettings.viewmodelMainScale=values[6];
+            VisualSettings.viewmodelOffX=values[7];VisualSettings.viewmodelOffY=values[8];VisualSettings.viewmodelOffZ=values[9];VisualSettings.viewmodelOffPitch=values[10];VisualSettings.viewmodelOffYaw=values[11];VisualSettings.viewmodelOffRoll=values[12];VisualSettings.viewmodelOffScale=values[13];VisualSettings.swingSpeed=values[14];VisualSettings.swingTravel=values[15];
+            VisualSettings.slowSwing=bool(r,"slowSwing",bool(r,"viewmodelSlowSwing",false));VisualSettings.reduceMotion=bool(r,"reduceMotion",false);VisualSettings.animatedBackdrop=bool(r,"animatedBackdrop",true);VisualSettings.menuVignette=bool(r,"menuVignette",true);
+            VisualSettings.sanitize();
+        }catch(Exception ignored){}
     }
-
-    private static float finiteClamp(float value, float min, float max, float fallback) {
-        return Float.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback;
-    }
+    private static void readBooleans(JsonElement e,boolean[] a){if(e==null||!e.isJsonArray())return;for(int i=0;i<Math.min(a.length,e.getAsJsonArray().size());i++)try{a[i]=e.getAsJsonArray().get(i).getAsBoolean();}catch(Exception ignored){}}
+    private static void readInts(JsonElement e,int[] a){if(e==null||!e.isJsonArray())return;for(int i=0;i<Math.min(a.length,e.getAsJsonArray().size());i++)try{a[i]=e.getAsJsonArray().get(i).getAsInt();}catch(Exception ignored){}}
+    private static float number(JsonObject r,String k,float d){try{return r.has(k)?r.get(k).getAsFloat():d;}catch(Exception e){return d;}}
+    private static boolean bool(JsonObject r,String k,boolean d){try{return r.has(k)?r.get(k).getAsBoolean():d;}catch(Exception e){return d;}}
 }
