@@ -168,11 +168,11 @@ public final class ApexClientScreen extends Screen {
             int iconX = wheelX + (int) Math.round(Math.cos(angle) * 106);
             int iconY = wheelY - Math.round(lift) + (int) Math.round(Math.sin(angle) * 106);
             float iconScale = 1.0f + segmentHover[i] * 0.16f;
-            g.pose().pushPose();
-            g.pose().translate(iconX - 8 * iconScale, iconY - 8 * iconScale, 0.0f);
-            g.pose().scale(iconScale, iconScale, 1.0f);
+            g.pose().pushMatrix();
+            g.pose().translate(iconX - 8 * iconScale, iconY - 8 * iconScale);
+            g.pose().scale(iconScale, iconScale);
             g.renderItem(new ItemStack(PAGES[i].icon()), 0, 0);
-            g.pose().popPose();
+            g.pose().popMatrix();
 
             String label = PAGES[i].title();
             int labelX = iconX - font.width(label) / 2;
@@ -402,11 +402,11 @@ public final class ApexClientScreen extends Screen {
 
         int previewX = x + w / 2 - 32;
         int previewY = y + 34;
-        g.pose().pushPose();
-        g.pose().translate(previewX, previewY, 0.0f);
-        g.pose().scale(3.6f, 3.6f, 1.0f);
+        g.pose().pushMatrix();
+        g.pose().translate(previewX, previewY);
+        g.pose().scale(3.6f, 3.6f);
         g.renderItem(held, 0, 0);
-        g.pose().popPose();
+        g.pose().popMatrix();
 
         String heldName = held.getHoverName().getString();
         g.drawString(font, heldName, x + (w - font.width(heldName)) / 2,
