@@ -873,15 +873,15 @@ public final class ApexClientScreen extends Screen {
         int average = PerformanceMonitor.averageFps();
         int low = PerformanceMonitor.minimumFps();
         String stats = "FPS  " + current + "     AVG  " + average + "     LOW  " + low;
-        g.drawString(font, stats, x + 1, y + 58, 0xFFB7C8DA, false);
-        drawFpsHistory(g, x, y + 74, detailW - 28, 66);
+        g.drawString(font, stats, x + 1, y + 76, 0xFFB7C8DA, false);
+        drawFpsHistory(g, x, y + 92, detailW - 28, 58);
 
         String adaptiveState = VisualSettings.adaptiveRenderDistance
                 ? "ADAPTIVE DISTANCE: ON" : "ADAPTIVE DISTANCE: OFF";
-        g.drawString(font, adaptiveState, x + 1, y + 145,
+        g.drawString(font, adaptiveState, x + 1, y + 155,
                 VisualSettings.adaptiveRenderDistance ? VisualSettings.accentColor : 0xFF8294AA, false);
         g.drawString(font, "Profiles adjust Minecraft graphics options; actual FPS gains vary by system.",
-                x + 1, y + 158, 0xFF8294AA, false);
+                x + 1, y + 168, 0xFF8294AA, false);
 
         int profileY = detailY + PERFORMANCE_PROFILE_TOP - performanceScroll;
         int profileGap = 7;
