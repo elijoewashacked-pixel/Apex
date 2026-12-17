@@ -15,6 +15,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Applies the separately configured main/offhand transforms to first-person rendering. */
@@ -69,6 +70,22 @@ public abstract class ItemInHandRendererMixin {
                                             int packedLight, float equipProgress, float swingProgress,
                                              HumanoidArm arm, CallbackInfo ci) {
         poseStack.popPose();
+    }
+
+    /**
+     * Speeds up or slows down the visual swing curve only. It does not modify
+     * player attack cooldowns, attack packets, or server-side combat timing.
+     */
+    @ModifyVariable(
+            method = "renderArmWithItem(Lnet/minecraft/client/player/AbstractClientPlayer;FFLnet/minecraft/world/InteractionHand;FLnet/minecraft/world/item/ItemStack;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;I)V",
+            at = @At("HEAD"),
+            argsOnly = true,
+            ordinal = 2
+    )
+    private float apex$adjustVisualSwingSpeed(float vanillaSwingProgress) {
+        float progress = Math.max(0.0f, Math.min(1.0f, vanillaSwingProgress));
+        float speed = Math.max(0.25f, Math.min(3.0f, ModuleRegistry.viewmodelSwingSpeed));
+        return (float) (1.0 - Math.pow(1.0 - progress, speed));
     }
 
     @Unique
