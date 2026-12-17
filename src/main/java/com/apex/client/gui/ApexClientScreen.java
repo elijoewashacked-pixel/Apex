@@ -139,8 +139,6 @@ public final class ApexClientScreen extends Screen {
         // Category-specific configuration lives below the floating dropdowns.
         if (selected == ModuleCategory.BLOCKS) {
             renderBlockPicker(g, 16, rgbPhase, rgbPulse);
-        } else if (selected == ModuleCategory.CUSTOMIZE) {
-            renderCustomize(g, 16, rgbPhase, rgbPulse);
         }
     }
 
@@ -563,62 +561,6 @@ public final class ApexClientScreen extends Screen {
                 int next = (current + 1) % TRIGGER_DELAY_PRESETS.length;
                 ModuleRegistry.triggerDelayMin = TRIGGER_DELAY_PRESETS[next][0];
                 ModuleRegistry.triggerDelayMax = TRIGGER_DELAY_PRESETS[next][1];
-                ClientConfig.save();
-                return true;
-            }
-        } else if (selected == ModuleCategory.CUSTOMIZE) {
-            blockSearchFocused = false;
-            int contentX = panelX + 164;
-            int contentW = panelX + panelW - 18 - contentX;
-            int controlsY = panelY + 218;
-            int buttonGap = 8;
-            int buttonW = (contentW - buttonGap * 2) / 3;
-
-            if (inside(mouseX, mouseY, contentX, controlsY - 5, buttonW, 38)) {
-                triggerClick(settingKey(contentX, controlsY));
-                ModuleRegistry.hudStyle = (ModuleRegistry.hudStyle + 1) % HUD_STYLE_NAMES.length;
-                ClientConfig.save();
-                return true;
-            }
-            if (inside(mouseX, mouseY, contentX + buttonW + buttonGap, controlsY - 5, buttonW, 38)) {
-                triggerClick(settingKey(contentX + buttonW + buttonGap, controlsY));
-                ModuleRegistry.hudAnimations = !ModuleRegistry.hudAnimations;
-                ClientConfig.save();
-                return true;
-            }
-            if (inside(mouseX, mouseY, contentX + (buttonW + buttonGap) * 2, controlsY - 5, buttonW, 38)) {
-                triggerClick(settingKey(contentX + (buttonW + buttonGap) * 2, controlsY));
-                double[] levels = {8.0, 10.0, 12.5, 15.0};
-                int current = 0;
-                for (int i = 0; i < levels.length; i++) if (Math.abs(levels[i] - ModuleRegistry.fullbrightGamma) < 0.01) current = i;
-                ModuleRegistry.fullbrightGamma = levels[(current + 1) % levels.length];
-                ClientConfig.save();
-                return true;
-            }
-
-            int paletteY = controlsY + 61;
-            int swatchGap = 8;
-            int swatchW = (contentW - swatchGap * 3) / 4;
-            for (int i = 0; i < HUD_PALETTE.length; i++) {
-                int col = i % 4;
-                int row = i / 4;
-                int x = contentX + col * (swatchW + swatchGap);
-                int y = paletteY + row * 34;
-                if (inside(mouseX, mouseY, x, y - 4, swatchW, 36)) {
-                    triggerClick("palette:" + i);
-                    ModuleRegistry.hudAccentColor = HUD_PALETTE[i];
-                    ClientConfig.save();
-                    return true;
-                }
-            }
-
-            int aimY = panelY + panelH - 55;
-            if (inside(mouseX, mouseY, contentX, aimY - 5, contentW, 34)) {
-                triggerClick(settingKey(contentX, aimY));
-                float[] strengths = {0.045f, 0.060f, 0.075f, 0.090f};
-                int current = 0;
-                for (int i = 0; i < strengths.length; i++) if (Math.abs(strengths[i] - ModuleRegistry.aimAssistStrength) < 0.002f) current = i;
-                ModuleRegistry.aimAssistStrength = strengths[(current + 1) % strengths.length];
                 ClientConfig.save();
                 return true;
             }
