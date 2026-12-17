@@ -386,10 +386,10 @@ public final class ApexClientScreen extends Screen {
                                   boolean active, String icon) {
         rounded(g, x, y, x + w, y + 28, active ? 0xFFFF4D9D : 0xB52B2435);
         if (active) drawPinkBorder(g, x, y, x + w, y + 28, 0xFFFFB6D9);
-        String compactLabel = w < 58
+        String compactLabel = w < 90
                 ? (label.equals("VIEWMODELS") ? "VIEW" : label.equals("OPTIMIZERS") ? "OPT" : label)
                 : label;
-        if (w >= 58) {
+        if (w >= 90) {
             drawVectorIcon(g, icon, x + 6, y + 6, 16, active ? 0xFFFFFFFF : 0xFFD8C9D8);
             g.drawString(font, compactLabel, x + 26, y + 10, 0xFFF9F3F9, false);
         } else {
@@ -893,7 +893,7 @@ public final class ApexClientScreen extends Screen {
                     active ? 0.95f * rgbPulse : 0.20f * rgbPulse);
             editorControls.add(new EditorControl("hud.palette." + i, x, y, swatchW, 25));
         }
-        g.drawString(font, "TPS is not shown: the client has no dependable server TPS reading.",
+        g.drawString(font, "Server TPS is estimated from server time packets; it shows -- until a sample is available.",
                 contentX, paletteY + 79, 0xFF77889D, false);
     }
 
