@@ -22,6 +22,16 @@ public final class ApexClientScreen extends Screen {
     private static final int INNER_RADIUS = 66;
     // Precomputed immutable scanlines keep expensive geometry math out of the render loop.
     private static final int[][][] SEGMENT_SPANS = buildSegmentSpans();
+    private static final String[][] PERFORMANCE_MODS = {
+            {"Sodium", "sodium"},
+            {"Lithium", "lithium"},
+            {"FerriteCore", "ferritecore"},
+            {"ImmediatelyFast", "immediatelyfast"},
+            {"EntityCulling", "entityculling"},
+            {"ModernFix", "modernfix"},
+            {"Dynamic FPS", "dynamic_fps"}
+    };
+    private static final boolean[] PERFORMANCE_MODS_INSTALLED = detectPerformanceMods();
     private static final int[] PALETTE = {
             0xFF8BE9FF, 0xFFB9A4FF, 0xFFFF9EC7, 0xFF83E6B2,
             0xFFFFCA7A, 0xFF86AFFF, 0xFF80E8E0, 0xFFFFFFFF
@@ -50,6 +60,8 @@ public final class ApexClientScreen extends Screen {
     private int themeGridY;
     private long lastFrameNanos;
     private float transition = 1.0f;
+    private Control draggingControl;
+    private double draggingMouseX;
 
     public ApexClientScreen() {
         super(Component.literal("Apex Visual Client"));
@@ -304,25 +316,30 @@ public final class ApexClientScreen extends Screen {
                         client.options.renderDistance().get(), 2, 32,
                         value -> {
                             client.options.renderDistance().set((int) Math.round(value));
-                            client.options.save();
                         });
                 y += h + gap;
                 addSlider(x, y, w, h, "Simulation distance (chunks)",
                         client.options.simulationDistance().get(), 2, 32,
                         value -> {
                             client.options.simulationDistance().set((int) Math.round(value));
-                            client.options.save();
                         });
                 y += h + gap;
                 addSlider(x, y, w, h, "Entity distance scaling",
                         client.options.entityDistanceScaling().get(), 0.5, 2.0,
                         value -> {
                             client.options.entityDistanceScaling().set(value);
-                            client.options.save();
                         });
             }
             default -> { }
         }
+    }
+
+    private static boolean[] detectPerformanceMods() {
+        boolean[] installed = new boolean[PERFORMANCE_MODS.length];
+        for (int i = 0; i < PERFORMANCE_MODS.length; i++) {
+            installed[i] = FabricLoader.getInstance().isModLoaded(PERFORMANCE_MODS[i][1]);
+        }
+        return installed;
     }
 
     private void addToggle(int x, int y, int w, int h, String label, boolean current,
@@ -341,7 +358,6 @@ public final class ApexClientScreen extends Screen {
                 value, min, max, next -> {
                     setter.accept(next);
                     VisualSettings.sanitize();
-                    ClientConfig.save();
                 }, null));
     }
 
@@ -504,24 +520,15 @@ public final class ApexClientScreen extends Screen {
         g.drawString(font, "OPTIONAL OPTIMIZATION MODS  ·  DETECTED LOCALLY",
                 x + 1, y, 0xFF8FA2BA, false);
 
-        String[][] mods = {
-                {"Sodium", "sodium"},
-                {"Lithium", "lithium"},
-                {"FerriteCore", "ferritecore"},
-                {"ImmediatelyFast", "immediatelyfast"},
-                {"EntityCulling", "entityculling"},
-                {"ModernFix", "modernfix"},
-                {"Dynamic FPS", "dynamic_fps"}
-        };
-        for (int i = 0; i < mods.length; i++) {
+        for (int i = 0; i < PERFORMANCE_MODS.length; i++) {
             int col = i % columns;
             int row = i / columns;
             int cardX = x + col * (cardW + gap);
             int cardY = y + 17 + row * (cardH + 5);
-            boolean loaded = FabricLoader.getInstance().isModLoaded(mods[i][1]);
+            boolean loaded = PERFORMANCE_MODS_INSTALLED[i];
             round(g, cardX, cardY, cardX + cardW, cardY + cardH, 6,
                     loaded ? 0xA52A765F : 0x8B1A2938);
-            g.drawString(font, mods[i][0], cardX + 8, cardY + 8,
+            g.drawString(font, PERFORMANCE_MODS[i][0], cardX + 8, cardY + 8,
                     loaded ? 0xFFE5FFF4 : 0xFFB7C4D3, false);
             String status = loaded ? "FOUND" : "NOT FOUND";
             int statusX = cardX + cardW - font.width(status) - 8;
@@ -599,18 +606,44 @@ public final class ApexClientScreen extends Screen {
         for (Control control : controls) {
             if (!inside(mouseX, mouseY, control.x(), control.y(), control.w(), control.h())) continue;
             if (control.slider() != null) {
-                int trackX = control.x() + 147;
-                int trackW = Math.max(16, control.w() - 194);
-                double amount = Math.max(0.0, Math.min(1.0, (mouseX - trackX) / trackW));
-                double value = control.min() + (control.max() - control.min()) * amount;
-                control.slider().accept(value);
-                ClientConfig.save();
+                draggingControl = control;
+                draggingMouseX = mouseX;
+                updateDraggedSlider(control, draggingMouseX);
             } else if (control.action() != null) {
                 control.action().run();
             }
             return true;
         }
         return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean mouseDragged(MouseButtonEvent event, double offsetX, double offsetY) {
+        if (draggingControl != null && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            draggingMouseX += offsetX;
+            updateDraggedSlider(draggingControl, draggingMouseX);
+            return true;
+        }
+        return super.mouseDragged(event, offsetX, offsetY);
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && draggingControl != null) {
+            draggingControl = null;
+            ClientConfig.save();
+            Minecraft.getInstance().options.save();
+            return true;
+        }
+        return super.mouseReleased(event);
+    }
+
+    private static void updateDraggedSlider(Control control, double mouseX) {
+        int trackX = control.x() + 147;
+        int trackW = Math.max(16, control.w() - 194);
+        double amount = Math.max(0.0, Math.min(1.0, (mouseX - trackX) / trackW));
+        double value = control.min() + (control.max() - control.min()) * amount;
+        control.slider().accept(value);
     }
 
     private boolean clickPerformanceProfile(double mouseX, double mouseY) {
