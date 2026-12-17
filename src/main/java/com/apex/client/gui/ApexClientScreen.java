@@ -201,12 +201,21 @@ public final class ApexClientScreen extends Screen {
         g.fill(panelX + 1, panelY + 1, panelX + panelW - 1, panelY + 2,
                 withAlpha(0xFFFFFFFF, 40));
         if (VisualSettings.themeIndex == 0 || VisualSettings.themeIndex == 8 || VisualSettings.themeIndex == 9) {
-            float pulse = (!VisualSettings.animationsEnabled || VisualSettings.reducedMotion)
-                    ? 0.5f : 0.5f + 0.5f * (float) Math.sin(now / 1_100_000_000.0);
+            boolean animated = VisualSettings.animationsEnabled && !VisualSettings.reducedMotion;
+            float pulse = animated
+                    ? 0.5f + 0.5f * (float) Math.sin(now / 1_100_000_000.0) : 0.5f;
             int glow = withAlpha(VisualSettings.accentColor, Math.round(22 + pulse * 20));
             g.fill(panelX + 3, panelY + 4, panelX + 5, panelY + panelH - 4, glow);
             g.fill(panelX + panelW - 5, panelY + 4, panelX + panelW - 3, panelY + panelH - 4,
                     withAlpha(VisualSettings.secondaryColor, Math.round(14 + pulse * 14)));
+
+            // A slow specular sweep gives the Liquid Glass surface a moving reflection.
+            int sweepWidth = Math.min(112, Math.max(24, panelW / 8));
+            int sweepRange = Math.max(1, panelW - sweepWidth - 48);
+            float sweepPhase = animated ? (now % 3_200_000_000L) / 3_200_000_000.0f : 0.5f;
+            int sweepX = panelX + 24 + Math.round(sweepPhase * sweepRange);
+            round(g, sweepX, panelY + 1, sweepX + sweepWidth, panelY + 3, 2,
+                    withAlpha(0xFFFFFFFF, Math.round(42 + pulse * 24)));
         }
     }
 
