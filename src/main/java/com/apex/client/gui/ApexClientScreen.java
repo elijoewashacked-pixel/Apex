@@ -287,8 +287,10 @@ public final class ApexClientScreen extends Screen {
         g.drawString(font, page.subtitle(), detailX + 25, detailY + 29, 0xFF8292A8, false);
 
         if (selectedPage == 1) {
+            ensureControlsBuilt();
             drawThemeGrid(g, mouseX, mouseY, now);
         } else if (selectedPage == 4) {
+            ensureControlsBuilt();
             drawPresets(g, mouseX, mouseY);
         } else if (selectedPage == 5) {
             int clipTop = detailY + 55;
