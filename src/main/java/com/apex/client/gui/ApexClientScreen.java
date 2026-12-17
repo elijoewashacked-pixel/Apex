@@ -514,7 +514,10 @@ public final class ApexClientScreen extends Screen {
                         value -> client.options.framerateLimit().set((int) Math.round(value)));
                 y += h + gap;
                 addToggle(x, y, w, h, "Vertical sync (VSync)", client.options.enableVsync().get(),
-                        value -> client.options.enableVsync().set(value));
+                        value -> {
+                            client.options.enableVsync().set(value);
+                            client.options.save();
+                        });
                 y += h + gap;
                 addToggle(x, y, w, h, "Entity shadows", client.options.entityShadows().get(),
                         value -> {
