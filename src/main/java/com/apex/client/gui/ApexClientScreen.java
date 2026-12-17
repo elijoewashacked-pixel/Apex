@@ -51,9 +51,11 @@ public final class ApexClientScreen extends Screen {
     private record EditorControl(String action, int x, int y, int w, int h) {}
     private record EditorSlider(String property, int x, int y, int w, int h,
                                 int trackX, int trackW, float min, float max) {}
+    private record CategoryHeader(ModuleCategory category, int x, int y, int w, int h) {}
     private enum EditorPage { HUD, VIEWMODEL, OPTIMIZERS }
     private final List<EditorControl> editorControls = new ArrayList<>();
     private final List<EditorSlider> editorSliders = new ArrayList<>();
+    private final List<CategoryHeader> categoryHeaders = new ArrayList<>();
     private EditorSlider activeSlider;
     private EditorPage editorPage = EditorPage.HUD;
     private boolean editingOffhand;
@@ -61,6 +63,7 @@ public final class ApexClientScreen extends Screen {
     private boolean editorMenuOpen;
     private int selectedHudWidget = ApexHud.WIDGET_FPS;
     private int editorScroll;
+    private int mobileModuleScroll;
 
     public ApexClientScreen() { super(Component.literal("Apex Client")); }
 
@@ -107,6 +110,7 @@ public final class ApexClientScreen extends Screen {
         blockRows.clear();
         editorControls.clear();
         editorSliders.clear();
+        categoryHeaders.clear();
         long now = System.currentTimeMillis();
         float rgbPhase = (now % 7000L) / 7000.0f;
         float rgbPulse = 0.82f + 0.18f * (0.5f + 0.5f * (float) Math.sin(now / 420.0));
@@ -117,6 +121,11 @@ public final class ApexClientScreen extends Screen {
         }
 
         renderMainMenuHeader(g, rgbPhase, rgbPulse);
+        if (width < 780) {
+            renderMobileCategoryMenu(g, mouseX, mouseY, rgbPhase, rgbPulse);
+            renderHamburgerMenu(g, rgbPhase, rgbPulse);
+            return;
+        }
         int gridX = 16;
         int gridY = 62;
         int gap = 8;
@@ -137,6 +146,7 @@ public final class ApexClientScreen extends Screen {
             g.drawString(font, title, x + 9, headerY + 12, 0xFFEAF4FC, false);
             g.drawString(font, expanded ? "−" : "+", x + columnWidth - 17,
                     headerY + 11, 0xFF65E4FF, false);
+            categoryHeaders.add(new CategoryHeader(category, x, headerY, columnWidth, 34));
             if (expanded) {
                 rounded(g, x, moduleY, x + columnWidth, panelBottom, 0xB91A2B3D);
                 for (int moduleIndex = 0; moduleIndex < modules.size(); moduleIndex++) {
@@ -172,6 +182,112 @@ public final class ApexClientScreen extends Screen {
     }
 
 
+
+
+    private int mobileCategoryRows() {
+        return (ModuleCategory.values().length + 1) / 2;
+    }
+
+    private int mobileCategoryGridBottom() {
+        return 62 + mobileCategoryRows() * 42;
+    }
+
+    private int mobileModuleRows() {
+        return selected == null ? 0 : (ModuleRegistry.in(selected).size() + 1) / 2;
+    }
+
+    private int mobileModuleContentBottom() {
+        return mobileCategoryGridBottom() + 30 + mobileModuleRows() * 40 - mobileModuleScroll;
+    }
+
+    private int mobileMaxScroll() {
+        int bottom = mobileCategoryGridBottom() + 30 + mobileModuleRows() * 40;
+        return Math.max(0, bottom - (height - 24));
+    }
+
+    private void renderMobileCategoryMenu(GuiGraphics g, int mouseX, int mouseY,
+                                          float rgbPhase, float rgbPulse) {
+        int gap = 8;
+        int columns = 2;
+        int cardW = Math.max(1, (width - 32 - gap) / columns);
+        int cardH = 34;
+        int index = 0;
+        for (ModuleCategory category : ModuleCategory.values()) {
+            int col = index % columns;
+            int row = index / columns;
+            int x = 16 + col * (cardW + gap);
+            int y = 62 + row * 42;
+            boolean active = selected == category && expandedCategories.contains(category);
+            boolean hovered = inside(mouseX, mouseY, x, y, cardW, cardH);
+            rounded(g, x, y, x + cardW, y + cardH,
+                    active ? 0xFF51213F : hovered ? 0xFF302236 : 0xD51A1727);
+            drawPinkBorder(g, x, y, x + cardW, y + cardH,
+                    active ? 0xFFFF65AD : hovered ? 0xCCFF7DB9 : 0x667A536F);
+            drawVectorIcon(g, categoryIcon(category), x + 8, y + 7, 20,
+                    active ? 0xFFFF83BD : 0xFFBBAFC2);
+            String title = category.title.toUpperCase(Locale.ROOT);
+            if (font.width(title) > cardW - 48) title = font.plainSubstrByWidth(title, cardW - 54) + "…";
+            g.drawString(font, title, x + 34, y + 12, 0xFFF7F1F7, false);
+            g.drawString(font, active ? "−" : "+", x + cardW - 15, y + 11,
+                    0xFFFF8CC2, false);
+            categoryHeaders.add(new CategoryHeader(category, x, y, cardW, cardH));
+            index++;
+        }
+
+        if (selected == null) {
+            g.drawString(font, "Select a category to see its modules.", 16,
+                    mobileCategoryGridBottom() + 16, 0xFFBCAFC2, false);
+            return;
+        }
+
+        int titleY = mobileCategoryGridBottom() + 8;
+        int rowsTop = titleY + 20 - mobileModuleScroll;
+        g.drawString(font, selected.title.toUpperCase(Locale.ROOT) + " MODULES",
+                16, titleY, 0xFFFFF4FA, false);
+
+        List<Module> modules = ModuleRegistry.in(selected);
+        for (int i = 0; i < modules.size(); i++) {
+            Module module = modules.get(i);
+            int col = i % 2;
+            int row = i / 2;
+            int x = 16 + col * (cardW + gap);
+            int y = rowsTop + row * 40;
+            boolean enabled = module.enabled();
+            boolean hovered = inside(mouseX, mouseY, x, y, cardW, 34);
+            rounded(g, x, y, x + cardW, y + 34,
+                    enabled ? 0xFF3D3444 : hovered ? 0xFF302638 : 0xD51A1727);
+            drawPinkBorder(g, x, y, x + cardW, y + 34,
+                    enabled ? 0xFFFF65AD : 0x667A536F);
+            String label = module.name();
+            if (font.width(label) > cardW - 55) label = font.plainSubstrByWidth(label, cardW - 62) + "…";
+            g.drawString(font, label, x + 9, y + 12, 0xFFF5EFF5, false);
+
+            int toggleX = x + cardW - 38;
+            rounded(g, toggleX, y + 9, toggleX + 28, y + 25,
+                    enabled ? 0xFFFF4D9D : 0xFF564A5A);
+            int knobX = enabled ? toggleX + 15 : toggleX + 2;
+            rounded(g, knobX, y + 11, knobX + 11, y + 23, 0xFFFFF8FC);
+            rows.add(new Row(module, x, y, cardW, 34));
+        }
+
+        if (selected == ModuleCategory.BLOCKS) {
+            renderBlockPicker(g, 16, rgbPhase, rgbPulse);
+        } else if (selected == ModuleCategory.CUSTOMIZE) {
+            renderCustomize(g, 16, rgbPhase, rgbPulse);
+        }
+    }
+
+    private String categoryIcon(ModuleCategory category) {
+        return switch (category) {
+            case MOVEMENT -> "viewmodel";
+            case COMBAT -> "sword";
+            case VISUALS -> "fps";
+            case BLOCKS -> "blocks";
+            case CUSTOMIZE -> "settings";
+            case PLAYER -> "armor";
+            case WORLD -> "direction";
+        };
+    }
 
     private int hamburgerX() { return Math.max(8, width - 48); }
     private int hamburgerY() { return 14; }
@@ -231,9 +347,10 @@ public final class ApexClientScreen extends Screen {
         g.drawString(font, "APEX", 70, 19, 0xFFFFF7FB, false);
         g.drawString(font, "CLIENT EDITOR", 70, 33, 0xFFBBAFC2, false);
 
-        int tabGap = 7;
-        int tabW = Math.min(132, Math.max(82, (width - 430) / 3));
-        int tabX = Math.max(220, (width - (tabW * 3 + tabGap * 2)) / 2);
+        int tabGap = width < 520 ? 4 : 7;
+        int tabX = width < 520 ? 126 : 220;
+        int tabRight = right - 42;
+        int tabW = Math.max(34, Math.min(132, (tabRight - tabX - tabGap * 2) / 3));
         drawWorkspaceTab(g, "workspace.hud", tabX, 23, tabW, "HUD",
                 editorPage == EditorPage.HUD, "modules");
         drawWorkspaceTab(g, "workspace.viewmodel", tabX + tabW + tabGap, 23, tabW, "VIEWMODELS",
@@ -269,8 +386,16 @@ public final class ApexClientScreen extends Screen {
                                   boolean active, String icon) {
         rounded(g, x, y, x + w, y + 28, active ? 0xFFFF4D9D : 0xB52B2435);
         if (active) drawPinkBorder(g, x, y, x + w, y + 28, 0xFFFFB6D9);
-        drawVectorIcon(g, icon, x + 7, y + 6, 16, active ? 0xFFFFFFFF : 0xFFD8C9D8);
-        g.drawString(font, label, x + 28, y + 10, 0xFFF9F3F9, false);
+        String compactLabel = w < 58
+                ? (label.equals("VIEWMODELS") ? "VIEW" : label.equals("OPTIMIZERS") ? "OPT" : label)
+                : label;
+        if (w >= 58) {
+            drawVectorIcon(g, icon, x + 6, y + 6, 16, active ? 0xFFFFFFFF : 0xFFD8C9D8);
+            g.drawString(font, compactLabel, x + 26, y + 10, 0xFFF9F3F9, false);
+        } else {
+            g.drawString(font, compactLabel, x + (w - font.width(compactLabel)) / 2,
+                    y + 10, 0xFFF9F3F9, false);
+        }
         editorControls.add(new EditorControl(action, x, y, w, 28));
     }
 
@@ -463,6 +588,23 @@ public final class ApexClientScreen extends Screen {
                 g.fill(x + 3, y + 16, x + size - 3, y + 19, color);
                 g.fill(x + 3, y + 4, x + 6, y + 19, color);
             }
+            case "sword" -> {
+                drawIconLine(g, x + size - 5, y + 3, x + 5, y + size - 7, color, t + 1);
+                drawIconLine(g, x + 3, y + size - 5, x + 9, y + size - 11, color, t + 1);
+                drawIconLine(g, x + 4, y + size - 4, x + 11, y + size - 4, color, t);
+                drawIconLine(g, x + size - 7, y + 5, x + size - 3, y + 9, color, t + 1);
+            }
+            case "blocks" -> {
+                drawIconLine(g, cx, y + 3, x + size - 3, y + 8, color, t);
+                drawIconLine(g, x + size - 3, y + 8, cx, y + 13, color, t);
+                drawIconLine(g, cx, y + 13, x + 3, y + 8, color, t);
+                drawIconLine(g, x + 3, y + 8, cx, y + 3, color, t);
+                drawIconLine(g, x + 3, y + 8, x + 3, y + size - 4, color, t);
+                drawIconLine(g, cx, y + 13, cx, y + size - 2, color, t);
+                drawIconLine(g, x + size - 3, y + 8, x + size - 3, y + size - 4, color, t);
+                drawIconLine(g, x + 3, y + size - 4, cx, y + size - 1, color, t);
+                drawIconLine(g, cx, y + size - 1, x + size - 3, y + size - 4, color, t);
+            }
             case "armor" -> {
                 drawIconLine(g, cx, y + 2, x + size - 4, y + 6, color, t + 1);
                 drawIconLine(g, x + size - 4, y + 6, x + size - 6, y + size - 6, color, t + 1);
@@ -532,6 +674,7 @@ public final class ApexClientScreen extends Screen {
 
     /** Bottom edge of the currently expanded dropdown, including its module rows. */
     private int categoryPanelsBottom() {
+        if (width < 780) return mobileModuleContentBottom();
         int bottom = 62 + 34;
         int moduleY = 62 + 38;
         for (ModuleCategory category : ModuleCategory.values()) {
@@ -1334,15 +1477,9 @@ public final class ApexClientScreen extends Screen {
             }
         }
 
-        int gridX = 16;
-        int gridY = 62;
-        int categoryGap = 8;
-        int categoryCount = ModuleCategory.values().length;
-        int columnWidth = Math.max(112, (panelW - 32 - categoryGap * (categoryCount - 1)) / categoryCount);
-        int categoryIndex = 0;
-        for (ModuleCategory category : ModuleCategory.values()) {
-            int x = gridX + categoryIndex * (columnWidth + categoryGap);
-            if (inside(mouseX, mouseY, x, gridY, columnWidth, 34)) {
+        for (CategoryHeader header : categoryHeaders) {
+            if (inside(mouseX, mouseY, header.x, header.y, header.w, header.h)) {
+                ModuleCategory category = header.category;
                 boolean wasExpanded = expandedCategories.contains(category);
                 expandedCategories.clear();
                 if (wasExpanded) {
@@ -1352,12 +1489,12 @@ public final class ApexClientScreen extends Screen {
                     expandedCategories.add(category);
                     selected = category;
                 }
+                mobileModuleScroll = 0;
                 blockPage = 0;
                 blockSearchFocused = false;
                 triggerClick("category:" + category.name());
                 return true;
             }
-            categoryIndex++;
         }
 
         if (selected == ModuleCategory.BLOCKS) {
@@ -1548,6 +1685,11 @@ public final class ApexClientScreen extends Screen {
                         blockPage + (verticalAmount > 0 ? -1 : 1)));
                 return true;
             }
+        }
+        if (width < 780 && verticalAmount != 0.0) {
+            mobileModuleScroll = Math.max(0, Math.min(mobileMaxScroll(),
+                    mobileModuleScroll + (verticalAmount > 0 ? -36 : 36)));
+            return true;
         }
         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
