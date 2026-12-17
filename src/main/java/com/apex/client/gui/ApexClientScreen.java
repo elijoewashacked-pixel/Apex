@@ -419,14 +419,16 @@ public final class ApexClientScreen extends Screen {
 
         int scaleY = rotationY + 45;
         drawViewmodelSlider(g, "scale", "SCALE", scaleY, contentX, controlW, rgbPhase + 0.30f, rgbPulse);
+        int swingY = scaleY + 45;
+        drawViewmodelSlider(g, "swing", "SWING SPEED", swingY, contentX, contentW, rgbPhase + 0.38f, rgbPulse);
         drawEditorActionButton(g, "vm.reset", contentX + controlW + controlGap, scaleY,
                 controlW * 2 + controlGap, 36,
                 "RESET " + (editingOffhand ? "OFFHAND" : "MAIN HAND"),
                 rgbPhase + 0.42f, rgbPulse);
-        g.drawString(font, "Drag a slider to adjust the live first-person hand position, rotation, or scale.",
-                contentX, scaleY + 43, 0xFF77889D, false);
-        g.drawString(font, "Main hand and offhand have independent saved settings.",
-                contentX, scaleY + 56, 0xFF77889D, false);
+        g.drawString(font, "Drag the sliders to adjust hand position, rotation, scale, and swing speed.",
+                contentX, swingY + 43, 0xFF77889D, false);
+        g.drawString(font, "Main hand and offhand have independent position settings. Swing speed is shared.",
+                contentX, swingY + 56, 0xFF77889D, false);
     }
 
     private float viewmodelValue(String property) {
@@ -438,6 +440,7 @@ public final class ApexClientScreen extends Screen {
             case "yaw" -> editingOffhand ? ModuleRegistry.viewmodelOffYaw : ModuleRegistry.viewmodelMainYaw;
             case "roll" -> editingOffhand ? ModuleRegistry.viewmodelOffRoll : ModuleRegistry.viewmodelMainRoll;
             case "scale" -> editingOffhand ? ModuleRegistry.viewmodelOffScale : ModuleRegistry.viewmodelMainScale;
+            case "swing" -> ModuleRegistry.viewmodelSwingSpeed;
             default -> 0.0f;
         };
     }
@@ -451,14 +454,17 @@ public final class ApexClientScreen extends Screen {
             case "yaw" -> { if (editingOffhand) ModuleRegistry.viewmodelOffYaw = value; else ModuleRegistry.viewmodelMainYaw = value; }
             case "roll" -> { if (editingOffhand) ModuleRegistry.viewmodelOffRoll = value; else ModuleRegistry.viewmodelMainRoll = value; }
             case "scale" -> { if (editingOffhand) ModuleRegistry.viewmodelOffScale = value; else ModuleRegistry.viewmodelMainScale = value; }
+            case "swing" -> ModuleRegistry.viewmodelSwingSpeed = value;
         }
     }
 
     private void drawViewmodelSlider(GuiGraphics g, String property, String label, int y, int x, int w,
                                      float rgbPhase, float rgbPulse) {
         float min = property.equals("scale") ? 0.5f
+                : property.equals("swing") ? 0.25f
                 : property.equals("pitch") || property.equals("yaw") || property.equals("roll") ? -180.0f : -1.5f;
         float max = property.equals("scale") ? 2.0f
+                : property.equals("swing") ? 3.0f
                 : property.equals("pitch") || property.equals("yaw") || property.equals("roll") ? 180.0f : 1.5f;
         float value = viewmodelValue(property);
         int h = 36;
@@ -466,6 +472,7 @@ public final class ApexClientScreen extends Screen {
         rgbGlowFrame(g, x, y, x + w, y + h, rgbPhase, 0.42f * rgbPulse);
         String display = property.equals("pitch") || property.equals("yaw") || property.equals("roll")
                 ? String.format(Locale.ROOT, "%.0f°", value)
+                : property.equals("swing") ? String.format(Locale.ROOT, "%.2fx", value)
                 : String.format(Locale.ROOT, "%.2f", value);
         g.drawString(font, label, x + 8, y + 5, 0xFFE2EAF3, false);
         g.drawString(font, display, x + w - font.width(display) - 8, y + 5, 0xFF9FE7F4, false);
@@ -484,7 +491,7 @@ public final class ApexClientScreen extends Screen {
         double ratio = Math.max(0.0, Math.min(1.0, (mouseX - slider.trackX) / slider.trackW));
         float value = (float) (slider.min + ratio * (slider.max - slider.min));
         float step = slider.property.equals("pitch") || slider.property.equals("yaw")
-                || slider.property.equals("roll") ? 1.0f : 0.01f;
+                || slider.property.equals("roll") ? 1.0f : slider.property.equals("swing") ? 0.05f : 0.01f;
         value = Math.round(value / step) * step;
         value = Math.max(slider.min, Math.min(slider.max, value));
         setViewmodelValue(slider.property, value);
@@ -727,6 +734,7 @@ public final class ApexClientScreen extends Screen {
         setViewmodelValue("yaw", yaw);
         setViewmodelValue("roll", roll);
         setViewmodelValue("scale", scale);
+        ModuleRegistry.viewmodelSwingSpeed = 1.0f;
     }
 
     private void renderCombatTuning(GuiGraphics g, int contentX, float rgbPhase, float rgbPulse) {
