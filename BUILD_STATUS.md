@@ -9,10 +9,10 @@
 ## Implemented
 
 - Converted the branch to a visual-only client and removed the old gameplay/anti-cheat implementation from this build branch.
-- Six-section circular navigation with precomputed scanline and border geometry, accent gradients, and animated page transitions.
+- Six-section circular navigation with precomputed scanline and border geometry, accent gradients, animated page transitions, and cached icon ItemStacks.
 - Ten material themes, independent accent/secondary color palettes, animated hover feedback, and an optional Minecraft background-blur pass.
-- Customizable FPS/coordinate HUD with text-only default, optional panel, dynamic two-color fade, visibility fade, opacity, scale, and X/Y positioning.
-- HUD text sampling is throttled to 10 updates per second rather than formatting coordinates every rendered frame.
+- Customizable FPS/coordinate/ping HUD with text-only default, optional panel, dynamic two-color fade, visibility fade, opacity, scale, and full-resolution X/Y positioning; the scaled HUD bounds are clamped to the visible screen.
+- HUD FPS, coordinates, and ping text sampling is throttled to 10 updates per second rather than formatting values every rendered frame; text shadows follow the HUD's fade transition.
 - Draggable settings sliders and a live HUD canvas that lets users drag the HUD element into position with edge/center snapping; preferences are written when the interaction finishes rather than on every drag event.
 - First-person viewmodel position/rotation/scale transforms and configurable forward/back swing animation.
 - Live 3D player/held-item reference preview on the viewmodel page.
@@ -25,9 +25,9 @@
 
 ## CI verification
 
-- GitHub Actions run `#106` passed for commit `5b117070e0d05a3a5949a2a04c28d71c13c54e01`; the Gradle build, runtime JAR packaging, and artifact upload all completed successfully.
-- The verified artifact is `ApexClient-0.7.0-alpha` (46,676 bytes; SHA-256 `50f0175f13a911d5ec7b823a975388ccc50cee065ac05d5886cad9bebddde533`).
-- Earlier runs `#94`–`#105` also passed, covering the GUI, HUD editor, performance monitor, adaptive render-distance controller, presets, and documentation.
+- GitHub Actions run `#120` passed for commit `67394c1936dc85d15d9e69e14494b3ad6a81233f`; the Gradle build, runtime JAR packaging, and artifact upload all completed successfully.
+- Verified artifact: `ApexClient-0.7.0-alpha`, 49,213 bytes, SHA-256 `4f89c39d808af9410be920679321e7c208e2d9b3b1d5606501c887170537e5ef`.
+- Recent build runs `#115`–`#120` passed, covering screen-aware HUD placement, cached telemetry, preview alignment, performance dashboard spacing, and radial icon caching.
 - CI validates compilation and JAR packaging; it does not replace in-game smoke testing or measured performance comparisons.
 
 ## Still pending before release
