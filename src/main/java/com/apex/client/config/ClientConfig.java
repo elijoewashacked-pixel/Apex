@@ -13,8 +13,9 @@ import java.nio.file.Path;
 
 public final class ClientConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final Path FILE = Minecraft.getInstance().gameDirectory.toPath()
-            .resolve("config/apex-visuals.json");
+    private static final Path CONFIG_DIR = Minecraft.getInstance().gameDirectory.toPath().resolve("config");
+    private static final Path FILE = CONFIG_DIR.resolve("apex-visuals.json");
+    private static final Path PRESET_DIR = CONFIG_DIR.resolve("apex-presets");
 
     private ClientConfig() {}
 
@@ -62,9 +63,42 @@ public final class ClientConfig {
     }
 
     public static void load() {
-        if (!Files.exists(FILE)) return;
+        loadFrom(FILE);
+    }
+
+    public static boolean hasPreset(int slot) {
+        return validSlot(slot) && Files.isRegularFile(presetFile(slot));
+    }
+
+    public static void savePreset(int slot) {
+        if (!validSlot(slot)) return;
+        save();
         try {
-            JsonObject root = JsonParser.parseString(Files.readString(FILE)).getAsJsonObject();
+            Files.createDirectories(PRESET_DIR);
+            Files.copy(FILE, presetFile(slot), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException exception) {
+            System.err.println("[Apex] Could not save preset " + slot + ": " + exception.getMessage());
+        }
+    }
+
+    public static void loadPreset(int slot) {
+        if (!validSlot(slot) || !Files.isRegularFile(presetFile(slot))) return;
+        loadFrom(presetFile(slot));
+        save();
+    }
+
+    private static boolean validSlot(int slot) {
+        return slot >= 1 && slot <= 3;
+    }
+
+    private static Path presetFile(int slot) {
+        return PRESET_DIR.resolve("preset-" + slot + ".json");
+    }
+
+    private static void loadFrom(Path source) {
+        if (!Files.exists(source)) return;
+        try {
+            JsonObject root = JsonParser.parseString(Files.readString(source)).getAsJsonObject();
             VisualSettings.themeIndex = integer(root, "themeIndex", VisualSettings.themeIndex);
             VisualSettings.accentColor = integer(root, "accentColor", VisualSettings.accentColor);
             VisualSettings.secondaryColor = integer(root, "secondaryColor", VisualSettings.secondaryColor);
@@ -99,7 +133,8 @@ public final class ClientConfig {
             VisualSettings.swingIntensity = decimal(root, "swingIntensity", VisualSettings.swingIntensity);
             VisualSettings.sanitize();
         } catch (Exception exception) {
-            System.err.println("[Apex] Could not load visual settings: " + exception.getMessage());
+            System.err.println("[Apex] Could not load visual settings from " + source.getFileName()
+                    + ": " + exception.getMessage());
         }
     }
 

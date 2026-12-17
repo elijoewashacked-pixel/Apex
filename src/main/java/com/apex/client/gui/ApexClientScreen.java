@@ -748,16 +748,46 @@ public final class ApexClientScreen extends Screen {
 
     private void drawPresets(GuiGraphics g, int mouseX, int mouseY) {
         int x = detailX + 14;
-        int y = detailY + 78;
+        int y = detailY + 76;
         int w = detailW - 28;
-        drawActionCard(g, x, y, w, 52, "SAVE CURRENT LOOK",
-                "All visual preferences are saved automatically.", true);
-        drawActionCard(g, x, y + 65, w, 52, "RESET VISUAL SETTINGS",
-                "Restore the default theme, HUD and viewmodel values.", false);
-        g.drawString(font, "CONFIG FILE", x + 2, y + 145, 0xFF8B9CB2, false);
-        g.drawString(font, "config/apex-visuals.json", x + 2, y + 160, 0xFFDCE6F2, false);
-        g.drawString(font, "The old gameplay-module configuration is not loaded.",
-                x + 2, y + 190, 0xFF73859B, false);
+        for (int slot = 1; slot <= 3; slot++) {
+            int cardY = y + (slot - 1) * 72;
+            boolean saved = ClientConfig.hasPreset(slot);
+            round(g, x, cardY, x + w, cardY + 60, 9,
+                    saved ? 0xA52A4054 : 0x88131F2D);
+            g.fill(x + 1, cardY + 1, x + w - 1, cardY + 2,
+                    withAlpha(slot == 1 ? VisualSettings.accentColor : 0xFFFFFFFF,
+                            slot == 1 ? 145 : 35));
+            g.drawString(font, "VISUAL PRESET 0" + slot, x + 10, cardY + 9,
+                    0xFFF0F5FC, false);
+            g.drawString(font, saved ? "SAVED SNAPSHOT" : "EMPTY SLOT",
+                    x + 10, cardY + 29, saved ? 0xFF9BE7BD : 0xFF8294AA, false);
+
+            int buttonW = 48;
+            int saveX = x + w - buttonW * 2 - 18;
+            int loadX = x + w - buttonW - 9;
+            drawPresetButton(g, mouseX, mouseY, saveX, cardY + 18, buttonW, 25,
+                    "SAVE", true);
+            drawPresetButton(g, mouseX, mouseY, loadX, cardY + 18, buttonW, 25,
+                    "LOAD", saved);
+        }
+
+        int resetY = y + 3 * 72 + 8;
+        drawActionCard(g, x, resetY, w, 52, "RESET VISUAL SETTINGS",
+                "Restore the default theme, HUD, motion and viewmodel values.", false);
+        g.drawString(font, "Stored locally in config/apex-presets/",
+                x + 2, resetY + 66, 0xFF8294AA, false);
+        g.drawString(font, "Your active settings continue to autosave.",
+                x + 2, resetY + 81, 0xFF8294AA, false);
+    }
+
+    private void drawPresetButton(GuiGraphics g, int mouseX, int mouseY,
+                                  int x, int y, int w, int h, String label, boolean enabled) {
+        boolean hovered = inside(mouseX, mouseY, x, y, w, h);
+        round(g, x, y, x + w, y + h, 6,
+                enabled ? (hovered ? 0xD044647F : 0xA32B4359) : 0x63202A35);
+        g.drawString(font, label, x + (w - font.width(label)) / 2, y + 8,
+                enabled ? 0xFFF0F6FC : 0xFF647386, false);
     }
 
     private void drawPerformance(GuiGraphics g, int mouseX, int mouseY) {
@@ -1033,13 +1063,26 @@ public final class ApexClientScreen extends Screen {
 
     private boolean clickPreset(double mouseX, double mouseY) {
         int x = detailX + 14;
-        int y = detailY + 78;
+        int y = detailY + 76;
         int w = detailW - 28;
-        if (inside(mouseX, mouseY, x, y, w, 52)) {
-            ClientConfig.save();
-            return true;
+        int buttonW = 48;
+        for (int slot = 1; slot <= 3; slot++) {
+            int cardY = y + (slot - 1) * 72;
+            int saveX = x + w - buttonW * 2 - 18;
+            int loadX = x + w - buttonW - 9;
+            if (inside(mouseX, mouseY, saveX, cardY + 18, buttonW, 25)) {
+                ClientConfig.savePreset(slot);
+                return true;
+            }
+            if (inside(mouseX, mouseY, loadX, cardY + 18, buttonW, 25)
+                    && ClientConfig.hasPreset(slot)) {
+                ClientConfig.loadPreset(slot);
+                return true;
+            }
         }
-        if (inside(mouseX, mouseY, x, y + 65, w, 52)) {
+
+        int resetY = y + 3 * 72 + 8;
+        if (inside(mouseX, mouseY, x, resetY, w, 52)) {
             VisualSettings.setTheme(0);
             VisualSettings.hudEnabled = true;
             VisualSettings.hudBackground = false;

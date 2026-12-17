@@ -15,7 +15,7 @@ The project focuses on interface design, HUD personalization, material themes, f
 - **Performance studio:** detects optional optimization mods already loaded in the instance, displays a 30-second FPS history with current/average/low readings, and provides editable render-distance, simulation-distance, entity-distance, entity-shadow, and ambient-occlusion settings.
 - **Adaptive render distance:** optional controller which slowly adjusts vanilla render distance toward a target FPS using a minimum/maximum range and cooldown. Disabled by default.
 - **One-click profiles:** Max FPS, Balanced, and Visuals profiles adjust vanilla graphics options. They are starting points, not guaranteed FPS results; actual gains depend on hardware, drivers, shaders, resource packs, and the rest of the mod set.
-- **Persistent preferences:** Apex visuals save to `config/apex-visuals.json`; vanilla graphics options save to Minecraft's `options.txt`.
+- **Persistent preferences:** Apex visuals save to `config/apex-visuals.json`; three reusable visual presets are stored under `config/apex-presets/`; vanilla graphics options save to Minecraft's `options.txt`.
 
 The material presets use Minecraft's background-blur pass with layered translucent surfaces, edge highlights, and accent lighting. They do not claim custom per-panel refraction or physically simulated glass.
 
