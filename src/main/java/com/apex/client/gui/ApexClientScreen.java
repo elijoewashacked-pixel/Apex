@@ -22,6 +22,13 @@ import java.util.function.DoubleConsumer;
 public final class ApexClientScreen extends Screen {
     private static final int OUTER_RADIUS = 142;
     private static final int INNER_RADIUS = 66;
+    private static final int PERFORMANCE_BODY_TOP = 55;
+    private static final int PERFORMANCE_CONTENT_TOP = 61;
+    private static final int PERFORMANCE_PROFILE_TOP = 228;
+    private static final int PERFORMANCE_CONTROLS_TOP = 280;
+    private static final int PERFORMANCE_ROW_HEIGHT = 23;
+    private static final int PERFORMANCE_ROW_GAP = 2;
+    private static final int PERFORMANCE_CONTROL_COUNT = 11;
     private static final String[][] PERFORMANCE_MODS = {
             {"Sodium", "sodium"},
             {"Lithium", "lithium"},
@@ -424,9 +431,9 @@ public final class ApexClientScreen extends Screen {
         int w = detailW - 28;
         int y = selectedPage == 0 ? detailY + 162
                 : selectedPage == 2 ? detailY + 211
-                : selectedPage == 5 ? detailY + 280 - performanceScroll : detailY + 63;
-        int h = selectedPage == 5 ? 23 : 27;
-        int gap = selectedPage == 5 ? 2 : 4;
+                : selectedPage == 5 ? detailY + PERFORMANCE_CONTROLS_TOP - performanceScroll : detailY + 63;
+        int h = selectedPage == 5 ? PERFORMANCE_ROW_HEIGHT : 27;
+        int gap = selectedPage == 5 ? PERFORMANCE_ROW_GAP : 4;
 
         switch (selectedPage) {
             case 0 -> {
@@ -814,7 +821,7 @@ public final class ApexClientScreen extends Screen {
 
     private void drawPerformance(GuiGraphics g, int mouseX, int mouseY) {
         int x = detailX + 14;
-        int y = detailY + 61 - performanceScroll;
+        int y = detailY + PERFORMANCE_CONTENT_TOP - performanceScroll;
         int gap = 5;
         int columns = 4;
         int cardW = (detailW - 28 - gap * (columns - 1)) / columns;
@@ -855,7 +862,7 @@ public final class ApexClientScreen extends Screen {
         g.drawString(font, "Profiles adjust Minecraft graphics options; actual FPS gains vary by system.",
                 x + 1, y + 158, 0xFF8294AA, false);
 
-        int profileY = detailY + 228 - performanceScroll;
+        int profileY = detailY + PERFORMANCE_PROFILE_TOP - performanceScroll;
         int profileGap = 7;
         int profileW = (detailW - 28 - profileGap * 2) / 3;
         drawProfileCard(g, mouseX, mouseY, x, profileY, profileW, "MAX FPS", "6 / 4 chunks");
@@ -926,8 +933,14 @@ public final class ApexClientScreen extends Screen {
                 panelY + panelH - 19, VisualSettings.accentColor, false);
     }
 
+    private int performanceContentBottom() {
+        return PERFORMANCE_CONTROLS_TOP
+                + (PERFORMANCE_CONTROL_COUNT - 1) * (PERFORMANCE_ROW_HEIGHT + PERFORMANCE_ROW_GAP)
+                + PERFORMANCE_ROW_HEIGHT;
+    }
+
     private int maxPerformanceScroll() {
-        int contentBottom = 553;
+        int contentBottom = performanceContentBottom();
         int viewportBottom = detailH - 9;
         return Math.max(0, contentBottom - viewportBottom);
     }
@@ -941,7 +954,7 @@ public final class ApexClientScreen extends Screen {
         if (maxScroll <= 0) return;
 
         g.fill(trackX, trackY, trackX + 2, trackBottom, 0x553D5065);
-        int contentHeight = 553 - 55;
+        int contentHeight = performanceContentBottom() - PERFORMANCE_BODY_TOP;
         int viewportHeight = trackHeight;
         int thumbHeight = Math.max(24,
                 Math.min(trackHeight, Math.round(trackHeight * (viewportHeight / (float) contentHeight))));
@@ -955,7 +968,7 @@ public final class ApexClientScreen extends Screen {
     public boolean mouseScrolled(double mouseX, double mouseY,
                                  double horizontalAmount, double verticalAmount) {
         if (selectedPage == 5 && inside(mouseX, mouseY,
-                detailX, detailY + 55, detailW, detailH - 64)) {
+                detailX, detailY + PERFORMANCE_BODY_TOP, detailW, detailH - (PERFORMANCE_BODY_TOP + 9))) {
             performanceScroll = Math.max(0, Math.min(maxPerformanceScroll(),
                     performanceScroll - (int) Math.round(verticalAmount * 24.0)));
             return true;
@@ -1042,7 +1055,7 @@ public final class ApexClientScreen extends Screen {
 
     private boolean clickPerformanceProfile(double mouseX, double mouseY) {
         int x = detailX + 14;
-        int y = detailY + 228 - performanceScroll;
+        int y = detailY + PERFORMANCE_PROFILE_TOP - performanceScroll;
         int gap = 7;
         int w = (detailW - 28 - gap * 2) / 3;
         int profile = -1;
