@@ -18,6 +18,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.EnumSet;
+import java.util.Set;
 
 public final class ApexClientScreen extends Screen {
     private static final int BLOCK_COLUMNS = 3;
@@ -34,7 +36,7 @@ public final class ApexClientScreen extends Screen {
     private String lastFilteredQuery;
     private String blockSearch = "";
     private boolean blockSearchFocused;
-    private boolean categoryDropdownOpen;
+    private final Set<ModuleCategory> expandedCategories = EnumSet.allOf(ModuleCategory.class);
     private int blockPage;
     private int panelX, panelY, panelW, panelH;
     private double pointerX, pointerY;
@@ -58,7 +60,7 @@ public final class ApexClientScreen extends Screen {
 
     @Override
     protected void init() {
-        panelW = Math.min(760, width - 32);
+        panelW = Math.min(1500, width - 32);
         panelH = Math.min(470, height - 32);
         panelX = (width - panelW) / 2;
         panelY = (height - panelH) / 2;
@@ -95,73 +97,49 @@ public final class ApexClientScreen extends Screen {
         g.drawString(font, "CLIENT  /  0.6.8 ALPHA", panelX + 82, panelY + 19, 0xFF55DDF5, false);
         g.drawString(font, "RIGHT SHIFT  ·  CLOSE", panelX + panelW - 160, panelY + 20, 0xFF8794A8, false);
 
-        int sideX = panelX + 16;
-        int sideY = panelY + 70;
-        boolean categoryHovered = inside(mouseX, mouseY, sideX, sideY, 132, 30);
-        float categoryHover = animateHover("category-dropdown", categoryHovered);
-        rounded(g, sideX, sideY, sideX + 132, sideY + 30,
-                categoryDropdownOpen ? 0xFF253A55 : (categoryHover > 0.05f ? 0xFF20344A : 0xFF172638));
-        rgbGlowFrame(g, sideX, sideY, sideX + 132, sideY + 30, rgbPhase, 0.72f * rgbPulse);
-        g.drawString(font, selected.title, sideX + 11, sideY + 10, 0xFF65E4FF, false);
-        g.drawString(font, categoryDropdownOpen ? "▲" : "▼", sideX + 112, sideY + 10, 0xFFB8C7D8, false);
-        if (categoryDropdownOpen) {
-            int optionY = sideY + 34;
-            int optionIndex = 0;
-            for (ModuleCategory category : ModuleCategory.values()) {
-                boolean active = category == selected;
-                rounded(g, sideX, optionY, sideX + 132, optionY + 28,
-                        active ? 0xFF263D55 : 0xF0182638);
-                rgbGlowFrame(g, sideX, optionY, sideX + 176, optionY + 28,
-                        rgbPhase + optionIndex * 0.09f, active ? 0.85f * rgbPulse : 0.24f * rgbPulse);
-                g.drawString(font, category.title, sideX + 10, optionY + 9,
-                        active ? 0xFF65E4FF : 0xFFD2DCE8, false);
-                optionY += 30;
-                optionIndex++;
-            }
-        }
-
-        int contentX = panelX + 164;
-        int contentY = panelY + 72;
-        int colW = (panelW - 190) / 2;
+        int gridX = panelX + 16;
+        int gridY = panelY + 70;
+        int gap = 8;
+        int categoryCount = ModuleCategory.values().length;
+        int columnWidth = Math.max(112, (panelW - 32 - gap * (categoryCount - 1)) / categoryCount);
         int index = 0;
-        for (Module module : ModuleRegistry.in(selected)) {
-            int col = index % 2;
-            int row = index / 2;
-            int x = contentX + col * (colW + 10);
-            int y = contentY + row * 62;
-            float hover = animateHover("module:" + module.name(), inside(mouseX, mouseY, x, y, colW, 52));
-            int yOffset = (int) Math.round(-hover * 2.0f - animateClick("module:" + module.name()) * 3.0f);
-            int drawY = y + yOffset;
-            int cardColor = module.enabled() ? 0xFF20394A : (hover > 0.05f ? 0xFF202E42 : 0xFF1A2535);
-            rounded(g, x, drawY, x + colW, drawY + 52, cardColor);
-            rgbGlowFrame(g, x, drawY, x + colW, drawY + 52,
-                    rgbPhase + (index * 0.071f), (module.enabled() ? 0.92f : 0.34f + hover * 0.3f) * rgbPulse);
-            g.drawString(font, module.name(), x + 12, drawY + 9, 0xFFF3F7FC, false);
-            String desc = module.description();
-            // Reserve space for the toggle at the right so descriptions never run beneath it.
-            int descriptionWidth = Math.max(36, colW - 84);
-            if (font.width(desc) > descriptionWidth) {
-                desc = font.plainSubstrByWidth(desc, descriptionWidth - 8) + "…";
+        for (ModuleCategory category : ModuleCategory.values()) {
+            int x = gridX + index * (columnWidth + gap);
+            int headerY = gridY;
+            int moduleY = headerY + 38;
+            List<Module> modules = ModuleRegistry.in(category);
+            boolean expanded = expandedCategories.contains(category);
+            int panelBottom = expanded ? moduleY + modules.size() * 29 + 6 : moduleY;
+            rounded(g, x, headerY, x + columnWidth, headerY + 34, 0xFF172638);
+            rgbGlowFrame(g, x, headerY, x + columnWidth, headerY + 34,
+                    rgbPhase + index * 0.09f, 0.78f * rgbPulse);
+            String title = category.title.toUpperCase(Locale.ROOT);
+            g.drawString(font, title, x + 9, headerY + 12, 0xFFEAF4FC, false);
+            g.drawString(font, expanded ? "−" : "+", x + columnWidth - 17,
+                    headerY + 11, 0xFF65E4FF, false);
+            if (expanded) {
+                rounded(g, x, moduleY, x + columnWidth, panelBottom, 0xB91A2B3D);
+                for (int moduleIndex = 0; moduleIndex < modules.size(); moduleIndex++) {
+                    Module module = modules.get(moduleIndex);
+                    int rowY = moduleY + moduleIndex * 29;
+                    boolean hovered = inside(mouseX, mouseY, x + 2, rowY, columnWidth - 4, 27);
+                    float hover = animateHover("module:" + module.name(), hovered);
+                    int bg = module.enabled() ? 0xFF24505B
+                            : (hover > 0.05f ? 0xFF263B50 : 0xFF1C3042);
+                    rounded(g, x + 3, rowY, x + columnWidth - 3, rowY + 26, bg);
+                    String label = module.name();
+                    int maxLabelWidth = columnWidth - 42;
+                    if (font.width(label) > maxLabelWidth) {
+                        label = font.plainSubstrByWidth(label, maxLabelWidth - 8) + "…";
+                    }
+                    g.drawString(font, label, x + 10, rowY + 9, 0xFFF0F5FA, false);
+                    int toggleColor = module.enabled() ? 0xFF55DDF5 : 0xFF566579;
+                    rounded(g, x + columnWidth - 25, rowY + 7,
+                            x + columnWidth - 10, rowY + 19, toggleColor);
+                    rows.add(new Row(module, x + 3, rowY, columnWidth - 6, 26));
+                }
             }
-            g.drawString(font, desc, x + 12, drawY + 27, 0xFF9AA9BC, false);
-            rounded(g, x + colW - 42, drawY + 17, x + colW - 14, drawY + 34,
-                    module.enabled() ? 0xFF55DDF5 : 0xFF455166);
-            rgbGlowFrame(g, x + colW - 42, drawY + 17, x + colW - 14, drawY + 34,
-                    rgbPhase + (index * 0.071f) + 0.2f, module.enabled() ? 0.95f : 0.28f);
-            g.fill(x + colW - (module.enabled() ? 24 : 40), drawY + 19,
-                    x + colW - (module.enabled() ? 16 : 32), drawY + 32, 0xFFFFFFFF);
-            rows.add(new Row(module, x, drawY, colW, 52));
             index++;
-        }
-
-        if (selected == ModuleCategory.BLOCKS) {
-            renderBlockPicker(g, contentX, rgbPhase, rgbPulse);
-        } else if (selected == ModuleCategory.CUSTOMIZE) {
-            renderCustomize(g, contentX, rgbPhase, rgbPulse);
-        } else if (selected == ModuleCategory.COMBAT) {
-            renderCombatTuning(g, contentX, rgbPhase, rgbPulse);
-        } else if (selected == ModuleCategory.MOVEMENT) {
-            renderMovementTuning(g, contentX, rgbPhase, rgbPulse);
         }
 
         // Draw the main frame last so the animated RGB edge remains visible above the header.
@@ -445,26 +423,24 @@ public final class ApexClientScreen extends Screen {
             return super.mouseClicked(event, doubleClick);
         }
 
-        int sx = panelX + 16, sy = panelY + 70;
-        if (inside(mouseX, mouseY, sx, sy, 132, 30)) {
-            categoryDropdownOpen = !categoryDropdownOpen;
-            blockSearchFocused = false;
-            return true;
-        }
-        if (categoryDropdownOpen) {
-            int optionY = sy + 34;
-            for (ModuleCategory category : ModuleCategory.values()) {
-                if (inside(mouseX, mouseY, sx, optionY, 132, 28)) {
-                    selected = category;
-                    categoryDropdownOpen = false;
-                    blockSearchFocused = false;
-                    triggerClick("category-dropdown");
-                    return true;
-                }
-                optionY += 30;
+        int gridX = panelX + 16;
+        int gridY = panelY + 70;
+        int gap = 8;
+        int categoryCount = ModuleCategory.values().length;
+        int columnWidth = Math.max(112, (panelW - 32 - gap * (categoryCount - 1)) / categoryCount);
+        int categoryIndex = 0;
+        for (ModuleCategory category : ModuleCategory.values()) {
+            int x = gridX + categoryIndex * (columnWidth + gap);
+            if (inside(mouseX, mouseY, x, gridY, columnWidth, 34)) {
+                if (!expandedCategories.remove(category)) expandedCategories.add(category);
+                selected = category;
+                blockSearchFocused = false;
+                triggerClick("category:" + category.name());
+                return true;
             }
-            categoryDropdownOpen = false;
+            categoryIndex++;
         }
+
         if (selected == ModuleCategory.BLOCKS) {
             int searchX = panelX + 164;
             int searchY = panelY + 154;
