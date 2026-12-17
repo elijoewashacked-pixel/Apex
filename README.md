@@ -1,39 +1,31 @@
-# Apex Client 0.6.8-alpha
+# Apex Client 0.7.0-alpha
 
-Fabric client project for Minecraft Java 1.21.11 (Java 21).
+A visual-only Fabric client for Minecraft Java 1.21.11, built with Java 21.
 
-## 0.6.8 changes
+Apex focuses on presentation and personalization. It does not include combat automation, movement manipulation, player or entity tracking, ESP, x-ray, reach modification, or other gameplay-advantage systems.
 
-- Replaced per-pixel animated RGB GUI borders with bounded edge/corner draws to eliminate thousands of transient point allocations per frame.
-- Paused module processing while the configuration GUI is open and skipped world ESP scanning/rendering behind the menu.
-- Reduced Block ESP's retained outline list to 256 targets and limited scanning to 12 sections per game tick, independent of rendered FPS.
-- Throttled nearest-target sorting and avoided allocating rejected block candidates.
-- Prevented in-progress Block ESP scans from repeatedly restarting during ordinary player movement.
+## Visual Studio
 
-## 0.6.7 changes
+Open the Apex interface with **Right Shift**. The visual studio includes:
 
-- Block ESP searches only loaded chunks and first checks each section palette for relevant block states before scanning positions. Results are published progressively, nearest-first, to reduce activation hitching.
-- Block ESP range remains configurable up to 128 blocks. The client does not force-load chunks; the effective search area is limited by the chunks currently loaded by the game/server.
-- Block outlines are capped to the nearest 256 matches; block tracers are capped to the nearest 96 targets to protect frame time.
-- Block tracer lines use the current outline color (including Rainbow) and share a separate Block Lines toggle in the Block ESP tab. The main Tracers module in Visuals must also be enabled.
-- The custom through-wall line pipeline is derived from Minecraft 1.21.11's vanilla line pipeline and changes only its depth-test behavior. Both endpoints still write the required line-width vertex element.
-- Block ESP selection still lists all registered non-air blocks, including blocks supplied by loaded mods, with search, paging, and saved selections.
-- GUI panels and controls have rounder corners and a damped spring click animation. Descriptions retain reserved space so they do not collide with module toggles.
-- Freecam is retained: toggle the module or press F6; move with WASD, Space, and Shift; hold Sprint for a speed boost. The Freecam speed setting remains in Movement.
-- The screen remains blur-free. The existing custom dark background and RGB GUI outlines remain.
+- A GTA-inspired selection-style home screen with animated hover elevation and highlighted cards.
+- Ten visual design presets: Liquid Glass, Glassmorphism, Neumorphism, Skeuomorphism, Flat Design, Material Design, Claymorphism, Aurora UI, Holographic UI, and Frosted Glass UI.
+- A live theme preview with accent swatches and controls for surface opacity, frosted sheen, corner radius, selection glow, motion speed, spacing, UI scale, border weight, icon scale, and shadow depth.
+- Theme profile save, duplicate, rename, import, and export. Theme JSON is copied to and read from the clipboard.
+- Independent informational HUD widgets for FPS, ping, coordinates, estimated server TPS, direction, keystrokes, and armor. Use **F8** to edit HUD placement in-world.
+- Main-hand and offhand viewmodel placement, scale, rotation, forward/back swing travel, swing speed, and slow swing.
+- Presentation preferences for reduced motion, animated backdrop, and menu vignette.
 
-## Installation / build
+Visual settings are stored in `config/apex-client.json`. Existing HUD and viewmodel values are migrated where possible; legacy module toggles are intentionally not restored.
 
-Use the GitHub patch ZIP as a root-level overlay, replacing files with matching paths and adding new files. Do not delete the rest of the repository. Run the GitHub Actions workflow and install the newly built `apex-client-0.6.8-alpha.jar`, removing any older Apex Client JAR from the mods folder first.
+## Design and rendering notes
 
-## Notes
+The frosted-glass controls render translucent surfaces and highlights using the existing Minecraft GUI pipeline. They do not claim to run a Gaussian or post-processing blur shader. This avoids the previous global-blur crash path.
 
-- Block ESP scans loaded client chunks only. A 128-block setting cannot show targets in chunks the client has not received.
-- Rendering is bounded to the nearest cached matches to avoid an uncontrolled number of outlines and lines.
-- Multiplayer movement, combat, and interaction behavior remains subject to server authority and server validation.
-- The project was source-checked and packaged in this workspace, but a full Gradle build and in-game test must still be run through GitHub Actions / Minecraft.
+The HUD TPS value is an estimate based on server time-update packets. It displays `--` until enough timing data has been observed; it is not a server-provided MSPT metric.
 
+The swing travel effect adds a smooth forward/back translation to the local first-person item presentation. It does not alter attack cooldowns, inputs, packets, or server combat behavior.
 
-## 0.6.8 performance update
+## Build
 
-See `PERFORMANCE-FIX-0.6.8.md` for the GUI and Block ESP performance changes.
+Use the repository's GitHub Actions Gradle workflow to build the Fabric mod. The output JAR is intended for Minecraft 1.21.11 with Java 21.
