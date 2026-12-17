@@ -6,6 +6,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -90,9 +91,12 @@ public final class ApexClientScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        // Use Minecraft's blur pass, then tint it: glass panels below reveal a softened scene.
-        super.renderBackground(graphics, mouseX, mouseY, delta);
-        graphics.fill(0, 0, width, height, 0x70050A14);
+        // Blur is optional because it costs GPU time on lower-end systems.
+        if (VisualSettings.glassBlur) {
+            super.renderBackground(graphics, mouseX, mouseY, delta);
+        }
+        graphics.fill(0, 0, width, height,
+                VisualSettings.glassBlur ? 0x70050A14 : 0xA0050A14);
     }
 
     @Override
@@ -233,7 +237,7 @@ public final class ApexClientScreen extends Screen {
             buildControls();
             drawControls(g, mouseX, mouseY);
         } else {
-            if (selectedPage == 2) drawViewmodelPreview(g, now);
+            if (selectedPage == 2) drawViewmodelPreview(g, mouseX, mouseY, now);
             buildControls();
             drawControls(g, mouseX, mouseY);
         }
@@ -307,6 +311,9 @@ public final class ApexClientScreen extends Screen {
                 y += h + gap;
                 addToggle(x, y, w, h, "Reduced motion", VisualSettings.reducedMotion,
                         value -> VisualSettings.reducedMotion = value);
+                y += h + gap;
+                addToggle(x, y, w, h, "Liquid Glass background blur", VisualSettings.glassBlur,
+                        value -> VisualSettings.glassBlur = value);
                 y += h + gap;
                 addSlider(x, y, w, h, "Animation speed", VisualSettings.animationSpeed, 0.15, 2.5,
                         value -> VisualSettings.animationSpeed = (float) value);
@@ -446,33 +453,41 @@ public final class ApexClientScreen extends Screen {
         }
     }
 
-    private void drawViewmodelPreview(GuiGraphics g, long now) {
+    private void drawViewmodelPreview(GuiGraphics g, int mouseX, int mouseY, long now) {
         int x = detailX + 14;
         int y = detailY + 63;
         int w = detailW - 28;
         round(g, x, y, x + w, y + 137, 11, 0x9B0B1725);
         g.fill(x + 1, y + 1, x + w - 1, y + 2, withAlpha(0xFFFFFFFF, 43));
-        g.drawString(font, "LIVE HELD-ITEM PREVIEW", x + 10, y + 9, 0xFFB9C8D9, false);
+        g.drawString(font, "LIVE 3D PLAYER / HELD-ITEM PREVIEW",
+                x + 10, y + 9, 0xFFB9C8D9, false);
 
         Minecraft client = Minecraft.getInstance();
-        ItemStack held = client.player == null ? ItemStack.EMPTY : client.player.getMainHandItem();
-        if (held.isEmpty()) held = new ItemStack(Items.SPYGLASS);
+        if (client.player != null) {
+            float previewMouseX = inside(mouseX, mouseY, x, y, w, 137) ? mouseX : x + w / 2.0f;
+            float previewMouseY = inside(mouseX, mouseY, x, y, w, 137) ? mouseY : y + 78.0f;
+            InventoryScreen.renderEntityInInventoryFollowsMouse(
+                    g, x + 10, y + 28, x + w - 10, y + 132,
+                    52, 0.0f, previewMouseX, previewMouseY, client.player
+            );
+            ItemStack held = client.player.getMainHandItem();
+            String heldName = held.isEmpty() ? "Empty hand" : held.getHoverName().getString();
+            g.drawString(font, heldName, x + 10, y + 116, 0xFFF0F5FC, false);
+        } else {
+            ItemStack reference = new ItemStack(Items.SPYGLASS);
+            g.pose().pushMatrix();
+            g.pose().translate(x + w / 2 - 20, y + 43);
+            g.pose().scale(2.5f, 2.5f);
+            g.renderItem(reference, 0, 0);
+            g.pose().popMatrix();
+            g.drawString(font, "Join a world to preview your player model.",
+                    x + 10, y + 112, 0xFF8294AA, false);
+        }
 
-        int previewX = x + w / 2 - 32;
-        int previewY = y + 34;
-        g.pose().pushMatrix();
-        g.pose().translate(previewX, previewY);
-        g.pose().scale(3.6f, 3.6f);
-        g.renderItem(held, 0, 0);
-        g.pose().popMatrix();
-
-        String heldName = held.getHoverName().getString();
-        g.drawString(font, heldName, x + (w - font.width(heldName)) / 2,
-                y + 100, 0xFFF0F5FC, false);
-        String state = "TRANSFORMS APPLY TO YOUR FIRST-PERSON HAND IN GAME";
+        String state = "VIEWMODEL SLIDERS APPLY TO YOUR FIRST-PERSON HAND";
         if (font.width(state) > w - 16) state = font.plainSubstrByWidth(state, w - 20);
         g.drawString(font, state, x + (w - font.width(state)) / 2,
-                y + 116, 0xFF7E91A8, false);
+                y + 123, 0xFF7E91A8, false);
     }
 
     private void drawThemeGrid(GuiGraphics g, int mouseX, int mouseY, long now) {

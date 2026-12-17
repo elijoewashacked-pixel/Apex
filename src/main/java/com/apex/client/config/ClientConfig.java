@@ -39,6 +39,7 @@ public final class ClientConfig {
 
             root.addProperty("animationsEnabled", VisualSettings.animationsEnabled);
             root.addProperty("reducedMotion", VisualSettings.reducedMotion);
+            root.addProperty("glassBlur", VisualSettings.glassBlur);
             root.addProperty("animationSpeed", VisualSettings.animationSpeed);
 
             root.addProperty("viewmodelX", VisualSettings.viewmodelX);
@@ -77,6 +78,7 @@ public final class ClientConfig {
 
             VisualSettings.animationsEnabled = bool(root, "animationsEnabled", VisualSettings.animationsEnabled);
             VisualSettings.reducedMotion = bool(root, "reducedMotion", VisualSettings.reducedMotion);
+            VisualSettings.glassBlur = bool(root, "glassBlur", VisualSettings.glassBlur);
             VisualSettings.animationSpeed = decimal(root, "animationSpeed", VisualSettings.animationSpeed);
 
             VisualSettings.viewmodelX = decimal(root, "viewmodelX", VisualSettings.viewmodelX);

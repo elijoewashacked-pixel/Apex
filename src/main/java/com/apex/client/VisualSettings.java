@@ -33,6 +33,7 @@ public final class VisualSettings {
 
     public static boolean animationsEnabled = true;
     public static boolean reducedMotion = false;
+    public static boolean glassBlur = true;
     public static float animationSpeed = 1.0f;
 
     public static float viewmodelX = 0.0f;
