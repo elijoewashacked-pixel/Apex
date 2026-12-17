@@ -284,7 +284,7 @@ public final class ApexClientScreen extends Screen {
     private static final String[] HUD_PALETTE_NAMES = {
             "CYAN", "VIOLET", "ROSE", "MINT", "AMBER", "CORAL", "BLUE", "WHITE"
     };
-    private static final String[] HUD_STYLE_NAMES = {"SLEEK", "MINIMAL", "NEON", "COMPACT"};
+    private static final String[] HUD_STYLE_NAMES = {"SLEEK", "MINIMAL", "NEON", "COMPACT", "ULTRA LITE"};
     private static final int[][] TRIGGER_DELAY_PRESETS = {
             {1, 1}, {2, 2}, {3, 3}, {1, 3}, {2, 4}, {3, 5}
     };
@@ -342,7 +342,7 @@ public final class ApexClientScreen extends Screen {
         int row3 = top + 69;
         int halfW = (contentW - gap) / 2;
         drawEditorActionButton(g, "hud.style", contentX, row3, halfW, 27,
-                "Style: " + HUD_STYLE_NAMES[Math.max(0, Math.min(3, ModuleRegistry.hudStyle))],
+                "Style: " + HUD_STYLE_NAMES[Math.max(0, Math.min(4, ModuleRegistry.hudStyle))],
                 rgbPhase + 0.12f, rgbPulse);
         drawEditorActionButton(g, "hud.animations", contentX + halfW + gap, row3, halfW, 27,
                 "Animations: " + (ModuleRegistry.hudAnimations ? "ON" : "OFF"),
@@ -544,10 +544,24 @@ public final class ApexClientScreen extends Screen {
                 controlW, 31, "Weather Radius: " + options.weatherRadius().get(),
                 rgbPhase + 0.38f, rgbPulse);
 
-        g.drawString(font, "Render and simulation distances are limited by the server and hardware.",
-                contentX, rowTwo + 45, 0xFF77889D, false);
-        g.drawString(font, "No background process or third-party dependency is installed by these options.",
-                contentX, rowTwo + 58, 0xFF77889D, false);
+        int rowThree = rowTwo + 40;
+        drawEditorActionButton(g, "opt.chunkpriority", contentX, rowThree, controlW, 31,
+                "Chunk Priority: " + options.prioritizeChunkUpdates().get().name(),
+                rgbPhase + 0.07f, rgbPulse);
+        drawEditorActionButton(g, "opt.biome", contentX + controlW + controlGap, rowThree,
+                controlW, 31, "Biome Blend: " + options.biomeBlendRadius().get(),
+                rgbPhase + 0.17f, rgbPulse);
+        drawEditorActionButton(g, "opt.mipmap", contentX + (controlW + controlGap) * 2, rowThree,
+                controlW, 31, "Mipmaps: " + options.mipmapLevels().get(),
+                rgbPhase + 0.27f, rgbPulse);
+        drawEditorActionButton(g, "opt.cloudrange", contentX + (controlW + controlGap) * 3, rowThree,
+                controlW, 31, "Cloud Range: " + options.cloudRange().get(),
+                rgbPhase + 0.37f, rgbPulse);
+
+        g.drawString(font, "Real vanilla settings: chunk scheduling, biome blending, texture mipmaps and cloud range.",
+                contentX, rowThree + 42, 0xFF77889D, false);
+        g.drawString(font, "Lower settings trade visual detail or chunk-loading behavior for reduced work.",
+                contentX, rowThree + 55, 0xFF77889D, false);
     }
 
     private void applyOptimizerPreset(String preset) {
@@ -562,6 +576,12 @@ public final class ApexClientScreen extends Screen {
                 options.ambientOcclusion().set(false);
                 options.cloudStatus().set(CloudStatus.OFF);
                 options.weatherRadius().set(0);
+                options.prioritizeChunkUpdates().set(PrioritizeChunkUpdates.NONE);
+                options.biomeBlendRadius().set(0);
+                options.mipmapLevels().set(1);
+                options.cloudRange().set(32);
+                options.cutoutLeaves().set(false);
+                options.chunkSectionFadeInTime().set(0.0);
             }
             case "quality" -> {
                 options.renderDistance().set(16);
@@ -572,6 +592,12 @@ public final class ApexClientScreen extends Screen {
                 options.ambientOcclusion().set(true);
                 options.cloudStatus().set(CloudStatus.FANCY);
                 options.weatherRadius().set(8);
+                options.prioritizeChunkUpdates().set(PrioritizeChunkUpdates.NEARBY);
+                options.biomeBlendRadius().set(4);
+                options.mipmapLevels().set(4);
+                options.cloudRange().set(128);
+                options.cutoutLeaves().set(true);
+                options.chunkSectionFadeInTime().set(0.75);
             }
             default -> {
                 options.renderDistance().set(12);
@@ -582,6 +608,12 @@ public final class ApexClientScreen extends Screen {
                 options.ambientOcclusion().set(false);
                 options.cloudStatus().set(CloudStatus.FAST);
                 options.weatherRadius().set(4);
+                options.prioritizeChunkUpdates().set(PrioritizeChunkUpdates.PLAYER_AFFECTED);
+                options.biomeBlendRadius().set(2);
+                options.mipmapLevels().set(2);
+                options.cloudRange().set(64);
+                options.cutoutLeaves().set(true);
+                options.chunkSectionFadeInTime().set(0.5);
             }
         }
         options.save();
@@ -610,6 +642,17 @@ public final class ApexClientScreen extends Screen {
             });
             case "opt.weather" -> options.weatherRadius().set(nextIntPreset(
                     options.weatherRadius().get(), new int[]{0, 2, 4, 8, 12, 16}));
+            case "opt.chunkpriority" -> {
+                PrioritizeChunkUpdates[] modes = PrioritizeChunkUpdates.values();
+                int current = java.util.Arrays.asList(modes).indexOf(options.prioritizeChunkUpdates().get());
+                options.prioritizeChunkUpdates().set(modes[(current + 1 + modes.length) % modes.length]);
+            }
+            case "opt.biome" -> options.biomeBlendRadius().set(nextIntPreset(
+                    options.biomeBlendRadius().get(), new int[]{0, 1, 2, 3, 4, 5, 6, 7}));
+            case "opt.mipmap" -> options.mipmapLevels().set(nextIntPreset(
+                    options.mipmapLevels().get(), new int[]{0, 1, 2, 3, 4}));
+            case "opt.cloudrange" -> options.cloudRange().set(nextIntPreset(
+                    options.cloudRange().get(), new int[]{32, 64, 128}));
             default -> { return; }
         }
         options.save();

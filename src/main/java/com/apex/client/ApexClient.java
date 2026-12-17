@@ -36,6 +36,7 @@ import java.util.WeakHashMap;
 public final class ApexClient implements ClientModInitializer {
     private static KeyMapping openMenu;
     private static KeyMapping toggleFreecam;
+    private static KeyMapping editHud;
     private static final Map<Entity, Boolean> ORIGINAL_GLOW = new WeakHashMap<>();
 
     private static int triggerCooldown;
@@ -72,6 +73,8 @@ public final class ApexClient implements ClientModInitializer {
                 "key.apex.open_menu", InputConstantsType.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, category));
         toggleFreecam = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.apex.toggle_freecam", InputConstantsType.KEYSYM, GLFW.GLFW_KEY_F6, category));
+        editHud = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.apex.edit_hud", InputConstantsType.KEYSYM, GLFW.GLFW_KEY_F8, category));
         ClientConfig.load();
         ApexHud.register();
         ApexWorldRenderer.register();
@@ -88,6 +91,8 @@ public final class ApexClient implements ClientModInitializer {
         }
 
         while (openMenu.consumeClick()) client.setScreen(new ApexClientScreen());
+        while (editHud.consumeClick()) ApexHud.toggleEditMode(client);
+        if (client.screen != null && ApexHud.isEditing()) ApexHud.stopEditMode();
         while (toggleFreecam.consumeClick()) {
             Module freecam = ModuleRegistry.get("Freecam");
             if (freecam != null) {

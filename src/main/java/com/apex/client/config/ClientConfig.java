@@ -148,7 +148,7 @@ public final class ClientConfig {
 
             // Sanitize persisted values, including older configs that used the stronger
             // pre-smoothing aim-assist default.
-            ModuleRegistry.hudStyle = Math.max(0, Math.min(3, ModuleRegistry.hudStyle));
+            ModuleRegistry.hudStyle = Math.max(0, Math.min(4, ModuleRegistry.hudStyle));
             ModuleRegistry.blockEspColorMode = Math.max(0, Math.min(ModuleRegistry.BLOCK_ESP_COLOR_NAMES.length - 1, ModuleRegistry.blockEspColorMode));
             ModuleRegistry.blockEspRange = Math.max(16, Math.min(128, ModuleRegistry.blockEspRange));
             ModuleRegistry.freecamSpeed = Math.max(0.1f, Math.min(3.0f, ModuleRegistry.freecamSpeed));

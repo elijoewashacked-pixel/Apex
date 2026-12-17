@@ -11,7 +11,8 @@
     "LocalPlayerMixin",
     "ClientPacketListenerMixin",
     "CameraMixin",
-    "ItemInHandRendererMixin"
+    "ItemInHandRendererMixin",
+    "MouseHandlerMixin"
   ],
   "injectors": {
     "defaultRequire": 1
