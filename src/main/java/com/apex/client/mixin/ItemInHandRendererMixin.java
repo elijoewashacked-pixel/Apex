@@ -48,11 +48,12 @@ public abstract class ItemInHandRendererMixin {
     }
 
     @Inject(
-            method = "renderArm(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/world/entity/HumanoidArm;)V",
+            method = "renderPlayerArm(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;IFFLnet/minecraft/world/entity/HumanoidArm;)V",
             at = @At("HEAD")
     )
     private void apex$pushEmptyHandViewmodel(PoseStack poseStack, SubmitNodeCollector collector,
-                                             int packedLight, HumanoidArm arm, CallbackInfo ci) {
+                                             int packedLight, float equipProgress, float swingProgress,
+                                             HumanoidArm arm, CallbackInfo ci) {
         poseStack.pushPose();
         Player player = Minecraft.getInstance().player;
         if (player != null && Minecraft.getInstance().level != null) {
@@ -61,11 +62,12 @@ public abstract class ItemInHandRendererMixin {
     }
 
     @Inject(
-            method = "renderArm(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/world/entity/HumanoidArm;)V",
+            method = "renderPlayerArm(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;IFFLnet/minecraft/world/entity/HumanoidArm;)V",
             at = @At("RETURN")
     )
     private void apex$popEmptyHandViewmodel(PoseStack poseStack, SubmitNodeCollector collector,
-                                            int packedLight, HumanoidArm arm, CallbackInfo ci) {
+                                            int packedLight, float equipProgress, float swingProgress,
+                                             HumanoidArm arm, CallbackInfo ci) {
         poseStack.popPose();
     }
 
