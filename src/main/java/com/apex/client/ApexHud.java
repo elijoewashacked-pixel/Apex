@@ -98,20 +98,21 @@ public final class ApexHud {
                 dragTarget = 1;
                 dragOffsetX = mouseX - ModuleRegistry.hudX;
                 dragOffsetY = mouseY - ModuleRegistry.hudY;
-                return true;
-            }
-            if (inside(mouseX, mouseY, infoBoundsX, infoBoundsY, infoBoundsW, infoBoundsH)) {
+            } else if (inside(mouseX, mouseY, infoBoundsX, infoBoundsY, infoBoundsW, infoBoundsH)) {
                 dragTarget = 2;
                 dragOffsetX = mouseX - ModuleRegistry.hudInfoX;
                 dragOffsetY = mouseY - ModuleRegistry.hudInfoY;
-                return true;
             }
-        } else if (action == GLFW.GLFW_RELEASE && dragTarget != 0) {
-            dragTarget = 0;
-            ClientConfig.save();
+            // Consume every left click in edit mode so it cannot mine or attack.
+            return true;
+        } else if (action == GLFW.GLFW_RELEASE) {
+            if (dragTarget != 0) {
+                dragTarget = 0;
+                ClientConfig.save();
+            }
             return true;
         }
-        return false;
+        return hudEditMode;
     }
 
     /** Called after MouseHandler updates its cursor coordinates. */
@@ -224,6 +225,7 @@ public final class ApexHud {
         int screenH = client.getWindow().getGuiScaledHeight();
         int x = clamp(ModuleRegistry.hudX, 0, Math.max(0, screenW - 40));
         int y = clamp(ModuleRegistry.hudY, 0, Math.max(0, screenH - 30));
+        int startY = y;
         int headerWidth = style == 3 ? 108 : 146;
         int headerHeight = style == 3 ? 18 : 23;
 
@@ -242,7 +244,7 @@ public final class ApexHud {
                 if (y >= screenH - 10) break;
             }
             moduleBoundsX = x;
-            moduleBoundsY = ModuleRegistry.hudY;
+            moduleBoundsY = startY;
             moduleBoundsW = width;
             moduleBoundsH = Math.max(12, 12 + rows * 11);
             return;
@@ -273,7 +275,6 @@ public final class ApexHud {
         }
 
         y += headerHeight + 5;
-        int startY = ModuleRegistry.hudY;
         int screenBottom = screenH - 18;
         int renderedRows = 0;
         for (int i = 0; i < MODULES.length; i++) {
