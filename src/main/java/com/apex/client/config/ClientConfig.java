@@ -76,6 +76,7 @@ public final class ClientConfig {
             root.addProperty("viewmodelOffYaw", ModuleRegistry.viewmodelOffYaw);
             root.addProperty("viewmodelOffRoll", ModuleRegistry.viewmodelOffRoll);
             root.addProperty("viewmodelOffScale", ModuleRegistry.viewmodelOffScale);
+            root.addProperty("viewmodelSwingSpeed", ModuleRegistry.viewmodelSwingSpeed);
             root.add("selectedBlocks", GSON.toJsonTree(ModuleRegistry.selectedBlocks));
             Files.writeString(FILE, GSON.toJson(root));
         } catch (IOException exception) {
@@ -143,6 +144,7 @@ public final class ClientConfig {
             if (root.has("viewmodelOffYaw")) ModuleRegistry.viewmodelOffYaw = root.get("viewmodelOffYaw").getAsFloat();
             if (root.has("viewmodelOffRoll")) ModuleRegistry.viewmodelOffRoll = root.get("viewmodelOffRoll").getAsFloat();
             if (root.has("viewmodelOffScale")) ModuleRegistry.viewmodelOffScale = root.get("viewmodelOffScale").getAsFloat();
+            if (root.has("viewmodelSwingSpeed")) ModuleRegistry.viewmodelSwingSpeed = root.get("viewmodelSwingSpeed").getAsFloat();
 
             // Sanitize persisted values, including older configs that used the stronger
             // pre-smoothing aim-assist default.
@@ -166,6 +168,7 @@ public final class ClientConfig {
             ModuleRegistry.viewmodelOffYaw = finiteClamp(ModuleRegistry.viewmodelOffYaw, -180.0f, 180.0f, 0.0f);
             ModuleRegistry.viewmodelOffRoll = finiteClamp(ModuleRegistry.viewmodelOffRoll, -180.0f, 180.0f, 0.0f);
             ModuleRegistry.viewmodelOffScale = finiteClamp(ModuleRegistry.viewmodelOffScale, 0.5f, 2.0f, 1.0f);
+            ModuleRegistry.viewmodelSwingSpeed = finiteClamp(ModuleRegistry.viewmodelSwingSpeed, 0.25f, 3.0f, 1.0f);
             ModuleRegistry.triggerDelayMin = Math.max(1, Math.min(20, ModuleRegistry.triggerDelayMin));
             ModuleRegistry.triggerDelayMax = Math.max(ModuleRegistry.triggerDelayMin,
                     Math.min(20, ModuleRegistry.triggerDelayMax));
