@@ -91,19 +91,22 @@ public final class ApexHud {
         int guiWidth = client.getWindow().getGuiScaledWidth();
         int guiHeight = client.getWindow().getGuiScaledHeight();
         boolean background = VisualSettings.hudBackground;
-        int minX = background ? 7 : 0;
-        int minY = background ? 5 : 0;
+        float scale = VisualSettings.hudScale;
+        int leftExtent = background ? -7 : 0;
+        int topExtent = background ? -5 : 0;
         int rightExtent = background ? maxWidth + 22 : maxWidth + 2;
         int bottomExtent = background ? totalHeight
                 : (lineCount - 1) * rowHeight + client.font.lineHeight;
-        int maxX = Math.max(minX, guiWidth - rightExtent);
-        int maxY = Math.max(minY, guiHeight - bottomExtent);
+        int minX = (int) Math.ceil(-leftExtent * scale);
+        int minY = (int) Math.ceil(-topExtent * scale);
+        int maxX = Math.max(minX, guiWidth - (int) Math.ceil(rightExtent * scale));
+        int maxY = Math.max(minY, guiHeight - (int) Math.ceil(bottomExtent * scale));
         int drawX = Math.max(minX, Math.min(VisualSettings.hudX, maxX));
         int drawY = Math.max(minY, Math.min(VisualSettings.hudY, maxY));
 
         graphics.pose().pushMatrix();
         graphics.pose().translate(drawX, drawY);
-        graphics.pose().scale(VisualSettings.hudScale, VisualSettings.hudScale);
+        graphics.pose().scale(scale, scale);
 
         if (VisualSettings.hudBackground) {
             int backgroundAlpha = Math.round(VisualSettings.hudOpacity * visibility * 210.0f);
@@ -135,7 +138,8 @@ public final class ApexHud {
                 : VisualSettings.accentColor;
         color = withAlpha(color, Math.round(visibility * 255.0f));
         int y = index * rowHeight;
-        graphics.drawString(client.font, line, 2, y + 1, 0x99000000, false);
+        int shadow = withAlpha(0xFF000000, Math.round(visibility * 145.0f));
+        graphics.drawString(client.font, line, 2, y + 1, shadow, false);
         graphics.drawString(client.font, line, 1, y, color, false);
     }
 
