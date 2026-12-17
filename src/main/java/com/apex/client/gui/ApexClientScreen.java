@@ -213,7 +213,7 @@ public final class ApexClientScreen extends Screen {
         } else if (selectedPage == 4) {
             drawPresets(g, mouseX, mouseY);
         } else if (selectedPage == 5) {
-            drawPerformance(g);
+            drawPerformance(g, mouseX, mouseY);
             buildControls();
             drawControls(g, mouseX, mouseY);
         } else {
@@ -494,7 +494,7 @@ public final class ApexClientScreen extends Screen {
                 x + 2, y + 190, 0xFF73859B, false);
     }
 
-    private void drawPerformance(GuiGraphics g) {
+    private void drawPerformance(GuiGraphics g, int mouseX, int mouseY) {
         int x = detailX + 14;
         int y = detailY + 61;
         int gap = 7;
@@ -538,16 +538,16 @@ public final class ApexClientScreen extends Screen {
         int profileY = detailY + 228;
         int profileGap = 7;
         int profileW = (detailW - 28 - profileGap * 2) / 3;
-        drawProfileCard(g, x, profileY, profileW, "MAX FPS", "6 / 4 chunks", 0);
-        drawProfileCard(g, x + profileW + profileGap, profileY, profileW,
-                "BALANCED", "10 / 6 chunks", 1);
-        drawProfileCard(g, x + (profileW + profileGap) * 2, profileY, profileW,
-                "VISUALS", "16 / 10 chunks", 2);
+        drawProfileCard(g, mouseX, mouseY, x, profileY, profileW, "MAX FPS", "6 / 4 chunks");
+        drawProfileCard(g, mouseX, mouseY, x + profileW + profileGap, profileY, profileW,
+                "BALANCED", "10 / 6 chunks");
+        drawProfileCard(g, mouseX, mouseY, x + (profileW + profileGap) * 2, profileY, profileW,
+                "VISUALS", "16 / 10 chunks");
     }
 
-    private void drawProfileCard(GuiGraphics g, int x, int y, int w,
-                                 String title, String subtitle, int index) {
-        boolean hovered = inside(this.mouseX, this.mouseY, x, y, w, 42);
+    private void drawProfileCard(GuiGraphics g, int mouseX, int mouseY, int x, int y, int w,
+                                 String title, String subtitle) {
+        boolean hovered = inside(mouseX, mouseY, x, y, w, 42);
         round(g, x, y, x + w, y + 42, 7,
                 hovered ? 0xC0345068 : 0x921B2B3C);
         g.fill(x + 7, y + 5, x + 9, y + 37,
