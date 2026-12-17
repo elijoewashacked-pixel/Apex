@@ -227,7 +227,7 @@ public final class ApexClientScreen extends Screen {
         int x = detailX + 14;
         int w = detailW - 28;
         int y = selectedPage == 2 ? detailY + 211
-                : selectedPage == 5 ? detailY + 207 : detailY + 63;
+                : selectedPage == 5 ? detailY + 280 : detailY + 63;
         int h = 27;
         int gap = 4;
 
@@ -534,6 +534,28 @@ public final class ApexClientScreen extends Screen {
                 x + 1, noteY, 0xFF8294AA, false);
         g.drawString(font, "Changes are saved to options.txt immediately.",
                 x + 1, noteY + 13, 0xFF8294AA, false);
+
+        int profileY = detailY + 228;
+        int profileGap = 7;
+        int profileW = (detailW - 28 - profileGap * 2) / 3;
+        drawProfileCard(g, x, profileY, profileW, "MAX FPS", "6 / 4 chunks", 0);
+        drawProfileCard(g, x + profileW + profileGap, profileY, profileW,
+                "BALANCED", "10 / 6 chunks", 1);
+        drawProfileCard(g, x + (profileW + profileGap) * 2, profileY, profileW,
+                "VISUALS", "16 / 10 chunks", 2);
+    }
+
+    private void drawProfileCard(GuiGraphics g, int x, int y, int w,
+                                 String title, String subtitle, int index) {
+        boolean hovered = inside(this.mouseX, this.mouseY, x, y, w, 42);
+        round(g, x, y, x + w, y + 42, 7,
+                hovered ? 0xC0345068 : 0x921B2B3C);
+        g.fill(x + 7, y + 5, x + 9, y + 37,
+                withAlpha(VisualSettings.accentColor, hovered ? 230 : 130));
+        g.drawString(font, title, x + 14, y + 8,
+                0xFFF0F5FC, false);
+        g.drawString(font, subtitle, x + 14, y + 23,
+                0xFF9AACC0, false);
     }
 
     private void drawActionCard(GuiGraphics g, int x, int y, int w, int h,
@@ -572,6 +594,7 @@ public final class ApexClientScreen extends Screen {
 
         if (selectedPage == 1 && clickTheme(mouseX, mouseY)) return true;
         if (selectedPage == 4 && clickPreset(mouseX, mouseY)) return true;
+        if (selectedPage == 5 && clickPerformanceProfile(mouseX, mouseY)) return true;
 
         for (Control control : controls) {
             if (!inside(mouseX, mouseY, control.x(), control.y(), control.w(), control.h())) continue;
@@ -588,6 +611,44 @@ public final class ApexClientScreen extends Screen {
             return true;
         }
         return super.mouseClicked(event, doubleClick);
+    }
+
+    private boolean clickPerformanceProfile(double mouseX, double mouseY) {
+        int x = detailX + 14;
+        int y = detailY + 228;
+        int gap = 7;
+        int w = (detailW - 28 - gap * 2) / 3;
+        int profile = -1;
+        for (int i = 0; i < 3; i++) {
+            int cardX = x + i * (w + gap);
+            if (inside(mouseX, mouseY, cardX, y, w, 42)) {
+                profile = i;
+                break;
+            }
+        }
+        if (profile < 0) return false;
+
+        Minecraft client = Minecraft.getInstance();
+        switch (profile) {
+            case 0 -> {
+                client.options.renderDistance().set(6);
+                client.options.simulationDistance().set(4);
+                client.options.entityDistanceScaling().set(0.75);
+            }
+            case 1 -> {
+                client.options.renderDistance().set(10);
+                client.options.simulationDistance().set(6);
+                client.options.entityDistanceScaling().set(1.0);
+            }
+            case 2 -> {
+                client.options.renderDistance().set(16);
+                client.options.simulationDistance().set(10);
+                client.options.entityDistanceScaling().set(1.5);
+            }
+            default -> { return false; }
+        }
+        client.options.save();
+        return true;
     }
 
     private boolean clickTheme(double mouseX, double mouseY) {
