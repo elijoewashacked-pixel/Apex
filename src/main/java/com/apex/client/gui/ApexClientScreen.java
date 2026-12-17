@@ -416,8 +416,8 @@ public final class ApexClientScreen extends Screen {
         int y = selectedPage == 0 ? detailY + 162
                 : selectedPage == 2 ? detailY + 211
                 : selectedPage == 5 ? detailY + 280 : detailY + 63;
-        int h = 27;
-        int gap = 4;
+        int h = selectedPage == 5 ? 23 : 27;
+        int gap = selectedPage == 5 ? 2 : 4;
 
         switch (selectedPage) {
             case 0 -> {
@@ -509,6 +509,13 @@ public final class ApexClientScreen extends Screen {
                             client.options.entityDistanceScaling().set(value);
                         });
                 y += h + gap;
+                addSlider(x, y, w, h, "FPS limit",
+                        client.options.framerateLimit().get(), 30, 260,
+                        value -> client.options.framerateLimit().set((int) Math.round(value)));
+                y += h + gap;
+                addToggle(x, y, w, h, "Vertical sync (VSync)", client.options.enableVsync().get(),
+                        value -> client.options.enableVsync().set(value));
+                y += h + gap;
                 addToggle(x, y, w, h, "Entity shadows", client.options.entityShadows().get(),
                         value -> {
                             client.options.entityShadows().set(value);
@@ -571,7 +578,9 @@ public final class ApexClientScreen extends Screen {
 
     private void addSlider(int x, int y, int w, int h, String label, double value,
                            double min, double max, DoubleConsumer setter) {
-        controls.add(new Control(x, y, w, h, label, formatSliderValue(value),
+        String displayValue = label.equals("FPS limit") && value >= 260.0
+                ? "UNLIMITED" : formatSliderValue(value);
+        controls.add(new Control(x, y, w, h, label, displayValue,
                 value, min, max, next -> {
                     setter.accept(next);
                     VisualSettings.sanitize();
@@ -619,7 +628,8 @@ public final class ApexClientScreen extends Screen {
                 g.fill(control.x() + 8, control.y() + 5, control.x() + control.w() - 8,
                         control.y() + 6, withAlpha(0xFFFFFFFF, 55));
             }
-            g.drawString(font, control.label(), control.x() + 10, control.y() + 9,
+            int textY = control.y() + Math.max(2, (control.h() - font.lineHeight) / 2);
+            g.drawString(font, control.label(), control.x() + 10, textY,
                     0xFFE0E9F4, false);
 
             if (control.slider() == null) {
@@ -630,11 +640,11 @@ public final class ApexClientScreen extends Screen {
                 round(g, chipX, control.y() + 5, chipX + chipW, control.y() + control.h() - 5,
                         7, chipColor);
                 g.drawString(font, control.value(), chipX + (chipW - font.width(control.value())) / 2,
-                        control.y() + 9, control.value().equals("ON") ? 0xFFFFFFFF : 0xFF9AA9BC, false);
+                        textY, control.value().equals("ON") ? 0xFFFFFFFF : 0xFF9AA9BC, false);
             } else {
                 int trackX = control.x() + 147;
                 int trackRight = control.x() + control.w() - 47;
-                int trackY = control.y() + 19;
+                int trackY = control.y() + control.h() - 7;
                 int trackW = Math.max(16, trackRight - trackX);
                 float amount = (float) ((control.current() - control.min()) / (control.max() - control.min()));
                 amount = Math.max(0.0f, Math.min(1.0f, amount));
@@ -645,7 +655,7 @@ public final class ApexClientScreen extends Screen {
                 round(g, knobX - 3, trackY - 3, knobX + 4, trackY + 6, 4, 0xFFF3F8FF);
                 String value = control.value();
                 g.drawString(font, value, control.x() + control.w() - font.width(value) - 10,
-                        control.y() + 3, VisualSettings.accentColor, false);
+                        control.y() + 2, VisualSettings.accentColor, false);
             }
         }
     }
@@ -999,6 +1009,8 @@ public final class ApexClientScreen extends Screen {
                 client.options.renderDistance().set(6);
                 client.options.simulationDistance().set(4);
                 client.options.entityDistanceScaling().set(0.75);
+                client.options.framerateLimit().set(260);
+                client.options.enableVsync().set(false);
                 client.options.entityShadows().set(false);
                 client.options.ambientOcclusion().set(false);
             }
@@ -1006,6 +1018,8 @@ public final class ApexClientScreen extends Screen {
                 client.options.renderDistance().set(10);
                 client.options.simulationDistance().set(6);
                 client.options.entityDistanceScaling().set(1.0);
+                client.options.framerateLimit().set(144);
+                client.options.enableVsync().set(false);
                 client.options.entityShadows().set(false);
                 client.options.ambientOcclusion().set(true);
             }
@@ -1013,6 +1027,8 @@ public final class ApexClientScreen extends Screen {
                 client.options.renderDistance().set(16);
                 client.options.simulationDistance().set(10);
                 client.options.entityDistanceScaling().set(1.5);
+                client.options.framerateLimit().set(165);
+                client.options.enableVsync().set(true);
                 client.options.entityShadows().set(true);
                 client.options.ambientOcclusion().set(true);
             }
