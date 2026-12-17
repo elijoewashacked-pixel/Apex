@@ -19,7 +19,7 @@
 ## Verification status
 
 - Source changes have been committed to the \`visual-client-redesign\` branch.
-- Full Gradle build and GitHub Actions result: pending.
+- Full Gradle build: first CI attempt exposed 1.21.11 GUI matrix API incompatibilities; those calls have been corrected and a fresh CI run is being triggered.
 - In-game rendering, visual polish, and performance verification: pending.
 - Per-panel refraction and a dedicated 3D viewmodel preview are not implemented in this pass; the viewmodel transforms themselves apply in-game, and the editor shows a held-item reference preview.
 
