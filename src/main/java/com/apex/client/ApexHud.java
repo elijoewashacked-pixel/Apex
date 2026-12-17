@@ -69,20 +69,29 @@ public final class ApexHud {
      */
     public static void recordServerTimeUpdate(long gameTime) {
         long now = System.nanoTime();
-        if (lastServerGameTime != Long.MIN_VALUE) {
-            long ticks = gameTime - lastServerGameTime;
-            double elapsed = (now - lastServerPacketNanos) / 1_000_000_000.0;
-            if (ticks > 0 && elapsed >= 0.25 && elapsed <= 10.0) {
-                double sample = ticks / elapsed;
-                if (Double.isFinite(sample) && sample >= 0.0 && sample <= 40.0) {
-                    double bounded = Math.min(20.0, sample);
-                    estimatedServerTps = estimatedServerTps < 0.0
-                            ? bounded : estimatedServerTps * 0.65 + bounded * 0.35;
-                }
-            }
+        if (lastServerGameTime == Long.MIN_VALUE) {
+            lastServerGameTime = gameTime;
+            lastServerPacketNanos = now;
+            return;
         }
-        lastServerGameTime = gameTime;
-        lastServerPacketNanos = now;
+        long ticks = gameTime - lastServerGameTime;
+        double elapsed = (now - lastServerPacketNanos) / 1_000_000_000.0;
+        if (elapsed > 10.0 || ticks < 0) {
+            lastServerGameTime = gameTime;
+            lastServerPacketNanos = now;
+            return;
+        }
+        // Keep accumulating game ticks until a stable half-second sample window exists.
+        if (elapsed >= 0.5 && ticks > 0) {
+            double sample = ticks / elapsed;
+            if (Double.isFinite(sample) && sample >= 0.0 && sample <= 40.0) {
+                double bounded = Math.min(20.0, sample);
+                estimatedServerTps = estimatedServerTps < 0.0
+                        ? bounded : estimatedServerTps * 0.65 + bounded * 0.35;
+            }
+            lastServerGameTime = gameTime;
+            lastServerPacketNanos = now;
+        }
     }
 
     public static boolean isEditing() {
