@@ -16,14 +16,19 @@ public final class PerformanceMonitor {
     private PerformanceMonitor() {}
 
     public static void tick(Minecraft client) {
-        latestFps = Math.max(0, client.getFps());
         long now = System.nanoTime();
-        // Keep the history representative of in-world performance: opening this
-        // dashboard must not add its own rendering cost to the recorded samples.
-        if (client.player == null || client.level == null || client.screen != null || client.isPaused()) {
+        if (client.player == null || client.level == null) {
+            latestFps = 0;
             nextSampleNanos = now + SAMPLE_INTERVAL_NANOS;
             return;
         }
+        // Freeze the displayed reading and history while menus are open so the
+        // dashboard measures in-world play rather than its own rendering cost.
+        if (client.screen != null || client.isPaused()) {
+            nextSampleNanos = now + SAMPLE_INTERVAL_NANOS;
+            return;
+        }
+        latestFps = Math.max(0, client.getFps());
         if (now < nextSampleNanos) return;
         nextSampleNanos = now + SAMPLE_INTERVAL_NANOS;
         if (latestFps <= 0) return;
