@@ -8,7 +8,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.resources.Identifier;
 
-import java.util.List;
 import java.util.Locale;
 
 /**
@@ -70,6 +69,9 @@ public final class ApexHud {
     }
 
     private static void refreshSnapshot(Minecraft client) {
+        for (int i = 0; i < MODULES.length; i++) {
+            MODULE_ENABLED[i] = MODULES[i].enabled();
+        }
         cachedFps = client.getFps();
         PlayerInfo info = client.getConnection() == null ? null
                 : client.getConnection().getPlayerInfo(client.player.getUUID());
@@ -95,9 +97,11 @@ public final class ApexHud {
 
     private static String formatCoordinate(double value) {
         long tenths = Math.round(value * 10.0);
-        long whole = tenths / 10;
-        long fraction = Math.abs(tenths % 10);
-        return whole + "." + fraction;
+        boolean negative = tenths < 0;
+        long absolute = Math.abs(tenths);
+        long whole = absolute / 10;
+        long fraction = absolute % 10;
+        return (negative ? "-" : "") + whole + "." + fraction;
     }
 
     private static void updateModuleProgress(float frameDelta) {
