@@ -53,6 +53,16 @@ public final class ApexClientScreen extends Screen {
             new Page("PERFORMANCE", "Tune render load and inspect optimization support", Items.REDSTONE)
     };
 
+    private static final ItemStack[] PAGE_ICON_STACKS = createPageIconStacks();
+
+    private static ItemStack[] createPageIconStacks() {
+        ItemStack[] stacks = new ItemStack[PAGES.length];
+        for (int i = 0; i < PAGES.length; i++) {
+            stacks[i] = new ItemStack(PAGES[i].icon());
+        }
+        return stacks;
+    }
+
     // Precomputed immutable scanlines keep expensive geometry math out of the render loop.
     private static final int[][][] SEGMENT_SPANS = buildSegmentSpans();
     private static final int[][][] SEGMENT_EDGE_POINTS = buildSegmentEdgePoints();
@@ -230,7 +240,7 @@ public final class ApexClientScreen extends Screen {
             g.pose().pushMatrix();
             g.pose().translate(iconX - 8 * iconScale, iconY - 8 * iconScale);
             g.pose().scale(iconScale, iconScale);
-            g.renderItem(new ItemStack(PAGES[i].icon()), 0, 0);
+            g.renderItem(PAGE_ICON_STACKS[i], 0, 0);
             g.pose().popMatrix();
 
             String label = PAGES[i].title();
