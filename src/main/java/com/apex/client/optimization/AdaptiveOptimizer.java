@@ -8,6 +8,7 @@ import net.minecraft.client.Minecraft;
  * It never changes settings while a screen is open and is disabled by default.
  */
 public final class AdaptiveOptimizer {
+    private static final int UNLIMITED_FPS_OPTION = 260;
     private static final long SAMPLE_INTERVAL_NANOS = 1_000_000_000L;
     private static final long LOW_FPS_HOLD_NANOS = 2_500_000_000L;
     private static final long HIGH_FPS_HOLD_NANOS = 8_000_000_000L;
@@ -33,9 +34,10 @@ public final class AdaptiveOptimizer {
 
         int target = VisualSettings.adaptiveTargetFps;
         int fpsLimit = client.options.framerateLimit().get();
+        boolean cappedBelowTarget = fpsLimit != UNLIMITED_FPS_OPTION && fpsLimit < target - 15;
         // A display sync or a lower explicit cap can hold FPS below the target
         // even when the GPU has spare capacity. Do not reduce view distance for that.
-        if (client.options.enableVsync().get() || fpsLimit < target - 15) {
+        if (client.options.enableVsync().get() || cappedBelowTarget) {
             resetWindows();
             return;
         }
