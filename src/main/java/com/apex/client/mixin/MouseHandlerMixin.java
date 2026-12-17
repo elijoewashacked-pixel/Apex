@@ -3,7 +3,7 @@ package com.apex.client.mixin;
 import com.apex.client.ApexHud;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
-import net.minecraft.client.gui.Window;
+import com.mojang.blaze3d.platform.Window;
 import net.minecraft.client.input.MouseButtonInfo;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
