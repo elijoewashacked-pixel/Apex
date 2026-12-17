@@ -77,6 +77,7 @@ public final class ModuleRegistry {
     public static float viewmodelOffYaw = 0.0f;
     public static float viewmodelOffRoll = 0.0f;
     public static float viewmodelOffScale = 1.0f;
+    public static float viewmodelSwingSpeed = 1.0f;
 
     public static int triggerDelayMin = 1;
     public static int triggerDelayMax = 3;
