@@ -93,6 +93,10 @@ public final class ApexClientScreen extends Screen {
     private int hudPreviewElementX, hudPreviewElementY, hudPreviewElementW, hudPreviewElementH;
     private double hudPreviewGrabX, hudPreviewGrabY;
     private int hudSnapGuideX = -1, hudSnapGuideY = -1;
+    private long nextHudPreviewUpdateNanos;
+    private String hudPreviewFpsText = "FPS  --";
+    private String hudPreviewCoordinatesText = "XYZ  --";
+    private String hudPreviewPingText = "PING  --";
     private int performanceScroll;
 
     public ApexClientScreen() {
@@ -142,7 +146,12 @@ public final class ApexClientScreen extends Screen {
         transition = Math.min(1.0f, transition + frameDelta * speed);
 
         int hovered = pageAt(mouseX, mouseY);
-        if (hovered >= 0) selectedPage = hovered;
+        if (hovered >= 0 && hovered != selectedPage) {
+            selectedPage = hovered;
+            draggingControl = null;
+            draggingHudPreview = false;
+            controlsDirty = true;
+        }
         if (lastSelectedPage != selectedPage) {
             if (lastSelectedPage >= 0 && VisualSettings.animationsEnabled
                     && !VisualSettings.reducedMotion) {
@@ -300,6 +309,7 @@ public final class ApexClientScreen extends Screen {
 
     private void drawHudEditorPreview(GuiGraphics g, int mouseX, int mouseY) {
         Minecraft client = Minecraft.getInstance();
+        updateHudPreviewTelemetry(client);
         hudPreviewCanvasX = detailX + 14;
         hudPreviewCanvasY = detailY + 62;
         hudPreviewCanvasW = detailW - 28;
@@ -354,14 +364,12 @@ public final class ApexClientScreen extends Screen {
         }
         int previewLineY = 3;
         if (VisualSettings.hudShowFps) {
-            g.drawString(font, "FPS  " + client.getFps(), hudPreviewElementX + 5,
+            g.drawString(font, hudPreviewFpsText, hudPreviewElementX + 5,
                     hudPreviewElementY + previewLineY, VisualSettings.accentColor, false);
             previewLineY += 14;
         }
         if (VisualSettings.hudShowCoordinates) {
-            String coords = "XYZ  " + formatPreviewCoord(client.player == null ? 0 : client.player.getX())
-                    + " / " + formatPreviewCoord(client.player == null ? 0 : client.player.getY())
-                    + " / " + formatPreviewCoord(client.player == null ? 0 : client.player.getZ());
+            String coords = hudPreviewCoordinatesText;
             if (font.width(coords) > hudPreviewElementW - 10) {
                 coords = font.plainSubstrByWidth(coords, hudPreviewElementW - 14);
             }
@@ -370,12 +378,7 @@ public final class ApexClientScreen extends Screen {
             previewLineY += 14;
         }
         if (VisualSettings.hudShowPing) {
-            var connection = client.getConnection();
-            var playerInfo = client.player == null || connection == null ? null
-                    : connection.getPlayerInfo(client.player.getUUID());
-            String ping = playerInfo == null ? "PING  --"
-                    : "PING  " + playerInfo.getLatency() + " ms";
-            g.drawString(font, ping, hudPreviewElementX + 5,
+            g.drawString(font, hudPreviewPingText, hudPreviewElementX + 5,
                     hudPreviewElementY + previewLineY, VisualSettings.secondaryColor, false);
         }
         if (hovered || draggingHudPreview) {
@@ -386,6 +389,28 @@ public final class ApexClientScreen extends Screen {
             g.drawString(font, "DRAG", hudPreviewElementX + hudPreviewElementW - 35,
                     hudPreviewElementY - 10, 0xFFFFFFFF, false);
         }
+    }
+
+    private void updateHudPreviewTelemetry(Minecraft client) {
+        long now = System.nanoTime();
+        if (now < nextHudPreviewUpdateNanos) return;
+        nextHudPreviewUpdateNanos = now + 100_000_000L;
+
+        hudPreviewFpsText = "FPS  " + client.getFps();
+        if (client.player != null) {
+            hudPreviewCoordinatesText = "XYZ  "
+                    + formatPreviewCoord(client.player.getX()) + " / "
+                    + formatPreviewCoord(client.player.getY()) + " / "
+                    + formatPreviewCoord(client.player.getZ());
+        } else {
+            hudPreviewCoordinatesText = "XYZ  --";
+        }
+
+        var connection = client.getConnection();
+        var playerInfo = client.player == null || connection == null ? null
+                : connection.getPlayerInfo(client.player.getUUID());
+        hudPreviewPingText = playerInfo == null ? "PING  --"
+                : "PING  " + playerInfo.getLatency() + " ms";
     }
 
     private static int snapPosition(double position, int range) {
