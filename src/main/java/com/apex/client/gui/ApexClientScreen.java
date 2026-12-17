@@ -1,691 +1,704 @@
 package com.apex.client.gui;
 
+import com.apex.client.VisualSettings;
 import com.apex.client.config.ClientConfig;
-import com.apex.client.module.Module;
-import com.apex.client.module.ModuleCategory;
-import com.apex.client.module.ModuleRegistry;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.input.CharacterEvent;
-import net.minecraft.client.input.KeyEvent;
-import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import java.util.function.DoubleConsumer;
 
 public final class ApexClientScreen extends Screen {
-    private static final int BLOCK_COLUMNS = 3;
-    private static final int BLOCK_ITEM_HEIGHT = 31;
-    private static final int BLOCK_ROW_STEP = 38;
+    private static final int OUTER_RADIUS = 142;
+    private static final int INNER_RADIUS = 66;
+    private static final int[] PALETTE = {
+            0xFF8BE9FF, 0xFFB9A4FF, 0xFFFF9EC7, 0xFF83E6B2,
+            0xFFFFCA7A, 0xFF86AFFF, 0xFF80E8E0, 0xFFFFFFFF
+    };
 
-    private ModuleCategory selected = ModuleCategory.MOVEMENT;
-    private final List<Row> rows = new ArrayList<>();
-    private final List<BlockRow> blockRows = new ArrayList<>();
-    private final Map<String, Float> hoverAmounts = new HashMap<>();
-    private final Map<String, Float> clickAmounts = new HashMap<>();
-    private List<String> blockCatalog = List.of();
-    private List<String> filteredBlockCache = List.of();
-    private String lastFilteredQuery;
-    private String blockSearch = "";
-    private boolean blockSearchFocused;
-    private int blockPage;
+    private static final Page[] PAGES = {
+            new Page("HUD", "Shape every on-screen detail", Items.COMPASS),
+            new Page("THEMES", "Choose the client's material language", Items.AMETHYST_SHARD),
+            new Page("VIEWMODEL", "Tune the first-person hand and item", Items.SPYGLASS),
+            new Page("MOTION", "Control movement, easing and swing feel", Items.CLOCK),
+            new Page("PRESETS", "Save or restore your visual setup", Items.BOOK),
+            new Page("ABOUT", "A visual client, built for expression", Items.GLOWSTONE_DUST)
+    };
+
+    private record Page(String title, String subtitle, Item icon) {}
+    private record Control(int x, int y, int w, int h, String label, String value,
+                           double current, double min, double max,
+                           DoubleConsumer slider, Runnable action) {}
+
+    private final List<Control> controls = new ArrayList<>();
+    private final float[] segmentHover = new float[PAGES.length];
+    private int selectedPage;
     private int panelX, panelY, panelW, panelH;
-    private double pointerX, pointerY;
+    private int wheelX, wheelY;
+    private int detailX, detailY, detailW, detailH;
+    private int themeGridY;
+    private long lastFrameNanos;
+    private float transition = 1.0f;
 
-    private record Row(Module module, int x, int y, int w, int h) {}
-    private record BlockRow(String id, int x, int y, int w, int h) {}
-
-    public ApexClientScreen() { super(Component.literal("Apex Client")); }
-
-    /** Prevent Minecraft's default screen background from requesting blur. */
-    @Override
-    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float delta) {
-        // Intentionally empty: this screen draws its own dim background in render().
-    }
-
-    /** Extra guard: never allow the vanilla blur pass to run for this screen. */
-    @Override
-    protected void renderBlurredBackground(GuiGraphics g) {
-        // Intentionally empty.
+    public ApexClientScreen() {
+        super(Component.literal("Apex Visual Client"));
     }
 
     @Override
     protected void init() {
-        panelW = Math.min(760, width - 32);
-        panelH = Math.min(470, height - 32);
+        panelW = Math.min(1040, width - 28);
+        panelH = Math.min(660, height - 28);
         panelX = (width - panelW) / 2;
         panelY = (height - panelH) / 2;
-
-        // Use the live block registry, so vanilla blocks and blocks added by loaded mods
-        // are all selectable without maintaining a manually curated list.
-        blockCatalog = BuiltInRegistries.BLOCK.keySet().stream()
-                .map(Object::toString)
-                .filter(id -> !id.equals("minecraft:air")
-                        && !id.equals("minecraft:cave_air")
-                        && !id.equals("minecraft:void_air"))
-                .sorted()
-                .toList();
-        lastFilteredQuery = null;
-        clampBlockPage();
+        wheelX = panelX + 238;
+        wheelY = panelY + panelH / 2 + 8;
+        detailX = panelX + 470;
+        detailY = panelY + 76;
+        detailW = panelW - 490;
+        detailH = panelH - 98;
+        if (detailW < 250) {
+            detailX = panelX + 450;
+            detailW = panelW - 470;
+        }
+        lastFrameNanos = System.nanoTime();
+        transition = 0.0f;
     }
 
     @Override
-    public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
-        pointerX = mouseX;
-        pointerY = mouseY;
-        // Do not call renderBackground or super.render: both can request Minecraft's global blur.
-        rows.clear();
-        blockRows.clear();
-        g.fill(0, 0, width, height, 0x99040810);
-        long now = System.currentTimeMillis();
-        float rgbPhase = (now % 7000L) / 7000.0f;
-        float rgbPulse = 0.82f + 0.18f * (0.5f + 0.5f * (float) Math.sin(now / 420.0));
-
-        rounded(g, panelX, panelY, panelX + panelW, panelY + panelH, 0xF0111725);
-        rounded(g, panelX, panelY, panelX + panelW, panelY + 54, 0xFF151F31);
-        rgbGlowFrame(g, panelX, panelY, panelX + panelW, panelY + 54, rgbPhase, 0.78f * rgbPulse);
-        g.drawString(font, "APEX", panelX + 22, panelY + 17, 0xFFFFFFFF, false);
-        g.drawString(font, "CLIENT  /  0.6.8 ALPHA", panelX + 82, panelY + 19, 0xFF55DDF5, false);
-        g.drawString(font, "RIGHT SHIFT  ·  CLOSE", panelX + panelW - 160, panelY + 20, 0xFF8794A8, false);
-
-        int sideX = panelX + 16;
-        int sideY = panelY + 70;
-        int categoryIndex = 0;
-        for (ModuleCategory category : ModuleCategory.values()) {
-            boolean activeCategory = category == selected;
-            float hover = animateHover("category:" + category.name(),
-                    inside(mouseX, mouseY, sideX, sideY, 132, 30));
-            int yOffset = (int) Math.round(-hover * 2.0f - animateClick("category:" + category.name()) * 3.0f);
-            int drawY = sideY + yOffset;
-            int color = activeCategory ? 0xFF253A55 : (hover > 0.05f ? 0xFF1E2D42 : 0xFF172131);
-            rounded(g, sideX, drawY, sideX + 132, drawY + 30, color);
-            rgbGlowFrame(g, sideX, drawY, sideX + 132, drawY + 30,
-                    rgbPhase + categoryIndex * 0.115f, (activeCategory ? 0.95f : 0.38f + hover * 0.28f) * rgbPulse);
-            g.drawString(font, category.title, sideX + 12, drawY + 10,
-                    activeCategory ? 0xFF65E4FF : 0xFFB4C0D0, false);
-            sideY += 38;
-            categoryIndex++;
-        }
-
-        int contentX = panelX + 164;
-        int contentY = panelY + 72;
-        int colW = (panelW - 190) / 2;
-        int index = 0;
-        for (Module module : ModuleRegistry.in(selected)) {
-            int col = index % 2;
-            int row = index / 2;
-            int x = contentX + col * (colW + 10);
-            int y = contentY + row * 62;
-            float hover = animateHover("module:" + module.name(), inside(mouseX, mouseY, x, y, colW, 52));
-            int yOffset = (int) Math.round(-hover * 2.0f - animateClick("module:" + module.name()) * 3.0f);
-            int drawY = y + yOffset;
-            int cardColor = module.enabled() ? 0xFF20394A : (hover > 0.05f ? 0xFF202E42 : 0xFF1A2535);
-            rounded(g, x, drawY, x + colW, drawY + 52, cardColor);
-            rgbGlowFrame(g, x, drawY, x + colW, drawY + 52,
-                    rgbPhase + (index * 0.071f), (module.enabled() ? 0.92f : 0.34f + hover * 0.3f) * rgbPulse);
-            g.drawString(font, module.name(), x + 12, drawY + 9, 0xFFF3F7FC, false);
-            String desc = module.description();
-            // Reserve space for the toggle at the right so descriptions never run beneath it.
-            int descriptionWidth = Math.max(36, colW - 84);
-            if (font.width(desc) > descriptionWidth) {
-                desc = font.plainSubstrByWidth(desc, descriptionWidth - 8) + "…";
-            }
-            g.drawString(font, desc, x + 12, drawY + 27, 0xFF9AA9BC, false);
-            rounded(g, x + colW - 42, drawY + 17, x + colW - 14, drawY + 34,
-                    module.enabled() ? 0xFF55DDF5 : 0xFF455166);
-            rgbGlowFrame(g, x + colW - 42, drawY + 17, x + colW - 14, drawY + 34,
-                    rgbPhase + (index * 0.071f) + 0.2f, module.enabled() ? 0.95f : 0.28f);
-            g.fill(x + colW - (module.enabled() ? 24 : 40), drawY + 19,
-                    x + colW - (module.enabled() ? 16 : 32), drawY + 32, 0xFFFFFFFF);
-            rows.add(new Row(module, x, drawY, colW, 52));
-            index++;
-        }
-
-        if (selected == ModuleCategory.BLOCKS) {
-            renderBlockPicker(g, contentX, rgbPhase, rgbPulse);
-        } else if (selected == ModuleCategory.CUSTOMIZE) {
-            renderCustomize(g, contentX, rgbPhase, rgbPulse);
-        } else if (selected == ModuleCategory.COMBAT) {
-            renderCombatTuning(g, contentX, rgbPhase, rgbPulse);
-        } else if (selected == ModuleCategory.MOVEMENT) {
-            renderMovementTuning(g, contentX, rgbPhase, rgbPulse);
-        }
-
-        // Draw the main frame last so the animated RGB edge remains visible above the header.
-        rgbGlowFrame(g, panelX, panelY, panelX + panelW, panelY + panelH, rgbPhase, 1.0f * rgbPulse);
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        // Use Minecraft's blur pass, then tint it: glass panels below reveal a softened scene.
+        super.renderBackground(graphics, mouseX, mouseY, delta);
+        graphics.fill(0, 0, width, height, 0x70050A14);
     }
 
-    private int[] blockControlWidths(int contentW) {
-        int available = Math.max(4, contentW - 18);
-        int gap = 6;
-        int width = (available - gap * 3) / 4;
-        int first = width;
-        int second = width;
-        int third = width;
-        int fourth = available - first - second - third - gap * 3;
-        return new int[]{first, second, third, Math.max(1, fourth)};
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        long now = System.nanoTime();
+        float frameDelta = Math.max(0.0f, Math.min(0.05f, (now - lastFrameNanos) / 1_000_000_000.0f));
+        lastFrameNanos = now;
+        float speed = VisualSettings.reducedMotion ? 20.0f : 9.0f * VisualSettings.animationSpeed;
+        transition = Math.min(1.0f, transition + frameDelta * speed);
+
+        int hovered = pageAt(mouseX, mouseY);
+        if (hovered >= 0) selectedPage = hovered;
+
+        controls.clear();
+        drawBackdrop(graphics, now);
+        drawHeader(graphics, now);
+        drawWheel(graphics, mouseX, mouseY, frameDelta, now);
+        drawDetailPanel(graphics, mouseX, mouseY, now);
+        drawFooter(graphics);
+
+        if (transition < 1.0f && !VisualSettings.reducedMotion) {
+            graphics.fill(panelX, panelY, panelX + panelW, panelY + panelH,
+                    withAlpha(0xFF050A14, Math.round((1.0f - transition) * 90.0f)));
+        }
     }
 
-    private void renderBlockPicker(GuiGraphics g, int contentX, float rgbPhase, float rgbPulse) {
-        int contentW = panelX + panelW - 18 - contentX;
-        int settingsY = panelY + 126;
+    private void drawBackdrop(GuiGraphics g, long now) {
+        int surface = switch (VisualSettings.themeIndex) {
+            case 3 -> 0xD0192639;
+            case 4 -> 0xE020212A;
+            case 5 -> 0xE8121A25;
+            case 7 -> 0xCC283044;
+            case 8, 9 -> 0xC8121A32;
+            default -> 0xB90A1422;
+        };
+        round(g, panelX - 2, panelY + 5, panelX + panelW + 2, panelY + panelH + 5, 22, 0x55000000);
+        round(g, panelX, panelY, panelX + panelW, panelY + panelH, 20, surface);
+        round(g, panelX + 1, panelY + 1, panelX + panelW - 1, panelY + panelH - 1,
+                19, withAlpha(0xFFFFFFFF, 11));
+        g.fill(panelX + 24, panelY + 57, panelX + panelW - 24, panelY + 58,
+                withAlpha(0xFFFFFFFF, 35));
+        int accent = withAlpha(VisualSettings.accentColor, 140);
+        g.fill(panelX + 24, panelY + 57, panelX + 150, panelY + 58, accent);
+        g.fill(panelX + 1, panelY + 1, panelX + panelW - 1, panelY + 2,
+                withAlpha(0xFFFFFFFF, 40));
+        if (VisualSettings.themeIndex == 0 || VisualSettings.themeIndex == 8 || VisualSettings.themeIndex == 9) {
+            float pulse = 0.5f + 0.5f * (float) Math.sin(now / 1_100_000_000.0);
+            int glow = withAlpha(VisualSettings.accentColor, Math.round(22 + pulse * 20));
+            g.fill(panelX + 3, panelY + 4, panelX + 5, panelY + panelH - 4, glow);
+            g.fill(panelX + panelW - 5, panelY + 4, panelX + panelW - 3, panelY + panelH - 4,
+                    withAlpha(VisualSettings.secondaryColor, Math.round(14 + pulse * 14)));
+        }
+    }
 
-        int[] widths = blockControlWidths(contentW);
-        int gap = 6;
-        int colorX = contentX;
-        int outlineX = colorX + widths[0] + gap;
-        int rangeX = outlineX + widths[1] + gap;
-        int linesX = rangeX + widths[2] + gap;
-        drawSettingButton(g, colorX, settingsY, widths[0], 24,
-                "Color: " + ModuleRegistry.blockEspColorName(), rgbPhase, rgbPulse);
-        drawSettingButton(g, outlineX, settingsY, widths[1], 24,
-                "Outline: " + String.format(Locale.ROOT, "%.1f", ModuleRegistry.outlineWidth), rgbPhase + 0.12f, rgbPulse);
-        drawSettingButton(g, rangeX, settingsY, widths[2], 24,
-                "Range: " + ModuleRegistry.blockEspRange + " / 128", rgbPhase + 0.24f, rgbPulse);
-        drawSettingButton(g, linesX, settingsY, widths[3], 24,
-                "Block Lines: " + (ModuleRegistry.blockEspTracers ? "On" : "Off"), rgbPhase + 0.36f, rgbPulse);
+    private void drawHeader(GuiGraphics g, long now) {
+        g.drawString(font, "APEX", panelX + 24, panelY + 18, 0xFFF7FAFF, false);
+        g.drawString(font, "VISUAL CLIENT", panelX + 80, panelY + 20,
+                VisualSettings.accentColor, false);
+        g.drawString(font, "1.21.11  /  PERSONALIZATION STUDIO",
+                panelX + 24, panelY + 39, 0xFF8392A8, false);
 
-        int searchY = panelY + 154;
-        rounded(g, contentX, searchY, contentX + contentW, searchY + 28,
-                blockSearchFocused ? 0xFF24384D : 0xFF182536);
-        rgbGlowFrame(g, contentX, searchY, contentX + contentW, searchY + 28,
-                rgbPhase + 0.31f, blockSearchFocused ? 0.95f * rgbPulse : 0.42f * rgbPulse);
-        String searchLabel = blockSearch.isEmpty() ? "Search every registered block..." : blockSearch;
-        int searchColor = blockSearch.isEmpty() ? 0xFF8192A8 : 0xFFF0F6FC;
-        String clippedSearch = font.width(searchLabel) > contentW - 46
-                ? font.plainSubstrByWidth(searchLabel, contentW - 52) + "…" : searchLabel;
-        g.drawString(font, clippedSearch, contentX + 10, searchY + 10, searchColor, false);
-        g.drawString(font, "×", contentX + contentW - 20, searchY + 9, 0xFFB6C5D6, false);
+        String state = VisualSettings.MATERIAL_NAMES[VisualSettings.themeIndex].toUpperCase();
+        int stateX = panelX + panelW - font.width(state) - 26;
+        g.drawString(font, state, stateX, panelY + 20, 0xFFD7E3F0, false);
+        g.drawString(font, "RIGHT SHIFT  ·  CLOSE", panelX + panelW - 150,
+                panelY + 39, 0xFF77869B, false);
+    }
 
-        List<String> filtered = filteredBlockIds();
-        int selectedCount = (int) blockCatalog.stream().filter(ModuleRegistry.selectedBlocks::contains).count();
-        String status = filtered.size() + " shown / " + blockCatalog.size() + " blocks    ·    "
-                + selectedCount + " selected    ·    " + ModuleRegistry.blockEspRange + " block range";
-        g.drawString(font, status, contentX, searchY + 37, 0xFF9AAABD, false);
-        g.drawString(font, "Block lines also require Tracers enabled in the Visuals tab · loaded chunks only",
-                contentX, searchY + 50, 0xFF71869D, false);
+    private void drawWheel(GuiGraphics g, int mouseX, int mouseY, float delta, long now) {
+        int hovered = pageAt(mouseX, mouseY);
+        float animationRate = VisualSettings.reducedMotion ? 1.0f : 1.0f - (float) Math.pow(0.001, delta * 7.0);
+        for (int i = 0; i < PAGES.length; i++) {
+            float target = i == selectedPage || i == hovered ? 1.0f : 0.0f;
+            segmentHover[i] += (target - segmentHover[i]) * animationRate;
+            float lift = segmentHover[i] * 3.0f;
+            int start = -122 + i * 60;
+            int end = start + 56;
+            int base = i == selectedPage ? withAlpha(VisualSettings.accentColor, 108)
+                    : withAlpha(0xFFB8C7D9, 37 + Math.round(segmentHover[i] * 18));
+            drawSegment(g, wheelX, wheelY - Math.round(lift), INNER_RADIUS, OUTER_RADIUS,
+                    start, end, base);
 
-        int listY = panelY + 215;
-        int itemGap = 8;
-        int itemW = (contentW - itemGap * (BLOCK_COLUMNS - 1)) / BLOCK_COLUMNS;
-        int pageSize = blockPageSize();
-        int start = blockPage * pageSize;
-        int end = Math.min(filtered.size(), start + pageSize);
-        for (int i = start; i < end; i++) {
-            int local = i - start;
-            int col = local % BLOCK_COLUMNS;
-            int row = local / BLOCK_COLUMNS;
-            int x = contentX + col * (itemW + itemGap);
-            int y = listY + row * BLOCK_ROW_STEP;
-            String id = filtered.get(i);
-            boolean active = ModuleRegistry.selectedBlocks.contains(id);
-            String key = "block:" + id;
-            float hover = animateHover(key, inside(pointerX, pointerY, x, y, itemW, BLOCK_ITEM_HEIGHT));
-            float click = animateClick(key);
-            int drawY = y + (int) Math.round(-hover * 1.5f - click * 2.5f);
-            rounded(g, x, drawY + 2, x + itemW, drawY + BLOCK_ITEM_HEIGHT + 2, 0x50000000);
-            rounded(g, x, drawY, x + itemW, drawY + BLOCK_ITEM_HEIGHT,
-                    active ? 0xFF1D3B3C : (hover > 0.05f ? 0xFF24364A : 0xFF1A2636));
-            rgbGlowFrame(g, x, drawY, x + itemW, drawY + BLOCK_ITEM_HEIGHT,
-                    rgbPhase + local * 0.027f, (active ? 0.86f : 0.24f + hover * 0.25f) * rgbPulse);
+            int outlineAlpha = i == selectedPage ? 215 : 42 + Math.round(segmentHover[i] * 90);
+            drawArcEdges(g, wheelX, wheelY - Math.round(lift), INNER_RADIUS, OUTER_RADIUS,
+                    start, end, withAlpha(i == selectedPage ? VisualSettings.accentColor : 0xFFE7F1FF,
+                            outlineAlpha));
 
-            String label = (active ? "✓ " : "· ") + displayBlockName(id);
-            if (font.width(label) > itemW - 18) label = font.plainSubstrByWidth(label, itemW - 26) + "…";
-            g.drawString(font, label, x + 9, drawY + 11, active ? 0xFF72E6C0 : 0xFFCBD5E1, false);
-            blockRows.add(new BlockRow(id, x, drawY, itemW, BLOCK_ITEM_HEIGHT));
+            double angle = Math.toRadians(-94 + i * 60);
+            int iconX = wheelX + (int) Math.round(Math.cos(angle) * 106);
+            int iconY = wheelY - Math.round(lift) + (int) Math.round(Math.sin(angle) * 106);
+            float iconScale = 1.0f + segmentHover[i] * 0.16f;
+            g.pose().pushPose();
+            g.pose().translate(iconX - 8 * iconScale, iconY - 8 * iconScale, 0.0f);
+            g.pose().scale(iconScale, iconScale, 1.0f);
+            g.renderItem(new ItemStack(PAGES[i].icon()), 0, 0);
+            g.pose().popPose();
+
+            String label = PAGES[i].title();
+            int labelX = iconX - font.width(label) / 2;
+            g.drawString(font, label, labelX, iconY + 13,
+                    i == selectedPage ? 0xFFFFFFFF : 0xFFB9C6D7, false);
         }
 
-        if (filtered.isEmpty()) {
-            g.drawString(font, "No blocks match that search.", contentX + 8, listY + 18, 0xFFFFA4A4, false);
-        }
+        drawDisc(g, wheelX, wheelY, INNER_RADIUS - 5, 0xD90A1421);
+        drawDisc(g, wheelX, wheelY, INNER_RADIUS - 8, withAlpha(VisualSettings.accentColor, 22));
+        String top = "APEX";
+        g.drawString(font, top, wheelX - font.width(top) / 2, wheelY - 19, 0xFFFFFFFF, false);
+        String selected = PAGES[selectedPage].title();
+        g.drawString(font, selected, wheelX - font.width(selected) / 2, wheelY - 3,
+                VisualSettings.accentColor, false);
+        String hint = "SELECT";
+        g.drawString(font, hint, wheelX - font.width(hint) / 2, wheelY + 15, 0xFF7F90A8, false);
 
-        int pageCount = Math.max(1, (filtered.size() + pageSize - 1) / pageSize);
-        int footerY = panelY + panelH - 29;
-        int buttonW = 64;
-        drawPagerButton(g, contentX, footerY, buttonW, "PREV", blockPage > 0,
-                rgbPhase + 0.08f, rgbPulse);
-        String pageLabel = "PAGE " + (blockPage + 1) + " / " + pageCount;
-        int pageLabelX = contentX + (contentW - font.width(pageLabel)) / 2;
-        g.drawString(font, pageLabel, pageLabelX, footerY + 8, 0xFFB7C5D6, false);
-        drawPagerButton(g, contentX + contentW - buttonW, footerY, buttonW, "NEXT",
-                blockPage + 1 < pageCount, rgbPhase + 0.46f, rgbPulse);
-        g.drawString(font, "Scroll over the list or use the arrows to change pages",
-                contentX, footerY - 15, 0xFF718197, false);
+        g.drawString(font, "HOVER A SEGMENT TO NAVIGATE",
+                wheelX - 91, wheelY + OUTER_RADIUS + 25, 0xFF718198, false);
     }
 
-    private static final int[] HUD_PALETTE = {
-            0xFF55DDF5, 0xFFB58CFF, 0xFFFF5FA2, 0xFF75E6A5,
-            0xFFFFC857, 0xFFFF6B5F, 0xFF6D9EFF, 0xFFFFFFFF
-    };
-    private static final String[] HUD_PALETTE_NAMES = {
-            "CYAN", "VIOLET", "ROSE", "MINT", "AMBER", "CORAL", "BLUE", "WHITE"
-    };
-    private static final String[] HUD_STYLE_NAMES = {"SLEEK", "MINIMAL", "NEON", "COMPACT"};
-    private static final int[][] TRIGGER_DELAY_PRESETS = {
-            {1, 1}, {2, 2}, {3, 3}, {1, 3}, {2, 4}, {3, 5}
-    };
+    private void drawDetailPanel(GuiGraphics g, int mouseX, int mouseY, long now) {
+        int right = detailX + detailW;
+        round(g, detailX, detailY, right, detailY + detailH, 15, 0x7007101D);
+        round(g, detailX + 1, detailY + 1, right - 1, detailY + detailH - 1, 14,
+                withAlpha(0xFFFFFFFF, 8));
+        g.fill(detailX + 13, detailY + 13, detailX + 15, detailY + 43,
+                withAlpha(VisualSettings.accentColor, 220));
+        Page page = PAGES[selectedPage];
+        g.drawString(font, page.title(), detailX + 25, detailY + 14, 0xFFF2F6FC, false);
+        g.drawString(font, page.subtitle(), detailX + 25, detailY + 29, 0xFF8292A8, false);
 
-    private void renderCustomize(GuiGraphics g, int contentX, float rgbPhase, float rgbPulse) {
-        int contentW = panelX + panelW - 18 - contentX;
-        int previewY = panelY + 94;
-        g.drawString(font, "HUD CUSTOMIZATION", contentX, panelY + 74, 0xFFF1F5FA, false);
-        g.drawString(font, "Preview updates live while you change the options below.",
-                contentX, panelY + 84, 0xFF8D9CB0, false);
-
-        rounded(g, contentX, previewY, contentX + contentW, previewY + 112, 0xD00B1421);
-        rgbGlowFrame(g, contentX, previewY, contentX + contentW, previewY + 112, rgbPhase, 0.48f * rgbPulse);
-        int accent = ModuleRegistry.hudAccentColor | 0xFF000000;
-        g.fill(contentX + 14, previewY + 15, contentX + 17, previewY + 96, accent);
-        g.drawString(font, "APEX CLIENT", contentX + 27, previewY + 18, accent, false);
-        g.drawString(font, "ACTIVE MODULES", contentX + 126, previewY + 18, 0xFFCCD6E2, false);
-        int sampleY = previewY + 43;
-        String[] samples = {"Speed", "Entity ESP", "Block ESP"};
-        for (int i = 0; i < samples.length; i++) {
-            int sx = contentX + 27 + i * 105;
-            rounded(g, sx, sampleY, sx + 94, sampleY + 29, 0xB9152130);
-            g.fill(sx, sampleY, sx + 3, sampleY + 29, accent);
-            g.drawString(font, samples[i], sx + 9, sampleY + 11, 0xFFF0F4F8, false);
-        }
-        g.drawString(font, "STYLE: " + HUD_STYLE_NAMES[Math.max(0, Math.min(3, ModuleRegistry.hudStyle))]
-                        + "     ANIMATIONS: " + (ModuleRegistry.hudAnimations ? "ON" : "OFF"),
-                contentX + 27, previewY + 84, 0xFF91A1B5, false);
-
-        int controlsY = panelY + 218;
-        int buttonGap = 8;
-        int buttonW = (contentW - buttonGap * 2) / 3;
-        drawSettingButton(g, contentX, controlsY, buttonW, 30,
-                "Style: " + HUD_STYLE_NAMES[Math.max(0, Math.min(3, ModuleRegistry.hudStyle))],
-                rgbPhase + 0.04f, rgbPulse);
-        drawSettingButton(g, contentX + buttonW + buttonGap, controlsY, buttonW, 30,
-                "Animations: " + (ModuleRegistry.hudAnimations ? "ON" : "OFF"),
-                rgbPhase + 0.18f, rgbPulse);
-        drawSettingButton(g, contentX + (buttonW + buttonGap) * 2, controlsY, buttonW, 30,
-                "Fullbright: " + String.format(Locale.ROOT, "%.1f×", ModuleRegistry.fullbrightGamma),
-                rgbPhase + 0.32f, rgbPulse);
-
-        g.drawString(font, "ACCENT COLOR", contentX, controlsY + 45, 0xFFDCE5EF, false);
-        int paletteY = controlsY + 61;
-        int swatchGap = 8;
-        int swatchW = (contentW - swatchGap * 3) / 4;
-        for (int i = 0; i < HUD_PALETTE.length; i++) {
-            int col = i % 4;
-            int row = i / 4;
-            int x = contentX + col * (swatchW + swatchGap);
-            int y = paletteY + row * 34;
-            boolean active = (ModuleRegistry.hudAccentColor & 0xFFFFFF) == (HUD_PALETTE[i] & 0xFFFFFF);
-            String key = "palette:" + i;
-            float hover = animateHover(key, inside(pointerX, pointerY, x, y, swatchW, 28));
-            float click = animateClick(key);
-            int drawY = y + (int) Math.round(-hover * 1.5f - click * 2.5f);
-            rounded(g, x, drawY + 2, x + swatchW, drawY + 30, 0x50000000);
-            rounded(g, x, drawY, x + swatchW, drawY + 28,
-                    active ? 0xFF293D52 : (hover > 0.05f ? 0xFF24364A : 0xFF182536));
-            g.fill(x + 6, drawY + 6, x + 22, drawY + 22, HUD_PALETTE[i]);
-            if (active) rgbGlowFrame(g, x, drawY, x + swatchW, drawY + 28, rgbPhase + i * 0.08f, 0.95f * rgbPulse);
-            g.drawString(font, HUD_PALETTE_NAMES[i], x + 29, drawY + 10, 0xFFE2EAF3, false);
-        }
-
-        int aimY = panelY + panelH - 55;
-        drawSettingButton(g, contentX, aimY, contentW, 26,
-                "Aim Assist camera step: " + String.format(Locale.ROOT, "%.3f", ModuleRegistry.aimAssistStrength)
-                        + "  ·  click to adjust smoothing", rgbPhase + 0.5f, rgbPulse);
-        g.drawString(font, "Fullbright uses extended client gamma (shader packs may override it).",
-                contentX, aimY - 14, 0xFF77889D, false);
-    }
-
-    private void renderCombatTuning(GuiGraphics g, int contentX, float rgbPhase, float rgbPulse) {
-        int contentW = panelX + panelW - 18 - contentX;
-        int settingsY = panelY + 270;
-        String delayLabel = ModuleRegistry.triggerDelayMin == ModuleRegistry.triggerDelayMax
-                ? "TriggerBot test interval: " + ModuleRegistry.triggerDelayMin + " tick(s)"
-                : "TriggerBot test interval: " + ModuleRegistry.triggerDelayMin + "–"
-                    + ModuleRegistry.triggerDelayMax + " ticks";
-        drawSettingButton(g, contentX, settingsY, contentW, 26,
-                delayLabel + "  ·  click to cycle", rgbPhase + 0.42f, rgbPulse);
-        g.drawString(font, "Deterministic midpoint delay · line-of-sight required · normal attack cooldown",
-                contentX, settingsY + 34, 0xFF77889D, false);
-    }
-
-    private String settingKey(int x, int y) { return "setting:" + x + ":" + y; }
-
-    private void drawSettingButton(GuiGraphics g, int x, int y, int w, int h,
-                                   String label, float rgbPhase, float rgbPulse) {
-        String key = settingKey(x, y);
-        float hover = animateHover(key, inside(pointerX, pointerY, x, y, w, h));
-        float click = animateClick(key);
-        int drawY = y + (int) Math.round(-hover * 2.0f - click * 3.0f);
-        rounded(g, x, drawY + 2, x + w, drawY + h + 2, 0x55000000);
-        rounded(g, x, drawY, x + w, drawY + h,
-                hover > 0.05f ? 0xFF243A50 : 0xFF1A2A3D);
-        rgbGlowFrame(g, x, drawY, x + w, drawY + h,
-                rgbPhase, (0.48f + hover * 0.24f) * rgbPulse);
-        String clipped = font.width(label) > w - 12 ? font.plainSubstrByWidth(label, w - 16) + "…" : label;
-        g.drawString(font, clipped, x + 7, drawY + Math.max(5, (h - 9) / 2), 0xFFE1EAF4, false);
-    }
-
-    private void drawPagerButton(GuiGraphics g, int x, int y, int w, String label,
-                                 boolean enabled, float rgbPhase, float rgbPulse) {
-        String key = "pager:" + x + ":" + y;
-        float hover = animateHover(key, enabled && inside(pointerX, pointerY, x, y, w, 20));
-        float click = animateClick(key);
-        int drawY = y + (int) Math.round(-hover * 1.5f - click * 2.5f);
-        rounded(g, x, drawY + 2, x + w, drawY + 22, 0x50000000);
-        rounded(g, x, drawY, x + w, drawY + 20,
-                enabled ? (hover > 0.05f ? 0xFF2A425A : 0xFF24384D) : 0xFF182231);
-        rgbGlowFrame(g, x, drawY, x + w, drawY + 20, rgbPhase,
-                enabled ? (0.58f + hover * 0.22f) * rgbPulse : 0.16f);
-        int textColor = enabled ? 0xFFE2EDF8 : 0xFF657387;
-        g.drawString(font, label, x + (w - font.width(label)) / 2, drawY + 6, textColor, false);
-    }
-
-    private List<String> filteredBlockIds() {
-        String query = blockSearch.toLowerCase(Locale.ROOT).trim();
-        if (query.equals(lastFilteredQuery)) return filteredBlockCache;
-        lastFilteredQuery = query;
-        if (query.isEmpty()) {
-            filteredBlockCache = blockCatalog;
+        if (selectedPage == 1) {
+            drawThemeGrid(g, mouseX, mouseY, now);
+        } else if (selectedPage == 4) {
+            drawPresets(g, mouseX, mouseY);
+        } else if (selectedPage == 5) {
+            drawAbout(g);
         } else {
-            filteredBlockCache = blockCatalog.stream()
-                    .filter(id -> id.toLowerCase(Locale.ROOT).contains(query)
-                            || displayBlockName(id).toLowerCase(Locale.ROOT).contains(query))
-                    .toList();
+            if (selectedPage == 2) drawViewmodelPreview(g, now);
+            buildControls();
+            drawControls(g, mouseX, mouseY);
         }
-        return filteredBlockCache;
     }
 
-    private static String displayBlockName(String id) {
-        int separator = id.indexOf(':');
-        if (separator < 0) return id.replace('_', ' ');
-        String namespace = id.substring(0, separator);
-        String path = id.substring(separator + 1).replace('_', ' ');
-        return namespace.equals("minecraft") ? path : namespace + " / " + path;
+    private void buildControls() {
+        int x = detailX + 14;
+        int w = detailW - 28;
+        int y = selectedPage == 2 ? detailY + 211 : detailY + 63;
+        int h = 27;
+        int gap = 4;
+
+        switch (selectedPage) {
+            case 0 -> {
+                addToggle(x, y, w, h, "HUD visibility", VisualSettings.hudEnabled,
+                        value -> VisualSettings.hudEnabled = value);
+                y += h + gap;
+                addToggle(x, y, w, h, "Background panel", VisualSettings.hudBackground,
+                        value -> VisualSettings.hudBackground = value);
+                y += h + gap;
+                addToggle(x, y, w, h, "Dynamic color fade", VisualSettings.hudDynamicColor,
+                        value -> VisualSettings.hudDynamicColor = value);
+                y += h + gap;
+                addToggle(x, y, w, h, "Fade in / fade out", VisualSettings.hudFade,
+                        value -> VisualSettings.hudFade = value);
+                y += h + gap;
+                addToggle(x, y, w, h, "Show FPS", VisualSettings.hudShowFps,
+                        value -> VisualSettings.hudShowFps = value);
+                y += h + gap;
+                addToggle(x, y, w, h, "Show coordinates", VisualSettings.hudShowCoordinates,
+                        value -> VisualSettings.hudShowCoordinates = value);
+                y += h + gap;
+                addSlider(x, y, w, h, "HUD opacity", VisualSettings.hudOpacity, 0.0, 1.0,
+                        value -> VisualSettings.hudOpacity = (float) value);
+                y += h + gap;
+                addSlider(x, y, w, h, "HUD scale", VisualSettings.hudScale, 0.5, 2.5,
+                        value -> VisualSettings.hudScale = (float) value);
+                y += h + gap;
+                addSlider(x, y, w, h, "HUD X position", VisualSettings.hudX, 0, 500,
+                        value -> VisualSettings.hudX = (int) Math.round(value));
+                y += h + gap;
+                addSlider(x, y, w, h, "HUD Y position", VisualSettings.hudY, 0, 300,
+                        value -> VisualSettings.hudY = (int) Math.round(value));
+            }
+            case 2 -> {
+                addSlider(x, y, w, h, "Position X", VisualSettings.viewmodelX, -0.5, 0.5,
+                        value -> VisualSettings.viewmodelX = (float) value);
+                y += h + gap;
+                addSlider(x, y, w, h, "Position Y", VisualSettings.viewmodelY, -0.5, 0.5,
+                        value -> VisualSettings.viewmodelY = (float) value);
+                y += h + gap;
+                addSlider(x, y, w, h, "Position Z", VisualSettings.viewmodelZ, -0.5, 0.5,
+                        value -> VisualSettings.viewmodelZ = (float) value);
+                y += h + gap;
+                addSlider(x, y, w, h, "Rotation X", VisualSettings.viewmodelRotationX, -45, 45,
+                        value -> VisualSettings.viewmodelRotationX = (float) value);
+                y += h + gap;
+                addSlider(x, y, w, h, "Rotation Y", VisualSettings.viewmodelRotationY, -45, 45,
+                        value -> VisualSettings.viewmodelRotationY = (float) value);
+                y += h + gap;
+                addSlider(x, y, w, h, "Rotation Z", VisualSettings.viewmodelRotationZ, -45, 45,
+                        value -> VisualSettings.viewmodelRotationZ = (float) value);
+                y += h + gap;
+                addSlider(x, y, w, h, "Viewmodel scale", VisualSettings.viewmodelScale, 0.5, 1.6,
+                        value -> VisualSettings.viewmodelScale = (float) value);
+            }
+            case 3 -> {
+                addToggle(x, y, w, h, "Interface animations", VisualSettings.animationsEnabled,
+                        value -> VisualSettings.animationsEnabled = value);
+                y += h + gap;
+                addToggle(x, y, w, h, "Reduced motion", VisualSettings.reducedMotion,
+                        value -> VisualSettings.reducedMotion = value);
+                y += h + gap;
+                addSlider(x, y, w, h, "Animation speed", VisualSettings.animationSpeed, 0.15, 2.5,
+                        value -> VisualSettings.animationSpeed = (float) value);
+                y += h + gap;
+                addSlider(x, y, w, h, "Front/back swing", VisualSettings.swingIntensity, 0.0, 1.5,
+                        value -> VisualSettings.swingIntensity = (float) value);
+            }
+            default -> { }
+        }
     }
 
-    private void renderMovementTuning(GuiGraphics g, int contentX, float rgbPhase, float rgbPulse) {
-        int contentW = panelX + panelW - 18 - contentX;
-        int settingsY = panelY + panelH - 43;
-        drawSettingButton(g, contentX, settingsY, contentW, 26,
-                "Freecam speed: " + String.format(Locale.ROOT, "%.2f", ModuleRegistry.freecamSpeed)
-                        + "  ·  click to cycle  ·  F6 toggles Freecam",
-                rgbPhase + 0.36f, rgbPulse);
+    private void addToggle(int x, int y, int w, int h, String label, boolean current,
+                           java.util.function.Consumer<Boolean> setter) {
+        controls.add(new Control(x, y, w, h, label, current ? "ON" : "OFF",
+                current ? 1.0 : 0.0, 0.0, 1.0, null,
+                () -> {
+                    setter.accept(!current);
+                    ClientConfig.save();
+                }));
     }
 
-    private int blockRowsPerPage() {
-        if (panelH >= 440) return 5;
-        if (panelH >= 410) return 4;
-        return 3;
+    private void addSlider(int x, int y, int w, int h, String label, double value,
+                           double min, double max, DoubleConsumer setter) {
+        controls.add(new Control(x, y, w, h, label, String.format(java.util.Locale.ROOT, "%.2f", value),
+                value, min, max, next -> {
+                    setter.accept(next);
+                    VisualSettings.sanitize();
+                    ClientConfig.save();
+                }, null));
     }
 
-    private int blockPageSize() { return BLOCK_COLUMNS * blockRowsPerPage(); }
+    private void drawControls(GuiGraphics g, int mouseX, int mouseY) {
+        for (Control control : controls) {
+            boolean hovered = inside(mouseX, mouseY, control.x(), control.y(), control.w(), control.h());
+            int theme = VisualSettings.themeIndex;
+            int radius = theme == 4 || theme == 6 ? 5 : (theme == 7 ? 12 : 8);
+            int surface = switch (theme) {
+                case 3 -> hovered ? 0xFF34435A : 0xFF27354A; // Neumorphic raised surface
+                case 4 -> hovered ? 0xFF4A3C36 : 0xFF342C29; // Skeuomorphic warm material
+                case 5 -> hovered ? 0xFF24384A : 0xFF172637; // Flat
+                case 6 -> hovered ? 0xFF344D70 : 0xFF213650; // Material
+                case 7 -> hovered ? 0xFFD0B8C9 : 0xFFB8A2B7; // Clay
+                case 8 -> hovered ? 0xFF30305A : 0xFF1B2445; // Aurora
+                case 9 -> hovered ? 0xFF293C58 : 0xFF142A42; // Holographic
+                case 1 -> hovered ? 0xC0A9C7DF : 0x8899B7D2; // Frosted
+                case 2 -> hovered ? 0xB82B465E : 0x7E1A2E43; // Glassmorphism
+                default -> hovered ? 0xB82A4058 : 0x77142639; // Liquid Glass
+            };
+            if (theme == 3 || theme == 7) {
+                round(g, control.x() + 1, control.y() + 2,
+                        control.x() + control.w() + 1, control.y() + control.h() + 2,
+                        radius, withAlpha(0xFF020711, 105));
+            }
+            round(g, control.x(), control.y(), control.x() + control.w(),
+                    control.y() + control.h(), radius, surface);
+            if (theme == 0 || theme == 1 || theme == 2 || theme == 8 || theme == 9) {
+                g.fill(control.x() + radius, control.y() + 1,
+                        control.x() + control.w() - radius, control.y() + 2,
+                        withAlpha(0xFFFFFFFF, hovered ? 95 : 43));
+                if (hovered) {
+                    g.fill(control.x() + 2, control.y() + 2, control.x() + 3,
+                            control.y() + control.h() - 2,
+                            withAlpha(VisualSettings.accentColor, 115));
+                }
+            } else if (hovered) {
+                g.fill(control.x() + 5, control.y() + 2, control.x() + control.w() - 5,
+                        control.y() + 3, withAlpha(VisualSettings.accentColor, 185));
+            }
+            if (theme == 7) {
+                g.fill(control.x() + 8, control.y() + 5, control.x() + control.w() - 8,
+                        control.y() + 6, withAlpha(0xFFFFFFFF, 55));
+            }
+            g.drawString(font, control.label(), control.x() + 10, control.y() + 9,
+                    0xFFE0E9F4, false);
 
-    private void clampBlockPage() {
-        int total = filteredBlockIds().size();
-        int maxPage = Math.max(0, (total - 1) / blockPageSize());
-        blockPage = Math.max(0, Math.min(blockPage, maxPage));
+            if (control.slider() == null) {
+                int chipW = 42;
+                int chipX = control.x() + control.w() - chipW - 9;
+                int chipColor = control.value().equals("ON")
+                        ? withAlpha(VisualSettings.accentColor, 95) : 0x803B4B60;
+                round(g, chipX, control.y() + 5, chipX + chipW, control.y() + control.h() - 5,
+                        7, chipColor);
+                g.drawString(font, control.value(), chipX + (chipW - font.width(control.value())) / 2,
+                        control.y() + 9, control.value().equals("ON") ? 0xFFFFFFFF : 0xFF9AA9BC, false);
+            } else {
+                int trackX = control.x() + 147;
+                int trackRight = control.x() + control.w() - 47;
+                int trackY = control.y() + 19;
+                int trackW = Math.max(16, trackRight - trackX);
+                float amount = (float) ((control.current() - control.min()) / (control.max() - control.min()));
+                amount = Math.max(0.0f, Math.min(1.0f, amount));
+                g.fill(trackX, trackY, trackRight, trackY + 3, 0xFF394A60);
+                g.fill(trackX, trackY, trackX + Math.round(trackW * amount), trackY + 3,
+                        VisualSettings.accentColor);
+                int knobX = trackX + Math.round(trackW * amount);
+                round(g, knobX - 3, trackY - 3, knobX + 4, trackY + 6, 4, 0xFFF3F8FF);
+                String value = control.value();
+                g.drawString(font, value, control.x() + control.w() - font.width(value) - 10,
+                        control.y() + 3, VisualSettings.accentColor, false);
+            }
+        }
+    }
+
+    private void drawViewmodelPreview(GuiGraphics g, long now) {
+        int x = detailX + 14;
+        int y = detailY + 63;
+        int w = detailW - 28;
+        round(g, x, y, x + w, y + 137, 11, 0x9B0B1725);
+        g.fill(x + 1, y + 1, x + w - 1, y + 2, withAlpha(0xFFFFFFFF, 43));
+        g.drawString(font, "LIVE HELD-ITEM PREVIEW", x + 10, y + 9, 0xFFB9C8D9, false);
+
+        Minecraft client = Minecraft.getInstance();
+        ItemStack held = client.player == null ? ItemStack.EMPTY : client.player.getMainHandItem();
+        if (held.isEmpty()) held = new ItemStack(Items.SPYGLASS);
+
+        int previewX = x + w / 2 - 32;
+        int previewY = y + 34;
+        g.pose().pushPose();
+        g.pose().translate(previewX, previewY, 0.0f);
+        g.pose().scale(3.6f, 3.6f, 1.0f);
+        g.renderItem(held, 0, 0);
+        g.pose().popPose();
+
+        String heldName = held.getHoverName().getString();
+        g.drawString(font, heldName, x + (w - font.width(heldName)) / 2,
+                y + 100, 0xFFF0F5FC, false);
+        String state = "TRANSFORMS APPLY TO YOUR FIRST-PERSON HAND IN GAME";
+        if (font.width(state) > w - 16) state = font.plainSubstrByWidth(state, w - 20);
+        g.drawString(font, state, x + (w - font.width(state)) / 2,
+                y + 116, 0xFF7E91A8, false);
+    }
+
+    private void drawThemeGrid(GuiGraphics g, int mouseX, int mouseY, long now) {
+        int gap = 8;
+        int columns = 2;
+        int cardW = (detailW - 28 - gap) / columns;
+        int cardH = 43;
+        themeGridY = detailY + 64;
+        for (int i = 0; i < VisualSettings.MATERIAL_NAMES.length; i++) {
+            int col = i % columns;
+            int row = i / columns;
+            int x = detailX + 14 + col * (cardW + gap);
+            int y = themeGridY + row * (cardH + 8);
+            boolean active = VisualSettings.themeIndex == i;
+            boolean hovered = inside(mouseX, mouseY, x, y, cardW, cardH);
+            round(g, x, y, x + cardW, y + cardH,
+                    9, active ? 0xD02A4058 : (hovered ? 0xB9253549 : 0x90131F2D));
+            g.fill(x + 1, y + 1, x + cardW - 1, y + 2,
+                    withAlpha(active ? VisualSettings.accentColor : 0xFFFFFFFF, active ? 210 : 35));
+            round(g, x + 10, y + 11, x + 31, y + 32, 6,
+                    withAlpha(themeAccent(i), 225));
+            g.fill(x + 14, y + 14, x + 27, y + 16, withAlpha(0xFFFFFFFF, 170));
+            g.drawString(font, VisualSettings.MATERIAL_NAMES[i], x + 40, y + 17,
+                    active ? 0xFFFFFFFF : 0xFFD0DCE9, false);
+            if (active) {
+                g.drawString(font, "SELECTED", x + cardW - 64, y + 17, VisualSettings.accentColor, false);
+            }
+        }
+
+        int noteY = themeGridY + 5 * (cardH + 8) + 3;
+        String note = "Presets change surface, edge-light and accent treatment.";
+        if (noteY < detailY + detailH - 10) {
+            g.drawString(font, note, detailX + 14, noteY, 0xFF8394A9, false);
+        }
+    }
+
+    private void drawPresets(GuiGraphics g, int mouseX, int mouseY) {
+        int x = detailX + 14;
+        int y = detailY + 78;
+        int w = detailW - 28;
+        drawActionCard(g, x, y, w, 52, "SAVE CURRENT LOOK",
+                "All visual preferences are saved automatically.", true);
+        drawActionCard(g, x, y + 65, w, 52, "RESET VISUAL SETTINGS",
+                "Restore the default theme, HUD and viewmodel values.", false);
+        g.drawString(font, "CONFIG FILE", x + 2, y + 145, 0xFF8B9CB2, false);
+        g.drawString(font, "config/apex-visuals.json", x + 2, y + 160, 0xFFDCE6F2, false);
+        g.drawString(font, "The old gameplay-module configuration is not loaded.",
+                x + 2, y + 190, 0xFF73859B, false);
+    }
+
+    private void drawAbout(GuiGraphics g) {
+        int x = detailX + 16;
+        int y = detailY + 80;
+        g.drawString(font, "APEX / VISUAL CLIENT", x, y, 0xFFF1F6FC, false);
+        g.drawString(font, "Minecraft Java 1.21.11", x, y + 22, 0xFF9AAAC0, false);
+        g.drawString(font, "Built around HUD, materials, motion and",
+                x, y + 58, 0xFFCFD9E5, false);
+        g.drawString(font, "first-person presentation.", x, y + 72, 0xFFCFD9E5, false);
+        g.drawString(font, "No combat automation or gameplay modules.",
+                x, y + 112, 0xFF86DCCB, false);
+        g.drawString(font, "RIGHT SHIFT opens this studio.", x, y + 151, 0xFF8091A7, false);
+    }
+
+    private void drawActionCard(GuiGraphics g, int x, int y, int w, int h,
+                                String title, String subtitle, boolean active) {
+        round(g, x, y, x + w, y + h, 9,
+                active ? 0xB9233B4F : 0x94192231);
+        g.fill(x + 1, y + 1, x + w - 1, y + 2,
+                withAlpha(active ? VisualSettings.accentColor : 0xFFFFFFFF, 100));
+        g.drawString(font, title, x + 10, y + 8,
+                active ? 0xFFF5FAFF : 0xFFFFD2D2, false);
+        String clipped = font.width(subtitle) > w - 20
+                ? font.plainSubstrByWidth(subtitle, w - 24) : subtitle;
+        g.drawString(font, clipped, x + 10, y + 27, 0xFF8E9FB4, false);
+    }
+
+    private void drawFooter(GuiGraphics g) {
+        g.drawString(font, "VISUALS ONLY  ·  SETTINGS SAVE AUTOMATICALLY",
+                panelX + 24, panelY + panelH - 19, 0xFF718198, false);
+        g.drawString(font, "APEX", panelX + panelW - 54,
+                panelY + panelH - 19, VisualSettings.accentColor, false);
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        double mouseX = event.x();
-        double mouseY = event.y();
         if (event.button() != GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             return super.mouseClicked(event, doubleClick);
         }
+        double mouseX = event.x();
+        double mouseY = event.y();
 
-        int sx = panelX + 16, sy = panelY + 70;
-        for (ModuleCategory category : ModuleCategory.values()) {
-            if (inside(mouseX, mouseY, sx, sy - 4, 132, 38)) {
-                selected = category;
-                blockSearchFocused = false;
-                triggerClick("category:" + category.name());
-                return true;
-            }
-            sy += 38;
-        }
-        if (selected == ModuleCategory.BLOCKS) {
-            int searchX = panelX + 164;
-            int searchY = panelY + 154;
-            int searchW = panelX + panelW - 18 - searchX;
-            if (!inside(mouseX, mouseY, searchX, searchY, searchW, 28)) blockSearchFocused = false;
+        int page = pageAt(mouseX, mouseY);
+        if (page >= 0) {
+            selectedPage = page;
+            return true;
         }
 
-        for (Row row : rows) {
-            if (inside(mouseX, mouseY, row.x, row.y, row.w, row.h)) {
-                row.module.toggle();
-                triggerClick("module:" + row.module.name());
-                ClientConfig.save();
-                return true;
-            }
-        }
+        if (selectedPage == 1 && clickTheme(mouseX, mouseY)) return true;
+        if (selectedPage == 4 && clickPreset(mouseX, mouseY)) return true;
 
-        if (selected == ModuleCategory.BLOCKS) {
-            int contentX = panelX + 164;
-            int contentW = panelX + panelW - 18 - contentX;
-            int settingsY = panelY + 126;
-            int searchY = panelY + 154;
-            int footerY = panelY + panelH - 29;
-
-            if (inside(mouseX, mouseY, contentX, searchY, contentW, 28)) {
-                blockSearchFocused = true;
-                if (mouseX >= contentX + contentW - 26) {
-                    blockSearch = "";
-                    blockPage = 0;
-                }
-                return true;
-            }
-            blockSearchFocused = false;
-
-            int[] widths = blockControlWidths(contentW);
-            int gap = 6;
-            int colorX = contentX;
-            int outlineX = colorX + widths[0] + gap;
-            int rangeX = outlineX + widths[1] + gap;
-            int linesX = rangeX + widths[2] + gap;
-            if (inside(mouseX, mouseY, colorX, settingsY - 5, widths[0], 32)) {
-                triggerClick(settingKey(colorX, settingsY));
-                ModuleRegistry.blockEspColorMode = (ModuleRegistry.blockEspColorMode + 1)
-                        % ModuleRegistry.BLOCK_ESP_COLOR_NAMES.length;
+        for (Control control : controls) {
+            if (!inside(mouseX, mouseY, control.x(), control.y(), control.w(), control.h())) continue;
+            if (control.slider() != null) {
+                int trackX = control.x() + 147;
+                int trackW = Math.max(16, control.w() - 194);
+                double amount = Math.max(0.0, Math.min(1.0, (mouseX - trackX) / trackW));
+                double value = control.min() + (control.max() - control.min()) * amount;
+                control.slider().accept(value);
                 ClientConfig.save();
-                return true;
+            } else if (control.action() != null) {
+                control.action().run();
             }
-            if (inside(mouseX, mouseY, outlineX, settingsY - 5, widths[1], 32)) {
-                triggerClick(settingKey(outlineX, settingsY));
-                ModuleRegistry.outlineWidth = ModuleRegistry.outlineWidth >= 4.0f
-                        ? 1.0f : ModuleRegistry.outlineWidth + 0.5f;
-                ClientConfig.save();
-                return true;
-            }
-            if (inside(mouseX, mouseY, rangeX, settingsY - 5, widths[2], 32)) {
-                triggerClick(settingKey(rangeX, settingsY));
-                int[] ranges = {16, 32, 48, 64, 80, 96, 112, 128};
-                int current = 0;
-                for (int i = 0; i < ranges.length; i++) {
-                    if (ranges[i] == ModuleRegistry.blockEspRange) current = i;
-                }
-                ModuleRegistry.blockEspRange = ranges[(current + 1) % ranges.length];
-                ClientConfig.save();
-                return true;
-            }
-            if (inside(mouseX, mouseY, linesX, settingsY - 5, widths[3], 32)) {
-                triggerClick(settingKey(linesX, settingsY));
-                ModuleRegistry.blockEspTracers = !ModuleRegistry.blockEspTracers;
-                ClientConfig.save();
-                return true;
-            }
-            for (BlockRow row : blockRows) {
-                if (inside(mouseX, mouseY, row.x, row.y, row.w, row.h)) {
-                    if (!ModuleRegistry.selectedBlocks.remove(row.id)) ModuleRegistry.selectedBlocks.add(row.id);
-                    triggerClick("block:" + row.id);
-                    ClientConfig.save();
-                    return true;
-                }
-            }
-
-            if (inside(mouseX, mouseY, contentX, footerY - 4, 64, 28)) {
-                triggerClick("pager:" + contentX + ":" + footerY);
-                blockPage = Math.max(0, blockPage - 1);
-                return true;
-            }
-            if (inside(mouseX, mouseY, contentX + contentW - 64, footerY - 4, 64, 28)) {
-                triggerClick("pager:" + (contentX + contentW - 64) + ":" + footerY);
-                int pageCount = Math.max(1, (filteredBlockIds().size() + blockPageSize() - 1) / blockPageSize());
-                blockPage = Math.min(pageCount - 1, blockPage + 1);
-                return true;
-            }
-        } else if (selected == ModuleCategory.MOVEMENT) {
-            blockSearchFocused = false;
-            int contentX = panelX + 164;
-            int contentW = panelX + panelW - 18 - contentX;
-            int settingsY = panelY + panelH - 43;
-            if (inside(mouseX, mouseY, contentX, settingsY - 5, contentW, 34)) {
-                triggerClick(settingKey(contentX, settingsY));
-                float[] speeds = {0.25f, 0.45f, 0.65f, 0.90f, 1.25f, 1.75f, 2.50f};
-                int current = 0;
-                for (int i = 0; i < speeds.length; i++) {
-                    if (Math.abs(speeds[i] - ModuleRegistry.freecamSpeed) < 0.01f) current = i;
-                }
-                ModuleRegistry.freecamSpeed = speeds[(current + 1) % speeds.length];
-                ClientConfig.save();
-                return true;
-            }
-        } else if (selected == ModuleCategory.COMBAT) {
-            blockSearchFocused = false;
-            int contentX = panelX + 164;
-            int contentW = panelX + panelW - 18 - contentX;
-            int settingsY = panelY + 270;
-            if (inside(mouseX, mouseY, contentX, settingsY - 5, contentW, 34)) {
-                triggerClick(settingKey(contentX, settingsY));
-                int current = 0;
-                for (int i = 0; i < TRIGGER_DELAY_PRESETS.length; i++) {
-                    if (TRIGGER_DELAY_PRESETS[i][0] == ModuleRegistry.triggerDelayMin
-                            && TRIGGER_DELAY_PRESETS[i][1] == ModuleRegistry.triggerDelayMax) {
-                        current = i;
-                        break;
-                    }
-                }
-                int next = (current + 1) % TRIGGER_DELAY_PRESETS.length;
-                ModuleRegistry.triggerDelayMin = TRIGGER_DELAY_PRESETS[next][0];
-                ModuleRegistry.triggerDelayMax = TRIGGER_DELAY_PRESETS[next][1];
-                ClientConfig.save();
-                return true;
-            }
-        } else if (selected == ModuleCategory.CUSTOMIZE) {
-            blockSearchFocused = false;
-            int contentX = panelX + 164;
-            int contentW = panelX + panelW - 18 - contentX;
-            int controlsY = panelY + 218;
-            int buttonGap = 8;
-            int buttonW = (contentW - buttonGap * 2) / 3;
-
-            if (inside(mouseX, mouseY, contentX, controlsY - 5, buttonW, 38)) {
-                triggerClick(settingKey(contentX, controlsY));
-                ModuleRegistry.hudStyle = (ModuleRegistry.hudStyle + 1) % HUD_STYLE_NAMES.length;
-                ClientConfig.save();
-                return true;
-            }
-            if (inside(mouseX, mouseY, contentX + buttonW + buttonGap, controlsY - 5, buttonW, 38)) {
-                triggerClick(settingKey(contentX + buttonW + buttonGap, controlsY));
-                ModuleRegistry.hudAnimations = !ModuleRegistry.hudAnimations;
-                ClientConfig.save();
-                return true;
-            }
-            if (inside(mouseX, mouseY, contentX + (buttonW + buttonGap) * 2, controlsY - 5, buttonW, 38)) {
-                triggerClick(settingKey(contentX + (buttonW + buttonGap) * 2, controlsY));
-                double[] levels = {8.0, 10.0, 12.5, 15.0};
-                int current = 0;
-                for (int i = 0; i < levels.length; i++) if (Math.abs(levels[i] - ModuleRegistry.fullbrightGamma) < 0.01) current = i;
-                ModuleRegistry.fullbrightGamma = levels[(current + 1) % levels.length];
-                ClientConfig.save();
-                return true;
-            }
-
-            int paletteY = controlsY + 61;
-            int swatchGap = 8;
-            int swatchW = (contentW - swatchGap * 3) / 4;
-            for (int i = 0; i < HUD_PALETTE.length; i++) {
-                int col = i % 4;
-                int row = i / 4;
-                int x = contentX + col * (swatchW + swatchGap);
-                int y = paletteY + row * 34;
-                if (inside(mouseX, mouseY, x, y - 4, swatchW, 36)) {
-                    triggerClick("palette:" + i);
-                    ModuleRegistry.hudAccentColor = HUD_PALETTE[i];
-                    ClientConfig.save();
-                    return true;
-                }
-            }
-
-            int aimY = panelY + panelH - 55;
-            if (inside(mouseX, mouseY, contentX, aimY - 5, contentW, 34)) {
-                triggerClick(settingKey(contentX, aimY));
-                float[] strengths = {0.045f, 0.060f, 0.075f, 0.090f};
-                int current = 0;
-                for (int i = 0; i < strengths.length; i++) if (Math.abs(strengths[i] - ModuleRegistry.aimAssistStrength) < 0.002f) current = i;
-                ModuleRegistry.aimAssistStrength = strengths[(current + 1) % strengths.length];
-                ClientConfig.save();
-                return true;
-            }
-        } else {
-            blockSearchFocused = false;
+            return true;
         }
         return super.mouseClicked(event, doubleClick);
     }
 
-    @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
-        if (selected == ModuleCategory.BLOCKS && verticalAmount != 0.0) {
-            int contentX = panelX + 164;
-            int contentRight = panelX + panelW - 18;
-            int listTop = panelY + 215;
-            int listBottom = panelY + panelH - 48;
-            if (mouseX >= contentX && mouseX <= contentRight && mouseY >= listTop && mouseY <= listBottom) {
-                int pageCount = Math.max(1, (filteredBlockIds().size() + blockPageSize() - 1) / blockPageSize());
-                blockPage = Math.max(0, Math.min(pageCount - 1,
-                        blockPage + (verticalAmount > 0 ? -1 : 1)));
+    private boolean clickTheme(double mouseX, double mouseY) {
+        int gap = 8;
+        int cardW = (detailW - 28 - gap) / 2;
+        int cardH = 43;
+        for (int i = 0; i < VisualSettings.MATERIAL_NAMES.length; i++) {
+            int col = i % 2;
+            int row = i / 2;
+            int x = detailX + 14 + col * (cardW + gap);
+            int y = themeGridY + row * (cardH + 8);
+            if (inside(mouseX, mouseY, x, y, cardW, cardH)) {
+                VisualSettings.setTheme(i);
+                ClientConfig.save();
                 return true;
             }
         }
-        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+        return false;
     }
 
-    @Override
-    public boolean keyPressed(KeyEvent event) {
-        if (selected == ModuleCategory.BLOCKS && blockSearchFocused) {
-            if (event.key() == GLFW.GLFW_KEY_BACKSPACE) {
-                if (!blockSearch.isEmpty()) {
-                    int end = blockSearch.offsetByCodePoints(blockSearch.length(), -1);
-                    blockSearch = blockSearch.substring(0, end);
-                    blockPage = 0;
+    private boolean clickPreset(double mouseX, double mouseY) {
+        int x = detailX + 14;
+        int y = detailY + 78;
+        int w = detailW - 28;
+        if (inside(mouseX, mouseY, x, y, w, 52)) {
+            ClientConfig.save();
+            return true;
+        }
+        if (inside(mouseX, mouseY, x, y + 65, w, 52)) {
+            VisualSettings.setTheme(0);
+            VisualSettings.hudEnabled = true;
+            VisualSettings.hudBackground = false;
+            VisualSettings.hudDynamicColor = true;
+            VisualSettings.hudFade = true;
+            VisualSettings.hudShowFps = true;
+            VisualSettings.hudShowCoordinates = true;
+            VisualSettings.hudOpacity = 0.72f;
+            VisualSettings.hudScale = 1.0f;
+            VisualSettings.hudX = 14;
+            VisualSettings.hudY = 14;
+            VisualSettings.animationsEnabled = true;
+            VisualSettings.reducedMotion = false;
+            VisualSettings.animationSpeed = 1.0f;
+            VisualSettings.viewmodelX = 0.0f;
+            VisualSettings.viewmodelY = 0.0f;
+            VisualSettings.viewmodelZ = 0.0f;
+            VisualSettings.viewmodelRotationX = 0.0f;
+            VisualSettings.viewmodelRotationY = 0.0f;
+            VisualSettings.viewmodelRotationZ = 0.0f;
+            VisualSettings.viewmodelScale = 1.0f;
+            VisualSettings.swingIntensity = 0.75f;
+            ClientConfig.save();
+            return true;
+        }
+        return false;
+    }
+
+    private int pageAt(double mouseX, double mouseY) {
+        double dx = mouseX - wheelX;
+        double dy = mouseY - wheelY;
+        double radius = Math.sqrt(dx * dx + dy * dy);
+        if (radius < INNER_RADIUS - 8 || radius > OUTER_RADIUS + 8) return -1;
+        double angle = Math.toDegrees(Math.atan2(dy, dx));
+        double shifted = (angle + 122.0 + 360.0) % 360.0;
+        int index = (int) (shifted / 60.0);
+        return index >= 0 && index < PAGES.length ? index : -1;
+    }
+
+    private void drawSegment(GuiGraphics g, int cx, int cy, int inner, int outer,
+                             int startAngle, int endAngle, int color) {
+        for (int y = -outer; y <= outer; y += 3) {
+            int runStart = Integer.MIN_VALUE;
+            for (int x = -outer; x <= outer; x += 3) {
+                double radius = Math.sqrt(x * (double) x + y * (double) y);
+                double angle = Math.toDegrees(Math.atan2(y, x));
+                boolean inside = radius >= inner && radius <= outer
+                        && angleBetween(angle, startAngle, endAngle);
+                if (inside && runStart == Integer.MIN_VALUE) runStart = x;
+                if ((!inside || x >= outer - 2) && runStart != Integer.MIN_VALUE) {
+                    g.fill(cx + runStart, cy + y, cx + x + (inside ? 3 : 0), cy + y + 3, color);
+                    runStart = Integer.MIN_VALUE;
                 }
-                return true;
-            }
-            if (event.key() == GLFW.GLFW_KEY_ENTER || event.key() == GLFW.GLFW_KEY_KP_ENTER
-                    || event.key() == GLFW.GLFW_KEY_ESCAPE) {
-                blockSearchFocused = false;
-                return true;
             }
         }
-        return super.keyPressed(event);
     }
 
-    @Override
-    public boolean charTyped(CharacterEvent event) {
-        if (selected == ModuleCategory.BLOCKS && blockSearchFocused) {
-            int codePoint = event.codepoint();
-            if (Character.isValidCodePoint(codePoint) && !Character.isISOControl(codePoint)
-                    && blockSearch.length() < 80) {
-                blockSearch += new String(Character.toChars(codePoint));
-                blockPage = 0;
-                return true;
+    private void drawArcEdges(GuiGraphics g, int cx, int cy, int inner, int outer,
+                              int startAngle, int endAngle, int color) {
+        drawArc(g, cx, cy, outer, startAngle, endAngle, color);
+        drawArc(g, cx, cy, inner, startAngle, endAngle, color);
+        for (int angle : new int[]{startAngle, endAngle}) {
+            double radians = Math.toRadians(angle);
+            int x1 = cx + (int) (Math.cos(radians) * inner);
+            int y1 = cy + (int) (Math.sin(radians) * inner);
+            int x2 = cx + (int) (Math.cos(radians) * outer);
+            int y2 = cy + (int) (Math.sin(radians) * outer);
+            int steps = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1));
+            for (int step = 0; step <= steps; step++) {
+                float t = steps == 0 ? 0.0f : (float) step / steps;
+                int px = Math.round(x1 + (x2 - x1) * t);
+                int py = Math.round(y1 + (y2 - y1) * t);
+                g.fill(px - 1, py - 1, px + 2, py + 2, color);
             }
         }
-        return super.charTyped(event);
+    }
+
+    private void drawArc(GuiGraphics g, int cx, int cy, int radius,
+                         int startAngle, int endAngle, int color) {
+        for (int angle = startAngle; angle <= endAngle; angle += 2) {
+            double radians = Math.toRadians(angle);
+            int x = cx + (int) Math.round(Math.cos(radians) * radius);
+            int y = cy + (int) Math.round(Math.sin(radians) * radius);
+            g.fill(x - 1, y - 1, x + 2, y + 2, color);
+        }
+    }
+
+    private static boolean angleBetween(double angle, double start, double end) {
+        double normalized = (angle + 360.0) % 360.0;
+        double s = (start + 360.0) % 360.0;
+        double e = (end + 360.0) % 360.0;
+        return s <= e ? normalized >= s && normalized <= e : normalized >= s || normalized <= e;
+    }
+
+    private static void drawDisc(GuiGraphics g, int cx, int cy, int radius, int color) {
+        for (int y = -radius; y <= radius; y += 2) {
+            int half = (int) Math.sqrt(Math.max(0, radius * radius - y * y));
+            g.fill(cx - half, cy + y, cx + half + 1, cy + y + 2, color);
+        }
+    }
+
+    private static int themeAccent(int index) {
+        return switch (index) {
+            case 0 -> 0xFF8BE9FF;
+            case 1 -> 0xFFB9D9FF;
+            case 2 -> 0xFF78C9F4;
+            case 3 -> 0xFF8EA6C9;
+            case 4 -> 0xFFFFC98B;
+            case 5 -> 0xFF66D9C4;
+            case 6 -> 0xFF8CAEFF;
+            case 7 -> 0xFFFFA6C9;
+            case 8 -> 0xFFB89CFF;
+            default -> 0xFF80F0E5;
+        };
+    }
+
+    private static boolean inside(double mx, double my, int x, int y, int w, int h) {
+        return mx >= x && mx <= x + w && my >= y && my <= y + h;
+    }
+
+    private static void round(GuiGraphics g, int x1, int y1, int x2, int y2,
+                              int radius, int color) {
+        if (x2 <= x1 || y2 <= y1) return;
+        int r = Math.max(0, Math.min(radius, Math.min((x2 - x1) / 2, (y2 - y1) / 2)));
+        if (r == 0) {
+            g.fill(x1, y1, x2, y2, color);
+            return;
+        }
+        g.fill(x1 + r, y1, x2 - r, y2, color);
+        g.fill(x1, y1 + r, x2, y2 - r, color);
+        for (int row = 0; row < r; row++) {
+            double dy = r - row - 0.5;
+            int inset = r - (int) Math.floor(Math.sqrt(r * r - dy * dy));
+            g.fill(x1 + inset, y1 + row, x2 - inset, y1 + row + 1, color);
+            g.fill(x1 + inset, y2 - row - 1, x2 - inset, y2 - row, color);
+        }
+    }
+
+    private static int withAlpha(int color, int alpha) {
+        return (Math.max(0, Math.min(255, alpha)) << 24) | (color & 0x00FFFFFF);
     }
 
     @Override
@@ -695,112 +708,7 @@ public final class ApexClientScreen extends Screen {
     }
 
     @Override
-    public boolean isPauseScreen() { return false; }
-
-    private static boolean inside(double mx, double my, int x, int y, int w, int h) {
-        return mx >= x && mx <= x + w && my >= y && my <= y + h;
-    }
-
-    private float animateHover(String key, boolean hovered) {
-        float current = hoverAmounts.getOrDefault(key, 0.0f);
-        float target = hovered ? 1.0f : 0.0f;
-        float next = current + (target - current) * 0.28f;
-        if (Math.abs(target - next) < 0.01f) next = target;
-        hoverAmounts.put(key, next);
-        return next;
-    }
-
-    private void triggerClick(String key) {
-        clickAmounts.put(key, 0.0f);
-    }
-
-    /** A short damped spring gives click feedback a little bounce without shifting hitboxes. */
-    private float animateClick(String key) {
-        Float storedAge = clickAmounts.get(key);
-        if (storedAge == null) return 0.0f;
-        float age = storedAge;
-        float bounce = (float) (Math.cos(age * Math.PI * 4.0) * Math.exp(-age * 4.0));
-        age += 0.085f;
-        if (age >= 1.0f) clickAmounts.remove(key);
-        else clickAmounts.put(key, age);
-        return bounce;
-    }
-
-    /** Draws a softly glowing, continuously animated rainbow frame around a GUI element. */
-    private static void rgbGlowFrame(GuiGraphics g, int x1, int y1, int x2, int y2,
-                                     float phase, float strength) {
-        if (x2 <= x1 || y2 <= y1 || strength <= 0.0f) return;
-        float level = Math.max(0.0f, Math.min(1.0f, strength));
-        drawRgbBorder(g, x1 - 4, y1 - 4, x2 + 4, y2 + 4, 4, phase, Math.round(24 * level));
-        drawRgbBorder(g, x1 - 2, y1 - 2, x2 + 2, y2 + 2, 2, phase + 0.025f, Math.round(58 * level));
-        drawRgbBorder(g, x1, y1, x2, y2, 1, phase, Math.round(230 * level));
-    }
-
-    /**
-     * Draws a low-cost RGB frame. The previous implementation generated a point for
-     * nearly every pixel on every edge, allocating thousands of tiny arrays per frame.
-     * Eight solid edge/corner fills preserve the animated RGB look without per-pixel work.
-     */
-    private static void drawRgbBorder(GuiGraphics g, int x1, int y1, int x2, int y2,
-                                      int thickness, float phase, int alpha) {
-        if (alpha <= 0 || x2 <= x1 || y2 <= y1) return;
-        int width = x2 - x1;
-        int height = y2 - y1;
-        int inset = Math.min(14, Math.min(width / 2, height / 2));
-        if (inset < thickness) inset = thickness;
-
-        int top = rainbowColor(phase, alpha);
-        int right = rainbowColor(phase + 0.25f, alpha);
-        int bottom = rainbowColor(phase + 0.5f, alpha);
-        int left = rainbowColor(phase + 0.75f, alpha);
-
-        // Straight edges stop before the corners; small corner fills connect them.
-        g.fill(x1 + inset, y1, x2 - inset, y1 + thickness, top);
-        g.fill(x2 - thickness, y1 + inset, x2, y2 - inset, right);
-        g.fill(x1 + inset, y2 - thickness, x2 - inset, y2, bottom);
-        g.fill(x1, y1 + inset, x1 + thickness, y2 - inset, left);
-
-        g.fill(x1, y1, x1 + thickness, y1 + thickness, top);
-        g.fill(x2 - thickness, y1, x2, y1 + thickness, right);
-        g.fill(x2 - thickness, y2 - thickness, x2, y2, bottom);
-        g.fill(x1, y2 - thickness, x1 + thickness, y2, left);
-    }
-
-    private static int rainbowColor(float hue, int alpha) {
-        float normalized = hue - (float) Math.floor(hue);
-        float scaled = normalized * 6.0f;
-        int sector = (int) scaled;
-        float fraction = scaled - sector;
-        int rising = Math.round(fraction * 255.0f);
-        int falling = 255 - rising;
-        int red, green, blue;
-        switch (sector) {
-            case 0 -> { red = 255; green = rising; blue = 0; }
-            case 1 -> { red = falling; green = 255; blue = 0; }
-            case 2 -> { red = 0; green = 255; blue = rising; }
-            case 3 -> { red = 0; green = falling; blue = 255; }
-            case 4 -> { red = rising; green = 0; blue = 255; }
-            default -> { red = 255; green = 0; blue = falling; }
-        }
-        int a = Math.max(0, Math.min(255, alpha));
-        return (a << 24) | (red << 16) | (green << 8) | blue;
-    }
-
-    private static void rounded(GuiGraphics g, int x1, int y1, int x2, int y2, int color) {
-        int width = x2 - x1;
-        int height = y2 - y1;
-        if (width <= 0 || height <= 0) return;
-        int radius = Math.min(14, Math.min(width / 2, height / 2));
-        if (radius <= 1) {
-            g.fill(x1, y1, x2, y2, color);
-            return;
-        }
-        g.fill(x1, y1 + radius, x2, y2 - radius, color);
-        for (int row = 0; row < radius; row++) {
-            double dy = radius - row - 0.5;
-            int inset = radius - (int) Math.floor(Math.sqrt(radius * radius - dy * dy));
-            g.fill(x1 + inset, y1 + row, x2 - inset, y1 + row + 1, color);
-            g.fill(x1 + inset, y2 - row - 1, x2 - inset, y2 - row, color);
-        }
+    public boolean isPauseScreen() {
+        return false;
     }
 }

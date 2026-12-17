@@ -1,39 +1,43 @@
-# Apex Client 0.6.8-alpha
+# APEX Visual Client 0.7.0-alpha
 
-Fabric client project for Minecraft Java 1.21.11 (Java 21).
+Apex is now a **visual-only Fabric client** for Minecraft Java 1.21.11.
 
-## 0.6.8 changes
+The project is focused on interface design, HUD personalization, material themes, animation, and first-person presentation. Gameplay automation and gameplay-manipulation modules are not part of this project.
 
-- Replaced per-pixel animated RGB GUI borders with bounded edge/corner draws to eliminate thousands of transient point allocations per frame.
-- Paused module processing while the configuration GUI is open and skipped world ESP scanning/rendering behind the menu.
-- Reduced Block ESP's retained outline list to 256 targets and limited scanning to 12 sections per game tick, independent of rendered FPS.
-- Throttled nearest-target sorting and avoided allocating rejected block candidates.
-- Prevented in-progress Block ESP scans from repeatedly restarting during ordinary player movement.
+## Current visual systems
 
-## 0.6.7 changes
+- **Radial studio navigation:** a six-section circular menu with animated selection and Minecraft item-texture icons.
+- **Material presets:** Liquid Glass-inspired, Frosted Glass, Glassmorphism, Neumorphism, Skeuomorphic, Flat, Material, Clay, Aurora, and Holographic treatments.
+- **HUD editor:** toggle the HUD, remove its background entirely, enable animated two-color transitions, configure fade in/out, show FPS and coordinates, and adjust scale and position.
+- **Viewmodel controls:** live first-person X/Y/Z offsets, rotation, scale, and a forward/back swing animation.
+- **Motion controls:** animation speed and reduced-motion options.
+- **Persistent settings:** visual preferences save to \`config/apex-visuals.json\`.
 
-- Block ESP searches only loaded chunks and first checks each section palette for relevant block states before scanning positions. Results are published progressively, nearest-first, to reduce activation hitching.
-- Block ESP range remains configurable up to 128 blocks. The client does not force-load chunks; the effective search area is limited by the chunks currently loaded by the game/server.
-- Block outlines are capped to the nearest 256 matches; block tracers are capped to the nearest 96 targets to protect frame time.
-- Block tracer lines use the current outline color (including Rainbow) and share a separate Block Lines toggle in the Block ESP tab. The main Tracers module in Visuals must also be enabled.
-- The custom through-wall line pipeline is derived from Minecraft 1.21.11's vanilla line pipeline and changes only its depth-test behavior. Both endpoints still write the required line-width vertex element.
-- Block ESP selection still lists all registered non-air blocks, including blocks supplied by loaded mods, with search, paging, and saved selections.
-- GUI panels and controls have rounder corners and a damped spring click animation. Descriptions retain reserved space so they do not collide with module toggles.
-- Freecam is retained: toggle the module or press F6; move with WASD, Space, and Shift; hold Sprint for a speed boost. The Freecam speed setting remains in Movement.
-- The screen remains blur-free. The existing custom dark background and RGB GUI outlines remain.
+The material presets use Minecraft's screen-background blur pass with layered translucent surfaces, edge highlights, and accent lighting. They do not claim custom per-panel refraction or physically simulated glass.
 
-## Installation / build
+## Open the studio
 
-Use the GitHub patch ZIP as a root-level overlay, replacing files with matching paths and adding new files. Do not delete the rest of the repository. Run the GitHub Actions workflow and install the newly built `apex-client-0.6.8-alpha.jar`, removing any older Apex Client JAR from the mods folder first.
+Press **Right Shift** in-game.
 
-## Notes
+## Build
 
-- Block ESP scans loaded client chunks only. A 128-block setting cannot show targets in chunks the client has not received.
-- Rendering is bounded to the nearest cached matches to avoid an uncontrolled number of outlines and lines.
-- Multiplayer movement, combat, and interaction behavior remains subject to server authority and server validation.
-- The project was source-checked and packaged in this workspace, but a full Gradle build and in-game test must still be run through GitHub Actions / Minecraft.
+Requirements: Java 21 and Gradle 9.9.3.
 
+\`\`\`bash
+gradle clean build --no-daemon
+\`\`\`
 
-## 0.6.8 performance update
+The runtime JAR is produced under \`build/libs/\`. GitHub Actions also uploads the runtime JAR as an artifact.
 
-See `PERFORMANCE-FIX-0.6.8.md` for the GUI and Block ESP performance changes.
+## Compatibility
+
+- Minecraft: 1.21.11
+- Fabric Loader / Fabric API: versions pinned in \`gradle.properties\`
+- Java: 21
+
+## Design notes
+
+- No bottom-right floating action button is included.
+- The HUD defaults to text-only with no background.
+- Viewmodel sliders affect the actual first-person hand/item transform while in-game; the editor displays the currently held item as a quick visual reference.
+- The radial selector is a navigation interface for visual settings, not a gameplay inventory.

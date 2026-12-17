@@ -1,12 +1,18 @@
 {
   "schemaVersion": 1,
   "id": "apex",
-  "version": "${version}",
-  "name": "Apex Client",
-  "description": "A configurable modular Fabric client for Minecraft 1.21.11.",
+  "version": "\${version}",
+  "name": "Apex Visual Client",
+  "description": "A customizable visual client for Minecraft 1.21.11, focused on UI, HUD, materials, motion and first-person presentation.",
   "environment": "client",
-  "entrypoints": { "client": ["com.apex.client.ApexClient"] },
-  "mixins": ["apex.mixins.json"],
+  "entrypoints": {
+    "client": [
+      "com.apex.client.ApexClient"
+    ]
+  },
+  "mixins": [
+    "apex.mixins.json"
+  ],
   "depends": {
     "fabricloader": ">=0.18.1",
     "minecraft": "1.21.11",

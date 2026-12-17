@@ -1,0 +1,77 @@
+package com.apex.client;
+
+public final class VisualSettings {
+    public static final String[] MATERIAL_NAMES = {
+            "Liquid Glass", "Frosted Glass", "Glassmorphism", "Neumorphism",
+            "Skeuomorphism", "Flat Design", "Material Design", "Claymorphism",
+            "Aurora UI", "Holographic UI"
+    };
+
+    private static final int[] THEME_ACCENTS = {
+            0xFF8BE9FF, 0xFFB9D9FF, 0xFF78C9F4, 0xFF8EA6C9, 0xFFFFC98B,
+            0xFF66D9C4, 0xFF8CAEFF, 0xFFFFA6C9, 0xFFB89CFF, 0xFF80F0E5
+    };
+    private static final int[] THEME_SECONDARIES = {
+            0xFFB9A4FF, 0xFF8AAEFF, 0xFFB9A4FF, 0xFF667B9A, 0xFFFF8F80,
+            0xFF7EE7A9, 0xFFB5C8FF, 0xFFB59AFF, 0xFF72E3D5, 0xFFFF82D7
+    };
+
+    public static int themeIndex = 0;
+    public static int accentColor = THEME_ACCENTS[0];
+    public static int secondaryColor = THEME_SECONDARIES[0];
+
+    public static boolean hudEnabled = true;
+    public static boolean hudBackground = false;
+    public static boolean hudDynamicColor = true;
+    public static boolean hudFade = true;
+    public static boolean hudShowFps = true;
+    public static boolean hudShowCoordinates = true;
+    public static float hudOpacity = 0.72f;
+    public static float hudScale = 1.0f;
+    public static int hudX = 14;
+    public static int hudY = 14;
+
+    public static boolean animationsEnabled = true;
+    public static boolean reducedMotion = false;
+    public static float animationSpeed = 1.0f;
+
+    public static float viewmodelX = 0.0f;
+    public static float viewmodelY = 0.0f;
+    public static float viewmodelZ = 0.0f;
+    public static float viewmodelRotationX = 0.0f;
+    public static float viewmodelRotationY = 0.0f;
+    public static float viewmodelRotationZ = 0.0f;
+    public static float viewmodelScale = 1.0f;
+    public static float swingIntensity = 0.75f;
+
+    private VisualSettings() {}
+
+    public static void setTheme(int index) {
+        themeIndex = Math.floorMod(index, MATERIAL_NAMES.length);
+        accentColor = THEME_ACCENTS[themeIndex];
+        secondaryColor = THEME_SECONDARIES[themeIndex];
+    }
+
+    public static void sanitize() {
+        themeIndex = Math.max(0, Math.min(MATERIAL_NAMES.length - 1, themeIndex));
+        accentColor |= 0xFF000000;
+        secondaryColor |= 0xFF000000;
+        hudOpacity = clamp(hudOpacity, 0.0f, 1.0f);
+        hudScale = clamp(hudScale, 0.5f, 2.5f);
+        hudX = Math.max(0, Math.min(1000, hudX));
+        hudY = Math.max(0, Math.min(1000, hudY));
+        animationSpeed = clamp(animationSpeed, 0.15f, 2.5f);
+        viewmodelX = clamp(viewmodelX, -0.5f, 0.5f);
+        viewmodelY = clamp(viewmodelY, -0.5f, 0.5f);
+        viewmodelZ = clamp(viewmodelZ, -0.5f, 0.5f);
+        viewmodelRotationX = clamp(viewmodelRotationX, -45.0f, 45.0f);
+        viewmodelRotationY = clamp(viewmodelRotationY, -45.0f, 45.0f);
+        viewmodelRotationZ = clamp(viewmodelRotationZ, -45.0f, 45.0f);
+        viewmodelScale = clamp(viewmodelScale, 0.5f, 1.6f);
+        swingIntensity = clamp(swingIntensity, 0.0f, 1.5f);
+    }
+
+    public static float clamp(float value, float min, float max) {
+        return Math.max(min, Math.min(max, value));
+    }
+}

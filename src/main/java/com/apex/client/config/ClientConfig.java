@@ -1,7 +1,6 @@
 package com.apex.client.config;
 
-import com.apex.client.module.Module;
-import com.apex.client.module.ModuleRegistry;
+import com.apex.client.VisualSettings;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
@@ -14,48 +13,46 @@ import java.nio.file.Path;
 
 public final class ClientConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final Path FILE = Minecraft.getInstance().gameDirectory.toPath().resolve("config/apex-client.json");
+    private static final Path FILE = Minecraft.getInstance().gameDirectory.toPath()
+            .resolve("config/apex-visuals.json");
+
     private ClientConfig() {}
 
     public static void save() {
         try {
             Files.createDirectories(FILE.getParent());
             JsonObject root = new JsonObject();
-            JsonObject modules = new JsonObject();
-            for (Module module : ModuleRegistry.all()) modules.addProperty(module.name(), module.enabled());
-            root.add("modules", modules);
-            root.addProperty("blockEspColor", ModuleRegistry.blockEspColor);
-            root.addProperty("blockEspColorMode", ModuleRegistry.blockEspColorMode);
-            root.addProperty("blockEspRange", ModuleRegistry.blockEspRange);
-            root.addProperty("blockEspTracers", ModuleRegistry.blockEspTracers);
-            root.addProperty("entityEspColor", ModuleRegistry.entityEspColor);
-            root.addProperty("outlineWidth", ModuleRegistry.outlineWidth);
-            root.addProperty("renderDistance", ModuleRegistry.renderDistance);
-            root.addProperty("triggerDelayMin", ModuleRegistry.triggerDelayMin);
-            root.addProperty("triggerDelayMax", ModuleRegistry.triggerDelayMax);
-            root.addProperty("containerEspColor", ModuleRegistry.containerEspColor);
-            root.addProperty("speedMultiplier", ModuleRegistry.speedMultiplier);
-            root.addProperty("highJumpVelocity", ModuleRegistry.highJumpVelocity);
-            root.addProperty("flySpeed", ModuleRegistry.flySpeed);
-            root.addProperty("freecamSpeed", ModuleRegistry.freecamSpeed);
-            root.addProperty("noSlowMultiplier", ModuleRegistry.noSlowMultiplier);
-            root.addProperty("velocityMultiplier", ModuleRegistry.velocityMultiplier);
-            root.addProperty("reachDistance", ModuleRegistry.reachDistance);
-            root.addProperty("auraRange", ModuleRegistry.auraRange);
-            root.addProperty("auraDelayTicks", ModuleRegistry.auraDelayTicks);
-            root.addProperty("autoClickerDelayTicks", ModuleRegistry.autoClickerDelayTicks);
-            root.addProperty("attackCooldownThreshold", ModuleRegistry.attackCooldownThreshold);
-            root.addProperty("aimAssistStrength", ModuleRegistry.aimAssistStrength);
-            root.addProperty("aimAssistFov", ModuleRegistry.aimAssistFov);
-            root.addProperty("aimAssistRange", ModuleRegistry.aimAssistRange);
-            root.addProperty("hudAccentColor", ModuleRegistry.hudAccentColor);
-            root.addProperty("hudStyle", ModuleRegistry.hudStyle);
-            root.addProperty("hudAnimations", ModuleRegistry.hudAnimations);
-            root.addProperty("fullbrightGamma", ModuleRegistry.fullbrightGamma);
-            root.add("selectedBlocks", GSON.toJsonTree(ModuleRegistry.selectedBlocks));
+            root.addProperty("themeIndex", VisualSettings.themeIndex);
+            root.addProperty("accentColor", VisualSettings.accentColor);
+            root.addProperty("secondaryColor", VisualSettings.secondaryColor);
+
+            root.addProperty("hudEnabled", VisualSettings.hudEnabled);
+            root.addProperty("hudBackground", VisualSettings.hudBackground);
+            root.addProperty("hudDynamicColor", VisualSettings.hudDynamicColor);
+            root.addProperty("hudFade", VisualSettings.hudFade);
+            root.addProperty("hudShowFps", VisualSettings.hudShowFps);
+            root.addProperty("hudShowCoordinates", VisualSettings.hudShowCoordinates);
+            root.addProperty("hudOpacity", VisualSettings.hudOpacity);
+            root.addProperty("hudScale", VisualSettings.hudScale);
+            root.addProperty("hudX", VisualSettings.hudX);
+            root.addProperty("hudY", VisualSettings.hudY);
+
+            root.addProperty("animationsEnabled", VisualSettings.animationsEnabled);
+            root.addProperty("reducedMotion", VisualSettings.reducedMotion);
+            root.addProperty("animationSpeed", VisualSettings.animationSpeed);
+
+            root.addProperty("viewmodelX", VisualSettings.viewmodelX);
+            root.addProperty("viewmodelY", VisualSettings.viewmodelY);
+            root.addProperty("viewmodelZ", VisualSettings.viewmodelZ);
+            root.addProperty("viewmodelRotationX", VisualSettings.viewmodelRotationX);
+            root.addProperty("viewmodelRotationY", VisualSettings.viewmodelRotationY);
+            root.addProperty("viewmodelRotationZ", VisualSettings.viewmodelRotationZ);
+            root.addProperty("viewmodelScale", VisualSettings.viewmodelScale);
+            root.addProperty("swingIntensity", VisualSettings.swingIntensity);
+
             Files.writeString(FILE, GSON.toJson(root));
         } catch (IOException exception) {
-            System.err.println("[Apex] Could not save config: " + exception.getMessage());
+            System.err.println("[Apex] Could not save visual settings: " + exception.getMessage());
         }
     }
 
@@ -63,56 +60,48 @@ public final class ClientConfig {
         if (!Files.exists(FILE)) return;
         try {
             JsonObject root = JsonParser.parseString(Files.readString(FILE)).getAsJsonObject();
-            JsonObject modules = root.getAsJsonObject("modules");
-            if (modules != null) for (Module module : ModuleRegistry.all()) {
-                if (modules.has(module.name())) module.setEnabled(modules.get(module.name()).getAsBoolean());
-            }
-            if (root.has("blockEspColor")) ModuleRegistry.blockEspColor = root.get("blockEspColor").getAsInt();
-            if (root.has("blockEspColorMode")) ModuleRegistry.blockEspColorMode = root.get("blockEspColorMode").getAsInt();
-            if (root.has("blockEspRange")) ModuleRegistry.blockEspRange = root.get("blockEspRange").getAsInt();
-            if (root.has("blockEspTracers")) ModuleRegistry.blockEspTracers = root.get("blockEspTracers").getAsBoolean();
-            if (root.has("entityEspColor")) ModuleRegistry.entityEspColor = root.get("entityEspColor").getAsInt();
-            if (root.has("outlineWidth")) ModuleRegistry.outlineWidth = root.get("outlineWidth").getAsFloat();
-            if (root.has("renderDistance")) ModuleRegistry.renderDistance = root.get("renderDistance").getAsInt();
-            if (root.has("triggerDelayMin")) ModuleRegistry.triggerDelayMin = root.get("triggerDelayMin").getAsInt();
-            if (root.has("triggerDelayMax")) ModuleRegistry.triggerDelayMax = root.get("triggerDelayMax").getAsInt();
-            if (root.has("containerEspColor")) ModuleRegistry.containerEspColor = root.get("containerEspColor").getAsInt();
-            if (root.has("speedMultiplier")) ModuleRegistry.speedMultiplier = root.get("speedMultiplier").getAsFloat();
-            if (root.has("highJumpVelocity")) ModuleRegistry.highJumpVelocity = root.get("highJumpVelocity").getAsDouble();
-            if (root.has("flySpeed")) ModuleRegistry.flySpeed = root.get("flySpeed").getAsFloat();
-            if (root.has("freecamSpeed")) ModuleRegistry.freecamSpeed = root.get("freecamSpeed").getAsFloat();
-            if (root.has("noSlowMultiplier")) ModuleRegistry.noSlowMultiplier = root.get("noSlowMultiplier").getAsFloat();
-            if (root.has("velocityMultiplier")) ModuleRegistry.velocityMultiplier = root.get("velocityMultiplier").getAsFloat();
-            if (root.has("reachDistance")) ModuleRegistry.reachDistance = root.get("reachDistance").getAsDouble();
-            if (root.has("auraRange")) ModuleRegistry.auraRange = root.get("auraRange").getAsDouble();
-            if (root.has("auraDelayTicks")) ModuleRegistry.auraDelayTicks = root.get("auraDelayTicks").getAsInt();
-            if (root.has("autoClickerDelayTicks")) ModuleRegistry.autoClickerDelayTicks = root.get("autoClickerDelayTicks").getAsInt();
-            if (root.has("attackCooldownThreshold")) ModuleRegistry.attackCooldownThreshold = root.get("attackCooldownThreshold").getAsFloat();
-            if (root.has("aimAssistStrength")) ModuleRegistry.aimAssistStrength = root.get("aimAssistStrength").getAsFloat();
-            if (root.has("aimAssistFov")) ModuleRegistry.aimAssistFov = root.get("aimAssistFov").getAsFloat();
-            if (root.has("aimAssistRange")) ModuleRegistry.aimAssistRange = root.get("aimAssistRange").getAsDouble();
-            if (root.has("hudAccentColor")) ModuleRegistry.hudAccentColor = root.get("hudAccentColor").getAsInt();
-            if (root.has("hudStyle")) ModuleRegistry.hudStyle = root.get("hudStyle").getAsInt();
-            if (root.has("hudAnimations")) ModuleRegistry.hudAnimations = root.get("hudAnimations").getAsBoolean();
-            if (root.has("fullbrightGamma")) ModuleRegistry.fullbrightGamma = root.get("fullbrightGamma").getAsDouble();
+            VisualSettings.themeIndex = integer(root, "themeIndex", VisualSettings.themeIndex);
+            VisualSettings.accentColor = integer(root, "accentColor", VisualSettings.accentColor);
+            VisualSettings.secondaryColor = integer(root, "secondaryColor", VisualSettings.secondaryColor);
 
-            // Sanitize persisted values, including older configs that used the stronger
-            // pre-smoothing aim-assist default.
-            ModuleRegistry.hudStyle = Math.max(0, Math.min(3, ModuleRegistry.hudStyle));
-            ModuleRegistry.blockEspColorMode = Math.max(0, Math.min(ModuleRegistry.BLOCK_ESP_COLOR_NAMES.length - 1, ModuleRegistry.blockEspColorMode));
-            ModuleRegistry.blockEspRange = Math.max(16, Math.min(128, ModuleRegistry.blockEspRange));
-            ModuleRegistry.freecamSpeed = Math.max(0.1f, Math.min(3.0f, ModuleRegistry.freecamSpeed));
-            ModuleRegistry.aimAssistStrength = Math.max(0.025f, Math.min(0.09f, ModuleRegistry.aimAssistStrength));
-            ModuleRegistry.fullbrightGamma = Math.max(1.0, Math.min(15.0, ModuleRegistry.fullbrightGamma));
-            ModuleRegistry.triggerDelayMin = Math.max(1, Math.min(20, ModuleRegistry.triggerDelayMin));
-            ModuleRegistry.triggerDelayMax = Math.max(ModuleRegistry.triggerDelayMin,
-                    Math.min(20, ModuleRegistry.triggerDelayMax));
-            if (root.has("selectedBlocks")) {
-                ModuleRegistry.selectedBlocks.clear();
-                root.getAsJsonArray("selectedBlocks").forEach(v -> ModuleRegistry.selectedBlocks.add(v.getAsString()));
-            }
+            VisualSettings.hudEnabled = bool(root, "hudEnabled", VisualSettings.hudEnabled);
+            VisualSettings.hudBackground = bool(root, "hudBackground", VisualSettings.hudBackground);
+            VisualSettings.hudDynamicColor = bool(root, "hudDynamicColor", VisualSettings.hudDynamicColor);
+            VisualSettings.hudFade = bool(root, "hudFade", VisualSettings.hudFade);
+            VisualSettings.hudShowFps = bool(root, "hudShowFps", VisualSettings.hudShowFps);
+            VisualSettings.hudShowCoordinates = bool(root, "hudShowCoordinates", VisualSettings.hudShowCoordinates);
+            VisualSettings.hudOpacity = decimal(root, "hudOpacity", VisualSettings.hudOpacity);
+            VisualSettings.hudScale = decimal(root, "hudScale", VisualSettings.hudScale);
+            VisualSettings.hudX = integer(root, "hudX", VisualSettings.hudX);
+            VisualSettings.hudY = integer(root, "hudY", VisualSettings.hudY);
+
+            VisualSettings.animationsEnabled = bool(root, "animationsEnabled", VisualSettings.animationsEnabled);
+            VisualSettings.reducedMotion = bool(root, "reducedMotion", VisualSettings.reducedMotion);
+            VisualSettings.animationSpeed = decimal(root, "animationSpeed", VisualSettings.animationSpeed);
+
+            VisualSettings.viewmodelX = decimal(root, "viewmodelX", VisualSettings.viewmodelX);
+            VisualSettings.viewmodelY = decimal(root, "viewmodelY", VisualSettings.viewmodelY);
+            VisualSettings.viewmodelZ = decimal(root, "viewmodelZ", VisualSettings.viewmodelZ);
+            VisualSettings.viewmodelRotationX = decimal(root, "viewmodelRotationX", VisualSettings.viewmodelRotationX);
+            VisualSettings.viewmodelRotationY = decimal(root, "viewmodelRotationY", VisualSettings.viewmodelRotationY);
+            VisualSettings.viewmodelRotationZ = decimal(root, "viewmodelRotationZ", VisualSettings.viewmodelRotationZ);
+            VisualSettings.viewmodelScale = decimal(root, "viewmodelScale", VisualSettings.viewmodelScale);
+            VisualSettings.swingIntensity = decimal(root, "swingIntensity", VisualSettings.swingIntensity);
+            VisualSettings.sanitize();
         } catch (Exception exception) {
-            System.err.println("[Apex] Could not load config: " + exception.getMessage());
+            System.err.println("[Apex] Could not load visual settings: " + exception.getMessage());
         }
+    }
+
+    private static boolean bool(JsonObject root, String key, boolean fallback) {
+        return root.has(key) && !root.get(key).isJsonNull() ? root.get(key).getAsBoolean() : fallback;
+    }
+
+    private static int integer(JsonObject root, String key, int fallback) {
+        return root.has(key) && !root.get(key).isJsonNull() ? root.get(key).getAsInt() : fallback;
+    }
+
+    private static float decimal(JsonObject root, String key, float fallback) {
+        return root.has(key) && !root.get(key).isJsonNull() ? root.get(key).getAsFloat() : fallback;
     }
 }

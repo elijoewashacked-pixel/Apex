@@ -1,9 +1,9 @@
-name: Build Apex Client
+name: Build Apex Visual Client
 
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches: [main, master, visual-client-redesign]
 
 permissions:
   contents: read
@@ -26,17 +26,13 @@ jobs:
         with:
           gradle-version: '9.9.3'
 
-      - name: Build Fabric mod
+      - name: Build Fabric client
         run: gradle clean build --no-daemon --stacktrace
 
-      # Loom may give the development JAR a classifier. Do not hard-code a
-      # filename here: select the remapped runtime JAR produced by the build.
-      - name: Prepare runtime JAR for upload
+      - name: Prepare runtime JAR
         shell: bash
         run: |
           set -euo pipefail
-
-          echo "JAR files produced by Gradle:"
           find build/libs -maxdepth 1 -type f -name '*.jar' -print -exec ls -lh {} \;
 
           mapfile -t runtime_jars < <(
@@ -47,9 +43,8 @@ jobs:
               | sort
           )
 
-          if [[ ${#runtime_jars[@]} -ne 1 ]]; then
-            echo "Expected exactly one remapped runtime JAR, found ${#runtime_jars[@]}." >&2
-            echo "All build/libs contents:" >&2
+          if [[ \${#runtime_jars[@]} -ne 1 ]]; then
+            echo "Expected exactly one remapped runtime JAR, found \${#runtime_jars[@]}." >&2
             find build/libs -maxdepth 1 -type f -printf '%f\n' | sort >&2 || true
             exit 1
           fi
@@ -62,15 +57,14 @@ jobs:
 
           echo "MOD_VERSION=$mod_version" >> "$GITHUB_ENV"
           mkdir -p build/artifacts
-          cp "${runtime_jars[0]}" "build/artifacts/apex-client-${mod_version}.jar"
-          test -s "build/artifacts/apex-client-${mod_version}.jar"
-          echo "Prepared artifact: build/artifacts/apex-client-${mod_version}.jar"
-          ls -lh "build/artifacts/apex-client-${mod_version}.jar"
+          cp "\${runtime_jars[0]}" "build/artifacts/apex-client-$mod_version.jar"
+          test -s "build/artifacts/apex-client-$mod_version.jar"
+          ls -lh "build/artifacts/apex-client-$mod_version.jar"
 
       - name: Upload Apex Client artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ApexClient-${{ env.MOD_VERSION }}
+          name: ApexClient-\${{ env.MOD_VERSION }}
           path: build/artifacts/apex-client-*.jar
           if-no-files-found: error
           compression-level: 0
