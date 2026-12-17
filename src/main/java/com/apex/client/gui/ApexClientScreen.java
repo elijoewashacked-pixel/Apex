@@ -2,6 +2,7 @@ package com.apex.client.gui;
 
 import com.apex.client.VisualSettings;
 import com.apex.client.config.ClientConfig;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -32,7 +33,7 @@ public final class ApexClientScreen extends Screen {
             new Page("VIEWMODEL", "Tune the first-person hand and item", Items.SPYGLASS),
             new Page("MOTION", "Control movement, easing and swing feel", Items.CLOCK),
             new Page("PRESETS", "Save or restore your visual setup", Items.BOOK),
-            new Page("ABOUT", "A visual client, built for expression", Items.GLOWSTONE_DUST)
+            new Page("PERFORMANCE", "Tune render load and inspect optimization support", Items.REDSTONE)
     };
 
     private record Page(String title, String subtitle, Item icon) {}
@@ -212,7 +213,9 @@ public final class ApexClientScreen extends Screen {
         } else if (selectedPage == 4) {
             drawPresets(g, mouseX, mouseY);
         } else if (selectedPage == 5) {
-            drawAbout(g);
+            drawPerformance(g);
+            buildControls();
+            drawControls(g, mouseX, mouseY);
         } else {
             if (selectedPage == 2) drawViewmodelPreview(g, now);
             buildControls();
@@ -223,7 +226,8 @@ public final class ApexClientScreen extends Screen {
     private void buildControls() {
         int x = detailX + 14;
         int w = detailW - 28;
-        int y = selectedPage == 2 ? detailY + 211 : detailY + 63;
+        int y = selectedPage == 2 ? detailY + 211
+                : selectedPage == 5 ? detailY + 207 : detailY + 63;
         int h = 27;
         int gap = 4;
 
@@ -293,6 +297,29 @@ public final class ApexClientScreen extends Screen {
                 y += h + gap;
                 addSlider(x, y, w, h, "Front/back swing", VisualSettings.swingIntensity, 0.0, 1.5,
                         value -> VisualSettings.swingIntensity = (float) value);
+            }
+            case 5 -> {
+                Minecraft client = Minecraft.getInstance();
+                addSlider(x, y, w, h, "Render distance (chunks)",
+                        client.options.renderDistance().get(), 2, 32,
+                        value -> {
+                            client.options.renderDistance().set((int) Math.round(value));
+                            client.options.save();
+                        });
+                y += h + gap;
+                addSlider(x, y, w, h, "Simulation distance (chunks)",
+                        client.options.simulationDistance().get(), 2, 32,
+                        value -> {
+                            client.options.simulationDistance().set((int) Math.round(value));
+                            client.options.save();
+                        });
+                y += h + gap;
+                addSlider(x, y, w, h, "Entity distance scaling",
+                        client.options.entityDistanceScaling().get(), 0.5, 2.0,
+                        value -> {
+                            client.options.entityDistanceScaling().set(value);
+                            client.options.save();
+                        });
             }
             default -> { }
         }
@@ -467,17 +494,46 @@ public final class ApexClientScreen extends Screen {
                 x + 2, y + 190, 0xFF73859B, false);
     }
 
-    private void drawAbout(GuiGraphics g) {
-        int x = detailX + 16;
-        int y = detailY + 80;
-        g.drawString(font, "APEX / VISUAL CLIENT", x, y, 0xFFF1F6FC, false);
-        g.drawString(font, "Minecraft Java 1.21.11", x, y + 22, 0xFF9AAAC0, false);
-        g.drawString(font, "Built around HUD, materials, motion and",
-                x, y + 58, 0xFFCFD9E5, false);
-        g.drawString(font, "first-person presentation.", x, y + 72, 0xFFCFD9E5, false);
-        g.drawString(font, "No combat automation or gameplay modules.",
-                x, y + 112, 0xFF86DCCB, false);
-        g.drawString(font, "RIGHT SHIFT opens this studio.", x, y + 151, 0xFF8091A7, false);
+    private void drawPerformance(GuiGraphics g) {
+        int x = detailX + 14;
+        int y = detailY + 61;
+        int gap = 7;
+        int columns = 2;
+        int cardW = (detailW - 28 - gap) / columns;
+        int cardH = 25;
+        g.drawString(font, "OPTIONAL OPTIMIZATION MODS  ·  DETECTED LOCALLY",
+                x + 1, y, 0xFF8FA2BA, false);
+
+        String[][] mods = {
+                {"Sodium", "sodium"},
+                {"Lithium", "lithium"},
+                {"FerriteCore", "ferritecore"},
+                {"ImmediatelyFast", "immediatelyfast"},
+                {"EntityCulling", "entityculling"},
+                {"ModernFix", "modernfix"},
+                {"Dynamic FPS", "dynamic_fps"}
+        };
+        for (int i = 0; i < mods.length; i++) {
+            int col = i % columns;
+            int row = i / columns;
+            int cardX = x + col * (cardW + gap);
+            int cardY = y + 17 + row * (cardH + 5);
+            boolean loaded = FabricLoader.getInstance().isModLoaded(mods[i][1]);
+            round(g, cardX, cardY, cardX + cardW, cardY + cardH, 6,
+                    loaded ? 0xA52A765F : 0x8B1A2938);
+            g.drawString(font, mods[i][0], cardX + 8, cardY + 8,
+                    loaded ? 0xFFE5FFF4 : 0xFFB7C4D3, false);
+            String status = loaded ? "FOUND" : "NOT FOUND";
+            int statusX = cardX + cardW - font.width(status) - 8;
+            g.drawString(font, status, statusX, cardY + 8,
+                    loaded ? 0xFF9BE7BD : 0xFF7C8CA1, false);
+        }
+
+        int noteY = y + 17 + 4 * (cardH + 5) + 2;
+        g.drawString(font, "Settings below adjust Minecraft's own graphics options.",
+                x + 1, noteY, 0xFF8294AA, false);
+        g.drawString(font, "Changes are saved to options.txt immediately.",
+                x + 1, noteY + 13, 0xFF8294AA, false);
     }
 
     private void drawActionCard(GuiGraphics g, int x, int y, int w, int h,
