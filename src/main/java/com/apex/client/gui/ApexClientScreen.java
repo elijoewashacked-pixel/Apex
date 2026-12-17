@@ -44,6 +44,12 @@ public final class ApexClientScreen extends Screen {
             {"VulkanMod", "vulkanmod"}
     };
     private static final boolean[] PERFORMANCE_MODS_INSTALLED = detectPerformanceMods();
+    private static final String[] THEME_LABELS = {
+            "LIQUID GLASS", "FROSTED GLASS", "GLASSMORPHISM", "NEUMORPHISM",
+            "SKEUOMORPHIC", "FLAT DESIGN", "MATERIAL DESIGN", "CLAYMORPHISM",
+            "AURORA UI", "HOLOGRAPHIC UI"
+    };
+
     private static final int[] PALETTE = {
             0xFF8BE9FF, 0xFFB9A4FF, 0xFFFF9EC7, 0xFF83E6B2,
             0xFFFFCA7A, 0xFF86AFFF, 0xFF80E8E0, 0xFFFFFFFF
@@ -230,7 +236,7 @@ public final class ApexClientScreen extends Screen {
         g.drawString(font, "1.21.11  /  PERSONALIZATION STUDIO",
                 panelX + 24, panelY + 39, 0xFF8392A8, false);
 
-        String state = VisualSettings.MATERIAL_NAMES[VisualSettings.themeIndex].toUpperCase();
+        String state = THEME_LABELS[VisualSettings.themeIndex];
         int stateX = panelX + panelW - font.width(state) - 26;
         g.drawString(font, state, stateX, panelY + 20, 0xFFD7E3F0, false);
         g.drawString(font, "RIGHT SHIFT  ·  CLOSE", panelX + panelW - 150,
@@ -742,8 +748,9 @@ public final class ApexClientScreen extends Screen {
                         control.y() + 6, withAlpha(0xFFFFFFFF, 55));
             }
             int textY = control.y() + Math.max(2, (control.h() - font.lineHeight) / 2);
+            int labelColor = theme == 7 ? 0xFF302638 : 0xFFE0E9F4;
             g.drawString(font, control.label(), control.x() + 10, textY,
-                    0xFFE0E9F4, false);
+                    labelColor, false);
 
             if (control.slider() == null) {
                 int chipW = 42;
@@ -752,8 +759,10 @@ public final class ApexClientScreen extends Screen {
                         ? withAlpha(VisualSettings.accentColor, 95) : 0x803B4B60;
                 round(g, chipX, control.y() + 5, chipX + chipW, control.y() + control.h() - 5,
                         7, chipColor);
+                int chipTextColor = control.value().equals("ON")
+                        ? (theme == 7 ? 0xFF302638 : 0xFFFFFFFF) : 0xFF9AA9BC;
                 g.drawString(font, control.value(), chipX + (chipW - font.width(control.value())) / 2,
-                        textY, control.value().equals("ON") ? 0xFFFFFFFF : 0xFF9AA9BC, false);
+                        textY, chipTextColor, false);
             } else {
                 int trackX = control.x() + 147;
                 int trackRight = control.x() + control.w() - 47;
