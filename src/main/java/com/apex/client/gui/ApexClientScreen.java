@@ -29,6 +29,10 @@ public final class ApexClientScreen extends Screen {
     private static final int PERFORMANCE_ROW_HEIGHT = 23;
     private static final int PERFORMANCE_ROW_GAP = 2;
     private static final int PERFORMANCE_CONTROL_COUNT = 11;
+    private static final int MAX_CACHED_CORNER_RADIUS = 24;
+    private static final int[][] ROUND_CORNER_INSETS = buildRoundCornerInsets();
+    private static final int[][] CENTER_DISC_OUTER = buildDiscSpans(INNER_RADIUS - 5);
+    private static final int[][] CENTER_DISC_INNER = buildDiscSpans(INNER_RADIUS - 8);
     private static final String[][] PERFORMANCE_MODS = {
             {"Sodium", "sodium"},
             {"Lithium", "lithium"},
@@ -1409,11 +1413,44 @@ public final class ApexClientScreen extends Screen {
         return s <= e ? normalized >= s && normalized <= e : normalized >= s || normalized <= e;
     }
 
-    private static void drawDisc(GuiGraphics g, int cx, int cy, int radius, int color) {
+    private static int[][] buildDiscSpans(int radius) {
+        List<int[]> spans = new ArrayList<>();
+        int radiusSquared = radius * radius;
         for (int y = -radius; y <= radius; y += 2) {
-            int half = (int) Math.sqrt(Math.max(0, radius * radius - y * y));
+            int half = (int) Math.sqrt(Math.max(0, radiusSquared - y * y));
+            spans.add(new int[]{half, y});
+        }
+        return spans.toArray(int[][]::new);
+    }
+
+    private static void drawDisc(GuiGraphics g, int cx, int cy, int radius, int color) {
+        int[][] spans = radius == INNER_RADIUS - 5 ? CENTER_DISC_OUTER
+                : radius == INNER_RADIUS - 8 ? CENTER_DISC_INNER : null;
+        if (spans == null) {
+            for (int y = -radius; y <= radius; y += 2) {
+                int half = (int) Math.sqrt(Math.max(0, radius * radius - y * y));
+                g.fill(cx - half, cy + y, cx + half + 1, cy + y + 2, color);
+            }
+            return;
+        }
+        for (int[] span : spans) {
+            int half = span[0];
+            int y = span[1];
             g.fill(cx - half, cy + y, cx + half + 1, cy + y + 2, color);
         }
+    }
+
+    private static int[][] buildRoundCornerInsets() {
+        int[][] insets = new int[MAX_CACHED_CORNER_RADIUS + 1][];
+        for (int radius = 0; radius <= MAX_CACHED_CORNER_RADIUS; radius++) {
+            insets[radius] = new int[radius];
+            for (int row = 0; row < radius; row++) {
+                double dy = radius - row - 0.5;
+                insets[radius][row] = radius
+                        - (int) Math.floor(Math.sqrt(radius * radius - dy * dy));
+            }
+        }
+        return insets;
     }
 
     private static int themeAccent(int index) {
@@ -1445,9 +1482,18 @@ public final class ApexClientScreen extends Screen {
         }
         g.fill(x1 + r, y1, x2 - r, y2, color);
         g.fill(x1, y1 + r, x2, y2 - r, color);
+        int[] insets;
+        if (r <= MAX_CACHED_CORNER_RADIUS) {
+            insets = ROUND_CORNER_INSETS[r];
+        } else {
+            insets = new int[r];
+            for (int row = 0; row < r; row++) {
+                double dy = r - row - 0.5;
+                insets[row] = r - (int) Math.floor(Math.sqrt(r * r - dy * dy));
+            }
+        }
         for (int row = 0; row < r; row++) {
-            double dy = r - row - 0.5;
-            int inset = r - (int) Math.floor(Math.sqrt(r * r - dy * dy));
+            int inset = insets[row];
             g.fill(x1 + inset, y1 + row, x2 - inset, y1 + row + 1, color);
             g.fill(x1 + inset, y2 - row - 1, x2 - inset, y2 - row, color);
         }
