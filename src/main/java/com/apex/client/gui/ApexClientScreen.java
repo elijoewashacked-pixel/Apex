@@ -116,8 +116,9 @@ public final class ApexClientScreen extends Screen {
             return;
         }
 
+        renderMainMenuHeader(g, rgbPhase, rgbPulse);
         int gridX = 16;
-        int gridY = 16;
+        int gridY = 62;
         int gap = 8;
         int categoryCount = ModuleCategory.values().length;
         int columnWidth = Math.max(112, (panelW - 32 - gap * (categoryCount - 1)) / categoryCount);
@@ -173,7 +174,18 @@ public final class ApexClientScreen extends Screen {
 
 
     private int hamburgerX() { return Math.max(8, width - 48); }
-    private int hamburgerY() { return 16; }
+    private int hamburgerY() { return 14; }
+
+    private void renderMainMenuHeader(GuiGraphics g, float phase, float pulse) {
+        int left = 16, top = 12, right = Math.max(left + 170, width - 16);
+        rounded(g, left, top, right, top + 38, 0xB91A1727);
+        rounded(g, left + 7, top + 6, left + 33, top + 32, 0xFFFF4D9D);
+        drawVectorIcon(g, "apex", left + 10, top + 9, 20, 0xFFFFFFFF);
+        g.drawString(font, "APEX", left + 42, top + 7, 0xFFF9F4FA, false);
+        g.drawString(font, "CLIENT", left + 42, top + 20, 0xFFBCAFC2, false);
+        g.drawString(font, "MODULES", left + 110, top + 14, 0xFF9F91A9, false);
+        drawPinkBorder(g, left, top, right, top + 38, 0x77FF4D9D);
+    }
 
     private void renderHamburgerMenu(GuiGraphics g, float phase, float pulse) {
         int x = hamburgerX(), y = hamburgerY();
@@ -187,7 +199,8 @@ public final class ApexClientScreen extends Screen {
         if (!editorMenuOpen) return;
         int menuW = Math.min(196, Math.max(156, width - 24));
         int menuH = 42, gap = 7;
-        int menuX = Math.max(12, width - menuW - 12), menuY = y + 44;
+        int menuX = Math.max(12, width - menuW - 12);
+        int menuY = Math.min(y + 44, Math.max(12, height - (menuH * 3 + gap * 2) - 12));
         drawLauncherOption(g, "launcher.hud", menuX, menuY, menuW, menuH,
                 "HUD", "Independent screen widgets", "modules");
         drawLauncherOption(g, "launcher.viewmodel", menuX, menuY + menuH + gap, menuW, menuH,
@@ -519,8 +532,8 @@ public final class ApexClientScreen extends Screen {
 
     /** Bottom edge of the currently expanded dropdown, including its module rows. */
     private int categoryPanelsBottom() {
-        int bottom = 16 + 34;
-        int moduleY = 16 + 38;
+        int bottom = 62 + 34;
+        int moduleY = 62 + 38;
         for (ModuleCategory category : ModuleCategory.values()) {
             if (!expandedCategories.contains(category)) continue;
             bottom = Math.max(bottom, moduleY + ModuleRegistry.in(category).size() * 29 + 6);
@@ -1322,7 +1335,7 @@ public final class ApexClientScreen extends Screen {
         }
 
         int gridX = 16;
-        int gridY = 16;
+        int gridY = 62;
         int categoryGap = 8;
         int categoryCount = ModuleCategory.values().length;
         int columnWidth = Math.max(112, (panelW - 32 - categoryGap * (categoryCount - 1)) / categoryCount);
