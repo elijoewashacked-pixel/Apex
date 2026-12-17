@@ -65,6 +65,10 @@ public final class ApexClientScreen extends Screen {
     private float transition = 1.0f;
     private Control draggingControl;
     private double draggingMouseX;
+    private boolean draggingHudPreview;
+    private int hudPreviewCanvasX, hudPreviewCanvasY, hudPreviewCanvasW, hudPreviewCanvasH;
+    private int hudPreviewElementX, hudPreviewElementY, hudPreviewElementW, hudPreviewElementH;
+    private double hudPreviewGrabX, hudPreviewGrabY;
 
     public ApexClientScreen() {
         super(Component.literal("Apex Visual Client"));
@@ -238,16 +242,120 @@ public final class ApexClientScreen extends Screen {
             buildControls();
             drawControls(g, mouseX, mouseY);
         } else {
+            if (selectedPage == 0) drawHudEditorPreview(g, mouseX, mouseY);
             if (selectedPage == 2) drawViewmodelPreview(g, mouseX, mouseY, now);
             buildControls();
             drawControls(g, mouseX, mouseY);
         }
     }
 
+    private void drawHudEditorPreview(GuiGraphics g, int mouseX, int mouseY) {
+        Minecraft client = Minecraft.getInstance();
+        hudPreviewCanvasX = detailX + 14;
+        hudPreviewCanvasY = detailY + 62;
+        hudPreviewCanvasW = detailW - 28;
+        hudPreviewCanvasH = 88;
+
+        round(g, hudPreviewCanvasX, hudPreviewCanvasY,
+                hudPreviewCanvasX + hudPreviewCanvasW, hudPreviewCanvasY + hudPreviewCanvasH,
+                9, 0x9E071321);
+        g.fill(hudPreviewCanvasX + 1, hudPreviewCanvasY + 1,
+                hudPreviewCanvasX + hudPreviewCanvasW - 1, hudPreviewCanvasY + 2,
+                withAlpha(0xFFFFFFFF, 32));
+        g.drawString(font, "LIVE HUD LAYOUT  ·  DRAG TO PLACE",
+                hudPreviewCanvasX + 9, hudPreviewCanvasY + 7, 0xFF879BB2, false);
+
+        int safeWidth = Math.max(1, hudPreviewCanvasW - 18);
+        int safeHeight = Math.max(1, hudPreviewCanvasH - 32);
+        int guiWidth = Math.max(1, client.getWindow().getGuiScaledWidth());
+        int guiHeight = Math.max(1, client.getWindow().getGuiScaledHeight());
+        hudPreviewElementW = Math.min(164, Math.max(100, hudPreviewCanvasW - 32));
+        hudPreviewElementH = 31;
+        int usableX = Math.max(1, safeWidth - hudPreviewElementW);
+        int usableY = Math.max(1, safeHeight - hudPreviewElementH);
+        hudPreviewElementX = hudPreviewCanvasX + 9
+                + Math.round(VisualSettings.hudX / (float) guiWidth * usableX);
+        hudPreviewElementY = hudPreviewCanvasY + 28
+                + Math.round(VisualSettings.hudY / (float) guiHeight * usableY);
+        hudPreviewElementX = Math.max(hudPreviewCanvasX + 5,
+                Math.min(hudPreviewElementX, hudPreviewCanvasX + hudPreviewCanvasW - hudPreviewElementW - 5));
+        hudPreviewElementY = Math.max(hudPreviewCanvasY + 26,
+                Math.min(hudPreviewElementY, hudPreviewCanvasY + hudPreviewCanvasH - hudPreviewElementH - 5));
+
+        boolean hovered = inside(mouseX, mouseY, hudPreviewElementX, hudPreviewElementY,
+                hudPreviewElementW, hudPreviewElementH);
+        if (VisualSettings.hudBackground) {
+            round(g, hudPreviewElementX, hudPreviewElementY,
+                    hudPreviewElementX + hudPreviewElementW, hudPreviewElementY + hudPreviewElementH,
+                    4, withAlpha(0xFF0A1422, Math.round(VisualSettings.hudOpacity * 190)));
+        }
+        if (VisualSettings.hudShowFps) {
+            g.drawString(font, "FPS  " + client.getFps(), hudPreviewElementX + 5,
+                    hudPreviewElementY + 3, VisualSettings.accentColor, false);
+        }
+        if (VisualSettings.hudShowCoordinates) {
+            String coords = "XYZ  " + formatPreviewCoord(client.player == null ? 0 : client.player.getX())
+                    + " / " + formatPreviewCoord(client.player == null ? 0 : client.player.getY())
+                    + " / " + formatPreviewCoord(client.player == null ? 0 : client.player.getZ());
+            if (font.width(coords) > hudPreviewElementW - 10) {
+                coords = font.plainSubstrByWidth(coords, hudPreviewElementW - 14);
+            }
+            g.drawString(font, coords, hudPreviewElementX + 5,
+                    hudPreviewElementY + 17, VisualSettings.secondaryColor, false);
+        }
+        if (hovered || draggingHudPreview) {
+            round(g, hudPreviewElementX - 2, hudPreviewElementY - 2,
+                    hudPreviewElementX + hudPreviewElementW + 2,
+                    hudPreviewElementY + hudPreviewElementH + 2, 5,
+                    withAlpha(VisualSettings.accentColor, 90));
+            g.drawString(font, "DRAG", hudPreviewElementX + hudPreviewElementW - 35,
+                    hudPreviewElementY - 10, 0xFFFFFFFF, false);
+        }
+    }
+
+    private static String formatPreviewCoord(double value) {
+        long tenths = Math.round(value * 10.0);
+        long whole = tenths / 10L;
+        int decimal = (int) Math.abs(tenths % 10L);
+        return (tenths < 0 ? "-" : "") + Math.abs(whole) + "." + decimal;
+    }
+
+    private boolean beginHudPreviewDrag(double mouseX, double mouseY) {
+        if (selectedPage != 0 || !inside(mouseX, mouseY,
+                hudPreviewCanvasX, hudPreviewCanvasY, hudPreviewCanvasW, hudPreviewCanvasH)) {
+            return false;
+        }
+        draggingHudPreview = true;
+        boolean onElement = inside(mouseX, mouseY, hudPreviewElementX, hudPreviewElementY,
+                hudPreviewElementW, hudPreviewElementH);
+        hudPreviewGrabX = onElement ? mouseX - hudPreviewElementX : hudPreviewElementW / 2.0;
+        hudPreviewGrabY = onElement ? mouseY - hudPreviewElementY : hudPreviewElementH / 2.0;
+        updateHudPreviewPosition(mouseX, mouseY);
+        return true;
+    }
+
+    private void updateHudPreviewPosition(double mouseX, double mouseY) {
+        Minecraft client = Minecraft.getInstance();
+        int guiWidth = Math.max(1, client.getWindow().getGuiScaledWidth());
+        int guiHeight = Math.max(1, client.getWindow().getGuiScaledHeight());
+        int safeWidth = Math.max(1, hudPreviewCanvasW - 18);
+        int safeHeight = Math.max(1, hudPreviewCanvasH - 32);
+        int usableX = Math.max(1, safeWidth - hudPreviewElementW);
+        int usableY = Math.max(1, safeHeight - hudPreviewElementH);
+        double localX = mouseX - hudPreviewCanvasX - 9 - hudPreviewGrabX;
+        double localY = mouseY - hudPreviewCanvasY - 28 - hudPreviewGrabY;
+        double amountX = Math.max(0.0, Math.min(1.0, localX / usableX));
+        double amountY = Math.max(0.0, Math.min(1.0, localY / usableY));
+        VisualSettings.hudX = Math.round((float) (amountX * guiWidth));
+        VisualSettings.hudY = Math.round((float) (amountY * guiHeight));
+        VisualSettings.sanitize();
+    }
+
     private void buildControls() {
         int x = detailX + 14;
         int w = detailW - 28;
-        int y = selectedPage == 2 ? detailY + 211
+        int y = selectedPage == 0 ? detailY + 162
+                : selectedPage == 2 ? detailY + 211
                 : selectedPage == 5 ? detailY + 280 : detailY + 63;
         int h = 27;
         int gap = 4;
@@ -640,6 +748,7 @@ public final class ApexClientScreen extends Screen {
             return true;
         }
 
+        if (beginHudPreviewDrag(mouseX, mouseY)) return true;
         if (selectedPage == 1 && clickTheme(mouseX, mouseY)) return true;
         if (selectedPage == 4 && clickPreset(mouseX, mouseY)) return true;
         if (selectedPage == 5 && clickPerformanceProfile(mouseX, mouseY)) return true;
@@ -660,6 +769,10 @@ public final class ApexClientScreen extends Screen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double offsetX, double offsetY) {
+        if (draggingHudPreview && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            updateHudPreviewPosition(event.x(), event.y());
+            return true;
+        }
         if (draggingControl != null && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             draggingMouseX += offsetX;
             updateDraggedSlider(draggingControl, draggingMouseX);
@@ -670,6 +783,11 @@ public final class ApexClientScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && draggingHudPreview) {
+            draggingHudPreview = false;
+            ClientConfig.save();
+            return true;
+        }
         if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && draggingControl != null) {
             draggingControl = null;
             ClientConfig.save();

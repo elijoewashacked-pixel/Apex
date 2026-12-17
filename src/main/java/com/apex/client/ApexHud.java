@@ -111,7 +111,7 @@ public final class ApexHud {
         long tenths = Math.round(value * 10.0);
         long whole = tenths / 10L;
         int decimal = (int) Math.abs(tenths % 10L);
-        return whole + "." + decimal;
+        return (tenths < 0 ? "-" : "") + Math.abs(whole) + "." + decimal;
     }
 
     private static int blend(int from, int to, float amount) {

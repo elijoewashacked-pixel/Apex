@@ -13,7 +13,7 @@
 - Ten material themes, animated hover feedback, and an optional Minecraft background-blur pass.
 - Customizable FPS/coordinate HUD with text-only default, optional panel, dynamic two-color fade, visibility fade, opacity, scale, and X/Y positioning.
 - HUD text sampling is throttled to 10 updates per second rather than formatting coordinates every rendered frame.
-- Draggable settings sliders; preferences are written when the interaction finishes rather than on every drag event.
+- Draggable settings sliders and a live HUD canvas that lets users drag the HUD element into position; preferences are written when the interaction finishes rather than on every drag event.
 - First-person viewmodel position/rotation/scale transforms and configurable forward/back swing animation.
 - Live 3D player/held-item reference preview on the viewmodel page.
 - Performance panel detects Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling, ModernFix, and Dynamic FPS when installed.

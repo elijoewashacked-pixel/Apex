@@ -9,7 +9,7 @@ The project focuses on interface design, HUD personalization, material themes, f
 - **Radial studio navigation:** a six-section circular menu with animated selection, Minecraft item-texture icons, and geometry cached once instead of recalculated on every frame.
 - **Material presets:** Liquid Glass-inspired, Frosted Glass, Glassmorphism, Neumorphism, Skeuomorphic, Flat, Material, Clay, Aurora, and Holographic treatments.
 - **Glass performance switch:** enable the Minecraft background-blur pass for the glass look, or disable it to reduce the menu's GPU cost.
-- **HUD editor:** toggle the HUD, remove its background entirely, enable animated two-color transitions, configure fade in/out, show FPS and coordinates, and adjust scale and position with draggable sliders.
+- **HUD editor:** toggle the HUD, remove its background entirely, enable animated two-color transitions, configure fade in/out, show FPS and coordinates, and adjust scale and position with sliders or a live drag-and-drop preview.
 - **3D player preview:** the viewmodel page renders the current player model and held item as a live 3D reference. The X/Y/Z, rotation, scale, and front/back swing controls affect the actual first-person hand/item in-game; the preview is not an isolated first-person arm renderer.
 - **Motion controls:** animation speed, reduced-motion mode, interface animation toggle, and swing intensity.
 - **Performance studio:** detects optional optimization mods already loaded in the instance and provides editable render-distance, simulation-distance, entity-distance, entity-shadow, and ambient-occlusion settings.
