@@ -19,6 +19,8 @@ import java.util.function.DoubleConsumer;
 public final class ApexClientScreen extends Screen {
     private static final int OUTER_RADIUS = 142;
     private static final int INNER_RADIUS = 66;
+    // Precomputed immutable scanlines keep expensive geometry math out of the render loop.
+    private static final int[][][] SEGMENT_SPANS = buildSegmentSpans();
     private static final int[] PALETTE = {
             0xFF8BE9FF, 0xFFB9A4FF, 0xFFFF9EC7, 0xFF83E6B2,
             0xFFFFCA7A, 0xFF86AFFF, 0xFF80E8E0, 0xFFFFFFFF
@@ -595,25 +597,46 @@ public final class ApexClientScreen extends Screen {
         double angle = Math.toDegrees(Math.atan2(dy, dx));
         double shifted = (angle + 122.0 + 360.0) % 360.0;
         int index = (int) (shifted / 60.0);
-        return index >= 0 && index < PAGES.length ? index : -1;
+        double angleWithinSegment = shifted - index * 60.0;
+        // Match the four-degree visual gaps between neighboring segments.
+        return index >= 0 && index < PAGES.length && angleWithinSegment <= 56.0 ? index : -1;
     }
 
     private void drawSegment(GuiGraphics g, int cx, int cy, int inner, int outer,
                              int startAngle, int endAngle, int color) {
-        for (int y = -outer; y <= outer; y += 3) {
-            int runStart = Integer.MIN_VALUE;
-            for (int x = -outer; x <= outer; x += 3) {
-                double radius = Math.sqrt(x * (double) x + y * (double) y);
-                double angle = Math.toDegrees(Math.atan2(y, x));
-                boolean inside = radius >= inner && radius <= outer
-                        && angleBetween(angle, startAngle, endAngle);
-                if (inside && runStart == Integer.MIN_VALUE) runStart = x;
-                if ((!inside || x >= outer - 2) && runStart != Integer.MIN_VALUE) {
-                    g.fill(cx + runStart, cy + y, cx + x + (inside ? 3 : 0), cy + y + 3, color);
-                    runStart = Integer.MIN_VALUE;
+        int index = Math.floorMod((startAngle + 122) / 60, PAGES.length);
+        for (int[] span : SEGMENT_SPANS[index]) {
+            g.fill(cx + span[0], cy + span[1], cx + span[2], cy + span[1] + 1, color);
+        }
+    }
+
+    private static int[][][] buildSegmentSpans() {
+        int[][][] result = new int[PAGES.length][][];
+        int innerSquared = INNER_RADIUS * INNER_RADIUS;
+        int outerSquared = OUTER_RADIUS * OUTER_RADIUS;
+        for (int segment = 0; segment < PAGES.length; segment++) {
+            List<int[]> spans = new ArrayList<>();
+            int start = -122 + segment * 60;
+            int end = start + 56;
+            for (int y = -OUTER_RADIUS; y <= OUTER_RADIUS; y++) {
+                int runStart = Integer.MIN_VALUE;
+                for (int x = -OUTER_RADIUS; x <= OUTER_RADIUS; x++) {
+                    int radiusSquared = x * x + y * y;
+                    boolean inside = radiusSquared >= innerSquared && radiusSquared <= outerSquared
+                            && angleBetween(Math.toDegrees(Math.atan2(y, x)), start, end);
+                    if (inside && runStart == Integer.MIN_VALUE) runStart = x;
+                    if (!inside && runStart != Integer.MIN_VALUE) {
+                        spans.add(new int[]{runStart, y, x});
+                        runStart = Integer.MIN_VALUE;
+                    }
+                }
+                if (runStart != Integer.MIN_VALUE) {
+                    spans.add(new int[]{runStart, y, OUTER_RADIUS + 1});
                 }
             }
+            result[segment] = spans.toArray(int[][]::new);
         }
+        return result;
     }
 
     private void drawArcEdges(GuiGraphics g, int cx, int cy, int inner, int outer,
