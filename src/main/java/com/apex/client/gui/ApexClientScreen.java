@@ -1,5 +1,6 @@
 package com.apex.client.gui;
 
+import com.apex.client.ApexHud;
 import com.apex.client.config.ClientConfig;
 import com.apex.client.module.Module;
 import com.apex.client.module.ModuleCategory;
@@ -56,6 +57,10 @@ public final class ApexClientScreen extends Screen {
     private EditorSlider activeSlider;
     private EditorPage editorPage = EditorPage.HUD;
     private boolean editingOffhand;
+    private boolean editorWorkspace;
+    private boolean editorMenuOpen;
+    private int selectedHudWidget = ApexHud.WIDGET_FPS;
+    private int editorScroll;
 
     public ApexClientScreen() { super(Component.literal("Apex Client")); }
 
@@ -105,6 +110,11 @@ public final class ApexClientScreen extends Screen {
         long now = System.currentTimeMillis();
         float rgbPhase = (now % 7000L) / 7000.0f;
         float rgbPulse = 0.82f + 0.18f * (0.5f + 0.5f * (float) Math.sin(now / 420.0));
+
+        if (editorWorkspace) {
+            renderEditorWorkspace(g, mouseX, mouseY, rgbPhase, rgbPulse);
+            return;
+        }
 
         int gridX = 16;
         int gridY = 16;
@@ -157,8 +167,351 @@ public final class ApexClientScreen extends Screen {
         } else if (selected == ModuleCategory.CUSTOMIZE) {
             renderCustomize(g, 16, rgbPhase, rgbPulse);
         }
+        renderHamburgerMenu(g, rgbPhase, rgbPulse);
     }
 
+
+
+    private int hamburgerX() { return Math.max(8, width - 48); }
+    private int hamburgerY() { return 16; }
+
+    private void renderHamburgerMenu(GuiGraphics g, float phase, float pulse) {
+        int x = hamburgerX(), y = hamburgerY();
+        rounded(g, x, y, x + 36, y + 36, editorMenuOpen ? 0xFFFF4D9D : 0xD91A1727);
+        drawPinkBorder(g, x, y, x + 36, y + 36, editorMenuOpen ? 0xFFFFB5D9 : 0xCCFF4D9D);
+        for (int line = 0; line < 3; line++) {
+            int yy = y + 10 + line * 8;
+            g.fill(x + 9, yy, x + 27, yy + 2, 0xFFF8F4FA);
+        }
+        editorControls.add(new EditorControl("launcher.toggle", x, y, 36, 36));
+        if (!editorMenuOpen) return;
+        int menuW = Math.min(196, Math.max(156, width - 24));
+        int menuH = 42, gap = 7;
+        int menuX = Math.max(12, width - menuW - 12), menuY = y + 44;
+        drawLauncherOption(g, "launcher.hud", menuX, menuY, menuW, menuH,
+                "HUD", "Independent screen widgets", "modules");
+        drawLauncherOption(g, "launcher.viewmodel", menuX, menuY + menuH + gap, menuW, menuH,
+                "VIEWMODELS", "Hand position and animation", "viewmodel");
+        drawLauncherOption(g, "launcher.optimizers", menuX, menuY + (menuH + gap) * 2, menuW, menuH,
+                "OPTIMIZERS", "Client performance", "settings");
+    }
+
+    private void drawLauncherOption(GuiGraphics g, String action, int x, int y, int w, int h,
+                                    String title, String subtitle, String icon) {
+        boolean hovered = inside(pointerX, pointerY, x, y, w, h);
+        rounded(g, x, y, x + w, y + h, hovered ? 0xF02A1B31 : 0xE51A1727);
+        g.fill(x, y + 5, x + 3, y + h - 5, 0xFFFF4D9D);
+        drawVectorIcon(g, icon, x + 9, y + 10, 22, 0xFFFF78B6);
+        g.drawString(font, title, x + 40, y + 8, 0xFFF8F4FA, false);
+        g.drawString(font, subtitle, x + 40, y + 23, 0xFFBBAFC2, false);
+        drawPinkBorder(g, x, y, x + w, y + h, hovered ? 0xFFFF74B6 : 0x88FF4D9D);
+        editorControls.add(new EditorControl(action, x, y, w, h));
+    }
+
+    private void renderEditorWorkspace(GuiGraphics g, int mouseX, int mouseY, float phase, float pulse) {
+        g.fill(0, 0, width, height, 0x85050913);
+        int left = 18, top = 12, right = width - 18;
+        rounded(g, left, top, right, top + 54, 0xD31D1728);
+        drawPinkBorder(g, left, top, right, top + 54, 0xBBFF4D9D);
+        rounded(g, 30, 22, 60, 44, 0xFFFF4D9D);
+        drawVectorIcon(g, "apex", 34, 26, 22, 0xFFFFFFFF);
+        g.drawString(font, "APEX", 70, 19, 0xFFFFF7FB, false);
+        g.drawString(font, "CLIENT EDITOR", 70, 33, 0xFFBBAFC2, false);
+
+        int tabGap = 7;
+        int tabW = Math.min(132, Math.max(82, (width - 430) / 3));
+        int tabX = Math.max(220, (width - (tabW * 3 + tabGap * 2)) / 2);
+        drawWorkspaceTab(g, "workspace.hud", tabX, 23, tabW, "HUD",
+                editorPage == EditorPage.HUD, "modules");
+        drawWorkspaceTab(g, "workspace.viewmodel", tabX + tabW + tabGap, 23, tabW, "VIEWMODELS",
+                editorPage == EditorPage.VIEWMODEL, "viewmodel");
+        drawWorkspaceTab(g, "workspace.optimizers", tabX + (tabW + tabGap) * 2, 23, tabW, "OPTIMIZERS",
+                editorPage == EditorPage.OPTIMIZERS, "settings");
+        drawWorkspaceIconButton(g, "workspace.back", right - 34, 22, 26, "back");
+
+        String title = switch (editorPage) {
+            case HUD -> "HUD WIDGETS";
+            case VIEWMODEL -> "VIEWMODEL STUDIO";
+            case OPTIMIZERS -> "CLIENT OPTIMIZERS";
+        };
+        String subtitle = switch (editorPage) {
+            case HUD -> "Enable, position and tune every widget independently.";
+            case VIEWMODEL -> "Fine tune each hand and its swing animation.";
+            case OPTIMIZERS -> "Change real Minecraft graphics and chunk settings.";
+        };
+        g.drawString(font, title, 28, 80, 0xFFFFF7FB, false);
+        g.drawString(font, subtitle, 28, 95, 0xFFBCAFC2, false);
+
+        int clipTop = 116;
+        g.enableScissor(18, clipTop, width - 18, height - 14);
+        int contentY = clipTop + 10 - editorScroll;
+        if (editorPage == EditorPage.HUD) renderWorkspaceHud(g, contentY);
+        else if (editorPage == EditorPage.VIEWMODEL) renderViewmodelEditor(g, 28, width - 56, contentY, 0, 1);
+        else renderOptimizerEditor(g, 28, width - 56, contentY, 0, 1);
+        g.disableScissor();
+        if (workspaceMaxScroll() > 0) g.drawString(font, "SCROLL FOR MORE", 28, height - 10, 0xFFAA9BAF, false);
+    }
+
+    private void drawWorkspaceTab(GuiGraphics g, String action, int x, int y, int w, String label,
+                                  boolean active, String icon) {
+        rounded(g, x, y, x + w, y + 28, active ? 0xFFFF4D9D : 0xB52B2435);
+        if (active) drawPinkBorder(g, x, y, x + w, y + 28, 0xFFFFB6D9);
+        drawVectorIcon(g, icon, x + 7, y + 6, 16, active ? 0xFFFFFFFF : 0xFFD8C9D8);
+        g.drawString(font, label, x + 28, y + 10, 0xFFF9F3F9, false);
+        editorControls.add(new EditorControl(action, x, y, w, 28));
+    }
+
+    private void drawWorkspaceIconButton(GuiGraphics g, String action, int x, int y, int size, String icon) {
+        rounded(g, x, y, x + size, y + size, 0xAA2A2031);
+        drawVectorIcon(g, icon, x + 5, y + 5, size - 10, 0xFFFF80B9);
+        editorControls.add(new EditorControl(action, x, y, size, size));
+    }
+
+    private int workspaceColumns() {
+        if (width < 620) return 2;
+        if (width < 900) return 3;
+        if (width < 1160) return 4;
+        return 5;
+    }
+
+    private int workspaceMaxScroll() {
+        int cols = workspaceColumns();
+        int contentHeight = editorPage == EditorPage.HUD
+                ? ((ModuleRegistry.HUD_WIDGET_COUNT + cols - 1) / cols) * 86 + 106
+                : editorPage == EditorPage.VIEWMODEL ? 420 : 380;
+        return Math.max(0, contentHeight - Math.max(140, height - 160));
+    }
+
+    private void renderWorkspaceHud(GuiGraphics g, int y) {
+        String[] titles = {"Active Modules", "FPS Counter", "Ping", "Coordinates",
+                "Server TPS", "Direction", "Keystrokes", "Armor"};
+        String[] descriptions = {"Show enabled modules", "Current client frame rate", "Connection latency",
+                "Player XYZ position", "Estimate from server time packets", "Facing direction",
+                "W / A / S / D display", "Current armor points"};
+        String[] icons = {"modules", "fps", "ping", "coords", "tps", "direction", "keys", "armor"};
+        int cols = workspaceColumns(), gap = 10, cardH = 76;
+        int cardW = (width - 56 - gap * (cols - 1)) / cols;
+        for (int widget = 0; widget < ModuleRegistry.HUD_WIDGET_COUNT; widget++) {
+            int row = widget / cols, col = widget % cols;
+            int x = 28 + col * (cardW + gap);
+            int cardY = y + row * (cardH + 10);
+            drawHudWidgetCard(g, x, cardY, cardW, cardH, widget,
+                    titles[widget], descriptions[widget], icons[widget]);
+        }
+        int rows = (ModuleRegistry.HUD_WIDGET_COUNT + cols - 1) / cols;
+        renderHudWidgetSettings(g, 28, y + rows * (cardH + 10) + 2, width - 56);
+    }
+
+    private void drawHudWidgetCard(GuiGraphics g, int x, int y, int w, int h, int widget,
+                                   String title, String description, String icon) {
+        boolean enabled = hudWidgetEnabled(widget);
+        rounded(g, x, y, x + w, y + h, 0xD51D1828);
+        drawPinkBorder(g, x, y, x + w, y + h, enabled ? 0xDFFF4D9D : 0x667F607B);
+        rounded(g, x + 9, y + 10, x + 43, y + 44, enabled ? 0xFF5A2044 : 0xFF302536);
+        drawVectorIcon(g, icon, x + 15, y + 16, 22, enabled ? 0xFFFF75B4 : 0xFFB7A5B7);
+        g.drawString(font, title, x + 51, y + 11, 0xFFF8F3F8, false);
+        String clipped = font.width(description) > w - 62
+                ? font.plainSubstrByWidth(description, Math.max(20, w - 68)) + "…" : description;
+        g.drawString(font, clipped, x + 51, y + 27, 0xFFBFB2C3, false);
+        int tx = x + w - 43, ty = y + 13;
+        rounded(g, tx, ty, tx + 32, ty + 17, enabled ? 0xFFFF4D9D : 0xFF55485A);
+        int knobX = enabled ? tx + 18 : tx + 2;
+        rounded(g, knobX, ty + 2, knobX + 13, ty + 15, 0xFFFFF8FC);
+        int sx = x + w - 29, sy = y + h - 28;
+        rounded(g, sx, sy, sx + 20, sy + 20, 0xFF392336);
+        drawVectorIcon(g, "settings", sx + 3, sy + 3, 14, 0xFFFF8AC0);
+        editorControls.add(new EditorControl("hud.widget.toggle." + widget, x, y, w, h));
+        editorControls.add(new EditorControl("hud.widget.settings." + widget, sx, sy, 20, 20));
+    }
+
+    private boolean hudWidgetEnabled(int widget) {
+        return switch (widget) {
+            case ApexHud.WIDGET_MODULES -> ModuleRegistry.hudShowActiveModules;
+            case ApexHud.WIDGET_FPS -> ModuleRegistry.hudShowFps;
+            case ApexHud.WIDGET_PING -> ModuleRegistry.hudShowPing;
+            case ApexHud.WIDGET_COORDS -> ModuleRegistry.hudShowCoordinates;
+            case ApexHud.WIDGET_TPS -> ModuleRegistry.hudShowTps;
+            case ApexHud.WIDGET_DIRECTION -> ModuleRegistry.hudShowDirection;
+            case ApexHud.WIDGET_KEYS -> ModuleRegistry.hudShowKeystrokes;
+            case ApexHud.WIDGET_ARMOR -> ModuleRegistry.hudShowArmor;
+            default -> false;
+        };
+    }
+
+    private void toggleHudWidget(int widget) {
+        switch (widget) {
+            case ApexHud.WIDGET_MODULES -> ModuleRegistry.hudShowActiveModules = !ModuleRegistry.hudShowActiveModules;
+            case ApexHud.WIDGET_FPS -> ModuleRegistry.hudShowFps = !ModuleRegistry.hudShowFps;
+            case ApexHud.WIDGET_PING -> ModuleRegistry.hudShowPing = !ModuleRegistry.hudShowPing;
+            case ApexHud.WIDGET_COORDS -> ModuleRegistry.hudShowCoordinates = !ModuleRegistry.hudShowCoordinates;
+            case ApexHud.WIDGET_TPS -> ModuleRegistry.hudShowTps = !ModuleRegistry.hudShowTps;
+            case ApexHud.WIDGET_DIRECTION -> ModuleRegistry.hudShowDirection = !ModuleRegistry.hudShowDirection;
+            case ApexHud.WIDGET_KEYS -> ModuleRegistry.hudShowKeystrokes = !ModuleRegistry.hudShowKeystrokes;
+            case ApexHud.WIDGET_ARMOR -> ModuleRegistry.hudShowArmor = !ModuleRegistry.hudShowArmor;
+        }
+    }
+
+    private int parseWidgetIndex(String action) {
+        try { return Integer.parseInt(action.substring(action.lastIndexOf('.') + 1)); }
+        catch (NumberFormatException ignored) { return -1; }
+    }
+
+    private void renderHudWidgetSettings(GuiGraphics g, int x, int y, int w) {
+        int selected = Math.max(0, Math.min(ModuleRegistry.HUD_WIDGET_COUNT - 1, selectedHudWidget));
+        String[] labels = {"Active Modules", "FPS", "Ping", "Coordinates", "Server TPS",
+                "Direction", "Keystrokes", "Armor"};
+        rounded(g, x, y, x + w, y + 82, 0xD51C1727);
+        drawPinkBorder(g, x, y, x + w, y + 82, 0xAAFF4D9D);
+        drawVectorIcon(g, "settings", x + 10, y + 10, 20, 0xFFFF75B4);
+        g.drawString(font, labels[selected] + " POSITION", x + 38, y + 9, 0xFFFFF4FA, false);
+        int buttonW = Math.min(72, Math.max(50, (w - 204) / 4));
+        int gap = 7, bx = x + 38, by = y + 35;
+        drawPositionButton(g, "hud.widget.pos." + selected + ".x.minus", bx, by, buttonW, "X −");
+        drawPositionButton(g, "hud.widget.pos." + selected + ".x.plus", bx + buttonW + gap, by, buttonW, "X +");
+        drawPositionButton(g, "hud.widget.pos." + selected + ".y.minus", bx + (buttonW + gap) * 2, by, buttonW, "Y −");
+        drawPositionButton(g, "hud.widget.pos." + selected + ".y.plus", bx + (buttonW + gap) * 3, by, buttonW, "Y +");
+        int dragW = Math.min(132, w / 3);
+        drawWorkspaceAction(g, "hud.drag", x + w - dragW - 8, by, dragW, 28, "DRAG LAYOUT", "viewmodel");
+        g.drawString(font, "X " + ModuleRegistry.hudWidgetX[selected] + "   Y " + ModuleRegistry.hudWidgetY[selected]
+                + "  ·  Drag widgets directly in-game.", x + 38, y + 68, 0xFFBDAFC4, false);
+    }
+
+    private void drawPositionButton(GuiGraphics g, String action, int x, int y, int w, String label) {
+        rounded(g, x, y, x + w, y + 28, 0xFF302236);
+        drawPinkBorder(g, x, y, x + w, y + 28, 0x88FF4D9D);
+        g.drawString(font, label, x + (w - font.width(label)) / 2, y + 9, 0xFFF6EDF5, false);
+        editorControls.add(new EditorControl(action, x, y, w, 28));
+    }
+
+    private void drawWorkspaceAction(GuiGraphics g, String action, int x, int y, int w, int h,
+                                     String label, String icon) {
+        rounded(g, x, y, x + w, y + h, 0xFFFF4D9D);
+        drawVectorIcon(g, icon, x + 7, y + 6, 16, 0xFFFFFFFF);
+        g.drawString(font, label, x + 28, y + 10, 0xFFFFFFFF, false);
+        editorControls.add(new EditorControl(action, x, y, w, h));
+    }
+
+    private void drawPinkBorder(GuiGraphics g, int x1, int y1, int x2, int y2, int color) {
+        g.fill(x1 + 5, y1, x2 - 5, y1 + 1, color);
+        g.fill(x1 + 5, y2 - 1, x2 - 5, y2, color);
+        g.fill(x1, y1 + 5, x1 + 1, y2 - 5, color);
+        g.fill(x2 - 1, y1 + 5, x2, y2 - 5, color);
+        g.fill(x1 + 2, y1 + 2, x1 + 5, y1 + 3, color);
+        g.fill(x2 - 5, y1 + 2, x2 - 2, y1 + 3, color);
+        g.fill(x1 + 2, y2 - 3, x1 + 5, y2 - 2, color);
+        g.fill(x2 - 5, y2 - 3, x2 - 2, y2 - 2, color);
+    }
+
+    private void drawVectorIcon(GuiGraphics g, String icon, int x, int y, int size, int color) {
+        int cx = x + size / 2, cy = y + size / 2, t = Math.max(1, size / 10);
+        switch (icon) {
+            case "fps" -> {
+                drawCircle(g, cx, cy + 2, size / 2 - 3, color, 18, t);
+                drawIconLine(g, cx, cy + 2, cx + size / 4, cy - size / 5, color, t + 1);
+            }
+            case "coords" -> {
+                drawIconLine(g, cx, y + 2, cx, y + size - 2, color, t);
+                drawIconLine(g, x + 2, cy, x + size - 2, cy, color, t);
+                drawIconLine(g, x + 5, y + 5, x + 9, y + 5, color, t);
+                drawIconLine(g, x + 5, y + 5, x + 5, y + 9, color, t);
+                drawIconLine(g, x + size - 5, y + size - 5, x + size - 9, y + size - 5, color, t);
+                drawIconLine(g, x + size - 5, y + size - 5, x + size - 5, y + size - 9, color, t);
+            }
+            case "ping" -> {
+                int bw = Math.max(2, size / 6), gap = Math.max(2, size / 12);
+                for (int i = 0; i < 4; i++) {
+                    int bh = 4 + i * Math.max(2, size / 6);
+                    g.fill(x + 2 + i * (bw + gap), y + size - bh - 2,
+                            x + 2 + i * (bw + gap) + bw, y + size - 2, color);
+                }
+            }
+            case "tps" -> {
+                drawCircle(g, cx, cy, size / 2 - 3, color, 20, t);
+                drawIconLine(g, cx, cy, cx, y + 5, color, t);
+                drawIconLine(g, cx, cy, x + size - 5, cy + 2, color, t);
+            }
+            case "direction", "back" -> {
+                drawIconLine(g, cx, y + 2, x + size - 3, cy, color, t);
+                drawIconLine(g, x + size - 3, cy, cx, y + size - 2, color, t);
+                drawIconLine(g, cx, y + size - 2, x + 3, cy, color, t);
+                drawIconLine(g, x + 3, cy, cx, y + 2, color, t);
+            }
+            case "keys" -> {
+                drawPinkBorder(g, x + 1, y + 3, x + size - 1, y + size - 3, color);
+                for (int r = 0; r < 2; r++) for (int c = 0; c < 3; c++) {
+                    int bx = x + 4 + c * Math.max(4, size / 4);
+                    int by = y + 6 + r * Math.max(5, size / 3);
+                    g.fill(bx, by, bx + 3, by + 3, color);
+                }
+            }
+            case "modules" -> {
+                g.fill(x + 3, y + 4, x + size - 3, y + 7, color);
+                g.fill(x + 3, y + 10, x + size - 3, y + 13, color);
+                g.fill(x + 3, y + 16, x + size - 3, y + 19, color);
+                g.fill(x + 3, y + 4, x + 6, y + 19, color);
+            }
+            case "armor" -> {
+                drawIconLine(g, cx, y + 2, x + size - 4, y + 6, color, t + 1);
+                drawIconLine(g, x + size - 4, y + 6, x + size - 6, y + size - 6, color, t + 1);
+                drawIconLine(g, x + size - 6, y + size - 6, cx, y + size - 2, color, t + 1);
+                drawIconLine(g, cx, y + size - 2, x + 6, y + size - 6, color, t + 1);
+                drawIconLine(g, x + 6, y + size - 6, x + 4, y + 6, color, t + 1);
+                drawIconLine(g, x + 4, y + 6, cx, y + 2, color, t + 1);
+            }
+            case "viewmodel", "hand" -> {
+                g.fill(x + 3, y + size / 2, x + size - 5, y + size - 4, color);
+                g.fill(x + size - 9, y + 3, x + size - 5, y + size / 2 + 3, color);
+                g.fill(x + size - 13, y + 2, x + size - 10, y + size / 2, color);
+                g.fill(x + size - 17, y + 4, x + size - 14, y + size / 2, color);
+            }
+            case "settings" -> {
+                drawCircle(g, cx, cy, size / 3, color, 16, t + 1);
+                drawCircle(g, cx, cy, Math.max(2, size / 7), color, 12, t);
+                for (int a = 0; a < 8; a++) {
+                    double angle = Math.PI * a / 4.0;
+                    drawIconLine(g, cx + (int) (Math.cos(angle) * (size / 3 - 1)),
+                            cy + (int) (Math.sin(angle) * (size / 3 - 1)),
+                            cx + (int) (Math.cos(angle) * (size / 2 - 1)),
+                            cy + (int) (Math.sin(angle) * (size / 2 - 1)), color, t + 1);
+                }
+            }
+            case "apex" -> {
+                drawIconLine(g, x + 2, y + size - 2, cx, y + 2, color, t + 2);
+                drawIconLine(g, cx, y + 2, x + size - 2, y + size - 2, color, t + 2);
+                drawIconLine(g, x + size / 3, cy, x + size * 2 / 3, cy, color, t);
+            }
+            default -> {
+                drawCircle(g, cx, cy, size / 3, color, 16, t);
+                g.fill(cx - 2, cy - 2, cx + 3, cy + 3, color);
+            }
+        }
+    }
+
+    private void drawCircle(GuiGraphics g, int cx, int cy, int radius, int color, int points, int thickness) {
+        int lastX = cx + radius, lastY = cy;
+        for (int i = 1; i <= points; i++) {
+            double angle = Math.PI * 2.0 * i / points;
+            int nx = cx + (int) Math.round(Math.cos(angle) * radius);
+            int ny = cy + (int) Math.round(Math.sin(angle) * radius);
+            drawIconLine(g, lastX, lastY, nx, ny, color, thickness);
+            lastX = nx;
+            lastY = ny;
+        }
+    }
+
+    private void drawIconLine(GuiGraphics g, int x1, int y1, int x2, int y2, int color, int thickness) {
+        int steps = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1));
+        if (steps == 0) {
+            g.fill(x1, y1, x1 + thickness, y1 + thickness, color);
+            return;
+        }
+        for (int i = 0; i <= steps; i++) {
+            int px = x1 + (x2 - x1) * i / steps;
+            int py = y1 + (y2 - y1) * i / steps;
+            g.fill(px - thickness / 2, py - thickness / 2,
+                    px + (thickness + 1) / 2, py + (thickness + 1) / 2, color);
+        }
+    }
 
     private int contentWidth(int contentX) {
         return Math.max(1, panelW - 34 - contentX);
@@ -340,7 +693,13 @@ public final class ApexClientScreen extends Screen {
         drawEditorActionButton(g, "hud.keys", contentX + (w + gap) * 2, row2, w, 27,
                 "Keystrokes: " + (ModuleRegistry.hudShowKeystrokes ? "ON" : "OFF"), rgbPhase + 0.40f, rgbPulse);
 
-        int row3 = top + 69;
+        int row2b = top + 64;
+        drawEditorActionButton(g, "hud.tps", contentX, row2b, w, 27,
+                "Server TPS: " + (ModuleRegistry.hudShowTps ? "ON" : "OFF"), rgbPhase + 0.44f, rgbPulse);
+        drawEditorActionButton(g, "hud.armor", contentX + w + gap, row2b, w, 27,
+                "Armor: " + (ModuleRegistry.hudShowArmor ? "ON" : "OFF"), rgbPhase + 0.52f, rgbPulse);
+
+        int row3 = top + 98;
         int halfW = (contentW - gap) / 2;
         drawEditorActionButton(g, "hud.style", contentX, row3, halfW, 27,
                 "Style: " + HUD_STYLE_NAMES[Math.max(0, Math.min(4, ModuleRegistry.hudStyle))],
@@ -421,15 +780,17 @@ public final class ApexClientScreen extends Screen {
         int scaleY = rotationY + 45;
         drawViewmodelSlider(g, "scale", "SCALE", scaleY, contentX, controlW, rgbPhase + 0.30f, rgbPulse);
         int swingY = scaleY + 45;
-        drawViewmodelSlider(g, "swing", "SWING SPEED", swingY, contentX, contentW, rgbPhase + 0.38f, rgbPulse);
-        drawEditorActionButton(g, "vm.reset", contentX + controlW + controlGap, scaleY,
-                controlW * 2 + controlGap, 36,
-                "RESET " + (editingOffhand ? "OFFHAND" : "MAIN HAND"),
+        int halfW = (contentW - gap) / 2;
+        drawViewmodelSlider(g, "swing", "SWING SPEED", swingY, contentX, halfW, rgbPhase + 0.38f, rgbPulse);
+        drawEditorActionButton(g, "vm.slowSwing", contentX + halfW + gap, swingY, halfW, 36,
+                "SLOW SWING: " + (ModuleRegistry.viewmodelSlowSwing ? "ON" : "OFF"),
+                rgbPhase + 0.48f, rgbPulse);
+        int resetY = swingY + 44;
+        drawEditorActionButton(g, "vm.reset", contentX, resetY, contentW, 30,
+                "RESET " + (editingOffhand ? "OFFHAND" : "MAIN HAND") + " + SWING",
                 rgbPhase + 0.42f, rgbPulse);
-        g.drawString(font, "Drag the sliders to adjust hand position, rotation, scale, and swing speed.",
-                contentX, swingY + 43, 0xFF77889D, false);
-        g.drawString(font, "Main hand and offhand have independent position settings. Swing speed is shared.",
-                contentX, swingY + 56, 0xFF77889D, false);
+        g.drawString(font, "Slow Swing extends the local first-person animation only; attack cooldown is unchanged.",
+                contentX, resetY + 39, 0xFF77889D, false);
     }
 
     private float viewmodelValue(String property) {
@@ -682,7 +1043,16 @@ public final class ApexClientScreen extends Screen {
 
     private void drawEditorActionButton(GuiGraphics g, String action, int x, int y, int w, int h,
                                         String label, float rgbPhase, float rgbPulse) {
-        drawSettingButton(g, x, y, w, h, label, rgbPhase, rgbPulse);
+        boolean hovered = inside(pointerX, pointerY, x, y, w, h);
+        rounded(g, x, y, x + w, y + h, hovered ? 0xFF372238 : 0xFF251B2C);
+        drawPinkBorder(g, x, y, x + w, y + h, hovered ? 0xDDFF72B6 : 0x77FF4D9D);
+        String icon = action.startsWith("vm.") ? "viewmodel"
+                : action.startsWith("hud.") ? "modules"
+                : action.startsWith("opt.") ? "settings" : "direction";
+        drawVectorIcon(g, icon, x + 7, y + Math.max(4, (h - 20) / 2), 20, 0xFFFF78B8);
+        String clipped = font.width(label) > w - 38
+                ? font.plainSubstrByWidth(label, Math.max(8, w - 44)) + "…" : label;
+        g.drawString(font, clipped, x + 34, y + Math.max(5, (h - 9) / 2), 0xFFF6F0F6, false);
         editorControls.add(new EditorControl(action, x, y, w, h));
     }
 
@@ -696,10 +1066,33 @@ public final class ApexClientScreen extends Screen {
     }
 
     private void applyEditorAction(String action) {
+        if (action.startsWith("hud.widget.toggle.")) {
+            int widget = parseWidgetIndex(action);
+            if (widget >= 0) toggleHudWidget(widget);
+            return;
+        }
+        if (action.startsWith("hud.widget.settings.")) {
+            int widget = parseWidgetIndex(action);
+            if (widget >= 0) selectedHudWidget = widget;
+            return;
+        }
         switch (action) {
             case "editor.hud" -> { editorPage = EditorPage.HUD; activeSlider = null; }
             case "editor.viewmodel" -> { editorPage = EditorPage.VIEWMODEL; activeSlider = null; }
             case "editor.optimizers" -> { editorPage = EditorPage.OPTIMIZERS; activeSlider = null; }
+            case "launcher.toggle" -> editorMenuOpen = !editorMenuOpen;
+            case "launcher.hud" -> { editorWorkspace = true; editorMenuOpen = false; editorPage = EditorPage.HUD; editorScroll = 0; }
+            case "launcher.viewmodel" -> { editorWorkspace = true; editorMenuOpen = false; editorPage = EditorPage.VIEWMODEL; editorScroll = 0; }
+            case "launcher.optimizers" -> { editorWorkspace = true; editorMenuOpen = false; editorPage = EditorPage.OPTIMIZERS; editorScroll = 0; }
+            case "workspace.hud" -> { editorPage = EditorPage.HUD; editorScroll = 0; }
+            case "workspace.viewmodel" -> { editorPage = EditorPage.VIEWMODEL; editorScroll = 0; }
+            case "workspace.optimizers" -> { editorPage = EditorPage.OPTIMIZERS; editorScroll = 0; }
+            case "workspace.back" -> { editorWorkspace = false; editorMenuOpen = false; editorScroll = 0; }
+            case "hud.drag" -> {
+                Minecraft client = Minecraft.getInstance();
+                client.setScreen(null);
+                ApexHud.toggleEditMode(client);
+            }
             case "opt.preset.balanced" -> applyOptimizerPreset("balanced");
             case "opt.preset.fps" -> applyOptimizerPreset("fps");
             case "opt.preset.quality" -> applyOptimizerPreset("quality");
@@ -709,11 +1102,17 @@ public final class ApexClientScreen extends Screen {
             case "hud.coords" -> ModuleRegistry.hudShowCoordinates = !ModuleRegistry.hudShowCoordinates;
             case "hud.direction" -> ModuleRegistry.hudShowDirection = !ModuleRegistry.hudShowDirection;
             case "hud.keys" -> ModuleRegistry.hudShowKeystrokes = !ModuleRegistry.hudShowKeystrokes;
+            case "hud.tps" -> ModuleRegistry.hudShowTps = !ModuleRegistry.hudShowTps;
+            case "hud.armor" -> ModuleRegistry.hudShowArmor = !ModuleRegistry.hudShowArmor;
             case "hud.style" -> ModuleRegistry.hudStyle = (ModuleRegistry.hudStyle + 1) % HUD_STYLE_NAMES.length;
             case "hud.animations" -> ModuleRegistry.hudAnimations = !ModuleRegistry.hudAnimations;
             case "vm.hand.main" -> editingOffhand = false;
             case "vm.hand.off" -> editingOffhand = true;
-            case "vm.reset" -> setViewmodelPreset("default");
+            case "vm.slowSwing" -> ModuleRegistry.viewmodelSlowSwing = !ModuleRegistry.viewmodelSlowSwing;
+            case "vm.reset" -> {
+                setViewmodelPreset("default");
+                ModuleRegistry.viewmodelSlowSwing = false;
+            }
             case "vm.preset.default" -> setViewmodelPreset("default");
             case "vm.preset.low" -> setViewmodelPreset("low");
             case "vm.preset.raised" -> setViewmodelPreset("raised");
@@ -725,12 +1124,48 @@ public final class ApexClientScreen extends Screen {
         }
     }
 
+
+    private int parseWidgetIndex(String action) {
+        try { return Integer.parseInt(action.substring(action.lastIndexOf('.') + 1)); }
+        catch (NumberFormatException ignored) { return -1; }
+    }
+
+    private void toggleHudWidget(int widget) {
+        switch (widget) {
+            case ApexHud.WIDGET_MODULES -> ModuleRegistry.hudShowActiveModules = !ModuleRegistry.hudShowActiveModules;
+            case ApexHud.WIDGET_FPS -> ModuleRegistry.hudShowFps = !ModuleRegistry.hudShowFps;
+            case ApexHud.WIDGET_PING -> ModuleRegistry.hudShowPing = !ModuleRegistry.hudShowPing;
+            case ApexHud.WIDGET_COORDS -> ModuleRegistry.hudShowCoordinates = !ModuleRegistry.hudShowCoordinates;
+            case ApexHud.WIDGET_TPS -> ModuleRegistry.hudShowTps = !ModuleRegistry.hudShowTps;
+            case ApexHud.WIDGET_DIRECTION -> ModuleRegistry.hudShowDirection = !ModuleRegistry.hudShowDirection;
+            case ApexHud.WIDGET_KEYS -> ModuleRegistry.hudShowKeystrokes = !ModuleRegistry.hudShowKeystrokes;
+            case ApexHud.WIDGET_ARMOR -> ModuleRegistry.hudShowArmor = !ModuleRegistry.hudShowArmor;
+        }
+    }
+
     private void applyAdjustAction(String action) {
         if (action.startsWith("hud.palette.")) {
             try {
                 int index = Integer.parseInt(action.substring("hud.palette.".length()));
                 if (index >= 0 && index < HUD_PALETTE.length) ModuleRegistry.hudAccentColor = HUD_PALETTE[index];
             } catch (NumberFormatException ignored) { }
+            return;
+        }
+        if (action.startsWith("hud.widget.pos.")) {
+            String[] parts = action.split("\\.");
+            if (parts.length == 6) {
+                try {
+                    int widget = Integer.parseInt(parts[3]);
+                    String axis = parts[4];
+                    int direction = parts[5].equals("plus") ? 1 : -1;
+                    if (widget >= 0 && widget < ModuleRegistry.HUD_WIDGET_COUNT) {
+                        if (axis.equals("x")) ModuleRegistry.hudWidgetX[widget] =
+                                Math.max(0, Math.min(width - 24, ModuleRegistry.hudWidgetX[widget] + direction * 4));
+                        if (axis.equals("y")) ModuleRegistry.hudWidgetY[widget] =
+                                Math.max(0, Math.min(height - 24, ModuleRegistry.hudWidgetY[widget] + direction * 4));
+                    }
+                } catch (NumberFormatException ignored) { }
+            }
             return;
         }
         if (action.startsWith("hud.")) {
@@ -804,9 +1239,9 @@ public final class ApexClientScreen extends Screen {
         int drawY = y + (int) Math.round(-hover * 2.0f - click * 3.0f);
         rounded(g, x, drawY + 2, x + w, drawY + h + 2, 0x55000000);
         rounded(g, x, drawY, x + w, drawY + h,
-                hover > 0.05f ? 0xFF243A50 : 0xFF1A2A3D);
-        rgbGlowFrame(g, x, drawY, x + w, drawY + h,
-                rgbPhase, (0.48f + hover * 0.24f) * rgbPulse);
+                hover > 0.05f ? 0xFF372238 : 0xFF251B2C);
+        drawPinkBorder(g, x, drawY, x + w, drawY + h,
+                hover > 0.05f ? 0xCCFF72B6 : 0x66FF4D9D);
         String clipped = font.width(label) > w - 12 ? font.plainSubstrByWidth(label, w - 16) + "…" : label;
         g.drawString(font, clipped, x + 7, drawY + Math.max(5, (h - 9) / 2), 0xFFE1EAF4, false);
     }
@@ -877,6 +1312,32 @@ public final class ApexClientScreen extends Screen {
         double mouseY = event.y();
         if (event.button() != GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             return super.mouseClicked(event, doubleClick);
+        }
+        if (editorWorkspace) {
+            for (int i = editorControls.size() - 1; i >= 0; i--) {
+                EditorControl control = editorControls.get(i);
+                if (inside(mouseX, mouseY, control.x, control.y, control.w, control.h)) {
+                    applyEditorAction(control.action);
+                    ClientConfig.save();
+                    return true;
+                }
+            }
+            for (EditorSlider slider : editorSliders) {
+                if (inside(mouseX, mouseY, slider.x, slider.y, slider.w, slider.h)) {
+                    activeSlider = slider;
+                    updateViewmodelSlider(slider, mouseX);
+                    return true;
+                }
+            }
+            return true;
+        }
+        for (int i = editorControls.size() - 1; i >= 0; i--) {
+            EditorControl control = editorControls.get(i);
+            if (inside(mouseX, mouseY, control.x, control.y, control.w, control.h)) {
+                applyEditorAction(control.action);
+                ClientConfig.save();
+                return true;
+            }
         }
 
         int gridX = 16;
@@ -1077,6 +1538,11 @@ public final class ApexClientScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        if (editorWorkspace && verticalAmount != 0.0) {
+            editorScroll = Math.max(0, Math.min(workspaceMaxScroll(),
+                    editorScroll + (verticalAmount > 0 ? -42 : 42)));
+            return true;
+        }
         if (selected == ModuleCategory.BLOCKS && verticalAmount != 0.0) {
             int contentX = 16;
             int contentRight = contentX + contentWidth(contentX);
@@ -1094,6 +1560,16 @@ public final class ApexClientScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (event.key() == GLFW.GLFW_KEY_ESCAPE && editorWorkspace) {
+            editorWorkspace = false;
+            editorMenuOpen = false;
+            editorScroll = 0;
+            return true;
+        }
+        if (event.key() == GLFW.GLFW_KEY_ESCAPE && editorMenuOpen) {
+            editorMenuOpen = false;
+            return true;
+        }
         if (selected == ModuleCategory.BLOCKS && blockSearchFocused) {
             if (event.key() == GLFW.GLFW_KEY_BACKSPACE) {
                 if (!blockSearch.isEmpty()) {
