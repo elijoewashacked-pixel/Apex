@@ -290,7 +290,7 @@ public final class ApexClientScreen extends Screen {
         hudPreviewCanvasX = detailX + 14;
         hudPreviewCanvasY = detailY + 62;
         hudPreviewCanvasW = detailW - 28;
-        hudPreviewCanvasH = 88;
+        hudPreviewCanvasH = 104;
 
         round(g, hudPreviewCanvasX, hudPreviewCanvasY,
                 hudPreviewCanvasX + hudPreviewCanvasW, hudPreviewCanvasY + hudPreviewCanvasH,
@@ -306,7 +306,10 @@ public final class ApexClientScreen extends Screen {
         int guiWidth = Math.max(1, client.getWindow().getGuiScaledWidth());
         int guiHeight = Math.max(1, client.getWindow().getGuiScaledHeight());
         hudPreviewElementW = Math.min(164, Math.max(100, hudPreviewCanvasW - 32));
-        hudPreviewElementH = 31;
+        int previewLines = (VisualSettings.hudShowFps ? 1 : 0)
+                + (VisualSettings.hudShowCoordinates ? 1 : 0)
+                + (VisualSettings.hudShowPing ? 1 : 0);
+        hudPreviewElementH = Math.max(18, 17 + previewLines * 14);
         int usableX = Math.max(1, safeWidth - hudPreviewElementW);
         int usableY = Math.max(1, safeHeight - hudPreviewElementH);
         hudPreviewElementX = hudPreviewCanvasX + 9
@@ -349,6 +352,15 @@ public final class ApexClientScreen extends Screen {
             }
             g.drawString(font, coords, hudPreviewElementX + 5,
                     hudPreviewElementY + 17, VisualSettings.secondaryColor, false);
+        }
+        if (VisualSettings.hudShowPing) {
+            var connection = client.getConnection();
+            var playerInfo = client.player == null || connection == null ? null
+                    : connection.getPlayerInfo(client.player.getUUID());
+            String ping = playerInfo == null ? "PING  --"
+                    : "PING  " + playerInfo.getLatency() + " ms";
+            g.drawString(font, ping, hudPreviewElementX + 5,
+                    hudPreviewElementY + 31, VisualSettings.secondaryColor, false);
         }
         if (hovered || draggingHudPreview) {
             round(g, hudPreviewElementX - 2, hudPreviewElementY - 2,
@@ -429,7 +441,7 @@ public final class ApexClientScreen extends Screen {
     private void buildControls() {
         int x = detailX + 14;
         int w = detailW - 28;
-        int y = selectedPage == 0 ? detailY + 162
+        int y = selectedPage == 0 ? detailY + 178
                 : selectedPage == 2 ? detailY + 211
                 : selectedPage == 5 ? detailY + PERFORMANCE_CONTROLS_TOP - performanceScroll : detailY + 63;
         int h = selectedPage == 5 ? PERFORMANCE_ROW_HEIGHT : 27;
@@ -455,6 +467,9 @@ public final class ApexClientScreen extends Screen {
                 y += h + gap;
                 addToggle(x, y, w, h, "Show coordinates", VisualSettings.hudShowCoordinates,
                         value -> VisualSettings.hudShowCoordinates = value);
+                y += h + gap;
+                addToggle(x, y, w, h, "Show ping", VisualSettings.hudShowPing,
+                        value -> VisualSettings.hudShowPing = value);
                 y += h + gap;
                 addSlider(x, y, w, h, "HUD opacity", VisualSettings.hudOpacity, 0.0, 1.0,
                         value -> VisualSettings.hudOpacity = (float) value);
@@ -1175,6 +1190,7 @@ public final class ApexClientScreen extends Screen {
             VisualSettings.hudFade = true;
             VisualSettings.hudShowFps = true;
             VisualSettings.hudShowCoordinates = true;
+            VisualSettings.hudShowPing = true;
             VisualSettings.hudOpacity = 0.72f;
             VisualSettings.hudScale = 1.0f;
             VisualSettings.hudX = 14;

@@ -33,6 +33,7 @@ public final class ClientConfig {
             root.addProperty("hudFade", VisualSettings.hudFade);
             root.addProperty("hudShowFps", VisualSettings.hudShowFps);
             root.addProperty("hudShowCoordinates", VisualSettings.hudShowCoordinates);
+            root.addProperty("hudShowPing", VisualSettings.hudShowPing);
             root.addProperty("hudOpacity", VisualSettings.hudOpacity);
             root.addProperty("hudScale", VisualSettings.hudScale);
             root.addProperty("hudX", VisualSettings.hudX);
@@ -109,6 +110,7 @@ public final class ClientConfig {
             VisualSettings.hudFade = bool(root, "hudFade", VisualSettings.hudFade);
             VisualSettings.hudShowFps = bool(root, "hudShowFps", VisualSettings.hudShowFps);
             VisualSettings.hudShowCoordinates = bool(root, "hudShowCoordinates", VisualSettings.hudShowCoordinates);
+            VisualSettings.hudShowPing = bool(root, "hudShowPing", VisualSettings.hudShowPing);
             VisualSettings.hudOpacity = decimal(root, "hudOpacity", VisualSettings.hudOpacity);
             VisualSettings.hudScale = decimal(root, "hudScale", VisualSettings.hudScale);
             VisualSettings.hudX = integer(root, "hudX", VisualSettings.hudX);

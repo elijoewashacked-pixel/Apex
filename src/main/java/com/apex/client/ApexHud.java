@@ -12,6 +12,7 @@ public final class ApexHud {
     private static long lastTextUpdateNanos;
     private static String cachedFpsLine = "FPS  --";
     private static String cachedCoordinatesLine = "XYZ  --";
+    private static String cachedPingLine = "PING  --";
 
     private ApexHud() {}
 
@@ -54,21 +55,36 @@ public final class ApexHud {
                         + "  /  " + formatCoordinate(client.player.getY())
                         + "  /  " + formatCoordinate(client.player.getZ());
             }
+            if (VisualSettings.hudShowPing) {
+                var connection = client.getConnection();
+                var playerInfo = connection == null ? null
+                        : connection.getPlayerInfo(client.player.getUUID());
+                cachedPingLine = playerInfo == null ? "PING  --"
+                        : "PING  " + playerInfo.getLatency() + " ms";
+            }
             lastTextUpdateNanos = now;
         }
 
         String firstLine = null;
         String secondLine = null;
+        String thirdLine = null;
         if (VisualSettings.hudShowFps) firstLine = cachedFpsLine;
         if (VisualSettings.hudShowCoordinates) {
             if (firstLine == null) firstLine = cachedCoordinatesLine;
-            else secondLine = cachedCoordinatesLine;
+            else if (secondLine == null) secondLine = cachedCoordinatesLine;
+            else thirdLine = cachedCoordinatesLine;
+        }
+        if (VisualSettings.hudShowPing) {
+            if (firstLine == null) firstLine = cachedPingLine;
+            else if (secondLine == null) secondLine = cachedPingLine;
+            else thirdLine = cachedPingLine;
         }
         if (firstLine == null) return;
 
-        int lineCount = secondLine == null ? 1 : 2;
+        int lineCount = thirdLine != null ? 3 : secondLine != null ? 2 : 1;
         int maxWidth = Math.max(client.font.width(firstLine),
-                secondLine == null ? 0 : client.font.width(secondLine));
+                Math.max(secondLine == null ? 0 : client.font.width(secondLine),
+                        thirdLine == null ? 0 : client.font.width(thirdLine)));
         int rowHeight = client.font.lineHeight + 5;
         int totalHeight = lineCount * rowHeight + 8;
 
@@ -103,6 +119,9 @@ public final class ApexHud {
         drawHudLine(graphics, client, firstLine, 0, rowHeight, visibility, phase);
         if (secondLine != null) {
             drawHudLine(graphics, client, secondLine, 1, rowHeight, visibility, phase);
+        }
+        if (thirdLine != null) {
+            drawHudLine(graphics, client, thirdLine, 2, rowHeight, visibility, phase);
         }
 
         graphics.pose().popMatrix();

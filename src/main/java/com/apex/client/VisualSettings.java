@@ -26,6 +26,7 @@ public final class VisualSettings {
     public static boolean hudFade = true;
     public static boolean hudShowFps = true;
     public static boolean hudShowCoordinates = true;
+    public static boolean hudShowPing = true;
     public static float hudOpacity = 0.72f;
     public static float hudScale = 1.0f;
     public static int hudX = 14;
