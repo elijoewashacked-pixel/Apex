@@ -427,7 +427,7 @@ public final class ApexClientScreen extends Screen {
         int gridY = panelY + 70;
         int categoryGap = 8;
         int categoryCount = ModuleCategory.values().length;
-        int columnWidth = Math.max(112, (panelW - 32 - gap * (categoryCount - 1)) / categoryCount);
+        int columnWidth = Math.max(112, (panelW - 32 - categoryGap * (categoryCount - 1)) / categoryCount);
         int categoryIndex = 0;
         for (ModuleCategory category : ModuleCategory.values()) {
             int x = gridX + categoryIndex * (columnWidth + categoryGap);
