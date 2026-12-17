@@ -65,6 +65,8 @@ public final class ApexClientScreen extends Screen {
     private int themePaletteY;
     private long lastFrameNanos;
     private float transition = 1.0f;
+    private float pageTransition = 1.0f;
+    private int lastSelectedPage = -1;
     private Control draggingControl;
     private double draggingMouseX;
     private boolean draggingHudPreview;
@@ -118,12 +120,27 @@ public final class ApexClientScreen extends Screen {
 
         int hovered = pageAt(mouseX, mouseY);
         if (hovered >= 0) selectedPage = hovered;
+        if (lastSelectedPage != selectedPage) {
+            if (lastSelectedPage >= 0 && VisualSettings.animationsEnabled
+                    && !VisualSettings.reducedMotion) {
+                pageTransition = 0.0f;
+            }
+            lastSelectedPage = selectedPage;
+        }
+        float pageSpeed = (!VisualSettings.animationsEnabled || VisualSettings.reducedMotion)
+                ? 100.0f : 8.5f * VisualSettings.animationSpeed;
+        pageTransition = Math.min(1.0f, pageTransition + frameDelta * pageSpeed);
 
         controls.clear();
         drawBackdrop(graphics, now);
         drawHeader(graphics, now);
         drawWheel(graphics, mouseX, mouseY, frameDelta, now);
         drawDetailPanel(graphics, mouseX, mouseY, now);
+        if (pageTransition < 1.0f) {
+            int coverAlpha = Math.round((1.0f - pageTransition) * (1.0f - pageTransition) * 125.0f);
+            round(graphics, detailX, detailY, detailX + detailW, detailY + detailH,
+                    15, withAlpha(0xFF050A14, coverAlpha));
+        }
         drawFooter(graphics);
 
         if (transition < 1.0f && !VisualSettings.reducedMotion) {
