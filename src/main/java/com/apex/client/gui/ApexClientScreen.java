@@ -309,7 +309,7 @@ public final class ApexClientScreen extends Screen {
         int previewLines = (VisualSettings.hudShowFps ? 1 : 0)
                 + (VisualSettings.hudShowCoordinates ? 1 : 0)
                 + (VisualSettings.hudShowPing ? 1 : 0);
-        hudPreviewElementH = Math.max(18, 17 + previewLines * 14);
+        hudPreviewElementH = Math.max(18, 8 + previewLines * 14);
         int usableX = Math.max(1, safeWidth - hudPreviewElementW);
         int usableY = Math.max(1, safeHeight - hudPreviewElementH);
         hudPreviewElementX = hudPreviewCanvasX + 9
@@ -339,9 +339,11 @@ public final class ApexClientScreen extends Screen {
                     hudPreviewElementX + hudPreviewElementW, hudPreviewElementY + hudPreviewElementH,
                     4, withAlpha(0xFF0A1422, Math.round(VisualSettings.hudOpacity * 190)));
         }
+        int previewLineY = 3;
         if (VisualSettings.hudShowFps) {
             g.drawString(font, "FPS  " + client.getFps(), hudPreviewElementX + 5,
-                    hudPreviewElementY + 3, VisualSettings.accentColor, false);
+                    hudPreviewElementY + previewLineY, VisualSettings.accentColor, false);
+            previewLineY += 14;
         }
         if (VisualSettings.hudShowCoordinates) {
             String coords = "XYZ  " + formatPreviewCoord(client.player == null ? 0 : client.player.getX())
@@ -351,7 +353,8 @@ public final class ApexClientScreen extends Screen {
                 coords = font.plainSubstrByWidth(coords, hudPreviewElementW - 14);
             }
             g.drawString(font, coords, hudPreviewElementX + 5,
-                    hudPreviewElementY + 17, VisualSettings.secondaryColor, false);
+                    hudPreviewElementY + previewLineY, VisualSettings.secondaryColor, false);
+            previewLineY += 14;
         }
         if (VisualSettings.hudShowPing) {
             var connection = client.getConnection();
@@ -360,7 +363,7 @@ public final class ApexClientScreen extends Screen {
             String ping = playerInfo == null ? "PING  --"
                     : "PING  " + playerInfo.getLatency() + " ms";
             g.drawString(font, ping, hudPreviewElementX + 5,
-                    hudPreviewElementY + 31, VisualSettings.secondaryColor, false);
+                    hudPreviewElementY + previewLineY, VisualSettings.secondaryColor, false);
         }
         if (hovered || draggingHudPreview) {
             round(g, hudPreviewElementX - 2, hudPreviewElementY - 2,
