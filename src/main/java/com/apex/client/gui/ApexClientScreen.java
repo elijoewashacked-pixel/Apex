@@ -2,6 +2,7 @@ package com.apex.client.gui;
 
 import com.apex.client.VisualSettings;
 import com.apex.client.config.ClientConfig;
+import com.apex.client.optimization.PerformanceMonitor;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -719,10 +720,10 @@ public final class ApexClientScreen extends Screen {
     private void drawPerformance(GuiGraphics g, int mouseX, int mouseY) {
         int x = detailX + 14;
         int y = detailY + 61;
-        int gap = 7;
-        int columns = 2;
-        int cardW = (detailW - 28 - gap) / columns;
-        int cardH = 25;
+        int gap = 5;
+        int columns = 4;
+        int cardW = (detailW - 28 - gap * (columns - 1)) / columns;
+        int cardH = 24;
         g.drawString(font, "OPTIONAL OPTIMIZATION MODS  ·  DETECTED LOCALLY",
                 x + 1, y, 0xFF8FA2BA, false);
 
@@ -730,24 +731,34 @@ public final class ApexClientScreen extends Screen {
             int col = i % columns;
             int row = i / columns;
             int cardX = x + col * (cardW + gap);
-            int cardY = y + 17 + row * (cardH + 5);
+            int cardY = y + 17 + row * (cardH + gap);
             boolean loaded = PERFORMANCE_MODS_INSTALLED[i];
             round(g, cardX, cardY, cardX + cardW, cardY + cardH, 6,
                     loaded ? 0xA52A765F : 0x8B1A2938);
-            g.drawString(font, PERFORMANCE_MODS[i][0], cardX + 8, cardY + 8,
+            String name = PERFORMANCE_MODS[i][0];
+            String status = loaded ? "ON" : "—";
+            int statusW = font.width(status);
+            int maxNameW = Math.max(16, cardW - statusW - 18);
+            if (font.width(name) > maxNameW) name = font.plainSubstrByWidth(name, maxNameW);
+            g.drawString(font, name, cardX + 6, cardY + 8,
                     loaded ? 0xFFE5FFF4 : 0xFFB7C4D3, false);
-            String status = loaded ? "FOUND" : "NOT FOUND";
-            int statusX = cardX + cardW - font.width(status) - 8;
-            g.drawString(font, status, statusX, cardY + 8,
+            g.drawString(font, status, cardX + cardW - statusW - 6, cardY + 8,
                     loaded ? 0xFF9BE7BD : 0xFF7C8CA1, false);
         }
 
-        int noteY = y + 17 + 4 * (cardH + 5) + 2;
-        String adaptiveState = VisualSettings.adaptiveRenderDistance ? "ADAPTIVE DISTANCE: ON" : "ADAPTIVE DISTANCE: OFF";
-        g.drawString(font, adaptiveState, x + 1, noteY,
+        int current = PerformanceMonitor.latestFps();
+        int average = PerformanceMonitor.averageFps();
+        int low = PerformanceMonitor.minimumFps();
+        String stats = "FPS  " + current + "     AVG  " + average + "     LOW  " + low;
+        g.drawString(font, stats, x + 1, y + 58, 0xFFB7C8DA, false);
+        drawFpsHistory(g, x, y + 74, detailW - 28, 66);
+
+        String adaptiveState = VisualSettings.adaptiveRenderDistance
+                ? "ADAPTIVE DISTANCE: ON" : "ADAPTIVE DISTANCE: OFF";
+        g.drawString(font, adaptiveState, x + 1, y + 145,
                 VisualSettings.adaptiveRenderDistance ? VisualSettings.accentColor : 0xFF8294AA, false);
-        g.drawString(font, "Vanilla options save to options.txt. Adaptive mode waits for sustained FPS changes.",
-                x + 1, noteY + 13, 0xFF8294AA, false);
+        g.drawString(font, "Profiles adjust Minecraft graphics options; actual FPS gains vary by system.",
+                x + 1, y + 158, 0xFF8294AA, false);
 
         int profileY = detailY + 228;
         int profileGap = 7;
@@ -757,6 +768,34 @@ public final class ApexClientScreen extends Screen {
                 "BALANCED", "10 / 6 chunks");
         drawProfileCard(g, mouseX, mouseY, x + (profileW + profileGap) * 2, profileY, profileW,
                 "VISUALS", "16 / 10 chunks");
+    }
+
+    private void drawFpsHistory(GuiGraphics g, int x, int y, int w, int h) {
+        round(g, x, y, x + w, y + h, 8, 0x8C071321);
+        g.drawString(font, "LIVE FPS HISTORY  ·  30s", x + 8, y + 5, 0xFF91A4BA, false);
+        int plotX = x + 8;
+        int plotY = y + 20;
+        int plotW = Math.max(1, w - 16);
+        int plotH = Math.max(1, h - 27);
+        int count = PerformanceMonitor.sampleCount();
+        int scaleMax = Math.max(120, Math.max(VisualSettings.adaptiveTargetFps + 25,
+                PerformanceMonitor.maximumFps()));
+        int targetY = plotY + plotH - Math.round(
+                Math.min(scaleMax, VisualSettings.adaptiveTargetFps) / (float) scaleMax * plotH
+        );
+        g.fill(plotX, targetY, plotX + plotW, targetY + 1,
+                withAlpha(VisualSettings.accentColor, 95));
+        for (int i = 0; i < count; i++) {
+            int left = plotX + i * plotW / count;
+            int right = plotX + (i + 1) * plotW / count;
+            int barW = Math.max(1, right - left - 1);
+            int fps = PerformanceMonitor.sampleAt(i);
+            int barH = Math.max(1, Math.round(Math.min(scaleMax, fps) / (float) scaleMax * (plotH - 2)));
+            int color = fps >= VisualSettings.adaptiveTargetFps
+                    ? 0xFF77DDB6 : 0xFFFFB66C;
+            g.fill(left, plotY + plotH - barH, left + barW,
+                    plotY + plotH, withAlpha(color, 210));
+        }
     }
 
     private void drawProfileCard(GuiGraphics g, int mouseX, int mouseY, int x, int y, int w,
@@ -843,6 +882,8 @@ public final class ApexClientScreen extends Screen {
     public boolean mouseReleased(MouseButtonEvent event) {
         if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && draggingHudPreview) {
             draggingHudPreview = false;
+            hudSnapGuideX = -1;
+            hudSnapGuideY = -1;
             ClientConfig.save();
             return true;
         }

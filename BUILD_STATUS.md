@@ -16,7 +16,7 @@
 - Draggable settings sliders and a live HUD canvas that lets users drag the HUD element into position; preferences are written when the interaction finishes rather than on every drag event.
 - First-person viewmodel position/rotation/scale transforms and configurable forward/back swing animation.
 - Live 3D player/held-item reference preview on the viewmodel page.
-- Performance panel detects Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling, ModernFix, and Dynamic FPS when installed.
+- Performance panel detects Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling, ModernFix, and Dynamic FPS when installed; it also plots a rolling 30-second FPS history and reports current, average, and low samples.
 - Performance controls adjust vanilla render distance, simulation distance, entity distance scaling, entity shadows, and ambient occlusion.
 - One-click Max FPS, Balanced, and Visuals profiles.
 - Optional adaptive render-distance controller with target FPS, minimum/maximum bounds, sustained-load thresholds, and cooldown. Off by default.

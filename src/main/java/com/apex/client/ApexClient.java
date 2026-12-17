@@ -3,6 +3,7 @@ package com.apex.client;
 import com.apex.client.config.ClientConfig;
 import com.apex.client.gui.ApexClientScreen;
 import com.apex.client.optimization.AdaptiveOptimizer;
+import com.apex.client.optimization.PerformanceMonitor;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
@@ -31,6 +32,7 @@ public final class ApexClient implements ClientModInitializer {
     }
 
     private static void onClientTick(Minecraft client) {
+        PerformanceMonitor.tick(client);
         AdaptiveOptimizer.tick(client);
         while (openMenu.consumeClick()) {
             if (client.screen instanceof ApexClientScreen) {
