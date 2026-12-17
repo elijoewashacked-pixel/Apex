@@ -430,7 +430,7 @@ public final class ApexClientScreen extends Screen {
         int columnWidth = Math.max(112, (panelW - 32 - gap * (categoryCount - 1)) / categoryCount);
         int categoryIndex = 0;
         for (ModuleCategory category : ModuleCategory.values()) {
-            int x = gridX + categoryIndex * (columnWidth + gap);
+            int x = gridX + categoryIndex * (columnWidth + categoryGap);
             if (inside(mouseX, mouseY, x, gridY, columnWidth, 34)) {
                 if (!expandedCategories.remove(category)) expandedCategories.add(category);
                 selected = category;
