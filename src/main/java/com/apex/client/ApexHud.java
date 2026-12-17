@@ -5,13 +5,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.Identifier;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
 
 public final class ApexHud {
     private static float visibility;
     private static long lastFrameNanos;
+    private static long lastTextUpdateNanos;
+    private static String cachedFpsLine = "FPS  --";
+    private static String cachedCoordinatesLine = "XYZ  --";
 
     private ApexHud() {}
 
@@ -45,22 +45,36 @@ public final class ApexHud {
         }
         if (visibility <= 0.005f) return;
 
-        List<String> lines = new ArrayList<>(2);
-        if (VisualSettings.hudShowFps) lines.add("FPS  " + client.getFps());
-        if (VisualSettings.hudShowCoordinates) {
-            lines.add(String.format(Locale.ROOT, "XYZ  %.1f  /  %.1f  /  %.1f",
-                    client.player.getX(), client.player.getY(), client.player.getZ()));
+        if (now - lastTextUpdateNanos >= 100_000_000L || lastTextUpdateNanos == 0L) {
+            if (VisualSettings.hudShowFps) {
+                cachedFpsLine = "FPS  " + client.getFps();
+            }
+            if (VisualSettings.hudShowCoordinates) {
+                cachedCoordinatesLine = "XYZ  " + formatCoordinate(client.player.getX())
+                        + "  /  " + formatCoordinate(client.player.getY())
+                        + "  /  " + formatCoordinate(client.player.getZ());
+            }
+            lastTextUpdateNanos = now;
         }
-        if (lines.isEmpty()) return;
+
+        String firstLine = null;
+        String secondLine = null;
+        if (VisualSettings.hudShowFps) firstLine = cachedFpsLine;
+        if (VisualSettings.hudShowCoordinates) {
+            if (firstLine == null) firstLine = cachedCoordinatesLine;
+            else secondLine = cachedCoordinatesLine;
+        }
+        if (firstLine == null) return;
 
         graphics.pose().pushMatrix();
         graphics.pose().translate(VisualSettings.hudX, VisualSettings.hudY);
         graphics.pose().scale(VisualSettings.hudScale, VisualSettings.hudScale);
 
-        int maxWidth = 0;
-        for (String line : lines) maxWidth = Math.max(maxWidth, client.font.width(line));
+        int lineCount = secondLine == null ? 1 : 2;
+        int maxWidth = Math.max(client.font.width(firstLine),
+                secondLine == null ? 0 : client.font.width(secondLine));
         int rowHeight = client.font.lineHeight + 5;
-        int totalHeight = lines.size() * rowHeight + 8;
+        int totalHeight = lineCount * rowHeight + 8;
 
         if (VisualSettings.hudBackground) {
             int backgroundAlpha = Math.round(VisualSettings.hudOpacity * visibility * 210.0f);
@@ -73,18 +87,31 @@ public final class ApexHud {
         }
 
         float phase = now / 5_000_000_000.0f;
-        for (int i = 0; i < lines.size(); i++) {
-            int color = VisualSettings.hudDynamicColor
-                    ? blend(VisualSettings.accentColor, VisualSettings.secondaryColor,
-                            0.5f + 0.5f * (float) Math.sin(phase + i * 0.65f))
-                    : VisualSettings.accentColor;
-            color = withAlpha(color, Math.round(visibility * 255.0f));
-            int y = i * rowHeight;
-            graphics.drawString(client.font, lines.get(i), 2, y + 1, 0x99000000, false);
-            graphics.drawString(client.font, lines.get(i), 1, y, color, false);
+        drawHudLine(graphics, client, firstLine, 0, rowHeight, visibility, phase);
+        if (secondLine != null) {
+            drawHudLine(graphics, client, secondLine, 1, rowHeight, visibility, phase);
         }
 
         graphics.pose().popMatrix();
+    }
+
+    private static void drawHudLine(GuiGraphics graphics, Minecraft client, String line,
+                                    int index, int rowHeight, float visibility, float phase) {
+        int color = VisualSettings.hudDynamicColor
+                ? blend(VisualSettings.accentColor, VisualSettings.secondaryColor,
+                        0.5f + 0.5f * (float) Math.sin(phase + index * 0.65f))
+                : VisualSettings.accentColor;
+        color = withAlpha(color, Math.round(visibility * 255.0f));
+        int y = index * rowHeight;
+        graphics.drawString(client.font, line, 2, y + 1, 0x99000000, false);
+        graphics.drawString(client.font, line, 1, y, color, false);
+    }
+
+    private static String formatCoordinate(double value) {
+        long tenths = Math.round(value * 10.0);
+        long whole = tenths / 10L;
+        int decimal = (int) Math.abs(tenths % 10L);
+        return whole + "." + decimal;
     }
 
     private static int blend(int from, int to, float amount) {
