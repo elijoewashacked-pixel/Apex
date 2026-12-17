@@ -31,8 +31,16 @@ public final class AdaptiveOptimizer {
         if (now < nextSampleNanos) return;
         nextSampleNanos = now + SAMPLE_INTERVAL_NANOS;
 
-        int fps = client.getFps();
         int target = VisualSettings.adaptiveTargetFps;
+        int fpsLimit = client.options.framerateLimit().get();
+        // A display sync or a lower explicit cap can hold FPS below the target
+        // even when the GPU has spare capacity. Do not reduce view distance for that.
+        if (client.options.enableVsync().get() || fpsLimit < target - 15) {
+            resetWindows();
+            return;
+        }
+
+        int fps = client.getFps();
         if (fps < target - 15) {
             if (lowFpsSinceNanos == 0L) lowFpsSinceNanos = now;
             highFpsSinceNanos = 0L;
