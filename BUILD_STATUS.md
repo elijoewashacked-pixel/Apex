@@ -13,21 +13,23 @@
 - Ten material themes, independent accent/secondary color palettes, animated hover feedback, and an optional Minecraft background-blur pass.
 - Customizable FPS/coordinate/ping HUD with text-only default, optional panel, dynamic two-color fade, visibility fade, opacity, scale, and full-resolution X/Y positioning; the scaled HUD bounds are clamped to the visible screen.
 - HUD FPS, coordinates, and ping text sampling is throttled to 10 updates per second rather than formatting values every rendered frame; text shadows follow the HUD's fade transition.
+- Settings controls are cached until the selected page or a setting changes; preset-file existence and FPS history statistics are cached instead of recalculated on every GUI frame.
+- Radial icons, center-disc spans, and rounded-corner insets are precomputed to reduce repeated menu rendering math.
 - Draggable settings sliders and a live HUD canvas that lets users drag the HUD element into position with edge/center snapping; preferences are written when the interaction finishes rather than on every drag event.
 - First-person viewmodel position/rotation/scale transforms and configurable forward/back swing animation.
 - Live 3D player/held-item reference preview on the viewmodel page.
 - Performance panel detects Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling, ModernFix, Dynamic FPS, and VulkanMod when installed; it also plots a rolling 30-second in-world FPS history and reports current, average, and low samples. The monitor pauses sampling while menus are open so the dashboard does not measure its own UI cost.
-- Performance controls adjust vanilla render distance, simulation distance, entity distance scaling, FPS cap, VSync, entity shadows, and ambient occlusion.
-- One-click Max FPS, Balanced, and Visuals profiles also set an FPS cap and VSync mode.
+- Performance controls adjust vanilla render distance, simulation distance, entity distance scaling, FPS cap, VSync, cloud quality, particle density, entity shadows, and ambient occlusion; the performance panel scrolls within a clipped viewport.
+- One-click Max FPS, Balanced, and Visuals profiles also set FPS cap, VSync, cloud quality, particle density, entity shadows, and ambient occlusion.
 - Three persistent visual preset slots with save/load controls.
 - Optional adaptive render-distance controller with target FPS, minimum/maximum bounds, sustained-load thresholds, and cooldown. Off by default.
 - All old gameplay-module registries, combat/movement logic, ESP renderers, and anti-cheat/server-plugin source removed from this branch.
 
 ## CI verification
 
-- GitHub Actions run `#120` passed for commit `67394c1936dc85d15d9e69e14494b3ad6a81233f`; the Gradle build, runtime JAR packaging, and artifact upload all completed successfully.
-- Verified artifact: `ApexClient-0.7.0-alpha`, 49,213 bytes, SHA-256 `4f89c39d808af9410be920679321e7c208e2d9b3b1d5606501c887170537e5ef`.
-- Recent build runs `#115`–`#120` passed, covering screen-aware HUD placement, cached telemetry, preview alignment, performance dashboard spacing, and radial icon caching.
+- GitHub Actions run `#133` passed for commit `491f03d14c1c607d34e9a8877b68e1bb7cffe999`; the Gradle build, runtime JAR packaging, and artifact upload all completed successfully.
+- Verified artifact: `ApexClient-0.7.0-alpha`, 52,797 bytes, SHA-256 `38ba3a8a5674e121a2723ca107d837c03ca57d51f3d3385daa3f98dffddc8468`.
+- Recent build runs `#125`–`#133` passed; run `#124` failed during environment setup before compilation, and the following builds succeeded.
 - CI validates compilation and JAR packaging; it does not replace in-game smoke testing or measured performance comparisons.
 
 ## Still pending before release
