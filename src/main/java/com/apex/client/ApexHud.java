@@ -8,16 +8,29 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.resources.Identifier;
 
-import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 
-/** Configurable, animated Apex HUD and compact player-information overlay. */
+/**
+ * Low-allocation HUD overlay.
+ *
+ * The module list and text metrics are cached; dynamic text is rebuilt at 10 Hz
+ * rather than allocating lists, formatted strings, and registry snapshots every frame.
+ */
 public final class ApexHud {
-    private static final Map<String, Float> MODULE_PROGRESS = new HashMap<>();
+    private static final Module[] MODULES = ModuleRegistry.all().toArray(Module[]::new);
+    private static final float[] MODULE_PROGRESS = new float[MODULES.length];
+    private static final boolean[] MODULE_ENABLED = new boolean[MODULES.length];
+    private static final String[] INFO_LINES = new String[4];
+
     private static long lastFrameNanos;
+    private static long nextSnapshotNanos;
+    private static int infoLineCount;
+    private static int infoWidth;
+    private static int cachedFps;
+    private static int cachedPing = -1;
+    private static String cachedCoordinates = "";
+    private static String cachedDirection = "";
 
     private ApexHud() {}
 
@@ -29,33 +42,76 @@ public final class ApexHud {
         Minecraft client = Minecraft.getInstance();
         if (client.options.hideGui || client.player == null) return;
 
+        boolean showModules = ModuleRegistry.hudShowActiveModules;
+        boolean showKeys = ModuleRegistry.hudShowKeystrokes;
+        boolean showInfo = ModuleRegistry.hudShowFps || ModuleRegistry.hudShowPing
+                || ModuleRegistry.hudShowCoordinates || ModuleRegistry.hudShowDirection;
+        if (!showModules && !showKeys && !showInfo) return;
+
         long now = System.nanoTime();
         float frameDelta = lastFrameNanos == 0L ? 0.016f
                 : Math.max(0.0f, Math.min(0.05f, (now - lastFrameNanos) / 1_000_000_000.0f));
         lastFrameNanos = now;
 
-        updateModuleProgress(frameDelta);
+        if (now >= nextSnapshotNanos) {
+            refreshSnapshot(client);
+            nextSnapshotNanos = now + 100_000_000L;
+        }
+
         int style = Math.max(0, Math.min(3, ModuleRegistry.hudStyle));
         int accent = ModuleRegistry.hudAccentColor | 0xFF000000;
-        if (ModuleRegistry.hudShowActiveModules) renderModules(graphics, client, style, accent, now);
-        renderPlayerInfo(graphics, client, style, accent);
+        if (showModules) {
+            updateModuleProgress(frameDelta);
+            renderModules(graphics, client, style, accent, now);
+        }
+        if (infoLineCount > 0 || showKeys) {
+            renderPlayerInfo(graphics, client, style, accent, showKeys);
+        }
+    }
+
+    private static void refreshSnapshot(Minecraft client) {
+        cachedFps = client.getFps();
+        PlayerInfo info = client.getConnection() == null ? null
+                : client.getConnection().getPlayerInfo(client.player.getUUID());
+        cachedPing = info == null ? -1 : info.getLatency();
+        cachedCoordinates = formatCoordinate(client.player.getX()) + "  "
+                + formatCoordinate(client.player.getY()) + "  "
+                + formatCoordinate(client.player.getZ());
+        cachedDirection = client.player.getDirection().getName().toUpperCase(Locale.ROOT);
+
+        infoLineCount = 0;
+        infoWidth = 0;
+        if (ModuleRegistry.hudShowFps) addInfoLine("FPS  " + cachedFps, client);
+        if (ModuleRegistry.hudShowPing) addInfoLine("PING  " + (cachedPing < 0 ? "--" : cachedPing + " ms"), client);
+        if (ModuleRegistry.hudShowCoordinates) addInfoLine("XYZ  " + cachedCoordinates, client);
+        if (ModuleRegistry.hudShowDirection) addInfoLine("FACING  " + cachedDirection, client);
+    }
+
+    private static void addInfoLine(String line, Minecraft client) {
+        if (infoLineCount >= INFO_LINES.length) return;
+        INFO_LINES[infoLineCount++] = line;
+        infoWidth = Math.max(infoWidth, client.font.width(line));
+    }
+
+    private static String formatCoordinate(double value) {
+        long tenths = Math.round(value * 10.0);
+        long whole = tenths / 10;
+        long fraction = Math.abs(tenths % 10);
+        return whole + "." + fraction;
     }
 
     private static void updateModuleProgress(float frameDelta) {
-        if (!ModuleRegistry.hudAnimations) {
-            MODULE_PROGRESS.clear();
-            for (Module module : ModuleRegistry.all()) {
-                if (module.enabled()) MODULE_PROGRESS.put(module.name(), 1.0f);
+        float step = frameDelta * 7.5f;
+        for (int i = 0; i < MODULES.length; i++) {
+            float old = MODULE_PROGRESS[i];
+            float target = MODULE_ENABLED[i] ? 1.0f : 0.0f;
+            float next;
+            if (!ModuleRegistry.hudAnimations) {
+                next = target;
+            } else {
+                next = old < target ? Math.min(target, old + step) : Math.max(target, old - step);
             }
-            return;
-        }
-        for (Module module : ModuleRegistry.all()) {
-            float old = MODULE_PROGRESS.getOrDefault(module.name(), 0.0f);
-            float target = module.enabled() ? 1.0f : 0.0f;
-            float step = frameDelta * 7.5f;
-            float next = old < target ? Math.min(target, old + step) : Math.max(target, old - step);
-            if (next > 0.008f) MODULE_PROGRESS.put(module.name(), next);
-            else MODULE_PROGRESS.remove(module.name());
+            MODULE_PROGRESS[i] = next > 0.008f ? next : 0.0f;
         }
     }
 
@@ -88,10 +144,10 @@ public final class ApexHud {
 
         y += headerHeight + 5;
         int screenBottom = client.getWindow().getGuiScaledHeight() - 18;
-        for (Module module : ModuleRegistry.all()) {
-            float progress = MODULE_PROGRESS.getOrDefault(module.name(), 0.0f);
+        for (int i = 0; i < MODULES.length; i++) {
+            float progress = MODULE_PROGRESS[i];
             if (progress <= 0.008f) continue;
-            String name = module.name();
+            String name = MODULES[i].name();
             int labelWidth = client.font.width(name);
             int rowWidth = Math.min(190, labelWidth + (style == 3 ? 10 : 20));
             int rowHeight = style == 3 ? 13 : 17;
@@ -124,49 +180,32 @@ public final class ApexHud {
         }
     }
 
-    private static void renderPlayerInfo(GuiGraphics graphics, Minecraft client, int style, int accent) {
-        List<String> lines = new ArrayList<>();
-        if (ModuleRegistry.hudShowFps) lines.add("FPS  " + client.getFps());
-        if (ModuleRegistry.hudShowPing) {
-            PlayerInfo info = client.getConnection() == null ? null
-                    : client.getConnection().getPlayerInfo(client.player.getUUID());
-            lines.add("PING  " + (info == null ? "--" : info.getLatency() + " ms"));
-        }
-        if (ModuleRegistry.hudShowCoordinates) {
-            lines.add(String.format(Locale.ROOT, "XYZ  %.1f  %.1f  %.1f",
-                    client.player.getX(), client.player.getY(), client.player.getZ()));
-        }
-        if (ModuleRegistry.hudShowDirection) {
-            lines.add("FACING  " + client.player.getDirection().getName().toUpperCase(Locale.ROOT));
-        }
-
+    private static void renderPlayerInfo(GuiGraphics graphics, Minecraft client, int style,
+                                         int accent, boolean showKeys) {
         int x = Math.max(0, ModuleRegistry.hudInfoX);
         int y = Math.max(0, ModuleRegistry.hudInfoY);
-        int width = 0;
-        for (String line : lines) width = Math.max(width, client.font.width(line));
-        width = Math.max(width, ModuleRegistry.hudShowKeystrokes ? 72 : 0) + 16;
-        int height = (lines.isEmpty() ? 0 : 17 + lines.size() * 12)
-                + (ModuleRegistry.hudShowKeystrokes ? 48 : 0);
+        int width = Math.max(infoWidth, showKeys ? 72 : 0) + 16;
+        int height = (infoLineCount == 0 ? 0 : 17 + infoLineCount * 12)
+                + (showKeys ? 48 : 0);
         int screenW = client.getWindow().getGuiScaledWidth();
         int screenH = client.getWindow().getGuiScaledHeight();
         x = Math.min(x, Math.max(0, screenW - width));
         y = Math.min(y, Math.max(0, screenH - height));
 
-        if (!lines.isEmpty()) {
-            graphics.fill(x, y, x + width, y + height - (ModuleRegistry.hudShowKeystrokes ? 47 : 0),
-                    style == 2 ? 0xE009101B : 0xB90A101B);
-            graphics.fill(x, y, x + 2, y + height - (ModuleRegistry.hudShowKeystrokes ? 47 : 0), accent);
-            if (style == 2) border(graphics, x, y, x + width, y + height - (ModuleRegistry.hudShowKeystrokes ? 47 : 0),
-                    withAlpha(accent, 220));
+        int panelHeight = infoLineCount == 0 ? 0 : 17 + infoLineCount * 12;
+        if (panelHeight > 0) {
+            graphics.fill(x, y, x + width, y + panelHeight, style == 2 ? 0xE009101B : 0xB90A101B);
+            graphics.fill(x, y, x + 2, y + panelHeight, accent);
+            if (style == 2) border(graphics, x, y, x + width, y + panelHeight, withAlpha(accent, 220));
             graphics.drawString(client.font, "APEX  /  STATUS", x + 8, y + 5, accent, false);
             int lineY = y + 18;
-            for (String line : lines) {
-                graphics.drawString(client.font, line, x + 8, lineY, 0xFFE3EAF3, false);
+            for (int i = 0; i < infoLineCount; i++) {
+                graphics.drawString(client.font, INFO_LINES[i], x + 8, lineY, 0xFFE3EAF3, false);
                 lineY += 12;
             }
         }
-        if (ModuleRegistry.hudShowKeystrokes) {
-            int keysY = y + (lines.isEmpty() ? 0 : 17 + lines.size() * 12) + 3;
+        if (showKeys) {
+            int keysY = y + panelHeight + 3;
             renderKeystrokes(graphics, client, x + 4, keysY, accent);
         }
     }
