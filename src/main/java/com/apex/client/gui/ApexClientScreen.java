@@ -668,8 +668,16 @@ public final class ApexClientScreen extends Screen {
 
     private void addSlider(int x, int y, int w, int h, String label, double value,
                            double min, double max, DoubleConsumer setter) {
+        boolean wholeNumber = label.equals("HUD X position") || label.equals("HUD Y position")
+                || label.equals("Render distance (chunks)")
+                || label.equals("Simulation distance (chunks)")
+                || label.equals("FPS limit") || label.equals("Adaptive target FPS")
+                || label.equals("Minimum render distance")
+                || label.equals("Maximum render distance");
         String displayValue = label.equals("FPS limit") && value >= 260.0
-                ? "UNLIMITED" : formatSliderValue(value);
+                ? "UNLIMITED"
+                : wholeNumber ? Integer.toString((int) Math.round(value))
+                : formatSliderValue(value);
         controls.add(new Control(x, y, w, h, label, displayValue,
                 value, min, max, next -> {
                     setter.accept(next);
