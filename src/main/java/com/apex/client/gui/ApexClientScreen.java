@@ -207,10 +207,12 @@ public final class ApexClientScreen extends Screen {
             drawSegment(g, wheelX, wheelY - Math.round(lift), INNER_RADIUS, OUTER_RADIUS,
                     start, end, base);
 
-            int outlineAlpha = i == selectedPage ? 215 : 42 + Math.round(segmentHover[i] * 90);
-            drawArcEdges(g, wheelX, wheelY - Math.round(lift), INNER_RADIUS, OUTER_RADIUS,
-                    start, end, withAlpha(i == selectedPage ? VisualSettings.accentColor : 0xFFE7F1FF,
-                            outlineAlpha));
+            // The active segment gets the decorative rim; inactive slices keep their cached fill only.
+            // This avoids submitting six full rings of tiny quads every frame.
+            if (i == selectedPage) {
+                drawArcEdges(g, wheelX, wheelY - Math.round(lift), INNER_RADIUS, OUTER_RADIUS,
+                        start, end, withAlpha(VisualSettings.accentColor, 215));
+            }
 
             double angle = Math.toRadians(-94 + i * 60);
             int iconX = wheelX + (int) Math.round(Math.cos(angle) * 106);
