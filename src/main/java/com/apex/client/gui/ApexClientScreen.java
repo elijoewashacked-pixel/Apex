@@ -36,7 +36,8 @@ public final class ApexClientScreen extends Screen {
             {"ImmediatelyFast", "immediatelyfast"},
             {"EntityCulling", "entityculling"},
             {"ModernFix", "modernfix"},
-            {"Dynamic FPS", "dynamic_fps"}
+            {"Dynamic FPS", "dynamic_fps"},
+            {"VulkanMod", "vulkanmod"}
     };
     private static final boolean[] PERFORMANCE_MODS_INSTALLED = detectPerformanceMods();
     private static final int[] PALETTE = {
