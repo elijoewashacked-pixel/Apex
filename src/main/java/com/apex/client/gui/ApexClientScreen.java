@@ -55,13 +55,13 @@ public final class ApexClientScreen extends Screen {
   int bx=x+w-43;rounded(g,bx,y+14,26,25,6,0x3AFFFFFF);line(g,bx+8,y+8+13,bx+18,y+8+23,0xFFB9C7D7,1);line(g,bx+18,y+21,bx+8,y+31,0xFFB9C7D7,1);hit("close",bx,y+14,26,25);g.fill(x+18,y+50,x+w-18,y+51,0x2FFFFFFF);
  }
  private void drawNav(GuiGraphics g,int x,int y,int w){
-  int gap=5,nw=w-38,tw=(nw-gap*4)/5;for(int i=0;i<5;i++){int bx=x+19+i*(tw+gap),by=y+59;boolean on=page==i;rounded(g,bx,by,tw,25,7,on?alpha(VisualSettings.theme.accent,48):0x311E293B);if(on)outline(g,bx,by,tw,25,7,alpha(VisualSettings.theme.accent,210));String s=NAV[i];g.drawString(font,s,bx+(tw-font.width(s))/2,by+9,on?0xFFF5FAFF:0xFF99A8BA,false);hit("page:"+i,bx,by,tw,25);}
+  int gap=Math.max(2,Math.round(5*VisualSettings.theme.spacing)),nw=w-38,tw=(nw-gap*4)/5;for(int i=0;i<5;i++){int bx=x+19+i*(tw+gap),by=y+59;boolean on=page==i;rounded(g,bx,by,tw,25,7,on?alpha(VisualSettings.theme.accent,48):0x311E293B);if(on)outline(g,bx,by,tw,25,7,alpha(VisualSettings.theme.accent,210));String s=NAV[i];g.drawString(font,s,bx+(tw-font.width(s))/2,by+9,on?0xFFF5FAFF:0xFF99A8BA,false);hit("page:"+i,bx,by,tw,25);}
  }
  private void homePage(GuiGraphics g,int x,int y,int w,int h){
   g.drawString(font,"MAKE YOUR WORLD.",x+26,y+101,0xFF91A2B7,false);g.drawString(font,"YOUR OWN.",x+26,y+116,0xFFF5F8FC,false);g.drawString(font,"A premium visual layer for the way you play.",x+26,y+132,0xFF9DAABD,false);
   String[] title={"THEME STUDIO","HUD ARCHITECT","VIEWMODEL LAB","MOTION & FEEL"},sub={"Ten designed styles. Build your own.","Arrange every information widget.","Tune both hands and swing travel.","Set the pace, atmosphere and motion."},ico={"palette","hud","hand","motion"};
   int gap=Math.max(6,Math.round(12*VisualSettings.theme.spacing)),cw=(w-58-gap)/2,ch=Math.round(100*VisualSettings.theme.scale);for(int i=0;i<4;i++){
-   int bx=x+22+(i%2)*(cw+gap),by=y+145+(i/2)*(ch+12);float p=hover[i];int grow=Math.round(p*3),dx=bx-grow,dy=by-grow,dw=cw+grow*2,dh=ch+grow*2;
+   int bx=x+22+(i%2)*(cw+gap),by=y+145+(i/2)*(ch+gap);float p=hover[i];int grow=Math.round(p*3),dx=bx-grow,dy=by-grow,dw=cw+grow*2,dh=ch+grow*2;
    rounded(g,dx-2,dy-2,dw+4,dh+4,Math.round(VisualSettings.theme.radius),alpha(VisualSettings.theme.accent,(int)(p*VisualSettings.theme.glow*65)));surface(g,dx,dy,dw,dh,false);
    if(p>.02f)outline(g,dx,dy,dw,dh,Math.round(VisualSettings.theme.radius),alpha(VisualSettings.theme.accent,(int)(90+p*150)));
    icon(g,ico[i],dx+16,dy+23,31,p>.05f?VisualSettings.theme.accent:0xFFB8C5D5);
@@ -93,7 +93,7 @@ public final class ApexClientScreen extends Screen {
  private void hudPage(GuiGraphics g,int x,int y,int w,int h){
   int top=y+103;g.drawString(font,"INFORMATION LAYER",x+24,top,0xFFBFCBDA,false);g.drawString(font,"Independent visibility and position controls.",x+24,top+14,0xFF8494A9,false);
   String[] sub={"Client frame rate","Server latency","World coordinates","Estimated server tick rate","Horizontal facing","W / A / S / D input state","Equipped armor value"},icons={"motion","ping","coords","tps","compass","keys","armor"};
-  int cols=w>600?2:1,gap=Math.max(6,Math.round(10*VisualSettings.theme.spacing)),cardH=Math.round(43*VisualSettings.theme.scale),rowStep=Math.round(50*VisualSettings.theme.spacing),cw=(w-60-(cols-1)*gap)/cols;for(int i=0;i<7;i++){int bx=x+22+(i%cols)*(cw+10),by=top+34+(i/cols)*rowStep;surface(g,bx,by,cw,cardH,false);icon(g,icons[i],bx+9,by+8,26,VisualSettings.hudVisible[i]?VisualSettings.theme.accent:0xFF728196);g.drawString(font,VisualSettings.WIDGET_NAMES[i].toUpperCase(Locale.ROOT),bx+45,by+8,0xFFF0F5FA,false);g.drawString(font,sub[i],bx+45,by+22,0xFF8C9BAD,false);toggle(g,bx+cw-39,by+13,29,16,VisualSettings.hudVisible[i]);hit("hud:"+i,bx,by,cw,43);}
+  int cols=w>600?2:1,gap=Math.max(6,Math.round(10*VisualSettings.theme.spacing)),cardH=Math.round(43*VisualSettings.theme.scale),rowStep=Math.round(50*VisualSettings.theme.spacing),cw=(w-60-(cols-1)*gap)/cols;for(int i=0;i<7;i++){int bx=x+22+(i%cols)*(cw+gap),by=top+34+(i/cols)*rowStep;surface(g,bx,by,cw,cardH,false);icon(g,icons[i],bx+9,by+8,26,VisualSettings.hudVisible[i]?VisualSettings.theme.accent:0xFF728196);g.drawString(font,VisualSettings.WIDGET_NAMES[i].toUpperCase(Locale.ROOT),bx+45,by+8,0xFFF0F5FA,false);g.drawString(font,sub[i],bx+45,by+22,0xFF8C9BAD,false);toggle(g,bx+cw-39,by+(cardH-16)/2,29,16,VisualSettings.hudVisible[i]);hit("hud:"+i,bx,by,cw,cardH);}
   int by=y+h-84;action(g,x+22,by,134,27,"EDIT IN WORLD",true);hit("hud-edit",x+22,by,134,27);action(g,x+164,by,134,27,"RESET POSITIONS",false);hit("hud-reset",x+164,by,134,27);g.drawString(font,"F8 opens the draggable editor; the HUD stays informational only.",x+22,by+37,0xFF8998AB,false);
  }
  private void viewPage(GuiGraphics g,int x,int y,int w,int h){
