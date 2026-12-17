@@ -34,6 +34,7 @@ public final class ApexClientScreen extends Screen {
     private String lastFilteredQuery;
     private String blockSearch = "";
     private boolean blockSearchFocused;
+    private boolean categoryDropdownOpen;
     private int blockPage;
     private int panelX, panelY, panelW, panelH;
     private double pointerX, pointerY;
@@ -96,21 +97,27 @@ public final class ApexClientScreen extends Screen {
 
         int sideX = panelX + 16;
         int sideY = panelY + 70;
-        int categoryIndex = 0;
-        for (ModuleCategory category : ModuleCategory.values()) {
-            boolean activeCategory = category == selected;
-            float hover = animateHover("category:" + category.name(),
-                    inside(mouseX, mouseY, sideX, sideY, 132, 30));
-            int yOffset = (int) Math.round(-hover * 2.0f - animateClick("category:" + category.name()) * 3.0f);
-            int drawY = sideY + yOffset;
-            int color = activeCategory ? 0xFF253A55 : (hover > 0.05f ? 0xFF1E2D42 : 0xFF172131);
-            rounded(g, sideX, drawY, sideX + 132, drawY + 30, color);
-            rgbGlowFrame(g, sideX, drawY, sideX + 132, drawY + 30,
-                    rgbPhase + categoryIndex * 0.115f, (activeCategory ? 0.95f : 0.38f + hover * 0.28f) * rgbPulse);
-            g.drawString(font, category.title, sideX + 12, drawY + 10,
-                    activeCategory ? 0xFF65E4FF : 0xFFB4C0D0, false);
-            sideY += 38;
-            categoryIndex++;
+        boolean categoryHovered = inside(mouseX, mouseY, sideX, sideY, 132, 30);
+        float categoryHover = animateHover("category-dropdown", categoryHovered);
+        rounded(g, sideX, sideY, sideX + 132, sideY + 30,
+                categoryDropdownOpen ? 0xFF253A55 : (categoryHover > 0.05f ? 0xFF20344A : 0xFF172638));
+        rgbGlowFrame(g, sideX, sideY, sideX + 132, sideY + 30, rgbPhase, 0.72f * rgbPulse);
+        g.drawString(font, selected.title, sideX + 11, sideY + 10, 0xFF65E4FF, false);
+        g.drawString(font, categoryDropdownOpen ? "▲" : "▼", sideX + 112, sideY + 10, 0xFFB8C7D8, false);
+        if (categoryDropdownOpen) {
+            int optionY = sideY + 34;
+            int optionIndex = 0;
+            for (ModuleCategory category : ModuleCategory.values()) {
+                boolean active = category == selected;
+                rounded(g, sideX, optionY, sideX + 176, optionY + 28,
+                        active ? 0xFF263D55 : 0xF0182638);
+                rgbGlowFrame(g, sideX, optionY, sideX + 176, optionY + 28,
+                        rgbPhase + optionIndex * 0.09f, active ? 0.85f * rgbPulse : 0.24f * rgbPulse);
+                g.drawString(font, category.title, sideX + 10, optionY + 9,
+                        active ? 0xFF65E4FF : 0xFFD2DCE8, false);
+                optionY += 30;
+                optionIndex++;
+            }
         }
 
         int contentX = panelX + 164;
@@ -439,14 +446,24 @@ public final class ApexClientScreen extends Screen {
         }
 
         int sx = panelX + 16, sy = panelY + 70;
-        for (ModuleCategory category : ModuleCategory.values()) {
-            if (inside(mouseX, mouseY, sx, sy - 4, 132, 38)) {
-                selected = category;
-                blockSearchFocused = false;
-                triggerClick("category:" + category.name());
-                return true;
+        if (inside(mouseX, mouseY, sx, sy, 132, 30)) {
+            categoryDropdownOpen = !categoryDropdownOpen;
+            blockSearchFocused = false;
+            return true;
+        }
+        if (categoryDropdownOpen) {
+            int optionY = sy + 34;
+            for (ModuleCategory category : ModuleCategory.values()) {
+                if (inside(mouseX, mouseY, sx, optionY, 176, 28)) {
+                    selected = category;
+                    categoryDropdownOpen = false;
+                    blockSearchFocused = false;
+                    triggerClick("category-dropdown");
+                    return true;
+                }
+                optionY += 30;
             }
-            sy += 38;
+            categoryDropdownOpen = false;
         }
         if (selected == ModuleCategory.BLOCKS) {
             int searchX = panelX + 164;
@@ -746,24 +763,34 @@ public final class ApexClientScreen extends Screen {
         if (alpha <= 0 || x2 <= x1 || y2 <= y1) return;
         int width = x2 - x1;
         int height = y2 - y1;
-        int inset = Math.min(14, Math.min(width / 2, height / 2));
-        if (inset < thickness) inset = thickness;
-
+        int radius = Math.min(10, Math.min(width / 2, height / 2));
         int top = rainbowColor(phase, alpha);
         int right = rainbowColor(phase + 0.25f, alpha);
         int bottom = rainbowColor(phase + 0.5f, alpha);
         int left = rainbowColor(phase + 0.75f, alpha);
 
-        // Straight edges stop before the corners; small corner fills connect them.
-        g.fill(x1 + inset, y1, x2 - inset, y1 + thickness, top);
-        g.fill(x2 - thickness, y1 + inset, x2, y2 - inset, right);
-        g.fill(x1 + inset, y2 - thickness, x2 - inset, y2, bottom);
-        g.fill(x1, y1 + inset, x1 + thickness, y2 - inset, left);
+        // Straight portions meet the rounded corners exactly at their tangent points.
+        g.fill(x1 + radius, y1, x2 - radius, y1 + thickness, top);
+        g.fill(x2 - thickness, y1 + radius, x2, y2 - radius, right);
+        g.fill(x1 + radius, y2 - thickness, x2 - radius, y2, bottom);
+        g.fill(x1, y1 + radius, x1 + thickness, y2 - radius, left);
 
-        g.fill(x1, y1, x1 + thickness, y1 + thickness, top);
-        g.fill(x2 - thickness, y1, x2, y1 + thickness, right);
-        g.fill(x2 - thickness, y2 - thickness, x2, y2, bottom);
-        g.fill(x1, y2 - thickness, x1 + thickness, y2, left);
+        // Rasterize four quarter-circle arcs; no square corner caps.
+        double outer = radius;
+        double inner = Math.max(0.0, radius - thickness);
+        for (int row = 0; row < radius; row++) {
+            double dy = radius - row - 0.5;
+            int outerX = (int) Math.ceil(Math.sqrt(Math.max(0.0, outer * outer - dy * dy)));
+            int innerX = inner <= 0.0 ? 0
+                    : (int) Math.floor(Math.sqrt(Math.max(0.0, inner * inner - dy * dy)));
+            int span = Math.max(1, outerX - innerX);
+            // top-left and top-right
+            g.fill(x1 + radius - outerX, y1 + row, x1 + radius - innerX, y1 + row + 1, top);
+            g.fill(x2 - radius + innerX, y1 + row, x2 - radius + outerX, y1 + row + 1, right);
+            // bottom-left and bottom-right
+            g.fill(x1 + radius - outerX, y2 - row - 1, x1 + radius - innerX, y2 - row, left);
+            g.fill(x2 - radius + innerX, y2 - row - 1, x2 - radius + outerX, y2 - row, bottom);
+        }
     }
 
     private static int rainbowColor(float hue, int alpha) {
