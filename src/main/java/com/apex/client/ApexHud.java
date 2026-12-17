@@ -53,9 +53,9 @@ public final class ApexHud {
         }
         if (lines.isEmpty()) return;
 
-        graphics.pose().pushPose();
-        graphics.pose().translate(VisualSettings.hudX, VisualSettings.hudY, 0.0f);
-        graphics.pose().scale(VisualSettings.hudScale, VisualSettings.hudScale, 1.0f);
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(VisualSettings.hudX, VisualSettings.hudY);
+        graphics.pose().scale(VisualSettings.hudScale, VisualSettings.hudScale);
 
         int maxWidth = 0;
         for (String line : lines) maxWidth = Math.max(maxWidth, client.font.width(line));
@@ -84,7 +84,7 @@ public final class ApexHud {
             graphics.drawString(client.font, lines.get(i), 1, y, color, false);
         }
 
-        graphics.pose().popPose();
+        graphics.pose().popMatrix();
     }
 
     private static int blend(int from, int to, float amount) {
