@@ -96,6 +96,7 @@ public final class ApexClientScreen extends Screen {
             detailX = panelX + 450;
             detailW = panelW - 470;
         }
+        performanceScroll = Math.min(performanceScroll, maxPerformanceScroll());
         lastFrameNanos = System.nanoTime();
         transition = 0.0f;
     }
@@ -976,6 +977,10 @@ public final class ApexClientScreen extends Screen {
             return true;
         }
 
+        if (selectedPage == 5 && !inside(mouseX, mouseY,
+                detailX, detailY + 55, detailW, detailH - 64)) {
+            return super.mouseClicked(event, doubleClick);
+        }
         if (beginHudPreviewDrag(mouseX, mouseY)) return true;
         if (selectedPage == 1 && clickTheme(mouseX, mouseY)) return true;
         if (selectedPage == 4 && clickPreset(mouseX, mouseY)) return true;
