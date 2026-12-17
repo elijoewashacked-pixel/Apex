@@ -1,5 +1,6 @@
 {
   "key.categories.apex.client": "Apex Client",
   "key.apex.open_menu": "Open Apex Client",
-  "key.apex.edit_hud": "Toggle HUD Editor"
+  "key.apex.edit_hud": "Toggle HUD Editor",
+  "key.apex.inventory_wheel": "Open Radial Inventory"
 }

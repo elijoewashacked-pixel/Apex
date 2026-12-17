@@ -18,13 +18,13 @@ import java.util.Locale;
 
 /** Premium visual studio for themes, HUD layout, viewmodels, and client presentation. */
 public final class ApexClientScreen extends Screen {
- private static final String[] NAV={"OVERVIEW","THEME STUDIO","HUD","VIEWMODEL","MOTION"};
+ private static final String[] NAV={"HOME","THEME","HUD","VIEW","WHEEL","MOTION"};
  private static final int[] SWATCH={0xFF69E4F4,0xFF9B7BFF,0xFFFF75B8,0xFFFFC77A,0xFF63E4B6,0xFF85A9FF,0xFFF1F5FA,0xFFFF6B65};
  private static final Gson GSON=new Gson();
  private record Hit(String action,int x,int y,int w,int h){}
  private final List<Hit> hits=new ArrayList<>();
  private final float[] hover=new float[4];
- private int page=0;
+ private int page=0,selectedHud=0;
  private boolean offhand,renaming;
  private String nameBuffer="",status="A VISUAL EXPERIENCE THAT IS YOURS";
  private String activeSlider;
@@ -43,11 +43,11 @@ public final class ApexClientScreen extends Screen {
   if(VisualSettings.animatedBackdrop&&!VisualSettings.reduceMotion){int n=(int)((now/35_000_000L)%42);for(int yy=-42+n;yy<height;yy+=42)g.fill(0,yy,width,yy+1,0x0FFFFFFF);}
   if(VisualSettings.menuVignette){g.fill(0,0,width,14,0x30000000);g.fill(0,height-14,width,height,0x40000000);}
   surface(g,x,y,w,h,true);drawHeader(g,x,y,w);drawNav(g,x,y,w);
-  switch(page){case 1->themePage(g,x,y,w,h);case 2->hudPage(g,x,y,w,h);case 3->viewPage(g,x,y,w,h);case 4->motionPage(g,x,y,w,h);default->homePage(g,x,y,w,h);}
+  switch(page){case 1->themePage(g,x,y,w,h);case 2->hudPage(g,x,y,w,h);case 3->viewPage(g,x,y,w,h);case 4->inventoryPage(g,x,y,w,h);case 5->motionPage(g,x,y,w,h);default->homePage(g,x,y,w,h);}
   g.drawString(font,status,x+22,y+h-17,0xFF8696AA,false);
  }
  private void updateHover(int mx,int my,float dt){
-  int gap=Math.max(6,Math.round(12*VisualSettings.theme.spacing)),x=px()+22,y=py()+145,w=(panelW()-58-gap)/2,h=Math.round(100*VisualSettings.theme.scale);
+  int gap=Math.max(6,Math.round(12*VisualSettings.theme.spacing)),x=px()+22,y=py()+160,w=(panelW()-58-gap)/2,h=Math.round(100*VisualSettings.theme.scale);
   for(int i=0;i<4;i++){int cx=x+(i%2)*(w+gap),cy=y+(i/2)*(h+gap);float target=page==0&&inside(mx,my,cx,cy,w,h)&&!VisualSettings.reduceMotion?1:0;float ease=1-(float)Math.exp(-dt*(12/Math.max(.08f,VisualSettings.theme.animation)));hover[i]+=(target-hover[i])*ease;}
  }
  private void drawHeader(GuiGraphics g,int x,int y,int w){
@@ -55,19 +55,64 @@ public final class ApexClientScreen extends Screen {
   int bx=x+w-43;rounded(g,bx,y+14,26,25,6,0x3AFFFFFF);line(g,bx+8,y+8+13,bx+18,y+8+23,0xFFB9C7D7,1);line(g,bx+18,y+21,bx+8,y+31,0xFFB9C7D7,1);hit("close",bx,y+14,26,25);g.fill(x+18,y+50,x+w-18,y+51,0x2FFFFFFF);
  }
  private void drawNav(GuiGraphics g,int x,int y,int w){
-  int gap=Math.max(2,Math.round(5*VisualSettings.theme.spacing)),nw=w-38,tw=(nw-gap*4)/5;for(int i=0;i<5;i++){int bx=x+19+i*(tw+gap),by=y+59;boolean on=page==i;rounded(g,bx,by,tw,25,7,on?alpha(VisualSettings.theme.accent,48):0x311E293B);if(on)outline(g,bx,by,tw,25,7,alpha(VisualSettings.theme.accent,210));String s=NAV[i];g.drawString(font,s,bx+(tw-font.width(s))/2,by+9,on?0xFFF5FAFF:0xFF99A8BA,false);hit("page:"+i,bx,by,tw,25);}
+  int count=NAV.length,gap=Math.max(2,Math.round(5*VisualSettings.theme.spacing)),nw=w-38,tw=(nw-gap*(count-1))/count;
+  for(int i=0;i<count;i++){
+   int bx=x+19+i*(tw+gap),by=y+59;boolean on=page==i;
+   rounded(g,bx,by,tw,25,7,on?alpha(VisualSettings.theme.accent,48):0x311E293B);
+   if(on)outline(g,bx,by,tw,25,7,alpha(VisualSettings.theme.accent,210));
+   String s=NAV[i];g.drawString(font,s,bx+(tw-font.width(s))/2,by+9,on?0xFFF5FAFF:0xFF99A8BA,false);
+   hit("page:"+i,bx,by,tw,25);
+  }
  }
- private void homePage(GuiGraphics g,int x,int y,int w,int h){
-  g.drawString(font,"MAKE YOUR WORLD.",x+26,y+101,0xFF91A2B7,false);g.drawString(font,"YOUR OWN.",x+26,y+116,0xFFF5F8FC,false);g.drawString(font,"A premium visual layer for the way you play.",x+26,y+132,0xFF9DAABD,false);
-  String[] title={"THEME STUDIO","HUD ARCHITECT","VIEWMODEL LAB","MOTION & FEEL"},sub={"Ten designed styles. Build your own.","Arrange every information widget.","Tune both hands and swing travel.","Set the pace, atmosphere and motion."},ico={"palette","hud","hand","motion"};
-  int gap=Math.max(6,Math.round(12*VisualSettings.theme.spacing)),cw=(w-58-gap)/2,ch=Math.round(100*VisualSettings.theme.scale);for(int i=0;i<4;i++){
-   int bx=x+22+(i%2)*(cw+gap),by=y+145+(i/2)*(ch+gap);float p=hover[i];int grow=Math.round(p*3),dx=bx-grow,dy=by-grow,dw=cw+grow*2,dh=ch+grow*2;
-   rounded(g,dx-2,dy-2,dw+4,dh+4,Math.round(VisualSettings.theme.radius),alpha(VisualSettings.theme.accent,(int)(p*VisualSettings.theme.glow*65)));surface(g,dx,dy,dw,dh,false);
+  private void homePage(GuiGraphics g,int x,int y,int w,int h){
+  g.drawString(font,"MAKE YOUR WORLD.",x+26,y+101,0xFF91A2B7,false);
+  g.drawString(font,"YOUR OWN.",x+26,y+116,0xFFF5F8FC,false);
+  g.drawString(font,"A visual client built around your inventory, layout and point of view.",x+26,y+132,0xFF9DAABD,false);
+  g.fill(x+26,y+151,x+112,y+153,VisualSettings.theme.accent);
+  String[] title={"THEME STUDIO","HUD ARCHITECT","VIEWMODEL LAB","MOTION & FEEL"};
+  String[] sub={"Ten designed styles. Build your own.","Arrange every information widget.","Tune both hands and swing travel.","Set the pace, atmosphere and motion."};
+  String[] ico={"palette","hud","hand","motion"};
+  int gap=Math.max(6,Math.round(12*VisualSettings.theme.spacing));
+  int cw=(w-58-gap)/2,ch=Math.round(100*VisualSettings.theme.scale);
+  for(int i=0;i<4;i++){
+   int bx=x+22+(i%2)*(cw+gap),by=y+160+(i/2)*(ch+gap);
+   float p=hover[i];int grow=Math.round(p*3),dx=bx-grow,dy=by-grow,dw=cw+grow*2,dh=ch+grow*2;
+   rounded(g,dx-2,dy-2,dw+4,dh+4,Math.round(VisualSettings.theme.radius),alpha(VisualSettings.theme.accent,(int)(p*VisualSettings.theme.glow*65)));
+   surface(g,dx,dy,dw,dh,false);
    if(p>.02f)outline(g,dx,dy,dw,dh,Math.round(VisualSettings.theme.radius),alpha(VisualSettings.theme.accent,(int)(90+p*150)));
-   icon(g,ico[i],dx+16,dy+23,31,p>.05f?VisualSettings.theme.accent:0xFFB8C5D5);
-   g.drawString(font,title[i],dx+60,dy+21,0xFFF6F9FD,false);g.drawString(font,sub[i],dx+60,dy+38,0xFF9EADBF,false);
+   g.fill(dx+1,dy+13,dx+3,dy+dh-13,alpha(i==0?VisualSettings.theme.accent:VisualSettings.theme.secondary,170));
+   icon(g,ico[i],dx+17,dy+24,31,p>.05f?VisualSettings.theme.accent:0xFFB8C5D5);
+   String number="0"+(i+1);
+   g.drawString(font,number,dx+dw-27,dy+10,0xFF63758B,false);
+   g.drawString(font,title[i],dx+60,dy+21,0xFFF6F9FD,false);
+   g.drawString(font,sub[i],dx+60,dy+38,0xFF9EADBF,false);
    g.drawString(font,i==0?"10 PRESETS / LIVE PREVIEW":i==1?"7 INDEPENDENT WIDGETS":i==2?"MAIN HAND / OFFHAND":"LIGHTWEIGHT EFFECTS",dx+60,dy+dh-19,VisualSettings.theme.accent,false);
-   line(g,dx+dw-22,dy+dh/2-4,dx+dw-15,dy+dh/2,VisualSettings.theme.accent,1);line(g,dx+dw-15,dy+dh/2,dx+dw-22,dy+dh/2+4,VisualSettings.theme.accent,1);hit("home:"+i,bx,by,cw,ch);
+   line(g,dx+dw-22,dy+dh/2-4,dx+dw-15,dy+dh/2,VisualSettings.theme.accent,1);
+   line(g,dx+dw-15,dy+dh/2,dx+dw-22,dy+dh/2+4,VisualSettings.theme.accent,1);
+   hit("home:"+i,bx,by,cw,ch);
+  }
+
+  int cardsBottom=y+160+2*(ch+gap)-gap;
+  int showcaseY=cardsBottom+15,showcaseH=y+h-48-showcaseY;
+  if(showcaseH>=126){
+   int sx=x+22,sw=w-44;
+   surface(g,sx,showcaseY,sw,showcaseH,false);
+   int radius=Math.max(48,Math.min(105,(showcaseH-16)/2));
+   int cx=sx+radius+28,cy=showcaseY+showcaseH/2;
+   Minecraft client=Minecraft.getInstance();
+   ApexInventoryWheelScreen.drawWheel(g,client.player,cx,cy,radius,Math.round(radius*.46f),client.player==null?0:client.player.getInventory().getSelectedSlot());
+   int tx=cx+radius+32,tw=sx+sw-18-tx;
+   g.drawString(font,"RADIAL INVENTORY",tx,showcaseY+23,0xFFBFCBDA,false);
+   g.drawString(font,"YOUR HOTBAR, REIMAGINED.",tx,showcaseY+40,VisualSettings.theme.accent,false);
+   g.drawString(font,"A nine-slot wheel with live item icons, stack counts",tx,showcaseY+61,0xFF9EADBF,false);
+   g.drawString(font,"and a focused selection view. Pick a slot without",tx,showcaseY+74,0xFF9EADBF,false);
+   g.drawString(font,"digging through another row of tiny buttons.",tx,showcaseY+87,0xFF9EADBF,false);
+   int buttonY=showcaseY+showcaseH-39,buttonW=Math.min(190,Math.max(122,tw-58));
+   action(g,tx,buttonY,buttonW,25,"OPEN INVENTORY WHEEL",true);
+   hit("home-wheel",tx,buttonY,buttonW,25);
+   rounded(g,tx+buttonW+10,buttonY,42,25,6,0x3AFFFFFF);
+   String key="V";g.drawString(font,key,tx+buttonW+25-font.width(key)/2,buttonY+9,0xFFE7EEF7,false);
+   g.drawString(font,"LIVE HOTBAR PREVIEW",sx+13,showcaseY+showcaseH-16,0xFF788BA1,false);
   }
  }
  private void themePage(GuiGraphics g,int x,int y,int w,int h){
@@ -91,20 +136,155 @@ public final class ApexClientScreen extends Screen {
  private float themeMin(String p){return switch(p){case "radius"->2;case "animation"->.08f;case "spacing"->.7f;case "scale"->.75f;case "border"->0;case "icon"->.7f;default->0;};}
  private float themeMax(String p){return switch(p){case "radius"->26;case "animation"->1;case "spacing"->1.5f;case "scale"->1.25f;case "border"->3;case "icon"->1.4f;default->1;};}
  private void hudPage(GuiGraphics g,int x,int y,int w,int h){
-  int top=y+103;g.drawString(font,"INFORMATION LAYER",x+24,top,0xFFBFCBDA,false);g.drawString(font,"Independent visibility and position controls.",x+24,top+14,0xFF8494A9,false);
-  String[] sub={"Client frame rate","Server latency","World coordinates","Estimated server tick rate","Horizontal facing","W / A / S / D input state","Equipped armor value"},icons={"motion","ping","coords","tps","compass","keys","armor"};
-  int cols=w>600?2:1,gap=Math.max(6,Math.round(10*VisualSettings.theme.spacing)),cardH=Math.round(43*VisualSettings.theme.scale),rowStep=Math.round(50*VisualSettings.theme.spacing),cw=(w-60-(cols-1)*gap)/cols;for(int i=0;i<7;i++){int bx=x+22+(i%cols)*(cw+gap),by=top+34+(i/cols)*rowStep;surface(g,bx,by,cw,cardH,false);icon(g,icons[i],bx+9,by+8,26,VisualSettings.hudVisible[i]?VisualSettings.theme.accent:0xFF728196);g.drawString(font,VisualSettings.WIDGET_NAMES[i].toUpperCase(Locale.ROOT),bx+45,by+8,0xFFF0F5FA,false);g.drawString(font,sub[i],bx+45,by+22,0xFF8C9BAD,false);toggle(g,bx+cw-39,by+(cardH-16)/2,29,16,VisualSettings.hudVisible[i]);hit("hud:"+i,bx,by,cw,cardH);}
-  int by=y+h-84;action(g,x+22,by,134,27,"EDIT IN WORLD",true);hit("hud-edit",x+22,by,134,27);action(g,x+164,by,134,27,"RESET POSITIONS",false);hit("hud-reset",x+164,by,134,27);g.drawString(font,"F8 opens the draggable editor; the HUD stays informational only.",x+22,by+37,0xFF8998AB,false);
+  int top=y+101,left=x+22,panelY=top+32,panelH=h-177,gap=12;
+  int leftW=Math.max(210,(w-58-gap)/2),rightX=left+leftW+gap,rightW=x+w-22-rightX;
+  g.drawString(font,"HUD ARCHITECT",left,top,0xFFBFCBDA,false);
+  g.drawString(font,"Every widget gets its own look, colour and fade behaviour.",left,top+14,0xFF8494A9,false);
+
+  surface(g,left,panelY,leftW,panelH,false);
+  g.drawString(font,"WIDGETS",left+12,panelY+10,0xFF9EADBF,false);
+  String[] descriptions={"Client frame rate","Server latency","World position","Estimated server ticks","Facing direction","W / A / S / D","Equipped armor"};
+  int rowStep=panelH<360?34:43,rowHeight=panelH<360?30:37;
+  for(int i=0;i<7;i++){
+   int rowY=panelY+31+i*rowStep,rowH=rowHeight,bx=left+8,cardW=leftW-16;
+   boolean selected=i==selectedHud;
+   rounded(g,bx,rowY,cardW,rowH,6,selected?alpha(VisualSettings.theme.accent,38):0x2BFFFFFF);
+   if(selected)outline(g,bx,rowY,cardW,rowH,6,alpha(VisualSettings.theme.accent,190));
+   g.drawString(font,VisualSettings.WIDGET_NAMES[i].toUpperCase(Locale.ROOT),bx+9,rowY+7,0xFFF0F5FA,false);
+   g.drawString(font,descriptions[i],bx+9,rowY+21,0xFF8C9BAD,false);
+   toggle(g,bx+cardW-38,rowY+10,28,16,VisualSettings.hudVisible[i]);
+   hit("hud-select:"+i,bx,rowY,cardW-43,rowH);
+   hit("hud-toggle:"+i,bx+cardW-42,rowY,42,rowH);
+  }
+
+  surface(g,rightX,panelY,rightW,panelH,false);
+  int dx=rightX+13,innerW=rightW-26;
+  g.drawString(font,"WIDGET APPEARANCE",dx,panelY+10,0xFF9EADBF,false);
+  g.drawString(font,VisualSettings.WIDGET_NAMES[selectedHud].toUpperCase(Locale.ROOT),dx,panelY+29,VisualSettings.theme.accent,false);
+  String sample=selectedHud==ApexHud.KEYS?"W   A   S   D":VisualSettings.WIDGET_NAMES[selectedHud]+"  /  120";
+  int sampleW=Math.min(innerW-10,font.width(sample)+18);
+  if(VisualSettings.hudBackground[selectedHud]){
+   rounded(g,dx,panelY+45,sampleW,25,5,alpha(VisualSettings.theme.surface,220));
+   outline(g,dx,panelY+45,sampleW,25,5,alpha(VisualSettings.theme.accent,130));
+  }
+  int sampleColor=VisualSettings.hudColor[selectedHud]==0?(VisualSettings.hudDynamicColor[selectedHud]?VisualSettings.theme.accent:VisualSettings.theme.text):VisualSettings.hudColor[selectedHud];
+  g.drawString(font,sample,dx+9,panelY+54,sampleColor,true);
+  boolean compact=panelH<360;
+  int bgY=compact?70:91,dynamicY=compact?98:126,fadeY=compact?126:161;
+  int colorY=compact?155:197,swatchY=compact?176:218;
+  g.drawString(font,"BACKGROUND",dx,panelY+bgY,0xFFDCE5EF,false);
+  toggle(g,dx+innerW-36,panelY+bgY-4,30,17,VisualSettings.hudBackground[selectedHud]);
+  hit("hud-bg",dx,panelY+bgY-7,innerW,23);
+  g.drawString(font,"DYNAMIC COLOUR  /  ACCENT TO SECONDARY",dx,panelY+dynamicY,0xFFDCE5EF,false);
+  toggle(g,dx+innerW-36,panelY+dynamicY-4,30,17,VisualSettings.hudDynamicColor[selectedHud]);
+  hit("hud-dynamic",dx,panelY+dynamicY-7,innerW,23);
+  g.drawString(font,"FADE IN / FADE OUT",dx,panelY+fadeY,0xFFDCE5EF,false);
+  toggle(g,dx+innerW-36,panelY+fadeY-4,30,17,VisualSettings.hudFade[selectedHud]);
+  hit("hud-fade",dx,panelY+fadeY-7,innerW,23);
+
+  g.drawString(font,"WIDGET COLOUR",dx,panelY+colorY,0xFF9EADBF,false);
+  int sw=18,sg=7,sy=panelY+swatchY;
+  rounded(g,dx,sy,sw,sw,5,VisualSettings.theme.accent);
+  if(VisualSettings.hudColor[selectedHud]==0)outline(g,dx-2,sy-2,sw+4,sw+4,6,0xFFF5F9FD);
+  g.drawString(font,"THEME",dx+23,sy+5,0xFFB6C3D2,false);
+  hit("hud-color:theme",dx-2,sy-2,62,sw+4);
+  for(int i=0;i<SWATCH.length;i++){
+   int bx=dx+74+i*(sw+sg);
+   if(bx+sw>rightX+rightW-5)break;
+   rounded(g,bx,sy,sw,sw,5,SWATCH[i]);
+   if(VisualSettings.hudColor[selectedHud]==SWATCH[i])outline(g,bx-2,sy-2,sw+4,sw+4,6,0xFFF5F9FD);
+   hit("hud-color:"+i,bx-2,sy-2,sw+4,sw+4);
+  }
+  if(!compact){
+   g.drawString(font,VisualSettings.hudDynamicColor[selectedHud]?"Smooth accent colour cycling is active.":"Static widget colour follows the selected swatch.",dx,panelY+250,0xFF8293A8,false);
+   g.drawString(font,VisualSettings.hudFade[selectedHud]?"Visibility changes ease in and out.":"Visibility changes instantly.",dx,panelY+264,0xFF8293A8,false);
+  }
+
+  int by=y+h-82;
+  action(g,x+22,by,134,27,"EDIT IN WORLD",true);hit("hud-edit",x+22,by,134,27);
+  action(g,x+164,by,134,27,"RESET POSITIONS",false);hit("hud-reset",x+164,by,134,27);
+  g.drawString(font,"F8 toggles drag mode. Backgrounds are OFF by default for a clean overlay.",x+22,by+36,0xFF8998AB,false);
  }
- private void viewPage(GuiGraphics g,int x,int y,int w,int h){
-  int top=y+103;g.drawString(font,"FIRST-PERSON STUDIO",x+24,top,0xFFBFCBDA,false);g.drawString(font,"Cosmetic hand placement and forward / backward swing.",x+24,top+14,0xFF8494A9,false);
-  int bx=x+22,by=top+34,bw=w-44,bh=h-144;surface(g,bx,by,bw,bh,false);tab(g,bx+12,by+10,108,24,"MAIN HAND",!offhand);hit("hand:main",bx+12,by+10,108,24);tab(g,bx+126,by+10,108,24,"OFFHAND",offhand);hit("hand:off",bx+126,by+10,108,24);
-  String[] props={"x","y","z","pitch","yaw","roll","scale","travel","speed"},labels={"HORIZONTAL","VERTICAL","DEPTH","PITCH","YAW","ROLL","SCALE","FORWARD TRAVEL","SWING SPEED"};
+  private void viewPage(GuiGraphics g,int x,int y,int w,int h){
+  int top=y+101;g.drawString(font,"FIRST-PERSON STUDIO",x+24,top,0xFFBFCBDA,false);
+  g.drawString(font,"Move the live hand guide while changing each transform.",x+24,top+14,0xFF8494A9,false);
+  int bx=x+22,by=top+34,bw=w-44,bh=h-145;surface(g,bx,by,bw,bh,false);
+  int previewW=Math.max(210,Math.min(320,bw/3));
+  int previewX=bx+12,previewY=by+46,previewH=bh-58;
+  tab(g,previewX,by+10,108,24,"MAIN HAND",!offhand);hit("hand:main",previewX,by+10,108,24);
+  tab(g,previewX+114,by+10,108,24,"OFFHAND",offhand);hit("hand:off",previewX+114,by+10,108,24);
+  drawViewmodelPreview(g,previewX,previewY,previewW,previewH);
+
+  int rightX=previewX+previewW+18,rightW=bx+bw-14-rightX;
+  g.drawString(font,"TRANSFORM CONTROLS",rightX,by+13,0xFFBFCBDA,false);
+  String[] props={"x","y","z","pitch","yaw","roll","scale","travel","speed"};
+  String[] labels={"HORIZONTAL","VERTICAL","DEPTH","PITCH","YAW","ROLL","SCALE","FORWARD TRAVEL","SWING SPEED"};
   float[] mins={-1,-1,-1,-90,-90,-90,.5f,0,.25f},maxs={1,1,1,90,90,90,1.8f,.3f,3};
-  int gap=Math.max(6,Math.round(12*VisualSettings.theme.spacing)),cw=(bw-26-gap*2)/3;for(int i=0;i<9;i++){int cx=bx+13+(i%3)*(cw+gap),cy=by+47+(i/3)*45;float v=viewValue(props[i]);slider(g,"view:"+props[i]+":"+mins[i]+":"+maxs[i],labels[i],cx,cy,cw,v,mins[i],maxs[i]);}
-  int fy=by+bh-34;toggle(g,bx+14,fy,31,18,VisualSettings.slowSwing);g.drawString(font,"SLOW SWING",bx+52,fy+5,0xFFD9E3EF,false);hit("slow-swing",bx+12,fy-2,136,24);action(g,bx+bw-114,fy-3,100,23,"RESET HAND",false);hit("view-reset",bx+bw-114,fy-3,100,23);
+  int columns=rightW>390?2:1,slotGap=columns==2?12:0,cw=(rightW-slotGap*(columns-1))/columns;
+  for(int i=0;i<9;i++){
+   int col=i%columns,row=i/columns,cx=rightX+col*(cw+slotGap),cy=by+43+row*49;
+   slider(g,"view:"+props[i]+":"+mins[i]+":"+maxs[i],labels[i],cx,cy,cw,viewValue(props[i]),mins[i],maxs[i]);
+  }
+  int fy=by+bh-32;
+  toggle(g,rightX,fy,31,18,VisualSettings.slowSwing);
+  g.drawString(font,"SLOW SWING",rightX+40,fy+5,0xFFD9E3EF,false);hit("slow-swing",rightX,fy-2,130,24);
+  action(g,bx+bw-112,fy-3,100,23,"RESET HAND",false);hit("view-reset",bx+bw-112,fy-3,100,23);
  }
- private float viewValue(String p){return switch(p){case "x"->offhand?VisualSettings.viewmodelOffX:VisualSettings.viewmodelMainX;case "y"->offhand?VisualSettings.viewmodelOffY:VisualSettings.viewmodelMainY;case "z"->offhand?VisualSettings.viewmodelOffZ:VisualSettings.viewmodelMainZ;case "pitch"->offhand?VisualSettings.viewmodelOffPitch:VisualSettings.viewmodelMainPitch;case "yaw"->offhand?VisualSettings.viewmodelOffYaw:VisualSettings.viewmodelMainYaw;case "roll"->offhand?VisualSettings.viewmodelOffRoll:VisualSettings.viewmodelMainRoll;case "scale"->offhand?VisualSettings.viewmodelOffScale:VisualSettings.viewmodelMainScale;case "travel"->VisualSettings.swingTravel;default->VisualSettings.swingSpeed;};}
+
+ private void drawViewmodelPreview(GuiGraphics g,int x,int y,int w,int h){
+  surface(g,x,y,w,h,false);
+  g.drawString(font,"LIVE PLACEMENT PREVIEW",x+10,y+10,0xFFBFCBDA,false);
+  int cx=x+w/2,cy=y+h/2+6;
+  for(int yy=y+34;yy<y+h-15;yy+=22)g.fill(x+8,yy,x+w-8,yy+1,0x1FFFFFFF);
+  for(int xx=x+12;xx<x+w-8;xx+=22)g.fill(xx,y+31,xx+1,y+h-10,0x1FFFFFFF);
+  line(g,cx-9,cy,cx+9,cy,0x668FA3BC,1);line(g,cx,cy-9,cx,cy+9,0x668FA3BC,1);
+
+  float tx=viewValue("x"),ty=viewValue("y"),tz=viewValue("z");
+  float pitch=viewValue("pitch"),yaw=viewValue("yaw"),roll=viewValue("roll"),scale=viewValue("scale");
+  int mirror=offhand?-1:1;
+  float swingRate=1.2f+viewValue("speed")*1.55f;
+  if(VisualSettings.slowSwing)swingRate*=.45f;
+  float swingPhase=(float)Math.sin(System.nanoTime()/1_000_000_000.0*swingRate)*viewValue("travel");
+  int wristX=cx+mirror*22+Math.round(tx*39+yaw*.18f+tz*8+swingPhase*58*mirror);
+  int wristY=cy+Math.round(ty*39-pitch*.16f+tz*8+swingPhase*30);
+  float angle=(float)Math.toRadians((offhand?135:45)+yaw*.30f+pitch*.12f+roll*.20f);
+  float length=68*scale*(1-tz*.16f);
+  int elbowX=wristX+Math.round((float)Math.cos(angle)*length);
+  int elbowY=wristY+Math.round((float)Math.sin(angle)*length);
+  int armWidth=Math.max(10,Math.round(22*scale));
+  line(g,elbowX,elbowY,wristX,wristY,0xFF26374B,armWidth+5);
+  line(g,elbowX,elbowY,wristX,wristY,0xFF607D9E,armWidth);
+  line(g,elbowX+2,elbowY+2,wristX+2,wristY+2,0xFF9BB1C9,2);
+  rounded(g,wristX-12,wristY-10,24,20,5,0xFFC99A7D);
+  outline(g,wristX-12,wristY-10,24,20,5,0xFF8F6D5B);
+
+  var player=Minecraft.getInstance().player;
+  var stack=player==null?net.minecraft.world.item.ItemStack.EMPTY:(offhand?player.getOffhandItem():player.getMainHandItem());
+  int itemSize=Math.max(22,Math.min(34,Math.round(27*scale)));
+  int itemX=wristX-itemSize/2,itemY=wristY-itemSize/2;
+  rounded(g,itemX-4,itemY-4,itemSize+8,itemSize+8,7,0xC0192637);
+  outline(g,itemX-4,itemY-4,itemSize+8,itemSize+8,7,alpha(VisualSettings.theme.accent,180));
+  if(!stack.isEmpty())g.renderItem(stack,itemX+(itemSize-16)/2,itemY+(itemSize-16)/2);
+  else g.drawString(font,"—",wristX-font.width("—")/2,wristY-4,0xFF93A3B6,false);
+  g.drawString(font,offhand?"OFFHAND":"MAIN HAND",x+10,y+h-26,VisualSettings.theme.accent,false);
+  String itemName=stack.isEmpty()?"EMPTY":stack.getHoverName().getString();
+  if(font.width(itemName)>w-94)itemName=itemName.substring(0,Math.min(itemName.length(),Math.max(3,(w-100)/6)))+"…";
+  g.drawString(font,itemName,x+10,y+h-14,0xFFDCE5EF,false);
+ }
+
+ private void inventoryPage(GuiGraphics g,int x,int y,int w,int h){
+  int top=y+103;g.drawString(font,"RADIAL HOTBAR",x+24,top,0xFFBFCBDA,false);
+  g.drawString(font,"A nine-slot weapon-wheel layout using your real Minecraft hotbar items.",x+24,top+14,0xFF8494A9,false);
+  Minecraft client=Minecraft.getInstance();
+  int cx=x+w/2,cy=y+(h+20)/2,radius=Math.max(86,Math.min(145,Math.min((w-90)/2,(h-190)/2)));
+  ApexInventoryWheelScreen.drawWheel(g,client.player,cx,cy,radius,Math.round(radius*.46f),client.player==null?0:client.player.getInventory().getSelectedSlot());
+  action(g,x+22,y+h-75,190,27,"OPEN RADIAL WHEEL",true);hit("inventory-open",x+22,y+h-75,190,27);
+  g.drawString(font,"KEYBIND  /  V",x+226,y+h-66,VisualSettings.theme.accent,false);
+  g.drawString(font,"Move the cursor around the ring, then click a slot or press 1–9.",x+22,y+h-37,0xFF8998AB,false);
+ }
+
+
+  private float viewValue(String p){return switch(p){case "x"->offhand?VisualSettings.viewmodelOffX:VisualSettings.viewmodelMainX;case "y"->offhand?VisualSettings.viewmodelOffY:VisualSettings.viewmodelMainY;case "z"->offhand?VisualSettings.viewmodelOffZ:VisualSettings.viewmodelMainZ;case "pitch"->offhand?VisualSettings.viewmodelOffPitch:VisualSettings.viewmodelMainPitch;case "yaw"->offhand?VisualSettings.viewmodelOffYaw:VisualSettings.viewmodelMainYaw;case "roll"->offhand?VisualSettings.viewmodelOffRoll:VisualSettings.viewmodelMainRoll;case "scale"->offhand?VisualSettings.viewmodelOffScale:VisualSettings.viewmodelMainScale;case "travel"->VisualSettings.swingTravel;default->VisualSettings.swingSpeed;};}
  private void setView(String p,float v){switch(p){case "x"->{if(offhand)VisualSettings.viewmodelOffX=v;else VisualSettings.viewmodelMainX=v;}case "y"->{if(offhand)VisualSettings.viewmodelOffY=v;else VisualSettings.viewmodelMainY=v;}case "z"->{if(offhand)VisualSettings.viewmodelOffZ=v;else VisualSettings.viewmodelMainZ=v;}case "pitch"->{if(offhand)VisualSettings.viewmodelOffPitch=v;else VisualSettings.viewmodelMainPitch=v;}case "yaw"->{if(offhand)VisualSettings.viewmodelOffYaw=v;else VisualSettings.viewmodelMainYaw=v;}case "roll"->{if(offhand)VisualSettings.viewmodelOffRoll=v;else VisualSettings.viewmodelMainRoll=v;}case "scale"->{if(offhand)VisualSettings.viewmodelOffScale=v;else VisualSettings.viewmodelMainScale=v;}case "travel"->VisualSettings.swingTravel=v;case "speed"->VisualSettings.swingSpeed=v;}}
  private void motionPage(GuiGraphics g,int x,int y,int w,int h){
   int top=y+112;g.drawString(font,"MOTION & ATMOSPHERE",x+24,top,0xFFBFCBDA,false);g.drawString(font,"Make Apex feel expressive or calm and minimal.",x+24,top+14,0xFF8494A9,false);
@@ -161,14 +341,21 @@ public final class ApexClientScreen extends Screen {
  private String shortName(String s){return switch(s){case "Liquid Glass"->"LIQUID";case "Glassmorphism"->"GLASS";case "Neumorphism"->"NEUMORPH";case "Skeuomorphism"->"SKEUO";case "Flat Design"->"FLAT";case "Material Design"->"MATERIAL";case "Claymorphism"->"CLAY";case "Aurora UI"->"AURORA";case "Holographic UI"->"HOLO";default->"FROST";};}
  private void activate(String a){
   if(a.startsWith("page:")){page=Integer.parseInt(a.substring(5));renaming=false;return;}
-  if(a.startsWith("home:")){page=Integer.parseInt(a.substring(5))+1;return;}
+  if(a.startsWith("home:")){int card=Integer.parseInt(a.substring(5));page=card==3?5:card+1;return;}
   if(a.equals("close")){onClose();return;}
   if(a.startsWith("preset:")){int i=Integer.parseInt(a.substring(7));VisualSettings.applyPreset(i);status="APPLIED  /  "+VisualSettings.PRESETS[i].toUpperCase(Locale.ROOT);}
   else if(a.startsWith("swatch:"))VisualSettings.theme.accent=SWATCH[Integer.parseInt(a.substring(7))];
   else if(a.equals("gradient"))VisualSettings.theme.gradient=!VisualSettings.theme.gradient;
-  else if(a.startsWith("hud:")){int i=Integer.parseInt(a.substring(4));VisualSettings.hudVisible[i]=!VisualSettings.hudVisible[i];}
+  else if(a.startsWith("hud-select:"))selectedHud=Integer.parseInt(a.substring(11));
+  else if(a.startsWith("hud-toggle:")){int i=Integer.parseInt(a.substring(11));VisualSettings.hudVisible[i]=!VisualSettings.hudVisible[i];}
+  else if(a.equals("hud-bg"))VisualSettings.hudBackground[selectedHud]=!VisualSettings.hudBackground[selectedHud];
+  else if(a.equals("hud-dynamic"))VisualSettings.hudDynamicColor[selectedHud]=!VisualSettings.hudDynamicColor[selectedHud];
+  else if(a.equals("hud-fade"))VisualSettings.hudFade[selectedHud]=!VisualSettings.hudFade[selectedHud];
+  else if(a.equals("hud-color:theme"))VisualSettings.hudColor[selectedHud]=0;
+  else if(a.startsWith("hud-color:"))VisualSettings.hudColor[selectedHud]=SWATCH[Integer.parseInt(a.substring(10))];
   else if(a.equals("hud-edit")){Minecraft c=Minecraft.getInstance();c.setScreen(null);ApexHud.toggleEditMode(c);}
   else if(a.equals("hud-reset")){for(int i=0;i<7;i++){VisualSettings.hudX[i]=12;VisualSettings.hudY[i]=12+i*25;}}
+  else if(a.equals("inventory-open")){Minecraft.getInstance().setScreen(new ApexInventoryWheelScreen());return;}
   else if(a.equals("hand:main"))offhand=false;
   else if(a.equals("hand:off"))offhand=true;
   else if(a.equals("slow-swing"))VisualSettings.slowSwing=!VisualSettings.slowSwing;
@@ -184,7 +371,7 @@ public final class ApexClientScreen extends Screen {
   else if(a.startsWith("profile:")){var t=VisualSettings.savedThemes.get(a.substring(8));if(t!=null){VisualSettings.theme=t.copy();status="PROFILE LOADED";}}
   ClientConfig.save();
  }
- private String safeName(String s){String n=s==null?"Custom Theme":s.trim().replaceAll("[\\r\\n\\t]"," ");if(n.isBlank())n="Custom Theme";return n.length()>24?n.substring(0,24):n;}
+  private String safeName(String s){String n=s==null?"Custom Theme":s.trim().replaceAll("[\\r\\n\\t]"," ");if(n.isBlank())n="Custom Theme";return n.length()>24?n.substring(0,24):n;}
  private void sliderChange(String action,double mx){
   Hit h=null;for(Hit v:hits)if(v.action.equals(action)){h=v;break;}if(h==null)return;
   float p=(float)Math.max(0,Math.min(1,(mx-h.x)/(double)Math.max(1,h.w)));

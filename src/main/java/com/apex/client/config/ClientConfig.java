@@ -22,6 +22,10 @@ public final class ClientConfig {
             VisualSettings.sanitize();Files.createDirectories(FILE.getParent());JsonObject r=new JsonObject();
             r.add("theme",GSON.toJsonTree(VisualSettings.theme));r.add("savedThemes",GSON.toJsonTree(VisualSettings.savedThemes));
             r.add("hudVisible",GSON.toJsonTree(VisualSettings.hudVisible));r.add("hudX",GSON.toJsonTree(VisualSettings.hudX));r.add("hudY",GSON.toJsonTree(VisualSettings.hudY));
+            r.add("hudBackground",GSON.toJsonTree(VisualSettings.hudBackground));
+            r.add("hudDynamicColor",GSON.toJsonTree(VisualSettings.hudDynamicColor));
+            r.add("hudFade",GSON.toJsonTree(VisualSettings.hudFade));
+            r.add("hudColor",GSON.toJsonTree(VisualSettings.hudColor));
             String[] f={"viewmodelMainX","viewmodelMainY","viewmodelMainZ","viewmodelMainPitch","viewmodelMainYaw","viewmodelMainRoll","viewmodelMainScale","viewmodelOffX","viewmodelOffY","viewmodelOffZ","viewmodelOffPitch","viewmodelOffYaw","viewmodelOffRoll","viewmodelOffScale","swingSpeed","swingTravel"};
             float[] v={VisualSettings.viewmodelMainX,VisualSettings.viewmodelMainY,VisualSettings.viewmodelMainZ,VisualSettings.viewmodelMainPitch,VisualSettings.viewmodelMainYaw,VisualSettings.viewmodelMainRoll,VisualSettings.viewmodelMainScale,VisualSettings.viewmodelOffX,VisualSettings.viewmodelOffY,VisualSettings.viewmodelOffZ,VisualSettings.viewmodelOffPitch,VisualSettings.viewmodelOffYaw,VisualSettings.viewmodelOffRoll,VisualSettings.viewmodelOffScale,VisualSettings.swingSpeed,VisualSettings.swingTravel};
             for(int i=0;i<f.length;i++)r.addProperty(f[i],v[i]);
@@ -37,6 +41,10 @@ public final class ClientConfig {
             if(r.has("theme")&&r.get("theme").isJsonObject()){VisualSettings.Theme t=GSON.fromJson(r.get("theme"),VisualSettings.Theme.class);if(t!=null)VisualSettings.theme=t;}
             if(r.has("savedThemes")){Map<String,VisualSettings.Theme> m=GSON.fromJson(r.get("savedThemes"),THEME_MAP);if(m!=null){VisualSettings.savedThemes.clear();VisualSettings.savedThemes.putAll(m);}}
             readBooleans(r.get("hudVisible"),VisualSettings.hudVisible);readInts(r.get("hudX"),VisualSettings.hudX);readInts(r.get("hudY"),VisualSettings.hudY);
+            readBooleans(r.get("hudBackground"),VisualSettings.hudBackground);
+            readBooleans(r.get("hudDynamicColor"),VisualSettings.hudDynamicColor);
+            readBooleans(r.get("hudFade"),VisualSettings.hudFade);
+            readInts(r.get("hudColor"),VisualSettings.hudColor);
             if(!r.has("hudVisible")){
                 String[] keys={"hudShowFps","hudShowPing","hudShowCoordinates","hudShowTps","hudShowDirection","hudShowKeystrokes","hudShowArmor"};
                 boolean[] defaults={true,true,true,false,true,false,false};

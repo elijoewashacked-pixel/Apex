@@ -33,3 +33,10 @@ The swing travel effect adds a smooth forward/back translation to the local firs
 ## Build
 
 Use the repository's GitHub Actions Gradle workflow to build the Fabric mod. The output JAR is intended for Minecraft 1.21.11 with Java 21.
+
+
+## Radial inventory and HUD controls
+
+- Press **V** to open the GTA-inspired nine-slot radial hotbar. Move the cursor to a slot and click to select it, or use **1–9** for direct selection. The wheel displays the actual contents and stack counts of the player's hotbar.
+- Open Apex with **Right Shift** and choose **HUD** to configure each widget independently: background on/off, static or animated theme colour, fade-in/fade-out, and a custom colour swatch. **F8** enters the in-world drag editor.
+- The **View** page now includes a responsive first-person placement guide with the current main-hand/offhand item. The guide responds to position, rotation, depth, and scale sliders while you tune the live in-game viewmodel.
