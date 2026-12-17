@@ -57,6 +57,12 @@ public final class ModuleRegistry {
     public static boolean hudShowCoordinates = true;
     public static boolean hudShowDirection = true;
     public static boolean hudShowKeystrokes = false;
+    public static boolean hudShowTps = false;
+    public static boolean hudShowArmor = false;
+    // Widget order: modules, FPS, ping, coordinates, TPS, direction, keystrokes, armor.
+    public static final int HUD_WIDGET_COUNT = 8;
+    public static final int[] hudWidgetX = {12, 12, 12, 12, 12, 12, 110, 110};
+    public static final int[] hudWidgetY = {12, 160, 184, 208, 232, 256, 160, 220};
     public static int hudX = 12;
     public static int hudY = 12;
     public static int hudInfoX = 12;
@@ -78,6 +84,7 @@ public final class ModuleRegistry {
     public static float viewmodelOffRoll = 0.0f;
     public static float viewmodelOffScale = 1.0f;
     public static float viewmodelSwingSpeed = 1.0f;
+    public static boolean viewmodelSlowSwing = false;
 
     public static int triggerDelayMin = 1;
     public static int triggerDelayMax = 3;

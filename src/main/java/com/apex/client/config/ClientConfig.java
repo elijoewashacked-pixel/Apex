@@ -58,6 +58,10 @@ public final class ClientConfig {
             root.addProperty("hudShowCoordinates", ModuleRegistry.hudShowCoordinates);
             root.addProperty("hudShowDirection", ModuleRegistry.hudShowDirection);
             root.addProperty("hudShowKeystrokes", ModuleRegistry.hudShowKeystrokes);
+            root.addProperty("hudShowTps", ModuleRegistry.hudShowTps);
+            root.addProperty("hudShowArmor", ModuleRegistry.hudShowArmor);
+            root.add("hudWidgetX", GSON.toJsonTree(ModuleRegistry.hudWidgetX));
+            root.add("hudWidgetY", GSON.toJsonTree(ModuleRegistry.hudWidgetY));
             root.addProperty("hudX", ModuleRegistry.hudX);
             root.addProperty("hudY", ModuleRegistry.hudY);
             root.addProperty("hudInfoX", ModuleRegistry.hudInfoX);
@@ -77,6 +81,7 @@ public final class ClientConfig {
             root.addProperty("viewmodelOffRoll", ModuleRegistry.viewmodelOffRoll);
             root.addProperty("viewmodelOffScale", ModuleRegistry.viewmodelOffScale);
             root.addProperty("viewmodelSwingSpeed", ModuleRegistry.viewmodelSwingSpeed);
+            root.addProperty("viewmodelSlowSwing", ModuleRegistry.viewmodelSlowSwing);
             root.add("selectedBlocks", GSON.toJsonTree(ModuleRegistry.selectedBlocks));
             Files.writeString(FILE, GSON.toJson(root));
         } catch (IOException exception) {
@@ -126,10 +131,29 @@ public final class ClientConfig {
             if (root.has("hudShowCoordinates")) ModuleRegistry.hudShowCoordinates = root.get("hudShowCoordinates").getAsBoolean();
             if (root.has("hudShowDirection")) ModuleRegistry.hudShowDirection = root.get("hudShowDirection").getAsBoolean();
             if (root.has("hudShowKeystrokes")) ModuleRegistry.hudShowKeystrokes = root.get("hudShowKeystrokes").getAsBoolean();
+            if (root.has("hudShowTps")) ModuleRegistry.hudShowTps = root.get("hudShowTps").getAsBoolean();
+            if (root.has("hudShowArmor")) ModuleRegistry.hudShowArmor = root.get("hudShowArmor").getAsBoolean();
+            boolean hasWidgetPositions = root.has("hudWidgetX") && root.has("hudWidgetY");
+            if (hasWidgetPositions) {
+                var widgetX = root.getAsJsonArray("hudWidgetX");
+                var widgetY = root.getAsJsonArray("hudWidgetY");
+                for (int i = 0; i < ModuleRegistry.HUD_WIDGET_COUNT; i++) {
+                    if (i < widgetX.size()) ModuleRegistry.hudWidgetX[i] = widgetX.get(i).getAsInt();
+                    if (i < widgetY.size()) ModuleRegistry.hudWidgetY[i] = widgetY.get(i).getAsInt();
+                }
+            }
             if (root.has("hudX")) ModuleRegistry.hudX = root.get("hudX").getAsInt();
             if (root.has("hudY")) ModuleRegistry.hudY = root.get("hudY").getAsInt();
             if (root.has("hudInfoX")) ModuleRegistry.hudInfoX = root.get("hudInfoX").getAsInt();
             if (root.has("hudInfoY")) ModuleRegistry.hudInfoY = root.get("hudInfoY").getAsInt();
+            if (!hasWidgetPositions) {
+                ModuleRegistry.hudWidgetX[0] = ModuleRegistry.hudX;
+                ModuleRegistry.hudWidgetY[0] = ModuleRegistry.hudY;
+                for (int i = 1; i < ModuleRegistry.HUD_WIDGET_COUNT; i++) {
+                    ModuleRegistry.hudWidgetX[i] = ModuleRegistry.hudInfoX;
+                    ModuleRegistry.hudWidgetY[i] = ModuleRegistry.hudInfoY + (i - 1) * 22;
+                }
+            }
             if (root.has("viewmodelMainX")) ModuleRegistry.viewmodelMainX = root.get("viewmodelMainX").getAsFloat();
             if (root.has("viewmodelMainY")) ModuleRegistry.viewmodelMainY = root.get("viewmodelMainY").getAsFloat();
             if (root.has("viewmodelMainZ")) ModuleRegistry.viewmodelMainZ = root.get("viewmodelMainZ").getAsFloat();
@@ -145,6 +169,7 @@ public final class ClientConfig {
             if (root.has("viewmodelOffRoll")) ModuleRegistry.viewmodelOffRoll = root.get("viewmodelOffRoll").getAsFloat();
             if (root.has("viewmodelOffScale")) ModuleRegistry.viewmodelOffScale = root.get("viewmodelOffScale").getAsFloat();
             if (root.has("viewmodelSwingSpeed")) ModuleRegistry.viewmodelSwingSpeed = root.get("viewmodelSwingSpeed").getAsFloat();
+            if (root.has("viewmodelSlowSwing")) ModuleRegistry.viewmodelSlowSwing = root.get("viewmodelSlowSwing").getAsBoolean();
 
             // Sanitize persisted values, including older configs that used the stronger
             // pre-smoothing aim-assist default.
@@ -169,6 +194,10 @@ public final class ClientConfig {
             ModuleRegistry.viewmodelOffRoll = finiteClamp(ModuleRegistry.viewmodelOffRoll, -180.0f, 180.0f, 0.0f);
             ModuleRegistry.viewmodelOffScale = finiteClamp(ModuleRegistry.viewmodelOffScale, 0.5f, 2.0f, 1.0f);
             ModuleRegistry.viewmodelSwingSpeed = finiteClamp(ModuleRegistry.viewmodelSwingSpeed, 0.25f, 3.0f, 1.0f);
+            for (int i = 0; i < ModuleRegistry.HUD_WIDGET_COUNT; i++) {
+                ModuleRegistry.hudWidgetX[i] = Math.max(0, Math.min(16384, ModuleRegistry.hudWidgetX[i]));
+                ModuleRegistry.hudWidgetY[i] = Math.max(0, Math.min(16384, ModuleRegistry.hudWidgetY[i]));
+            }
             ModuleRegistry.triggerDelayMin = Math.max(1, Math.min(20, ModuleRegistry.triggerDelayMin));
             ModuleRegistry.triggerDelayMax = Math.max(ModuleRegistry.triggerDelayMin,
                     Math.min(20, ModuleRegistry.triggerDelayMax));
