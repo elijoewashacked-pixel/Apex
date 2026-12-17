@@ -62,6 +62,7 @@ public final class ApexClientScreen extends Screen {
     private int wheelX, wheelY;
     private int detailX, detailY, detailW, detailH;
     private int themeGridY;
+    private int themePaletteY;
     private long lastFrameNanos;
     private float transition = 1.0f;
     private Control draggingControl;
@@ -696,10 +697,35 @@ public final class ApexClientScreen extends Screen {
             }
         }
 
-        int noteY = themeGridY + 5 * (cardH + 8) + 3;
-        String note = "Presets change surface, edge-light and accent treatment.";
-        if (noteY < detailY + detailH - 10) {
-            g.drawString(font, note, detailX + 14, noteY, 0xFF8394A9, false);
+        int paletteX = detailX + 14;
+        int paletteW = detailW - 28;
+        themePaletteY = themeGridY + 5 * (cardH + 8) + 7;
+        g.drawString(font, "ACCENT COLOR", paletteX, themePaletteY, 0xFF8FA1B7, false);
+        drawPaletteRow(g, mouseX, mouseY, paletteX, themePaletteY + 12,
+                paletteW, VisualSettings.accentColor);
+        g.drawString(font, "SECONDARY COLOR", paletteX, themePaletteY + 40, 0xFF8FA1B7, false);
+        drawPaletteRow(g, mouseX, mouseY, paletteX, themePaletteY + 52,
+                paletteW, VisualSettings.secondaryColor);
+    }
+
+    private void drawPaletteRow(GuiGraphics g, int mouseX, int mouseY,
+                                int x, int y, int width, int selectedColor) {
+        int gap = 5;
+        int cellW = Math.max(18, (width - gap * (PALETTE.length - 1)) / PALETTE.length);
+        for (int i = 0; i < PALETTE.length; i++) {
+            int cellX = x + i * (cellW + gap);
+            int color = PALETTE[i];
+            boolean selected = color == selectedColor;
+            boolean hovered = inside(mouseX, mouseY, cellX, y, cellW, 22);
+            if (selected || hovered) {
+                round(g, cellX - 1, y - 1, cellX + cellW + 1, y + 23, 6,
+                        withAlpha(selected ? VisualSettings.accentColor : 0xFFFFFFFF, selected ? 220 : 85));
+            }
+            round(g, cellX + 2, y + 2, cellX + cellW - 2, y + 20, 5, color);
+            if (selected) {
+                g.fill(cellX + cellW / 2 - 3, y + 9, cellX + cellW / 2 + 3, y + 13,
+                        0xFFFFFFFF);
+            }
         }
     }
 
@@ -961,6 +987,26 @@ public final class ApexClientScreen extends Screen {
             int y = themeGridY + row * (cardH + 8);
             if (inside(mouseX, mouseY, x, y, cardW, cardH)) {
                 VisualSettings.setTheme(i);
+                ClientConfig.save();
+                return true;
+            }
+        }
+
+        int x = detailX + 14;
+        int width = detailW - 28;
+        int paletteGap = 5;
+        int cellW = Math.max(18, (width - paletteGap * (PALETTE.length - 1)) / PALETTE.length);
+        int accentY = themePaletteY + 12;
+        int secondaryY = themePaletteY + 52;
+        for (int i = 0; i < PALETTE.length; i++) {
+            int cellX = x + i * (cellW + paletteGap);
+            if (inside(mouseX, mouseY, cellX, accentY, cellW, 22)) {
+                VisualSettings.accentColor = PALETTE[i];
+                ClientConfig.save();
+                return true;
+            }
+            if (inside(mouseX, mouseY, cellX, secondaryY, cellW, 22)) {
+                VisualSettings.secondaryColor = PALETTE[i];
                 ClientConfig.save();
                 return true;
             }
