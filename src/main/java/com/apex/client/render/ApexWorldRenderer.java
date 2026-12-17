@@ -105,7 +105,7 @@ public final class ApexWorldRenderer {
     }
 
     public static void register() {
-        WorldRenderEvents.BEFORE_DEBUG_RENDER.register(ApexWorldRenderer::render);
+        WorldRenderEvents.AFTER_ENTITIES.register(ApexWorldRenderer::render);
     }
 
     private static void render(WorldRenderContext context) {
