@@ -74,6 +74,8 @@ public final class ApexClientScreen extends Screen {
 
     private final List<Control> controls = new ArrayList<>();
     private final float[] segmentHover = new float[PAGES.length];
+    private boolean controlsDirty = true;
+    private int controlsPage = -1;
     private int selectedPage;
     private int panelX, panelY, panelW, panelH;
     private int wheelX, wheelY;
@@ -150,7 +152,6 @@ public final class ApexClientScreen extends Screen {
                 ? 100.0f : 8.5f * VisualSettings.animationSpeed;
         pageTransition = Math.min(1.0f, pageTransition + frameDelta * pageSpeed);
 
-        controls.clear();
         drawBackdrop(graphics, now);
         drawHeader(graphics, now);
         drawWheel(graphics, mouseX, mouseY, frameDelta, now);
@@ -283,14 +284,14 @@ public final class ApexClientScreen extends Screen {
             int clipBottom = detailY + detailH - 9;
             g.enableScissor(detailX + 2, clipTop, detailX + detailW - 2, clipBottom);
             drawPerformance(g, mouseX, mouseY);
-            buildControls();
+            ensureControlsBuilt();
             drawControls(g, mouseX, mouseY);
             g.disableScissor();
             drawPerformanceScrollbar(g);
         } else {
             if (selectedPage == 0) drawHudEditorPreview(g, mouseX, mouseY);
             if (selectedPage == 2) drawViewmodelPreview(g, mouseX, mouseY, now);
-            buildControls();
+            ensureControlsBuilt();
             drawControls(g, mouseX, mouseY);
         }
     }
@@ -449,6 +450,14 @@ public final class ApexClientScreen extends Screen {
         VisualSettings.hudX = Math.round((float) (amountX * guiWidth));
         VisualSettings.hudY = Math.round((float) (amountY * guiHeight));
         VisualSettings.sanitize();
+    }
+
+    private void ensureControlsBuilt() {
+        if (!controlsDirty && controlsPage == selectedPage) return;
+        controls.clear();
+        controlsPage = selectedPage;
+        controlsDirty = false;
+        buildControls();
     }
 
     private void buildControls() {
@@ -622,6 +631,7 @@ public final class ApexClientScreen extends Screen {
                 current ? 1.0 : 0.0, 0.0, 1.0, null,
                 () -> {
                     setter.accept(!current);
+                    controlsDirty = true;
                     ClientConfig.save();
                 }));
     }
@@ -634,6 +644,7 @@ public final class ApexClientScreen extends Screen {
                 value, min, max, next -> {
                     setter.accept(next);
                     VisualSettings.sanitize();
+                    controlsDirty = true;
                 }, null));
     }
 
@@ -1039,6 +1050,7 @@ public final class ApexClientScreen extends Screen {
             } else if (control.action() != null) {
                 control.action().run();
             }
+            if (control.slider() == null) controlsDirty = true;
             return true;
         }
         return super.mouseClicked(event, doubleClick);
@@ -1069,6 +1081,7 @@ public final class ApexClientScreen extends Screen {
         }
         if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && draggingControl != null) {
             draggingControl = null;
+            controlsDirty = true;
             ClientConfig.save();
             Minecraft.getInstance().options.save();
             return true;
