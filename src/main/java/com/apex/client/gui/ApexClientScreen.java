@@ -47,6 +47,7 @@ public final class ApexClientScreen extends Screen {
 
     // Precomputed immutable scanlines keep expensive geometry math out of the render loop.
     private static final int[][][] SEGMENT_SPANS = buildSegmentSpans();
+    private static final int[][][] SEGMENT_EDGE_POINTS = buildSegmentEdgePoints();
 
     private record Page(String title, String subtitle, Item icon) {}
     private record Control(int x, int y, int w, int h, String label, String value,
@@ -838,32 +839,48 @@ public final class ApexClientScreen extends Screen {
 
     private void drawArcEdges(GuiGraphics g, int cx, int cy, int inner, int outer,
                               int startAngle, int endAngle, int color) {
-        drawArc(g, cx, cy, outer, startAngle, endAngle, color);
-        drawArc(g, cx, cy, inner, startAngle, endAngle, color);
-        for (int angle : new int[]{startAngle, endAngle}) {
-            double radians = Math.toRadians(angle);
-            int x1 = cx + (int) (Math.cos(radians) * inner);
-            int y1 = cy + (int) (Math.sin(radians) * inner);
-            int x2 = cx + (int) (Math.cos(radians) * outer);
-            int y2 = cy + (int) (Math.sin(radians) * outer);
-            int steps = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1));
-            for (int step = 0; step <= steps; step++) {
-                float t = steps == 0 ? 0.0f : (float) step / steps;
-                int px = Math.round(x1 + (x2 - x1) * t);
-                int py = Math.round(y1 + (y2 - y1) * t);
-                g.fill(px - 1, py - 1, px + 2, py + 2, color);
-            }
+        int index = Math.floorMod((startAngle + 122) / 60, PAGES.length);
+        for (int[] point : SEGMENT_EDGE_POINTS[index]) {
+            g.fill(cx + point[0] - 1, cy + point[1] - 1,
+                    cx + point[0] + 2, cy + point[1] + 2, color);
         }
     }
 
-    private void drawArc(GuiGraphics g, int cx, int cy, int radius,
-                         int startAngle, int endAngle, int color) {
-        for (int angle = startAngle; angle <= endAngle; angle += 2) {
-            double radians = Math.toRadians(angle);
-            int x = cx + (int) Math.round(Math.cos(radians) * radius);
-            int y = cy + (int) Math.round(Math.sin(radians) * radius);
-            g.fill(x - 1, y - 1, x + 2, y + 2, color);
+    private static int[][][] buildSegmentEdgePoints() {
+        int[][][] result = new int[PAGES.length][][];
+        for (int segment = 0; segment < PAGES.length; segment++) {
+            List<int[]> points = new ArrayList<>();
+            int start = -122 + segment * 60;
+            int end = start + 56;
+
+            for (int radius : new int[]{OUTER_RADIUS, INNER_RADIUS}) {
+                for (int angle = start; angle <= end; angle += 2) {
+                    double radians = Math.toRadians(angle);
+                    points.add(new int[]{
+                            (int) Math.round(Math.cos(radians) * radius),
+                            (int) Math.round(Math.sin(radians) * radius)
+                    });
+                }
+            }
+
+            for (int angle : new int[]{start, end}) {
+                double radians = Math.toRadians(angle);
+                int x1 = (int) Math.round(Math.cos(radians) * INNER_RADIUS);
+                int y1 = (int) Math.round(Math.sin(radians) * INNER_RADIUS);
+                int x2 = (int) Math.round(Math.cos(radians) * OUTER_RADIUS);
+                int y2 = (int) Math.round(Math.sin(radians) * OUTER_RADIUS);
+                int steps = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1));
+                for (int step = 0; step <= steps; step++) {
+                    float t = steps == 0 ? 0.0f : (float) step / steps;
+                    points.add(new int[]{
+                            Math.round(x1 + (x2 - x1) * t),
+                            Math.round(y1 + (y2 - y1) * t)
+                    });
+                }
+            }
+            result[segment] = points.toArray(int[][]::new);
         }
+        return result;
     }
 
     private static boolean angleBetween(double angle, double start, double end) {
