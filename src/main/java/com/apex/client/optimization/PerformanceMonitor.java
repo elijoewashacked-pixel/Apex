@@ -25,12 +25,14 @@ public final class PerformanceMonitor {
             nextSampleNanos = now + SAMPLE_INTERVAL_NANOS;
             return;
         }
+
         // Freeze the displayed reading and history while menus are open so the
         // dashboard measures in-world play rather than its own rendering cost.
         if (client.screen != null || client.isPaused()) {
             nextSampleNanos = now + SAMPLE_INTERVAL_NANOS;
             return;
         }
+
         latestFps = Math.max(0, client.getFps());
         if (now < nextSampleNanos) return;
         nextSampleNanos = now + SAMPLE_INTERVAL_NANOS;
@@ -76,6 +78,7 @@ public final class PerformanceMonitor {
             maximumFps = 0;
             return;
         }
+
         long total = 0L;
         int min = Integer.MAX_VALUE;
         int max = 0;
@@ -88,20 +91,5 @@ public final class PerformanceMonitor {
         averageFps = (int) Math.round(total / (double) count);
         minimumFps = min;
         maximumFps = max;
-    }
-}
-
-    public static int minimumFps() {
-        if (count == 0) return 0;
-        int minimum = Integer.MAX_VALUE;
-        for (int i = 0; i < count; i++) minimum = Math.min(minimum, sampleAt(i));
-        return minimum;
-    }
-
-    public static int maximumFps() {
-        if (count == 0) return 0;
-        int maximum = 0;
-        for (int i = 0; i < count; i++) maximum = Math.max(maximum, sampleAt(i));
-        return maximum;
     }
 }
