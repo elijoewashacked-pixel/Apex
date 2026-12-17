@@ -12,6 +12,7 @@
     "ClientPacketListenerMixin",
     "CameraMixin",
     "ItemInHandRendererMixin",
+    "LivingEntityMixin",
     "MouseHandlerMixin"
   ],
   "injectors": {

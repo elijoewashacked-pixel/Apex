@@ -1,6 +1,7 @@
 package com.apex.client.mixin;
 
 import com.apex.client.ApexClient;
+import com.apex.client.ApexHud;
 import com.apex.client.module.ModuleRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
@@ -15,6 +16,15 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Applies Velocity once to the incoming server velocity update for the local player. */
 @Mixin(ClientPacketListener.class)
 public abstract class ClientPacketListenerMixin {
+    @Inject(
+            method = "handleSetTime(Lnet/minecraft/network/protocol/game/ClientboundSetTimePacket;)V",
+            at = @At("HEAD")
+    )
+    private void apex$recordServerTime(net.minecraft.network.protocol.game.ClientboundSetTimePacket packet,
+                                       CallbackInfo ci) {
+        ApexHud.recordServerTimeUpdate(packet.gameTime());
+    }
+
     @Inject(method = "handleSetEntityMotion", at = @At("TAIL"))
     private void apex$reducePlayerKnockback(ClientboundSetEntityMotionPacket packet, CallbackInfo ci) {
         if (!ApexClient.isEnabled("Velocity")) return;
