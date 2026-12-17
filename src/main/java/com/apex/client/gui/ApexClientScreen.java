@@ -60,10 +60,11 @@ public final class ApexClientScreen extends Screen {
 
     @Override
     protected void init() {
-        panelW = Math.min(1500, width - 32);
-        panelH = Math.min(470, height - 32);
-        panelX = (width - panelW) / 2;
-        panelY = (height - panelH) / 2;
+        // The category panels float directly over the world; no enclosing window.
+        panelX = 0;
+        panelY = 0;
+        panelW = width;
+        panelH = height;
 
         // Use the live block registry, so vanilla blocks and blocks added by loaded mods
         // are all selectable without maintaining a manually curated list.
@@ -83,22 +84,15 @@ public final class ApexClientScreen extends Screen {
         pointerX = mouseX;
         pointerY = mouseY;
         // Do not call renderBackground or super.render: both can request Minecraft's global blur.
+        // The menu intentionally has no full-screen tint or enclosing panel.
         rows.clear();
         blockRows.clear();
-        g.fill(0, 0, width, height, 0x99040810);
         long now = System.currentTimeMillis();
         float rgbPhase = (now % 7000L) / 7000.0f;
         float rgbPulse = 0.82f + 0.18f * (0.5f + 0.5f * (float) Math.sin(now / 420.0));
 
-        rounded(g, panelX, panelY, panelX + panelW, panelY + panelH, 0xF0111725);
-        rounded(g, panelX, panelY, panelX + panelW, panelY + 54, 0xFF151F31);
-        rgbGlowFrame(g, panelX, panelY, panelX + panelW, panelY + 54, rgbPhase, 0.78f * rgbPulse);
-        g.drawString(font, "APEX", panelX + 22, panelY + 17, 0xFFFFFFFF, false);
-        g.drawString(font, "CLIENT  /  0.6.8 ALPHA", panelX + 82, panelY + 19, 0xFF55DDF5, false);
-        g.drawString(font, "RIGHT SHIFT  ·  CLOSE", panelX + panelW - 160, panelY + 20, 0xFF8794A8, false);
-
-        int gridX = panelX + 16;
-        int gridY = panelY + 70;
+        int gridX = 16;
+        int gridY = 16;
         int gap = 8;
         int categoryCount = ModuleCategory.values().length;
         int columnWidth = Math.max(112, (panelW - 32 - gap * (categoryCount - 1)) / categoryCount);
@@ -142,8 +136,10 @@ public final class ApexClientScreen extends Screen {
             index++;
         }
 
-        // Draw the main frame last so the animated RGB edge remains visible above the header.
-        rgbGlowFrame(g, panelX, panelY, panelX + panelW, panelY + panelH, rgbPhase, 1.0f * rgbPulse);
+        // Customize opens its dedicated live editor below the floating category headers.
+        if (selected == ModuleCategory.CUSTOMIZE) {
+            renderCustomize(g, 164, rgbPhase, rgbPulse);
+        }
     }
 
     private int[] blockControlWidths(int contentW) {
@@ -423,8 +419,8 @@ public final class ApexClientScreen extends Screen {
             return super.mouseClicked(event, doubleClick);
         }
 
-        int gridX = panelX + 16;
-        int gridY = panelY + 70;
+        int gridX = 16;
+        int gridY = 16;
         int categoryGap = 8;
         int categoryCount = ModuleCategory.values().length;
         int columnWidth = Math.max(112, (panelW - 32 - categoryGap * (categoryCount - 1)) / categoryCount);
