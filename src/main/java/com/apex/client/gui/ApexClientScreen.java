@@ -94,7 +94,7 @@ public final class ApexClientScreen extends Screen {
 
   int cardsBottom=y+160+2*(ch+gap)-gap;
   int showcaseY=cardsBottom+15,showcaseH=y+h-48-showcaseY;
-  if(showcaseH>=126){
+  if(showcaseH>=126&&w>=620){
    int sx=x+22,sw=w-44;
    surface(g,sx,showcaseY,sw,showcaseH,false);
    int radius=Math.max(48,Math.min(105,(showcaseH-16)/2));
@@ -355,7 +355,7 @@ public final class ApexClientScreen extends Screen {
   else if(a.startsWith("hud-color:"))VisualSettings.hudColor[selectedHud]=SWATCH[Integer.parseInt(a.substring(10))];
   else if(a.equals("hud-edit")){Minecraft c=Minecraft.getInstance();c.setScreen(null);ApexHud.toggleEditMode(c);}
   else if(a.equals("hud-reset")){for(int i=0;i<7;i++){VisualSettings.hudX[i]=12;VisualSettings.hudY[i]=12+i*25;}}
-  else if(a.equals("inventory-open")){Minecraft.getInstance().setScreen(new ApexInventoryWheelScreen());return;}
+  else if(a.equals("inventory-open")||a.equals("home-wheel")){Minecraft.getInstance().setScreen(new ApexInventoryWheelScreen());return;}
   else if(a.equals("hand:main"))offhand=false;
   else if(a.equals("hand:off"))offhand=true;
   else if(a.equals("slow-swing"))VisualSettings.slowSwing=!VisualSettings.slowSwing;
