@@ -66,15 +66,28 @@ public final class ApexHud {
         }
         if (firstLine == null) return;
 
-        graphics.pose().pushMatrix();
-        graphics.pose().translate(VisualSettings.hudX, VisualSettings.hudY);
-        graphics.pose().scale(VisualSettings.hudScale, VisualSettings.hudScale);
-
         int lineCount = secondLine == null ? 1 : 2;
         int maxWidth = Math.max(client.font.width(firstLine),
                 secondLine == null ? 0 : client.font.width(secondLine));
         int rowHeight = client.font.lineHeight + 5;
         int totalHeight = lineCount * rowHeight + 8;
+
+        int guiWidth = client.getWindow().getGuiScaledWidth();
+        int guiHeight = client.getWindow().getGuiScaledHeight();
+        boolean background = VisualSettings.hudBackground;
+        int minX = background ? 7 : 0;
+        int minY = background ? 5 : 0;
+        int rightExtent = background ? maxWidth + 22 : maxWidth + 2;
+        int bottomExtent = background ? totalHeight
+                : (lineCount - 1) * rowHeight + client.font.lineHeight;
+        int maxX = Math.max(minX, guiWidth - rightExtent);
+        int maxY = Math.max(minY, guiHeight - bottomExtent);
+        int drawX = Math.max(minX, Math.min(VisualSettings.hudX, maxX));
+        int drawY = Math.max(minY, Math.min(VisualSettings.hudY, maxY));
+
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(drawX, drawY);
+        graphics.pose().scale(VisualSettings.hudScale, VisualSettings.hudScale);
 
         if (VisualSettings.hudBackground) {
             int backgroundAlpha = Math.round(VisualSettings.hudOpacity * visibility * 210.0f);

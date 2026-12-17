@@ -437,6 +437,7 @@ public final class ApexClientScreen extends Screen {
 
         switch (selectedPage) {
             case 0 -> {
+                Minecraft client = Minecraft.getInstance();
                 addToggle(x, y, w, h, "HUD visibility", VisualSettings.hudEnabled,
                         value -> VisualSettings.hudEnabled = value);
                 y += h + gap;
@@ -461,10 +462,12 @@ public final class ApexClientScreen extends Screen {
                 addSlider(x, y, w, h, "HUD scale", VisualSettings.hudScale, 0.5, 2.5,
                         value -> VisualSettings.hudScale = (float) value);
                 y += h + gap;
-                addSlider(x, y, w, h, "HUD X position", VisualSettings.hudX, 0, 500,
+                addSlider(x, y, w, h, "HUD X position", VisualSettings.hudX, 0,
+                        client.getWindow().getGuiScaledWidth(),
                         value -> VisualSettings.hudX = (int) Math.round(value));
                 y += h + gap;
-                addSlider(x, y, w, h, "HUD Y position", VisualSettings.hudY, 0, 300,
+                addSlider(x, y, w, h, "HUD Y position", VisualSettings.hudY, 0,
+                        client.getWindow().getGuiScaledHeight(),
                         value -> VisualSettings.hudY = (int) Math.round(value));
             }
             case 2 -> {

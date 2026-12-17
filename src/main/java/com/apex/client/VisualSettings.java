@@ -64,8 +64,8 @@ public final class VisualSettings {
         secondaryColor |= 0xFF000000;
         hudOpacity = clamp(hudOpacity, 0.0f, 1.0f);
         hudScale = clamp(hudScale, 0.5f, 2.5f);
-        hudX = Math.max(0, Math.min(1000, hudX));
-        hudY = Math.max(0, Math.min(1000, hudY));
+        hudX = Math.max(0, Math.min(10000, hudX));
+        hudY = Math.max(0, Math.min(10000, hudY));
         animationSpeed = clamp(animationSpeed, 0.15f, 2.5f);
         adaptiveTargetFps = Math.max(30, Math.min(360, adaptiveTargetFps));
         adaptiveMinRenderDistance = Math.max(2, Math.min(32, adaptiveMinRenderDistance));
