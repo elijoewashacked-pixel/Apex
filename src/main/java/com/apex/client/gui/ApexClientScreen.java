@@ -116,6 +116,8 @@ public final class ApexClientScreen extends Screen {
             detailW = panelW - 470;
         }
         performanceScroll = Math.min(performanceScroll, maxPerformanceScroll());
+        controlsDirty = true;
+        controlsPage = -1;
         lastFrameNanos = System.nanoTime();
         transition = 0.0f;
     }
@@ -450,6 +452,7 @@ public final class ApexClientScreen extends Screen {
         VisualSettings.hudX = Math.round((float) (amountX * guiWidth));
         VisualSettings.hudY = Math.round((float) (amountY * guiHeight));
         VisualSettings.sanitize();
+        controlsDirty = true;
     }
 
     private void ensureControlsBuilt() {
@@ -1013,6 +1016,7 @@ public final class ApexClientScreen extends Screen {
                 detailX, detailY + PERFORMANCE_BODY_TOP, detailW, detailH - (PERFORMANCE_BODY_TOP + 9))) {
             performanceScroll = Math.max(0, Math.min(maxPerformanceScroll(),
                     performanceScroll - (int) Math.round(verticalAmount * 24.0)));
+            controlsDirty = true;
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
@@ -1146,6 +1150,7 @@ public final class ApexClientScreen extends Screen {
         }
         client.options.save();
         ClientConfig.save();
+        controlsDirty = true;
         return true;
     }
 
