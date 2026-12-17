@@ -5,7 +5,7 @@ import com.apex.client.visual.VisualSettings;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.player.PlayerInfo;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.resources.Identifier;
 import org.lwjgl.glfw.GLFW;
 import java.util.Locale;
