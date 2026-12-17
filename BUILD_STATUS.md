@@ -19,6 +19,7 @@
 - Performance panel detects Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling, ModernFix, and Dynamic FPS when installed.
 - Performance controls adjust vanilla render distance, simulation distance, entity distance scaling, entity shadows, and ambient occlusion.
 - One-click Max FPS, Balanced, and Visuals profiles.
+- Optional adaptive render-distance controller with target FPS, minimum/maximum bounds, sustained-load thresholds, and cooldown. Off by default.
 - All old gameplay-module registries, combat/movement logic, ESP renderers, and anti-cheat/server-plugin source removed from this branch.
 
 ## CI verification

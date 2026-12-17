@@ -41,6 +41,10 @@ public final class ClientConfig {
             root.addProperty("reducedMotion", VisualSettings.reducedMotion);
             root.addProperty("glassBlur", VisualSettings.glassBlur);
             root.addProperty("animationSpeed", VisualSettings.animationSpeed);
+            root.addProperty("adaptiveRenderDistance", VisualSettings.adaptiveRenderDistance);
+            root.addProperty("adaptiveTargetFps", VisualSettings.adaptiveTargetFps);
+            root.addProperty("adaptiveMinRenderDistance", VisualSettings.adaptiveMinRenderDistance);
+            root.addProperty("adaptiveMaxRenderDistance", VisualSettings.adaptiveMaxRenderDistance);
 
             root.addProperty("viewmodelX", VisualSettings.viewmodelX);
             root.addProperty("viewmodelY", VisualSettings.viewmodelY);
@@ -80,6 +84,10 @@ public final class ClientConfig {
             VisualSettings.reducedMotion = bool(root, "reducedMotion", VisualSettings.reducedMotion);
             VisualSettings.glassBlur = bool(root, "glassBlur", VisualSettings.glassBlur);
             VisualSettings.animationSpeed = decimal(root, "animationSpeed", VisualSettings.animationSpeed);
+            VisualSettings.adaptiveRenderDistance = bool(root, "adaptiveRenderDistance", VisualSettings.adaptiveRenderDistance);
+            VisualSettings.adaptiveTargetFps = integer(root, "adaptiveTargetFps", VisualSettings.adaptiveTargetFps);
+            VisualSettings.adaptiveMinRenderDistance = integer(root, "adaptiveMinRenderDistance", VisualSettings.adaptiveMinRenderDistance);
+            VisualSettings.adaptiveMaxRenderDistance = integer(root, "adaptiveMaxRenderDistance", VisualSettings.adaptiveMaxRenderDistance);
 
             VisualSettings.viewmodelX = decimal(root, "viewmodelX", VisualSettings.viewmodelX);
             VisualSettings.viewmodelY = decimal(root, "viewmodelY", VisualSettings.viewmodelY);

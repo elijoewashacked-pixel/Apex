@@ -13,6 +13,7 @@ The project focuses on interface design, HUD personalization, material themes, f
 - **3D player preview:** the viewmodel page renders the current player model and held item as a live 3D reference. The X/Y/Z, rotation, scale, and front/back swing controls affect the actual first-person hand/item in-game; the preview is not an isolated first-person arm renderer.
 - **Motion controls:** animation speed, reduced-motion mode, interface animation toggle, and swing intensity.
 - **Performance studio:** detects optional optimization mods already loaded in the instance and provides editable render-distance, simulation-distance, entity-distance, entity-shadow, and ambient-occlusion settings.
+- **Adaptive render distance:** optional controller which slowly adjusts vanilla render distance toward a target FPS using a minimum/maximum range and cooldown. Disabled by default.
 - **One-click profiles:** Max FPS, Balanced, and Visuals profiles adjust vanilla graphics options. They are starting points, not guaranteed FPS results; actual gains depend on hardware, drivers, shaders, resource packs, and the rest of the mod set.
 - **Persistent preferences:** Apex visuals save to `config/apex-visuals.json`; vanilla graphics options save to Minecraft's `options.txt`.
 

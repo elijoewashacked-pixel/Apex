@@ -36,6 +36,11 @@ public final class VisualSettings {
     public static boolean glassBlur = true;
     public static float animationSpeed = 1.0f;
 
+    public static boolean adaptiveRenderDistance = false;
+    public static int adaptiveTargetFps = 120;
+    public static int adaptiveMinRenderDistance = 4;
+    public static int adaptiveMaxRenderDistance = 16;
+
     public static float viewmodelX = 0.0f;
     public static float viewmodelY = 0.0f;
     public static float viewmodelZ = 0.0f;
@@ -62,6 +67,10 @@ public final class VisualSettings {
         hudX = Math.max(0, Math.min(1000, hudX));
         hudY = Math.max(0, Math.min(1000, hudY));
         animationSpeed = clamp(animationSpeed, 0.15f, 2.5f);
+        adaptiveTargetFps = Math.max(30, Math.min(360, adaptiveTargetFps));
+        adaptiveMinRenderDistance = Math.max(2, Math.min(32, adaptiveMinRenderDistance));
+        adaptiveMaxRenderDistance = Math.max(adaptiveMinRenderDistance,
+                Math.min(32, adaptiveMaxRenderDistance));
         viewmodelX = clamp(viewmodelX, -0.5f, 0.5f);
         viewmodelY = clamp(viewmodelY, -0.5f, 0.5f);
         viewmodelZ = clamp(viewmodelZ, -0.5f, 0.5f);

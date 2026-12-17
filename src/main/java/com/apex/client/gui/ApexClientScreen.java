@@ -461,6 +461,23 @@ public final class ApexClientScreen extends Screen {
                             client.options.ambientOcclusion().set(value);
                             client.options.save();
                         });
+                y += h + gap;
+                addToggle(x, y, w, h, "Adaptive render distance",
+                        VisualSettings.adaptiveRenderDistance,
+                        value -> VisualSettings.adaptiveRenderDistance = value);
+                y += h + gap;
+                addSlider(x, y, w, h, "Adaptive target FPS",
+                        VisualSettings.adaptiveTargetFps, 30, 360,
+                        value -> VisualSettings.adaptiveTargetFps = (int) Math.round(value));
+                y += h + gap;
+                addSlider(x, y, w, h, "Minimum render distance",
+                        VisualSettings.adaptiveMinRenderDistance, 2, 32,
+                        value -> VisualSettings.adaptiveMinRenderDistance = (int) Math.round(value));
+                y += h + gap;
+                addSlider(x, y, w, h, "Maximum render distance",
+                        VisualSettings.adaptiveMaxRenderDistance, 2, 32,
+                        value -> VisualSettings.adaptiveMaxRenderDistance = (int) Math.round(value));
+                VisualSettings.sanitize();
             }
             default -> { }
         }
@@ -686,9 +703,10 @@ public final class ApexClientScreen extends Screen {
         }
 
         int noteY = y + 17 + 4 * (cardH + 5) + 2;
-        g.drawString(font, "Settings below adjust Minecraft's own graphics options.",
-                x + 1, noteY, 0xFF8294AA, false);
-        g.drawString(font, "Changes are saved to options.txt immediately.",
+        String adaptiveState = VisualSettings.adaptiveRenderDistance ? "ADAPTIVE DISTANCE: ON" : "ADAPTIVE DISTANCE: OFF";
+        g.drawString(font, adaptiveState, x + 1, noteY,
+                VisualSettings.adaptiveRenderDistance ? VisualSettings.accentColor : 0xFF8294AA, false);
+        g.drawString(font, "Vanilla options save to options.txt. Adaptive mode waits for sustained FPS changes.",
                 x + 1, noteY + 13, 0xFF8294AA, false);
 
         int profileY = detailY + 228;
@@ -821,6 +839,7 @@ public final class ApexClientScreen extends Screen {
         if (profile < 0) return false;
 
         Minecraft client = Minecraft.getInstance();
+        VisualSettings.adaptiveRenderDistance = false;
         switch (profile) {
             case 0 -> {
                 client.options.renderDistance().set(6);
@@ -891,6 +910,10 @@ public final class ApexClientScreen extends Screen {
             VisualSettings.reducedMotion = false;
             VisualSettings.glassBlur = true;
             VisualSettings.animationSpeed = 1.0f;
+            VisualSettings.adaptiveRenderDistance = false;
+            VisualSettings.adaptiveTargetFps = 120;
+            VisualSettings.adaptiveMinRenderDistance = 4;
+            VisualSettings.adaptiveMaxRenderDistance = 16;
             VisualSettings.viewmodelX = 0.0f;
             VisualSettings.viewmodelY = 0.0f;
             VisualSettings.viewmodelZ = 0.0f;
