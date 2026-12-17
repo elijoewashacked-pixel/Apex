@@ -5,6 +5,8 @@ import com.apex.client.config.ClientConfig;
 import com.apex.client.optimization.PerformanceMonitor;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.CloudStatus;
+import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
@@ -28,7 +30,7 @@ public final class ApexClientScreen extends Screen {
     private static final int PERFORMANCE_CONTROLS_TOP = 280;
     private static final int PERFORMANCE_ROW_HEIGHT = 23;
     private static final int PERFORMANCE_ROW_GAP = 2;
-    private static final int PERFORMANCE_CONTROL_COUNT = 11;
+    private static final int PERFORMANCE_CONTROL_COUNT = 13;
     private static final int MAX_CACHED_CORNER_RADIUS = 24;
     private static final int[][] ROUND_CORNER_INSETS = buildRoundCornerInsets();
     private static final int[][] CENTER_DISC_OUTER = buildDiscSpans(INNER_RADIUS - 5);
@@ -637,6 +639,32 @@ public final class ApexClientScreen extends Screen {
                             client.options.save();
                         });
                 y += h + gap;
+                addCycleControl(x, y, w, h, "Cloud quality",
+                        client.options.cloudStatus().get().name(),
+                        () -> {
+                            CloudStatus current = client.options.cloudStatus().get();
+                            CloudStatus next = switch (current) {
+                                case OFF -> CloudStatus.FAST;
+                                case FAST -> CloudStatus.FANCY;
+                                case FANCY -> CloudStatus.OFF;
+                            };
+                            client.options.cloudStatus().set(next);
+                            client.options.save();
+                        });
+                y += h + gap;
+                addCycleControl(x, y, w, h, "Particle density",
+                        client.options.particles().get().name(),
+                        () -> {
+                            ParticleStatus current = client.options.particles().get();
+                            ParticleStatus next = switch (current) {
+                                case ALL -> ParticleStatus.DECREASED;
+                                case DECREASED -> ParticleStatus.MINIMAL;
+                                case MINIMAL -> ParticleStatus.ALL;
+                            };
+                            client.options.particles().set(next);
+                            client.options.save();
+                        });
+                y += h + gap;
                 addToggle(x, y, w, h, "Adaptive render distance",
                         VisualSettings.adaptiveRenderDistance,
                         value -> VisualSettings.adaptiveRenderDistance = value);
@@ -673,6 +701,15 @@ public final class ApexClientScreen extends Screen {
         long whole = absolute / 100L;
         int fraction = (int) (absolute % 100L);
         return (negative ? "-" : "") + whole + "." + (fraction < 10 ? "0" : "") + fraction;
+    }
+
+    private void addCycleControl(int x, int y, int w, int h,
+                                 String label, String current, Runnable cycle) {
+        controls.add(new Control(x, y, w, h, label, current, 0.0, 0.0, 1.0,
+                null, () -> {
+                    cycle.run();
+                    controlsDirty = true;
+                }));
     }
 
     private void addToggle(int x, int y, int w, int h, String label, boolean current,
@@ -753,7 +790,7 @@ public final class ApexClientScreen extends Screen {
                     labelColor, false);
 
             if (control.slider() == null) {
-                int chipW = 42;
+                int chipW = Math.max(42, font.width(control.value()) + 12);
                 int chipX = control.x() + control.w() - chipW - 9;
                 int chipColor = control.value().equals("ON")
                         ? withAlpha(VisualSettings.accentColor, 95) : 0x803B4B60;
@@ -1183,6 +1220,8 @@ public final class ApexClientScreen extends Screen {
                 client.options.entityDistanceScaling().set(0.75);
                 client.options.framerateLimit().set(260);
                 client.options.enableVsync().set(false);
+                client.options.cloudStatus().set(CloudStatus.OFF);
+                client.options.particles().set(ParticleStatus.MINIMAL);
                 client.options.entityShadows().set(false);
                 client.options.ambientOcclusion().set(false);
             }
@@ -1192,6 +1231,8 @@ public final class ApexClientScreen extends Screen {
                 client.options.entityDistanceScaling().set(1.0);
                 client.options.framerateLimit().set(144);
                 client.options.enableVsync().set(false);
+                client.options.cloudStatus().set(CloudStatus.FAST);
+                client.options.particles().set(ParticleStatus.DECREASED);
                 client.options.entityShadows().set(false);
                 client.options.ambientOcclusion().set(true);
             }
@@ -1201,6 +1242,8 @@ public final class ApexClientScreen extends Screen {
                 client.options.entityDistanceScaling().set(1.5);
                 client.options.framerateLimit().set(165);
                 client.options.enableVsync().set(true);
+                client.options.cloudStatus().set(CloudStatus.FANCY);
+                client.options.particles().set(ParticleStatus.ALL);
                 client.options.entityShadows().set(true);
                 client.options.ambientOcclusion().set(true);
             }
@@ -1300,7 +1343,10 @@ public final class ApexClientScreen extends Screen {
             VisualSettings.viewmodelRotationZ = 0.0f;
             VisualSettings.viewmodelScale = 1.0f;
             VisualSettings.swingIntensity = 0.75f;
+            Minecraft.getInstance().options.cloudStatus().set(CloudStatus.FANCY);
+            Minecraft.getInstance().options.particles().set(ParticleStatus.ALL);
             ClientConfig.save();
+            Minecraft.getInstance().options.save();
             return true;
         }
         return false;
