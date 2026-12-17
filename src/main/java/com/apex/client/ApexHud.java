@@ -1,432 +1,78 @@
 package com.apex.client;
 
 import com.apex.client.config.ClientConfig;
-import com.apex.client.module.Module;
-import com.apex.client.module.ModuleRegistry;
+import com.apex.client.visual.VisualSettings;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.player.PlayerInfo;
 import net.minecraft.resources.Identifier;
 import org.lwjgl.glfw.GLFW;
-
 import java.util.Locale;
 
-/**
- * Independent, low-allocation HUD widgets.
- * Dynamic values update at 10 Hz, while rendering reads cached strings and fixed module arrays.
- */
+/** Informational HUD widgets with individually saved positions. */
 public final class ApexHud {
-    public static final int WIDGET_MODULES = 0;
-    public static final int WIDGET_FPS = 1;
-    public static final int WIDGET_PING = 2;
-    public static final int WIDGET_COORDS = 3;
-    public static final int WIDGET_TPS = 4;
-    public static final int WIDGET_DIRECTION = 5;
-    public static final int WIDGET_KEYS = 6;
-    public static final int WIDGET_ARMOR = 7;
-
-    private static final String[] WIDGET_LABELS = {
-            "MODULES", "FPS", "PING", "COORDINATES", "SERVER TPS", "DIRECTION", "KEYSTROKES", "ARMOR"
-    };
-    private static final Module[] MODULES = ModuleRegistry.all().toArray(Module[]::new);
-    private static final String[] MODULE_NAMES = new String[MODULES.length];
-    private static final int[] MODULE_WIDTHS = new int[MODULES.length];
-    private static final float[] MODULE_PROGRESS = new float[MODULES.length];
-    private static final boolean[] MODULE_ENABLED = new boolean[MODULES.length];
-
-    private static final String[] WIDGET_TEXT = new String[ModuleRegistry.HUD_WIDGET_COUNT];
-    private static final int[] WIDGET_TEXT_WIDTH = new int[ModuleRegistry.HUD_WIDGET_COUNT];
-    private static final int[] BOUNDS_X = new int[ModuleRegistry.HUD_WIDGET_COUNT];
-    private static final int[] BOUNDS_Y = new int[ModuleRegistry.HUD_WIDGET_COUNT];
-    private static final int[] BOUNDS_W = new int[ModuleRegistry.HUD_WIDGET_COUNT];
-    private static final int[] BOUNDS_H = new int[ModuleRegistry.HUD_WIDGET_COUNT];
-
-    private static long lastFrameNanos;
-    private static long nextSnapshotNanos;
-    private static boolean moduleWidthsReady;
-
-    private static boolean hudEditMode;
-    private static int dragTarget = -1;
-    private static double dragOffsetX;
-    private static double dragOffsetY;
-
-    private static long lastServerGameTime = Long.MIN_VALUE;
-    private static long lastServerPacketNanos;
-    private static double estimatedServerTps = -1.0;
-
-    private ApexHud() {
-        for (int i = 0; i < MODULES.length; i++) MODULE_NAMES[i] = MODULES[i].name();
-    }
-
-    public static void register() {
-        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("apex", "active_modules"), ApexHud::render);
-    }
-
-    /**
-     * Estimate TPS from successive server time packets, using game-time ticks divided
-     * by elapsed wall-clock time. A missing estimate is shown as "--", never client FPS.
-     */
-    public static void recordServerTimeUpdate(long gameTime) {
-        long now = System.nanoTime();
-        if (lastServerGameTime == Long.MIN_VALUE) {
-            lastServerGameTime = gameTime;
-            lastServerPacketNanos = now;
-            return;
-        }
-        long ticks = gameTime - lastServerGameTime;
-        double elapsed = (now - lastServerPacketNanos) / 1_000_000_000.0;
-        if (elapsed > 10.0 || ticks < 0) {
-            lastServerGameTime = gameTime;
-            lastServerPacketNanos = now;
-            return;
-        }
-        // Keep accumulating game ticks until a stable half-second sample window exists.
-        if (elapsed >= 0.5 && ticks > 0) {
-            double sample = ticks / elapsed;
-            if (Double.isFinite(sample) && sample >= 0.0 && sample <= 40.0) {
-                double bounded = Math.min(20.0, sample);
-                estimatedServerTps = estimatedServerTps < 0.0
-                        ? bounded : estimatedServerTps * 0.65 + bounded * 0.35;
-            }
-            lastServerGameTime = gameTime;
-            lastServerPacketNanos = now;
-        }
-    }
-
-    public static boolean isEditing() {
-        return hudEditMode;
-    }
-
-    /** F8 or the pencil button enters/leaves in-world layout mode. */
-    public static void toggleEditMode(Minecraft client) {
-        if (client.screen != null) return;
-        if (hudEditMode) {
-            hudEditMode = false;
-            dragTarget = -1;
-            ClientConfig.save();
-            client.mouseHandler.grabMouse();
-        } else {
-            hudEditMode = true;
-            dragTarget = -1;
-            client.mouseHandler.releaseMouse();
-        }
-    }
-
-    public static void stopEditMode() {
-        if (hudEditMode) ClientConfig.save();
-        hudEditMode = false;
-        dragTarget = -1;
-    }
-
-    /**
-     * Called from MouseHandlerMixin. In edit mode every left-click is consumed,
-     * so moving widgets cannot accidentally break blocks or attack.
-     */
-    public static boolean handleMouseButton(int button, int action, double mouseX, double mouseY) {
-        if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return false;
-        Minecraft client = Minecraft.getInstance();
-        if (client.screen != null) return false;
-
-        int screenW = client.getWindow().getGuiScaledWidth();
-        int screenH = client.getWindow().getGuiScaledHeight();
-        int pencilX = screenW - 30;
-        int pencilY = screenH - 30;
-
-        if (action == GLFW.GLFW_PRESS && inside(mouseX, mouseY, pencilX, pencilY, 22, 22)) {
-            toggleEditMode(client);
-            return true;
-        }
-        if (!hudEditMode) return false;
-
-        if (action == GLFW.GLFW_PRESS) {
-            dragTarget = -1;
-            for (int i = 0; i < ModuleRegistry.HUD_WIDGET_COUNT; i++) {
-                if (inside(mouseX, mouseY, BOUNDS_X[i], BOUNDS_Y[i], BOUNDS_W[i], BOUNDS_H[i])) {
-                    dragTarget = i;
-                    dragOffsetX = mouseX - ModuleRegistry.hudWidgetX[i];
-                    dragOffsetY = mouseY - ModuleRegistry.hudWidgetY[i];
-                    break;
-                }
-            }
-            // Edit mode owns left-clicks, including empty space.
-            return true;
-        }
-        if (action == GLFW.GLFW_RELEASE) {
-            if (dragTarget >= 0) {
-                dragTarget = -1;
-                ClientConfig.save();
-            }
-            return true;
-        }
-        return true;
-    }
-
-    public static void handleMouseMove(double mouseX, double mouseY) {
-        if (!hudEditMode || dragTarget < 0 || dragTarget >= ModuleRegistry.HUD_WIDGET_COUNT) return;
-        Minecraft client = Minecraft.getInstance();
-        int screenW = client.getWindow().getGuiScaledWidth();
-        int screenH = client.getWindow().getGuiScaledHeight();
-        ModuleRegistry.hudWidgetX[dragTarget] = clamp(
-                (int) Math.round(mouseX - dragOffsetX), 0, Math.max(0, screenW - Math.max(40, BOUNDS_W[dragTarget])));
-        ModuleRegistry.hudWidgetY[dragTarget] = clamp(
-                (int) Math.round(mouseY - dragOffsetY), 0, Math.max(0, screenH - Math.max(30, BOUNDS_H[dragTarget])));
-        // Keep legacy fields synchronized for older config readers.
-        if (dragTarget == WIDGET_MODULES) {
-            ModuleRegistry.hudX = ModuleRegistry.hudWidgetX[dragTarget];
-            ModuleRegistry.hudY = ModuleRegistry.hudWidgetY[dragTarget];
-        }
-        if (dragTarget == WIDGET_FPS) {
-            ModuleRegistry.hudInfoX = ModuleRegistry.hudWidgetX[dragTarget];
-            ModuleRegistry.hudInfoY = ModuleRegistry.hudWidgetY[dragTarget];
-        }
-    }
-
-    private static int clamp(int value, int min, int max) {
-        return Math.max(min, Math.min(max, value));
-    }
-
-    private static boolean inside(double mx, double my, int x, int y, int w, int h) {
-        return w > 0 && h > 0 && mx >= x && my >= y && mx < x + w && my < y + h;
-    }
-
-    private static boolean visible(int widget) {
-        return switch (widget) {
-            case WIDGET_MODULES -> ModuleRegistry.hudShowActiveModules;
-            case WIDGET_FPS -> ModuleRegistry.hudShowFps;
-            case WIDGET_PING -> ModuleRegistry.hudShowPing;
-            case WIDGET_COORDS -> ModuleRegistry.hudShowCoordinates;
-            case WIDGET_TPS -> ModuleRegistry.hudShowTps;
-            case WIDGET_DIRECTION -> ModuleRegistry.hudShowDirection;
-            case WIDGET_KEYS -> ModuleRegistry.hudShowKeystrokes;
-            case WIDGET_ARMOR -> ModuleRegistry.hudShowArmor;
-            default -> false;
-        };
-    }
-
-    private static void render(GuiGraphics graphics, net.minecraft.client.DeltaTracker tickCounter) {
-        Minecraft client = Minecraft.getInstance();
-        if (client.options.hideGui || client.player == null) return;
-
-        long now = System.nanoTime();
-        float delta = lastFrameNanos == 0L ? 0.016f
-                : Math.max(0.0f, Math.min(0.05f, (now - lastFrameNanos) / 1_000_000_000.0f));
-        lastFrameNanos = now;
-
-        if (now >= nextSnapshotNanos) {
-            refreshSnapshot(client);
-            nextSnapshotNanos = now + 100_000_000L;
-        }
-
-        int style = clamp(ModuleRegistry.hudStyle, 0, 4);
-        int accent = ModuleRegistry.hudAccentColor | 0xFF000000;
-        updateModuleProgress(delta, style);
-
-        for (int widget = 0; widget < ModuleRegistry.HUD_WIDGET_COUNT; widget++) {
-            if (!visible(widget)) {
-                BOUNDS_W[widget] = 0;
-                BOUNDS_H[widget] = 0;
-                continue;
-            }
-            if (widget == WIDGET_MODULES) renderModules(graphics, client, style, accent);
-            else if (widget == WIDGET_KEYS) renderKeystrokesWidget(graphics, client, style, accent);
-            else renderTextWidget(graphics, client, style, accent, widget);
-        }
-
-        if (hudEditMode) renderEditOverlay(graphics, client, accent);
-        renderPencilButton(graphics, client, accent);
-    }
-
-    private static void refreshSnapshot(Minecraft client) {
-        for (int i = 0; i < MODULES.length; i++) MODULE_ENABLED[i] = MODULES[i].enabled();
-        if (!moduleWidthsReady) {
-            for (int i = 0; i < MODULES.length; i++) MODULE_WIDTHS[i] = client.font.width(MODULE_NAMES[i]);
-            moduleWidthsReady = true;
-        }
-
-        PlayerInfo info = client.getConnection() == null ? null
-                : client.getConnection().getPlayerInfo(client.player.getUUID());
-        int ping = info == null ? -1 : info.getLatency();
-
-        WIDGET_TEXT[WIDGET_FPS] = "FPS  " + client.getFps();
-        WIDGET_TEXT[WIDGET_PING] = "PING  " + (ping < 0 ? "--" : ping + " ms");
-        WIDGET_TEXT[WIDGET_COORDS] = "XYZ  " + formatCoordinate(client.player.getX()) + "  "
-                + formatCoordinate(client.player.getY()) + "  " + formatCoordinate(client.player.getZ());
-        WIDGET_TEXT[WIDGET_TPS] = "TPS  " + (estimatedServerTps < 0.0
-                ? "--" : String.format(Locale.ROOT, "%.1f", estimatedServerTps));
-        WIDGET_TEXT[WIDGET_DIRECTION] = "FACING  " + client.player.getDirection().getName().toUpperCase(Locale.ROOT);
-        WIDGET_TEXT[WIDGET_ARMOR] = "ARMOR  " + client.player.getArmorValue();
-
-        for (int i = 0; i < ModuleRegistry.HUD_WIDGET_COUNT; i++) {
-            if (WIDGET_TEXT[i] != null) WIDGET_TEXT_WIDTH[i] = client.font.width(WIDGET_TEXT[i]);
-        }
-    }
-
-    private static String formatCoordinate(double value) {
-        long tenths = Math.round(value * 10.0);
-        boolean negative = tenths < 0;
-        long absolute = Math.abs(tenths);
-        return (negative ? "-" : "") + (absolute / 10) + "." + (absolute % 10);
-    }
-
-    private static void updateModuleProgress(float frameDelta, int style) {
-        float step = frameDelta * 7.5f;
-        for (int i = 0; i < MODULES.length; i++) {
-            float target = MODULE_ENABLED[i] ? 1.0f : 0.0f;
-            if (style == 4 || !ModuleRegistry.hudAnimations) {
-                MODULE_PROGRESS[i] = target;
-            } else {
-                float old = MODULE_PROGRESS[i];
-                float next = old < target ? Math.min(target, old + step) : Math.max(target, old - step);
-                MODULE_PROGRESS[i] = next > 0.008f ? next : 0.0f;
-            }
-        }
-    }
-
-    private static int widgetX(int widget, int screenW, int widgetW) {
-        return clamp(ModuleRegistry.hudWidgetX[widget], 0, Math.max(0, screenW - widgetW));
-    }
-
-    private static int widgetY(int widget, int screenH, int widgetH) {
-        return clamp(ModuleRegistry.hudWidgetY[widget], 0, Math.max(0, screenH - widgetH));
-    }
-
-    private static void renderModules(GuiGraphics g, Minecraft client, int style, int accent) {
-        int screenW = client.getWindow().getGuiScaledWidth();
-        int screenH = client.getWindow().getGuiScaledHeight();
-        int width = style == 3 ? 118 : 150;
-        int rows = 0;
-        for (int i = 0; i < MODULES.length; i++) if (MODULE_PROGRESS[i] > 0.008f) rows++;
-        int rowH = style == 3 ? 13 : 16;
-        int height = (style == 4 ? 13 : 24) + rows * (rowH + 2);
-        int x = widgetX(WIDGET_MODULES, screenW, width);
-        int y = widgetY(WIDGET_MODULES, screenH, height);
-
-        if (style != 4 && style != 1) {
-            g.fill(x, y, x + width, y + height, style == 2 ? 0xD90C101B : 0xB90C101B);
-            g.fill(x, y, x + 2, y + height, accent);
-            if (style == 2) border(g, x, y, x + width, y + height, withAlpha(accent, 220));
-        }
-        g.drawString(client.font, style == 4 ? "APEX" : "APEX  /  MODULES",
-                x + (style == 4 || style == 1 ? 0 : 8), y + 5, accent, false);
-        int currentY = y + (style == 4 ? 13 : 20);
-        int maxTextWidth = client.font.width("APEX");
-        for (int i = 0; i < MODULES.length; i++) {
-            float progress = MODULE_PROGRESS[i];
-            if (progress <= 0.008f) continue;
-            String name = MODULE_NAMES[i];
-            int textColor = withAlpha(0xFFF3F6FB, (int) (255 * progress));
-            if (style == 4) {
-                g.drawString(client.font, name, x, currentY, textColor, false);
-                maxTextWidth = Math.max(maxTextWidth, MODULE_WIDTHS[i]);
-            } else if (style == 1) {
-                g.drawString(client.font, name, x + 5, currentY, textColor, false);
-                maxTextWidth = Math.max(maxTextWidth, MODULE_WIDTHS[i] + 5);
-            } else {
-                int rowWidth = Math.min(width - 8, MODULE_WIDTHS[i] + 16);
-                if (style == 2) {
-                    g.fill(x + 4, currentY - 2, x + 4 + rowWidth, currentY + rowH,
-                            withAlpha(accent, 30));
-                } else {
-                    g.fill(x + 4, currentY - 2, x + 4 + rowWidth, currentY + rowH,
-                            0x75101723);
-                }
-                g.fill(x + 4, currentY - 2, x + 6, currentY + rowH, accent);
-                g.drawString(client.font, name, x + 10, currentY, textColor, false);
-                maxTextWidth = Math.max(maxTextWidth, rowWidth);
-            }
-            currentY += rowH + 2;
-        }
-
-        BOUNDS_X[WIDGET_MODULES] = x;
-        BOUNDS_Y[WIDGET_MODULES] = y;
-        BOUNDS_W[WIDGET_MODULES] = Math.max(style == 4 ? maxTextWidth : width, 42);
-        BOUNDS_H[WIDGET_MODULES] = Math.max(16, height);
-    }
-
-    private static void renderTextWidget(GuiGraphics g, Minecraft client, int style, int accent, int widget) {
-        String text = WIDGET_TEXT[widget];
-        if (text == null) {
-            BOUNDS_W[widget] = BOUNDS_H[widget] = 0;
-            return;
-        }
-        int width = Math.max(42, WIDGET_TEXT_WIDTH[widget] + (style == 4 || style == 1 ? 0 : 18));
-        int height = style == 4 || style == 1 ? 12 : 24;
-        int x = widgetX(widget, client.getWindow().getGuiScaledWidth(), width);
-        int y = widgetY(widget, client.getWindow().getGuiScaledHeight(), height);
-
-        if (style != 4 && style != 1) {
-            g.fill(x, y, x + width, y + height, style == 2 ? 0xD90C101B : 0xB90C101B);
-            g.fill(x, y, x + 2, y + height, accent);
-            if (style == 2) border(g, x, y, x + width, y + height, withAlpha(accent, 210));
-        }
-        g.drawString(client.font, text, x + (style == 4 || style == 1 ? 0 : 8),
-                y + (height - 9) / 2, 0xFFF0F4FA, false);
-
-        BOUNDS_X[widget] = x;
-        BOUNDS_Y[widget] = y;
-        BOUNDS_W[widget] = width;
-        BOUNDS_H[widget] = height;
-    }
-
-    private static void renderKeystrokesWidget(GuiGraphics g, Minecraft client, int style, int accent) {
-        int x = widgetX(WIDGET_KEYS, client.getWindow().getGuiScaledWidth(), 76);
-        int y = widgetY(WIDGET_KEYS, client.getWindow().getGuiScaledHeight(), 43);
-        boolean textOnly = style == 4 || style == 1;
-        int color = textOnly ? accent : accent;
-        drawKey(g, client, "W", x + 27, y, client.options.keyUp.isDown(), color, textOnly);
-        drawKey(g, client, "A", x + 5, y + 21, client.options.keyLeft.isDown(), color, textOnly);
-        drawKey(g, client, "S", x + 27, y + 21, client.options.keyDown.isDown(), color, textOnly);
-        drawKey(g, client, "D", x + 49, y + 21, client.options.keyRight.isDown(), color, textOnly);
-        BOUNDS_X[WIDGET_KEYS] = x;
-        BOUNDS_Y[WIDGET_KEYS] = y;
-        BOUNDS_W[WIDGET_KEYS] = 74;
-        BOUNDS_H[WIDGET_KEYS] = 41;
-    }
-
-    private static void drawKey(GuiGraphics g, Minecraft client, String key, int x, int y,
-                                boolean pressed, int accent, boolean textOnly) {
-        if (textOnly) {
-            g.drawString(client.font, key, x + 6, y + 5, pressed ? accent : 0xFFEAF0F8, false);
-            return;
-        }
-        g.fill(x, y, x + 20, y + 18, pressed ? withAlpha(accent, 210) : 0xB90D1420);
-        border(g, x, y, x + 20, y + 18, pressed ? 0xFFFFFFFF : 0xFF66758A);
-        g.drawString(client.font, key, x + 7, y + 5, pressed ? 0xFF101520 : 0xFFF0F4FA, false);
-    }
-
-    private static void renderEditOverlay(GuiGraphics g, Minecraft client, int accent) {
-        for (int i = 0; i < ModuleRegistry.HUD_WIDGET_COUNT; i++) {
-            if (!visible(i) || BOUNDS_W[i] <= 0 || BOUNDS_H[i] <= 0) continue;
-            int x = BOUNDS_X[i], y = BOUNDS_Y[i], w = BOUNDS_W[i], h = BOUNDS_H[i];
-            border(g, x - 2, y - 2, x + w + 2, y + h + 2, 0xFFFF55A8);
-            g.drawString(client.font, WIDGET_LABELS[i], x, Math.max(2, y - 11), 0xFFFFFFFF, true);
-        }
-        g.drawString(client.font, "HUD EDIT MODE  ·  Drag each widget independently, click pencil to finish",
-                8, 8, 0xFFFFFFFF, true);
-    }
-
-    private static void renderPencilButton(GuiGraphics g, Minecraft client, int accent) {
-        int x = client.getWindow().getGuiScaledWidth() - 30;
-        int y = client.getWindow().getGuiScaledHeight() - 30;
-        g.fill(x, y, x + 22, y + 22, hudEditMode ? 0xFFE83D92 : 0xD9101726);
-        border(g, x, y, x + 22, y + 22, hudEditMode ? 0xFFFFFFFF : withAlpha(accent, 220));
-        int c = 0xFFF8F6FA;
-        // Pencil silhouette: shaft, tip and eraser; drawn from simple rectangles for launcher safety.
-        g.fill(x + 7, y + 5, x + 11, y + 16, c);
-        g.fill(x + 10, y + 4, x + 14, y + 15, c);
-        g.fill(x + 6, y + 15, x + 10, y + 18, 0xFFFFD18A);
-        g.fill(x + 12, y + 3, x + 15, y + 6, 0xFFFF9CCB);
-    }
-
-    private static int withAlpha(int color, int alpha) {
-        return (Math.max(0, Math.min(255, alpha)) << 24) | (color & 0x00FFFFFF);
-    }
-
-    private static void border(GuiGraphics g, int x1, int y1, int x2, int y2, int color) {
-        g.fill(x1, y1, x2, y1 + 1, color);
-        g.fill(x1, y2 - 1, x2, y2, color);
-        g.fill(x1, y1, x1 + 1, y2, color);
-        g.fill(x2 - 1, y1, x2, y2, color);
-    }
+ public static final int FPS=0,PING=1,COORDS=2,TPS=3,DIRECTION=4,KEYS=5,ARMOR=6;
+ private static final int[] BX=new int[7],BY=new int[7],BW=new int[7],BH=new int[7];
+ private static final String[] TEXT=new String[7];
+ private static long refreshAt,lastPacketNanos;private static long lastGameTime=Long.MIN_VALUE;private static double tps=-1;
+ private static boolean editing;private static int drag=-1;private static double offsetX,offsetY;
+ private ApexHud(){}
+ public static void register(){HudElementRegistry.addLast(Identifier.fromNamespaceAndPath("apex","visual_hud"),(g,t)->render(g));}
+ public static void recordServerTimeUpdate(long gameTime){
+  long now=System.nanoTime();if(lastGameTime==Long.MIN_VALUE){lastGameTime=gameTime;lastPacketNanos=now;return;}
+  long ticks=gameTime-lastGameTime;double elapsed=(now-lastPacketNanos)/1e9;
+  if(elapsed>10||ticks<0){lastGameTime=gameTime;lastPacketNanos=now;return;}
+  if(elapsed>=.5&&ticks>0){double sample=ticks/elapsed;if(Double.isFinite(sample)&&sample>=0&&sample<=40){double v=Math.min(20,sample);tps=tps<0?v:tps*.65+v*.35;}lastGameTime=gameTime;lastPacketNanos=now;}
+ }
+ public static void toggleEditMode(Minecraft c){if(c.screen!=null)return;if(editing){editing=false;drag=-1;ClientConfig.save();c.mouseHandler.grabMouse();}else{editing=true;drag=-1;c.mouseHandler.releaseMouse();}}
+ public static void stopEditMode(){if(editing)ClientConfig.save();editing=false;drag=-1;}
+ public static boolean handleMouseButton(int button,int action,double mx,double my){
+  if(button!=GLFW.GLFW_MOUSE_BUTTON_LEFT)return false;Minecraft c=Minecraft.getInstance();if(c.screen!=null)return false;
+  int sw=c.getWindow().getGuiScaledWidth(),sh=c.getWindow().getGuiScaledHeight(),px=sw-31,py=sh-31;
+  if(action==GLFW.GLFW_PRESS&&inside(mx,my,px,py,23,23)){toggleEditMode(c);return true;}if(!editing)return false;
+  if(action==GLFW.GLFW_PRESS){drag=-1;for(int i=0;i<7;i++)if(inside(mx,my,BX[i],BY[i],BW[i],BH[i])){drag=i;offsetX=mx-VisualSettings.hudX[i];offsetY=my-VisualSettings.hudY[i];break;}return true;}
+  if(action==GLFW.GLFW_RELEASE){if(drag>=0)ClientConfig.save();drag=-1;return true;}return true;
+ }
+ public static void handleMouseMove(double mx,double my){
+  if(!editing||drag<0)return;Minecraft c=Minecraft.getInstance();int sw=c.getWindow().getGuiScaledWidth(),sh=c.getWindow().getGuiScaledHeight();
+  VisualSettings.hudX[drag]=clamp((int)Math.round(mx-offsetX),0,Math.max(0,sw-Math.max(42,BW[drag])));
+  VisualSettings.hudY[drag]=clamp((int)Math.round(my-offsetY),0,Math.max(0,sh-Math.max(22,BH[drag])));
+ }
+ private static void render(GuiGraphics g){
+  Minecraft c=Minecraft.getInstance();if(c.options.hideGui||c.player==null)return;
+  if(System.nanoTime()>=refreshAt){refresh(c);refreshAt=System.nanoTime()+100_000_000L;}
+  for(int i=0;i<7;i++){if(!VisualSettings.hudVisible[i]){BW[i]=BH[i]=0;continue;}if(i==KEYS)renderKeys(g,c);else renderText(g,c,i);}
+  if(editing)renderEdit(g,c);renderPencil(g,c);
+ }
+ private static void refresh(Minecraft c){
+  PlayerInfo info=c.getConnection()==null?null:c.getConnection().getPlayerInfo(c.player.getUUID());int ping=info==null?-1:info.getLatency();
+  TEXT[FPS]="FPS  /  "+c.getFps();TEXT[PING]="PING  /  "+(ping<0?"--":ping+" ms");
+  TEXT[COORDS]=String.format(Locale.ROOT,"XYZ  /  %.1f  %.1f  %.1f",c.player.getX(),c.player.getY(),c.player.getZ());
+  TEXT[TPS]="SERVER TPS  /  "+(tps<0?"--":String.format(Locale.ROOT,"%.1f",tps));
+  TEXT[DIRECTION]="FACING  /  "+c.player.getDirection().getName().toUpperCase(Locale.ROOT);TEXT[ARMOR]="ARMOR  /  "+c.player.getArmorValue();
+ }
+ private static void renderText(GuiGraphics g,Minecraft c,int i){
+  String s=TEXT[i];if(s==null)return;int w=c.font.width(s)+20,x=clamp(VisualSettings.hudX[i],0,Math.max(0,c.getWindow().getGuiScaledWidth()-w)),y=clamp(VisualSettings.hudY[i],0,Math.max(0,c.getWindow().getGuiScaledHeight()-22));
+  surface(g,x,y,w,20);g.drawString(c.font,s,x+10,y+6,VisualSettings.theme.text,false);BX[i]=x;BY[i]=y;BW[i]=w;BH[i]=20;
+ }
+ private static void renderKeys(GuiGraphics g,Minecraft c){
+  int w=76,h=43,x=clamp(VisualSettings.hudX[KEYS],0,Math.max(0,c.getWindow().getGuiScaledWidth()-w)),y=clamp(VisualSettings.hudY[KEYS],0,Math.max(0,c.getWindow().getGuiScaledHeight()-h));
+  surface(g,x,y,w,h);key(g,c,"W",x+28,y+3,c.options.keyUp.isDown());key(g,c,"A",x+6,y+22,c.options.keyLeft.isDown());key(g,c,"S",x+28,y+22,c.options.keyDown.isDown());key(g,c,"D",x+50,y+22,c.options.keyRight.isDown());
+  BX[KEYS]=x;BY[KEYS]=y;BW[KEYS]=w;BH[KEYS]=h;
+ }
+ private static void key(GuiGraphics g,Minecraft c,String s,int x,int y,boolean down){int a=VisualSettings.theme.accent;g.fill(x,y,x+20,y+17,down?alpha(a,220):0xB8111B2B);border(g,x,y,x+20,y+17,down?0xFFF4FBFF:alpha(a,125));g.drawString(c.font,s,x+7,y+4,down?0xFF0C1520:VisualSettings.theme.text,false);}
+ private static void surface(GuiGraphics g,int x,int y,int w,int h){
+  var t=VisualSettings.theme;rounded(g,x+1,y+2,w,h,Math.round(t.radius*.55f),alpha(0xFF000000,(int)(t.shadow*90)));
+  rounded(g,x,y,w,h,Math.round(t.radius*.55f),alpha(t.surface,(int)(Math.max(.25f,t.opacity)*245)));
+  if(t.glossy)g.fill(x+2,y+1,x+w-2,y+2,alpha(0xFFFFFFFF,(int)(t.frost*80)));
+  border(g,x,y,x+w,y+h,alpha(t.accent,(int)(t.border*65+t.glow*70)));g.fill(x+1,y+3,x+3,y+h-3,alpha(t.accent,(int)(t.glow*150)));
+ }
+ private static void renderEdit(GuiGraphics g,Minecraft c){for(int i=0;i<7;i++){if(BW[i]<=0||BH[i]<=0)continue;border(g,BX[i]-2,BY[i]-2,BX[i]+BW[i]+2,BY[i]+BH[i]+2,0xFFFF72C5);g.drawString(c.font,VisualSettings.WIDGET_NAMES[i],BX[i],Math.max(2,BY[i]-11),0xFFFFFFFF,true);}g.drawString(c.font,"HUD EDIT  /  DRAG WIDGETS  /  CLICK THE PENCIL TO FINISH",8,8,0xFFFFFFFF,true);}
+ private static void renderPencil(GuiGraphics g,Minecraft c){int x=c.getWindow().getGuiScaledWidth()-31,y=c.getWindow().getGuiScaledHeight()-31;g.fill(x,y,x+23,y+23,editing?0xFFE858A5:0xD9101827);border(g,x,y,x+23,y+23,alpha(VisualSettings.theme.accent,230));int a=0xFFF4F8FC;g.fill(x+8,y+5,x+12,y+17,a);g.fill(x+11,y+4,x+15,y+15,a);g.fill(x+7,y+16,x+11,y+19,0xFFFFD18A);}
+ private static void rounded(GuiGraphics g,int x,int y,int w,int h,int r,int c){r=Math.max(0,Math.min(r,Math.min(w,h)/2));for(int row=0;row<h;row++){int e=Math.min(row,h-1-row),in=e<r?(int)Math.ceil(r-Math.sqrt(Math.max(0,r*r-(r-e)*(r-e)))):0;if(w-in*2>0)g.fill(x+in,y+row,x+w-in,y+row+1,c);}}
+ private static void border(GuiGraphics g,int x1,int y1,int x2,int y2,int c){g.fill(x1,y1,x2,y1+1,c);g.fill(x1,y2-1,x2,y2,c);g.fill(x1,y1,x1+1,y2,c);g.fill(x2-1,y1,x2,y2,c);}
+ private static int alpha(int c,int a){return(Math.max(0,Math.min(255,a))<<24)|(c&0xFFFFFF);}
+ private static int clamp(int v,int a,int b){return Math.max(a,Math.min(b,v));}
+ private static boolean inside(double x,double y,int a,int b,int w,int h){return x>=a&&y>=b&&x<a+w&&y<b+h&&w>0&&h>0;}
 }
