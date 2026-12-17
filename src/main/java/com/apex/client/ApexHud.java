@@ -36,7 +36,7 @@ public final class ApexHud {
         lastFrameNanos = now;
 
         boolean shouldShow = VisualSettings.hudEnabled && !client.options.hideGui;
-        if (!VisualSettings.hudFade || VisualSettings.reducedMotion) {
+        if (!VisualSettings.hudFade || !VisualSettings.animationsEnabled || VisualSettings.reducedMotion) {
             visibility = shouldShow ? 1.0f : 0.0f;
         } else {
             float duration = shouldShow ? 0.22f : 0.28f;

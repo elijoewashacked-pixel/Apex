@@ -20,8 +20,6 @@ import java.util.function.DoubleConsumer;
 public final class ApexClientScreen extends Screen {
     private static final int OUTER_RADIUS = 142;
     private static final int INNER_RADIUS = 66;
-    // Precomputed immutable scanlines keep expensive geometry math out of the render loop.
-    private static final int[][][] SEGMENT_SPANS = buildSegmentSpans();
     private static final String[][] PERFORMANCE_MODS = {
             {"Sodium", "sodium"},
             {"Lithium", "lithium"},
@@ -45,6 +43,9 @@ public final class ApexClientScreen extends Screen {
             new Page("PRESETS", "Save or restore your visual setup", Items.BOOK),
             new Page("PERFORMANCE", "Tune render load and inspect optimization support", Items.REDSTONE)
     };
+
+    // Precomputed immutable scanlines keep expensive geometry math out of the render loop.
+    private static final int[][][] SEGMENT_SPANS = buildSegmentSpans();
 
     private record Page(String title, String subtitle, Item icon) {}
     private record Control(int x, int y, int w, int h, String label, String value,
@@ -99,7 +100,8 @@ public final class ApexClientScreen extends Screen {
         long now = System.nanoTime();
         float frameDelta = Math.max(0.0f, Math.min(0.05f, (now - lastFrameNanos) / 1_000_000_000.0f));
         lastFrameNanos = now;
-        float speed = VisualSettings.reducedMotion ? 20.0f : 9.0f * VisualSettings.animationSpeed;
+        float speed = (!VisualSettings.animationsEnabled || VisualSettings.reducedMotion)
+                ? 20.0f : 9.0f * VisualSettings.animationSpeed;
         transition = Math.min(1.0f, transition + frameDelta * speed);
 
         int hovered = pageAt(mouseX, mouseY);
@@ -138,7 +140,8 @@ public final class ApexClientScreen extends Screen {
         g.fill(panelX + 1, panelY + 1, panelX + panelW - 1, panelY + 2,
                 withAlpha(0xFFFFFFFF, 40));
         if (VisualSettings.themeIndex == 0 || VisualSettings.themeIndex == 8 || VisualSettings.themeIndex == 9) {
-            float pulse = 0.5f + 0.5f * (float) Math.sin(now / 1_100_000_000.0);
+            float pulse = (!VisualSettings.animationsEnabled || VisualSettings.reducedMotion)
+                    ? 0.5f : 0.5f + 0.5f * (float) Math.sin(now / 1_100_000_000.0);
             int glow = withAlpha(VisualSettings.accentColor, Math.round(22 + pulse * 20));
             g.fill(panelX + 3, panelY + 4, panelX + 5, panelY + panelH - 4, glow);
             g.fill(panelX + panelW - 5, panelY + 4, panelX + panelW - 3, panelY + panelH - 4,
@@ -162,7 +165,8 @@ public final class ApexClientScreen extends Screen {
 
     private void drawWheel(GuiGraphics g, int mouseX, int mouseY, float delta, long now) {
         int hovered = pageAt(mouseX, mouseY);
-        float animationRate = VisualSettings.reducedMotion ? 1.0f : 1.0f - (float) Math.pow(0.001, delta * 7.0);
+        float animationRate = (!VisualSettings.animationsEnabled || VisualSettings.reducedMotion)
+                ? 1.0f : 1.0f - (float) Math.pow(0.001, delta * 7.0);
         for (int i = 0; i < PAGES.length; i++) {
             float target = i == selectedPage || i == hovered ? 1.0f : 0.0f;
             segmentHover[i] += (target - segmentHover[i]) * animationRate;
@@ -342,6 +346,15 @@ public final class ApexClientScreen extends Screen {
         return installed;
     }
 
+    private static String formatSliderValue(double value) {
+        long hundredths = Math.round(value * 100.0);
+        boolean negative = hundredths < 0;
+        long absolute = Math.abs(hundredths);
+        long whole = absolute / 100L;
+        int fraction = (int) (absolute % 100L);
+        return (negative ? "-" : "") + whole + "." + (fraction < 10 ? "0" : "") + fraction;
+    }
+
     private void addToggle(int x, int y, int w, int h, String label, boolean current,
                            java.util.function.Consumer<Boolean> setter) {
         controls.add(new Control(x, y, w, h, label, current ? "ON" : "OFF",
@@ -354,7 +367,7 @@ public final class ApexClientScreen extends Screen {
 
     private void addSlider(int x, int y, int w, int h, String label, double value,
                            double min, double max, DoubleConsumer setter) {
-        controls.add(new Control(x, y, w, h, label, String.format(java.util.Locale.ROOT, "%.2f", value),
+        controls.add(new Control(x, y, w, h, label, formatSliderValue(value),
                 value, min, max, next -> {
                     setter.accept(next);
                     VisualSettings.sanitize();

@@ -31,8 +31,8 @@ public abstract class ItemInHandRendererMixin {
     @Inject(method = "swingArm", at = @At("HEAD"), cancellable = true)
     private void apex$frontBackSwing(float attack, PoseStack poseStack, int invert,
                                      HumanoidArm arm, CallbackInfo ci) {
-        ci.cancel();
         if (!VisualSettings.animationsEnabled || VisualSettings.reducedMotion) return;
+        ci.cancel();
 
         float progress = Mth.clamp(attack, 0.0f, 1.0f);
         float eased = Mth.sin(Mth.sqrt(progress) * (float) Math.PI);
