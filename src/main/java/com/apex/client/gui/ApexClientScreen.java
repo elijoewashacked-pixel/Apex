@@ -845,7 +845,7 @@ public final class ApexClientScreen extends Screen {
 
     private void drawFpsHistory(GuiGraphics g, int x, int y, int w, int h) {
         round(g, x, y, x + w, y + h, 8, 0x8C071321);
-        g.drawString(font, "LIVE FPS HISTORY  ·  30s", x + 8, y + 5, 0xFF91A4BA, false);
+        g.drawString(font, "GAMEPLAY FPS HISTORY  ·  30s", x + 8, y + 5, 0xFF91A4BA, false);
         int plotX = x + 8;
         int plotY = y + 20;
         int plotW = Math.max(1, w - 16);
