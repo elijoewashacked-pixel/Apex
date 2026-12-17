@@ -4,6 +4,9 @@ import com.apex.client.config.ClientConfig;
 import com.apex.client.module.Module;
 import com.apex.client.module.ModuleCategory;
 import com.apex.client.module.ModuleRegistry;
+import net.minecraft.client.CloudStatus;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
@@ -44,8 +47,12 @@ public final class ApexClientScreen extends Screen {
     private record Row(Module module, int x, int y, int w, int h) {}
     private record BlockRow(String id, int x, int y, int w, int h) {}
     private record EditorControl(String action, int x, int y, int w, int h) {}
-    private enum EditorPage { HUD, VIEWMODEL }
+    private record EditorSlider(String property, int x, int y, int w, int h,
+                                int trackX, int trackW, float min, float max) {}
+    private enum EditorPage { HUD, VIEWMODEL, OPTIMIZERS }
     private final List<EditorControl> editorControls = new ArrayList<>();
+    private final List<EditorSlider> editorSliders = new ArrayList<>();
+    private EditorSlider activeSlider;
     private EditorPage editorPage = EditorPage.HUD;
     private boolean editingOffhand;
 
@@ -93,6 +100,7 @@ public final class ApexClientScreen extends Screen {
         rows.clear();
         blockRows.clear();
         editorControls.clear();
+        editorSliders.clear();
         long now = System.currentTimeMillis();
         float rgbPhase = (now % 7000L) / 7000.0f;
         float rgbPulse = 0.82f + 0.18f * (0.5f + 0.5f * (float) Math.sin(now / 420.0));
@@ -291,18 +299,24 @@ public final class ApexClientScreen extends Screen {
 
         int tabY = top + 29;
         int tabGap = 8;
-        int tabW = (contentW - tabGap) / 2;
+        int tabW = (contentW - tabGap * 2) / 3;
+        int thirdTabW = contentW - tabW * 2 - tabGap * 2;
         drawEditorActionButton(g, "editor.hud", contentX, tabY, tabW, 25,
                 "HUD EDITOR" + (editorPage == EditorPage.HUD ? "  •" : ""),
                 rgbPhase, rgbPulse);
         drawEditorActionButton(g, "editor.viewmodel", contentX + tabW + tabGap, tabY,
-                tabW, 25, "VIEWMODEL EDITOR" + (editorPage == EditorPage.VIEWMODEL ? "  •" : ""),
+                tabW, 25, "VIEWMODEL" + (editorPage == EditorPage.VIEWMODEL ? "  •" : ""),
                 rgbPhase + 0.18f, rgbPulse);
+        drawEditorActionButton(g, "editor.optimizers", contentX + (tabW + tabGap) * 2, tabY,
+                thirdTabW, 25, "OPTIMIZERS" + (editorPage == EditorPage.OPTIMIZERS ? "  •" : ""),
+                rgbPhase + 0.34f, rgbPulse);
 
         if (editorPage == EditorPage.HUD) {
             renderHudEditor(g, contentX, contentW, top + 65, rgbPhase, rgbPulse);
-        } else {
+        } else if (editorPage == EditorPage.VIEWMODEL) {
             renderViewmodelEditor(g, contentX, contentW, top + 65, rgbPhase, rgbPulse);
+        } else {
+            renderOptimizerEditor(g, contentX, contentW, top + 65, rgbPhase, rgbPulse);
         }
     }
 
@@ -387,23 +401,32 @@ public final class ApexClientScreen extends Screen {
                     presets[i], rgbPhase + i * 0.09f, rgbPulse);
         }
 
-        int controlY = top + 69;
-        int controlW = (contentW - gap * 2) / 3;
-        drawViewmodelAdjust(g, "x", "X POSITION", controlY, contentX, controlW, rgbPhase, rgbPulse);
-        drawViewmodelAdjust(g, "y", "Y POSITION", controlY, contentX + controlW + gap, controlW, rgbPhase + 0.1f, rgbPulse);
-        drawViewmodelAdjust(g, "z", "Z POSITION", controlY, contentX + (controlW + gap) * 2, controlW, rgbPhase + 0.2f, rgbPulse);
+        int controlGap = 8;
+        int controlW = (contentW - controlGap * 2) / 3;
+        int positionY = top + 69;
+        drawViewmodelSlider(g, "x", "POSITION X", positionY, contentX, controlW, rgbPhase, rgbPulse);
+        drawViewmodelSlider(g, "y", "POSITION Y", positionY, contentX + controlW + controlGap,
+                controlW, rgbPhase + 0.08f, rgbPulse);
+        drawViewmodelSlider(g, "z", "POSITION Z", positionY,
+                contentX + (controlW + controlGap) * 2, controlW, rgbPhase + 0.16f, rgbPulse);
 
-        int rotationY = controlY + 37;
-        drawViewmodelAdjust(g, "pitch", "PITCH", rotationY, contentX, controlW, rgbPhase + 0.15f, rgbPulse);
-        drawViewmodelAdjust(g, "yaw", "YAW", rotationY, contentX + controlW + gap, controlW, rgbPhase + 0.25f, rgbPulse);
-        drawViewmodelAdjust(g, "roll", "ROLL", rotationY, contentX + (controlW + gap) * 2, controlW, rgbPhase + 0.35f, rgbPulse);
+        int rotationY = positionY + 45;
+        drawViewmodelSlider(g, "pitch", "PITCH", rotationY, contentX, controlW, rgbPhase + 0.12f, rgbPulse);
+        drawViewmodelSlider(g, "yaw", "YAW", rotationY, contentX + controlW + controlGap,
+                controlW, rgbPhase + 0.24f, rgbPulse);
+        drawViewmodelSlider(g, "roll", "ROLL", rotationY,
+                contentX + (controlW + controlGap) * 2, controlW, rgbPhase + 0.36f, rgbPulse);
 
-        int scaleY = rotationY + 37;
-        drawViewmodelAdjust(g, "scale", "SCALE", scaleY, contentX, controlW, rgbPhase + 0.3f, rgbPulse);
-        drawEditorActionButton(g, "vm.reset", contentX + controlW + gap, scaleY, controlW * 2 + gap, 29,
-                "RESET " + (editingOffhand ? "OFFHAND" : "MAIN HAND"), rgbPhase + 0.42f, rgbPulse);
-        g.drawString(font, "Updates your first-person item and empty-hand position live. Main hand and offhand save separately.",
-                contentX, scaleY + 39, 0xFF77889D, false);
+        int scaleY = rotationY + 45;
+        drawViewmodelSlider(g, "scale", "SCALE", scaleY, contentX, controlW, rgbPhase + 0.30f, rgbPulse);
+        drawEditorActionButton(g, "vm.reset", contentX + controlW + controlGap, scaleY,
+                controlW * 2 + controlGap, 36,
+                "RESET " + (editingOffhand ? "OFFHAND" : "MAIN HAND"),
+                rgbPhase + 0.42f, rgbPulse);
+        g.drawString(font, "Drag a slider to adjust the live first-person hand position, rotation, or scale.",
+                contentX, scaleY + 43, 0xFF77889D, false);
+        g.drawString(font, "Main hand and offhand have independent saved settings.",
+                contentX, scaleY + 56, 0xFF77889D, false);
     }
 
     private float viewmodelValue(String property) {
@@ -431,15 +454,179 @@ public final class ApexClientScreen extends Screen {
         }
     }
 
-    private void drawViewmodelAdjust(GuiGraphics g, String property, String label, int y, int x, int w,
+    private void drawViewmodelSlider(GuiGraphics g, String property, String label, int y, int x, int w,
                                      float rgbPhase, float rgbPulse) {
+        float min = property.equals("scale") ? 0.5f
+                : property.equals("pitch") || property.equals("yaw") || property.equals("roll") ? -180.0f : -1.5f;
+        float max = property.equals("scale") ? 2.0f
+                : property.equals("pitch") || property.equals("yaw") || property.equals("roll") ? 180.0f : 1.5f;
         float value = viewmodelValue(property);
-        String display = property.equals("scale")
-                ? String.format(Locale.ROOT, "%.2f", value)
-                : property.equals("x") || property.equals("y") || property.equals("z")
-                    ? String.format(Locale.ROOT, "%.2f", value)
-                    : String.format(Locale.ROOT, "%.0f°", value);
-        drawAdjustControl(g, "vm." + property, x, y, w, 29, label, display, rgbPhase, rgbPulse);
+        int h = 36;
+        rounded(g, x, y, x + w, y + h, 0xD0182638);
+        rgbGlowFrame(g, x, y, x + w, y + h, rgbPhase, 0.42f * rgbPulse);
+        String display = property.equals("pitch") || property.equals("yaw") || property.equals("roll")
+                ? String.format(Locale.ROOT, "%.0f°", value)
+                : String.format(Locale.ROOT, "%.2f", value);
+        g.drawString(font, label, x + 8, y + 5, 0xFFE2EAF3, false);
+        g.drawString(font, display, x + w - font.width(display) - 8, y + 5, 0xFF9FE7F4, false);
+
+        int trackX = x + 9;
+        int trackW = Math.max(12, w - 18);
+        int trackY = y + 25;
+        int knobX = trackX + Math.round(((value - min) / (max - min)) * trackW);
+        rounded(g, trackX, trackY, trackX + trackW, trackY + 5, 0xFF46566C);
+        rounded(g, trackX, trackY, Math.max(trackX + 1, knobX), trackY + 5, 0xFF9867FF);
+        rounded(g, knobX - 5, trackY - 4, knobX + 5, trackY + 9, 0xFFF2ECFF);
+        editorSliders.add(new EditorSlider(property, x, y, w, h, trackX, trackW, min, max));
+    }
+
+    private void updateViewmodelSlider(EditorSlider slider, double mouseX) {
+        double ratio = Math.max(0.0, Math.min(1.0, (mouseX - slider.trackX) / slider.trackW));
+        float value = (float) (slider.min + ratio * (slider.max - slider.min));
+        float step = slider.property.equals("pitch") || slider.property.equals("yaw")
+                || slider.property.equals("roll") ? 1.0f : 0.01f;
+        value = Math.round(value / step) * step;
+        value = Math.max(slider.min, Math.min(slider.max, value));
+        setViewmodelValue(slider.property, value);
+    }
+
+    private void renderOptimizerEditor(GuiGraphics g, int contentX, int contentW, int top,
+                                       float rgbPhase, float rgbPulse) {
+        Minecraft client = Minecraft.getInstance();
+        var options = client.options;
+        g.drawString(font, "CLIENT PERFORMANCE", contentX, top, 0xFFF1F5FA, false);
+        g.drawString(font, "These presets change real vanilla graphics options and save to options.txt.",
+                contentX, top + 12, 0xFF8D9CB0, false);
+
+        int gap = 8;
+        int presetY = top + 30;
+        int presetW = (contentW - gap * 2) / 3;
+        drawEditorActionButton(g, "opt.preset.balanced", contentX, presetY, presetW, 30,
+                "BALANCED", rgbPhase, rgbPulse);
+        drawEditorActionButton(g, "opt.preset.fps", contentX + presetW + gap, presetY, presetW, 30,
+                "FPS FOCUS", rgbPhase + 0.15f, rgbPulse);
+        drawEditorActionButton(g, "opt.preset.quality", contentX + (presetW + gap) * 2, presetY,
+                presetW, 30, "VISUAL QUALITY", rgbPhase + 0.30f, rgbPulse);
+
+        int controlGap = 8;
+        int controlW = (contentW - controlGap * 3) / 4;
+        int rowOne = presetY + 42;
+        drawEditorActionButton(g, "opt.render", contentX, rowOne, controlW, 31,
+                "Render: " + options.renderDistance().get() + " chunks", rgbPhase + 0.05f, rgbPulse);
+        drawEditorActionButton(g, "opt.simulation", contentX + controlW + controlGap, rowOne,
+                controlW, 31, "Simulation: " + options.simulationDistance().get(),
+                rgbPhase + 0.12f, rgbPulse);
+        drawEditorActionButton(g, "opt.entities", contentX + (controlW + controlGap) * 2, rowOne,
+                controlW, 31, "Entity Range: " + Math.round(options.entityDistanceScaling().get() * 100.0) + "%",
+                rgbPhase + 0.21f, rgbPulse);
+        drawEditorActionButton(g, "opt.particles", contentX + (controlW + controlGap) * 3, rowOne,
+                controlW, 31, "Particles: " + options.particles().get().name(),
+                rgbPhase + 0.30f, rgbPulse);
+
+        int rowTwo = rowOne + 40;
+        drawEditorActionButton(g, "opt.shadows", contentX, rowTwo, controlW, 31,
+                "Entity Shadows: " + (options.entityShadows().get() ? "ON" : "OFF"),
+                rgbPhase + 0.08f, rgbPulse);
+        drawEditorActionButton(g, "opt.ao", contentX + controlW + controlGap, rowTwo,
+                controlW, 31, "Ambient Occlusion: " + (options.ambientOcclusion().get() ? "ON" : "OFF"),
+                rgbPhase + 0.18f, rgbPulse);
+        drawEditorActionButton(g, "opt.clouds", contentX + (controlW + controlGap) * 2, rowTwo,
+                controlW, 31, "Clouds: " + options.cloudStatus().get().name(),
+                rgbPhase + 0.28f, rgbPulse);
+        drawEditorActionButton(g, "opt.weather", contentX + (controlW + controlGap) * 3, rowTwo,
+                controlW, 31, "Weather Radius: " + options.weatherRadius().get(),
+                rgbPhase + 0.38f, rgbPulse);
+
+        g.drawString(font, "Render and simulation distances are limited by the server and hardware.",
+                contentX, rowTwo + 45, 0xFF77889D, false);
+        g.drawString(font, "No background process or third-party dependency is installed by these options.",
+                contentX, rowTwo + 58, 0xFF77889D, false);
+    }
+
+    private void applyOptimizerPreset(String preset) {
+        var options = Minecraft.getInstance().options;
+        switch (preset) {
+            case "fps" -> {
+                options.renderDistance().set(8);
+                options.simulationDistance().set(5);
+                options.entityDistanceScaling().set(0.5);
+                options.particles().set(ParticleStatus.MINIMAL);
+                options.entityShadows().set(false);
+                options.ambientOcclusion().set(false);
+                options.cloudStatus().set(CloudStatus.OFF);
+                options.weatherRadius().set(0);
+            }
+            case "quality" -> {
+                options.renderDistance().set(16);
+                options.simulationDistance().set(10);
+                options.entityDistanceScaling().set(1.0);
+                options.particles().set(ParticleStatus.ALL);
+                options.entityShadows().set(true);
+                options.ambientOcclusion().set(true);
+                options.cloudStatus().set(CloudStatus.FANCY);
+                options.weatherRadius().set(8);
+            }
+            default -> {
+                options.renderDistance().set(12);
+                options.simulationDistance().set(8);
+                options.entityDistanceScaling().set(0.75);
+                options.particles().set(ParticleStatus.DECREASED);
+                options.entityShadows().set(false);
+                options.ambientOcclusion().set(false);
+                options.cloudStatus().set(CloudStatus.FAST);
+                options.weatherRadius().set(4);
+            }
+        }
+        options.save();
+    }
+
+    private void applyOptimizerAction(String action) {
+        var options = Minecraft.getInstance().options;
+        switch (action) {
+            case "opt.render" -> options.renderDistance().set(nextIntPreset(
+                    options.renderDistance().get(), new int[]{6, 8, 10, 12, 16, 20, 24, 32}));
+            case "opt.simulation" -> options.simulationDistance().set(nextIntPreset(
+                    options.simulationDistance().get(), new int[]{4, 5, 6, 8, 10, 12, 16, 20}));
+            case "opt.entities" -> options.entityDistanceScaling().set(nextDoublePreset(
+                    options.entityDistanceScaling().get(), new double[]{0.5, 0.65, 0.75, 1.0, 1.25, 1.5, 2.0}));
+            case "opt.particles" -> options.particles().set(switch (options.particles().get()) {
+                case ALL -> ParticleStatus.DECREASED;
+                case DECREASED -> ParticleStatus.MINIMAL;
+                case MINIMAL -> ParticleStatus.ALL;
+            });
+            case "opt.shadows" -> options.entityShadows().set(!options.entityShadows().get());
+            case "opt.ao" -> options.ambientOcclusion().set(!options.ambientOcclusion().get());
+            case "opt.clouds" -> options.cloudStatus().set(switch (options.cloudStatus().get()) {
+                case OFF -> CloudStatus.FAST;
+                case FAST -> CloudStatus.FANCY;
+                case FANCY -> CloudStatus.OFF;
+            });
+            case "opt.weather" -> options.weatherRadius().set(nextIntPreset(
+                    options.weatherRadius().get(), new int[]{0, 2, 4, 8, 12, 16}));
+            default -> { return; }
+        }
+        options.save();
+    }
+
+    private static int nextIntPreset(int current, int[] presets) {
+        int selected = 0;
+        for (int i = 0; i < presets.length; i++) {
+            if (presets[i] <= current) selected = i;
+        }
+        return presets[(selected + 1) % presets.length];
+    }
+
+    private static double nextDoublePreset(double current, double[] presets) {
+        int selected = 0;
+        double best = Double.MAX_VALUE;
+        for (int i = 0; i < presets.length; i++) {
+            double distance = Math.abs(presets[i] - current);
+            if (distance < best) {
+                best = distance;
+                selected = i;
+            }
+        }
+        return presets[(selected + 1) % presets.length];
     }
 
     private void drawEditorActionButton(GuiGraphics g, String action, int x, int y, int w, int h,
@@ -459,8 +646,12 @@ public final class ApexClientScreen extends Screen {
 
     private void applyEditorAction(String action) {
         switch (action) {
-            case "editor.hud" -> editorPage = EditorPage.HUD;
-            case "editor.viewmodel" -> editorPage = EditorPage.VIEWMODEL;
+            case "editor.hud" -> { editorPage = EditorPage.HUD; activeSlider = null; }
+            case "editor.viewmodel" -> { editorPage = EditorPage.VIEWMODEL; activeSlider = null; }
+            case "editor.optimizers" -> { editorPage = EditorPage.OPTIMIZERS; activeSlider = null; }
+            case "opt.preset.balanced" -> applyOptimizerPreset("balanced");
+            case "opt.preset.fps" -> applyOptimizerPreset("fps");
+            case "opt.preset.quality" -> applyOptimizerPreset("quality");
             case "hud.modules" -> ModuleRegistry.hudShowActiveModules = !ModuleRegistry.hudShowActiveModules;
             case "hud.fps" -> ModuleRegistry.hudShowFps = !ModuleRegistry.hudShowFps;
             case "hud.ping" -> ModuleRegistry.hudShowPing = !ModuleRegistry.hudShowPing;
@@ -476,7 +667,10 @@ public final class ApexClientScreen extends Screen {
             case "vm.preset.low" -> setViewmodelPreset("low");
             case "vm.preset.raised" -> setViewmodelPreset("raised");
             case "vm.preset.centered" -> setViewmodelPreset("centered");
-            default -> applyAdjustAction(action);
+            default -> {
+                if (action.startsWith("opt.")) applyOptimizerAction(action);
+                else applyAdjustAction(action);
+            }
         }
     }
 
@@ -644,8 +838,13 @@ public final class ApexClientScreen extends Screen {
             if (inside(mouseX, mouseY, x, gridY, columnWidth, 34)) {
                 boolean wasExpanded = expandedCategories.contains(category);
                 expandedCategories.clear();
-                if (!wasExpanded) expandedCategories.add(category);
-                selected = category;
+                if (wasExpanded) {
+                    selected = null;
+                    activeSlider = null;
+                } else {
+                    expandedCategories.add(category);
+                    selected = category;
+                }
                 blockPage = 0;
                 blockSearchFocused = false;
                 triggerClick("category:" + category.name());
@@ -671,6 +870,13 @@ public final class ApexClientScreen extends Screen {
         }
 
         if (selected == ModuleCategory.CUSTOMIZE) {
+            for (EditorSlider slider : editorSliders) {
+                if (inside(mouseX, mouseY, slider.x, slider.y, slider.w, slider.h)) {
+                    activeSlider = slider;
+                    updateViewmodelSlider(slider, mouseX);
+                    return true;
+                }
+            }
             for (EditorControl control : editorControls) {
                 if (inside(mouseX, mouseY, control.x, control.y, control.w, control.h)) {
                     applyEditorAction(control.action);
@@ -795,6 +1001,26 @@ public final class ApexClientScreen extends Screen {
             blockSearchFocused = false;
         }
         return super.mouseClicked(event, doubleClick);
+    }
+
+
+    @Override
+    public boolean mouseDragged(MouseButtonEvent event, double deltaX, double deltaY) {
+        if (activeSlider != null && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            updateViewmodelSlider(activeSlider, event.x() + deltaX);
+            return true;
+        }
+        return super.mouseDragged(event, deltaX, deltaY);
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        if (activeSlider != null && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            activeSlider = null;
+            ClientConfig.save();
+            return true;
+        }
+        return super.mouseReleased(event);
     }
 
     @Override
