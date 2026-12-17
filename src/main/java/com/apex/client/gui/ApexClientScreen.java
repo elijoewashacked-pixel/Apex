@@ -340,6 +340,18 @@ public final class ApexClientScreen extends Screen {
                         value -> {
                             client.options.entityDistanceScaling().set(value);
                         });
+                y += h + gap;
+                addToggle(x, y, w, h, "Entity shadows", client.options.entityShadows().get(),
+                        value -> {
+                            client.options.entityShadows().set(value);
+                            client.options.save();
+                        });
+                y += h + gap;
+                addToggle(x, y, w, h, "Ambient occlusion", client.options.ambientOcclusion().get(),
+                        value -> {
+                            client.options.ambientOcclusion().set(value);
+                            client.options.save();
+                        });
             }
             default -> { }
         }
@@ -695,16 +707,22 @@ public final class ApexClientScreen extends Screen {
                 client.options.renderDistance().set(6);
                 client.options.simulationDistance().set(4);
                 client.options.entityDistanceScaling().set(0.75);
+                client.options.entityShadows().set(false);
+                client.options.ambientOcclusion().set(false);
             }
             case 1 -> {
                 client.options.renderDistance().set(10);
                 client.options.simulationDistance().set(6);
                 client.options.entityDistanceScaling().set(1.0);
+                client.options.entityShadows().set(false);
+                client.options.ambientOcclusion().set(true);
             }
             case 2 -> {
                 client.options.renderDistance().set(16);
                 client.options.simulationDistance().set(10);
                 client.options.entityDistanceScaling().set(1.5);
+                client.options.entityShadows().set(true);
+                client.options.ambientOcclusion().set(true);
             }
             default -> { return false; }
         }
@@ -752,6 +770,7 @@ public final class ApexClientScreen extends Screen {
             VisualSettings.hudY = 14;
             VisualSettings.animationsEnabled = true;
             VisualSettings.reducedMotion = false;
+            VisualSettings.glassBlur = true;
             VisualSettings.animationSpeed = 1.0f;
             VisualSettings.viewmodelX = 0.0f;
             VisualSettings.viewmodelY = 0.0f;
