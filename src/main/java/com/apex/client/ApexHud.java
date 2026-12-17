@@ -63,11 +63,14 @@ public final class ApexHud {
  }
  private static void key(GuiGraphics g,Minecraft c,String s,int x,int y,boolean down){int a=VisualSettings.theme.accent;g.fill(x,y,x+20,y+17,down?alpha(a,220):0xB8111B2B);border(g,x,y,x+20,y+17,down?0xFFF4FBFF:alpha(a,125));g.drawString(c.font,s,x+7,y+4,down?0xFF0C1520:VisualSettings.theme.text,false);}
  private static void surface(GuiGraphics g,int x,int y,int w,int h){
-  var t=VisualSettings.theme;rounded(g,x+1,y+2,w,h,Math.round(t.radius*.55f),alpha(0xFF000000,(int)(t.shadow*90)));
-  rounded(g,x,y,w,h,Math.round(t.radius*.55f),alpha(t.surface,(int)(Math.max(.25f,t.opacity)*245)));
+  var t=VisualSettings.theme;int radius=Math.round(t.radius*.55f*t.scale);
+  rounded(g,x+1,y+2,w,h,radius,alpha(0xFF000000,(int)(t.shadow*90)));
+  rounded(g,x,y,w,h,radius,alpha(t.surface,(int)(Math.max(.25f,t.opacity)*245)));
+  if(t.gradient){int bands=Math.max(2,Math.min(6,h/4));for(int i=0;i<bands;i++){float p=i/(float)(bands-1);int c=mixColor(t.accent,t.secondary,p);int y1=y+1+i*(h-2)/bands,y2=y+1+(i+1)*(h-2)/bands;g.fill(x+2,y1,x+w-2,Math.max(y1+1,y2),alpha(c,15));}}
   if(t.glossy)g.fill(x+2,y+1,x+w-2,y+2,alpha(0xFFFFFFFF,(int)(t.frost*80)));
   border(g,x,y,x+w,y+h,alpha(t.accent,(int)(t.border*65+t.glow*70)));g.fill(x+1,y+3,x+3,y+h-3,alpha(t.accent,(int)(t.glow*150)));
  }
+ private static int mixColor(int a,int b,float p){int red=Math.round(((a>>16)&255)*(1-p)+((b>>16)&255)*p),green=Math.round(((a>>8)&255)*(1-p)+((b>>8)&255)*p),blue=Math.round((a&255)*(1-p)+(b&255)*p);return 0xFF000000|(red<<16)|(green<<8)|blue;}
  private static void renderEdit(GuiGraphics g,Minecraft c){for(int i=0;i<7;i++){if(BW[i]<=0||BH[i]<=0)continue;border(g,BX[i]-2,BY[i]-2,BX[i]+BW[i]+2,BY[i]+BH[i]+2,0xFFFF72C5);g.drawString(c.font,VisualSettings.WIDGET_NAMES[i],BX[i],Math.max(2,BY[i]-11),0xFFFFFFFF,true);}g.drawString(c.font,"HUD EDIT  /  DRAG WIDGETS  /  CLICK THE PENCIL TO FINISH",8,8,0xFFFFFFFF,true);}
  private static void renderPencil(GuiGraphics g,Minecraft c){int x=c.getWindow().getGuiScaledWidth()-31,y=c.getWindow().getGuiScaledHeight()-31;g.fill(x,y,x+23,y+23,editing?0xFFE858A5:0xD9101827);border(g,x,y,x+23,y+23,alpha(VisualSettings.theme.accent,230));int a=0xFFF4F8FC;g.fill(x+8,y+5,x+12,y+17,a);g.fill(x+11,y+4,x+15,y+15,a);g.fill(x+7,y+16,x+11,y+19,0xFFFFD18A);}
  private static void rounded(GuiGraphics g,int x,int y,int w,int h,int r,int c){r=Math.max(0,Math.min(r,Math.min(w,h)/2));for(int row=0;row<h;row++){int e=Math.min(row,h-1-row),in=e<r?(int)Math.ceil(r-Math.sqrt(Math.max(0,r*r-(r-e)*(r-e)))):0;if(w-in*2>0)g.fill(x+in,y+row,x+w-in,y+row+1,c);}}
