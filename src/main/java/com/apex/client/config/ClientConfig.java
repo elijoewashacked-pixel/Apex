@@ -16,6 +16,8 @@ public final class ClientConfig {
     private static final Path CONFIG_DIR = Minecraft.getInstance().gameDirectory.toPath().resolve("config");
     private static final Path FILE = CONFIG_DIR.resolve("apex-visuals.json");
     private static final Path PRESET_DIR = CONFIG_DIR.resolve("apex-presets");
+    private static final boolean[] PRESET_CHECKED = new boolean[4];
+    private static final boolean[] PRESET_EXISTS = new boolean[4];
 
     private ClientConfig() {}
 
@@ -68,7 +70,12 @@ public final class ClientConfig {
     }
 
     public static boolean hasPreset(int slot) {
-        return validSlot(slot) && Files.isRegularFile(presetFile(slot));
+        if (!validSlot(slot)) return false;
+        if (!PRESET_CHECKED[slot]) {
+            PRESET_EXISTS[slot] = Files.isRegularFile(presetFile(slot));
+            PRESET_CHECKED[slot] = true;
+        }
+        return PRESET_EXISTS[slot];
     }
 
     public static void savePreset(int slot) {
@@ -77,6 +84,8 @@ public final class ClientConfig {
         try {
             Files.createDirectories(PRESET_DIR);
             Files.copy(FILE, presetFile(slot), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            PRESET_EXISTS[slot] = true;
+            PRESET_CHECKED[slot] = true;
         } catch (IOException exception) {
             System.err.println("[Apex] Could not save preset " + slot + ": " + exception.getMessage());
         }

@@ -11,6 +11,9 @@ public final class PerformanceMonitor {
     private static int nextIndex;
     private static int count;
     private static int latestFps;
+    private static int averageFps;
+    private static int minimumFps;
+    private static int maximumFps;
     private static long nextSampleNanos;
 
     private PerformanceMonitor() {}
@@ -36,6 +39,7 @@ public final class PerformanceMonitor {
         SAMPLES[nextIndex] = latestFps;
         nextIndex = (nextIndex + 1) % CAPACITY;
         count = Math.min(CAPACITY, count + 1);
+        updateStatistics();
     }
 
     public static int latestFps() {
@@ -54,11 +58,38 @@ public final class PerformanceMonitor {
     }
 
     public static int averageFps() {
-        if (count == 0) return 0;
-        long total = 0L;
-        for (int i = 0; i < count; i++) total += sampleAt(i);
-        return (int) Math.round(total / (double) count);
+        return averageFps;
     }
+
+    public static int minimumFps() {
+        return minimumFps;
+    }
+
+    public static int maximumFps() {
+        return maximumFps;
+    }
+
+    private static void updateStatistics() {
+        if (count == 0) {
+            averageFps = 0;
+            minimumFps = 0;
+            maximumFps = 0;
+            return;
+        }
+        long total = 0L;
+        int min = Integer.MAX_VALUE;
+        int max = 0;
+        for (int i = 0; i < count; i++) {
+            int sample = sampleAt(i);
+            total += sample;
+            min = Math.min(min, sample);
+            max = Math.max(max, sample);
+        }
+        averageFps = (int) Math.round(total / (double) count);
+        minimumFps = min;
+        maximumFps = max;
+    }
+}
 
     public static int minimumFps() {
         if (count == 0) return 0;
