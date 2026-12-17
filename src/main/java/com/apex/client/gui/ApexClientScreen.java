@@ -136,9 +136,11 @@ public final class ApexClientScreen extends Screen {
             index++;
         }
 
-        // Customize opens its dedicated live editor below the floating category headers.
-        if (selected == ModuleCategory.CUSTOMIZE) {
-            renderCustomize(g, 164, rgbPhase, rgbPulse);
+        // Category-specific configuration lives below the floating dropdowns.
+        if (selected == ModuleCategory.BLOCKS) {
+            renderBlockPicker(g, 16, rgbPhase, rgbPulse);
+        } else if (selected == ModuleCategory.CUSTOMIZE) {
+            renderCustomize(g, 16, rgbPhase, rgbPulse);
         }
     }
 
@@ -438,9 +440,9 @@ public final class ApexClientScreen extends Screen {
         }
 
         if (selected == ModuleCategory.BLOCKS) {
-            int searchX = panelX + 164;
-            int searchY = panelY + 154;
-            int searchW = panelX + panelW - 18 - searchX;
+            int searchX = 16;
+            int searchY = 154;
+            int searchW = panelW - 34 - searchX;
             if (!inside(mouseX, mouseY, searchX, searchY, searchW, 28)) blockSearchFocused = false;
         }
 
@@ -454,11 +456,11 @@ public final class ApexClientScreen extends Screen {
         }
 
         if (selected == ModuleCategory.BLOCKS) {
-            int contentX = panelX + 164;
-            int contentW = panelX + panelW - 18 - contentX;
-            int settingsY = panelY + 126;
-            int searchY = panelY + 154;
-            int footerY = panelY + panelH - 29;
+            int contentX = 16;
+            int contentW = panelW - 34 - contentX;
+            int settingsY = 126;
+            int searchY = 154;
+            int footerY = panelH - 29;
 
             if (inside(mouseX, mouseY, contentX, searchY, contentW, 28)) {
                 blockSearchFocused = true;
