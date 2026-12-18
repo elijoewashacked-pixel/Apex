@@ -294,7 +294,8 @@ public final class ApexClientScreen extends Screen {
         float animationRate = (!VisualSettings.animationsEnabled || VisualSettings.reducedMotion)
                 ? 1.0f : 1.0f - (float) Math.pow(0.001, delta * 7.0);
         for (int i = 0; i < PAGES.length; i++) {
-            float target = i == selectedPage || i == hovered ? 1.0f : 0.0f;
+            // Hover lightens a wedge but cannot promote it to a second selected wedge.
+            float target = i == hovered && i != selectedPage ? 0.62f : 0.0f;
             segmentHover[i] += (target - segmentHover[i]) * animationRate;
             int start = -122 + i * 60;
             int end = start + 56;
@@ -994,13 +995,13 @@ public final class ApexClientScreen extends Screen {
         int gap = 8;
         int columns = 2;
         int cardW = (detailW - 28 - gap) / columns;
-        int cardH = 43;
+        int cardH = 47;
         themeGridY = detailY + 64;
         for (int i = 0; i < VisualSettings.MATERIAL_NAMES.length; i++) {
             int col = i % columns;
             int row = i / columns;
             int x = detailX + 14 + col * (cardW + gap);
-            int y = themeGridY + row * (cardH + 8);
+            int y = themeGridY + row * (cardH + 7);
             ApexTheme cardTheme = ApexTheme.at(i);
             boolean active = VisualSettings.themeIndex == i;
             boolean hovered = inside(mouseX, mouseY, x, y, cardW, cardH);
@@ -1019,7 +1020,7 @@ public final class ApexClientScreen extends Screen {
 
         int paletteX = detailX + 14;
         int paletteW = detailW - 28;
-        themePaletteY = themeGridY + 5 * (cardH + 8) + 7;
+        themePaletteY = themeGridY + 5 * (cardH + 7) + 7;
         ApexEditorComponents.drawText(g, font, "ACCENT COLOR",
                 paletteX, themePaletteY, ApexTheme.current().textSecondary(), ApexTheme.current());
         drawPaletteRow(g, mouseX, mouseY, paletteX, themePaletteY + 12,
@@ -1100,16 +1101,18 @@ public final class ApexClientScreen extends Screen {
             int cardX = x + col * (cardW + gap);
             int cardY = y + 17 + row * (cardH + gap);
             boolean loaded = PERFORMANCE_MODS_INSTALLED[i];
-            drawGlassSurface(g, cardX, cardY, cardX + cardW, cardY + cardH, 6,
-                    loaded ? 0x832A765F : 0x741A2938,
-                    loaded ? 54 : 30, loaded ? 34 : 18);
+            ApexEditorComponents.drawCard(g, cardX, cardY, cardW, cardH,
+                    ApexTheme.current(), false, loaded);
             String name = PERFORMANCE_MODS[i][0];
             String status = loaded ? "ON" : "—";
             int statusW = font.width(status);
             int maxNameW = Math.max(16, cardW - statusW - 18);
             if (font.width(name) > maxNameW) name = font.plainSubstrByWidth(name, maxNameW);
-            ApexEditorComponents.drawText(g, font, name, cardX + 6, cardY + 8, loaded ? 0xFFE5FFF4 : 0xFFB7C4D3, ApexTheme.current());
-            ApexEditorComponents.drawText(g, font, status, cardX + cardW - statusW - 6, cardY + 8, loaded ? 0xFF9BE7BD : 0xFF7C8CA1, ApexTheme.current());
+            ApexEditorComponents.drawText(g, font, name, cardX + 6, cardY + 8,
+                    ApexTheme.current().textPrimary(), ApexTheme.current());
+            ApexEditorComponents.drawText(g, font, status, cardX + cardW - statusW - 6, cardY + 8,
+                    loaded ? ApexTheme.current().textOnAccent() : ApexTheme.current().textSecondary(),
+                    ApexTheme.current());
         }
 
         int current = PerformanceMonitor.latestFps();
@@ -1167,9 +1170,7 @@ public final class ApexClientScreen extends Screen {
     private void drawProfileCard(GuiGraphics g, int mouseX, int mouseY, int x, int y, int w,
                                  String title, String subtitle) {
         boolean hovered = inside(mouseX, mouseY, x, y, w, 42);
-        drawGlassSurface(g, x, y, x + w, y + 42, 7,
-                hovered ? 0x96345068 : 0x741B2B3C,
-                hovered ? 62 : 34, hovered ? 42 : 20);
+        ApexEditorComponents.drawCard(g, x, y, w, 42, ApexTheme.current(), hovered, false);
         g.fill(x + 7, y + 5, x + 9, y + 37,
                 withAlpha(VisualSettings.accentColor, hovered ? 230 : 130));
         ApexEditorComponents.drawText(g, font, title, x + 14, y + 8, ApexTheme.current().textPrimary(), ApexTheme.current());
@@ -1418,7 +1419,7 @@ public final class ApexClientScreen extends Screen {
             int col = i % 2;
             int row = i / 2;
             int x = detailX + 14 + col * (cardW + gap);
-            int y = themeGridY + row * (cardH + 8);
+            int y = themeGridY + row * (cardH + 7);
             if (inside(mouseX, mouseY, x, y, cardW, cardH)) {
                 VisualSettings.setTheme(i);
                 ClientConfig.save();

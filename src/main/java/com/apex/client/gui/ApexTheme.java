@@ -33,7 +33,7 @@ public record ApexTheme(
                 0xFF172B40, 0xFF2B4158, 0xFF50667C, 0xFFB8CCDE, 0xFF9CB3C8, 0xFFB7D2E8,
                 0xFF29B979, 0xFF8996A7, 0xFF879BAF, 0xFF3D91BA, 0xFFFFFFFF,
                 4, 0xFFE7F0F8, 0xFFBACBDD, 0xFF9FB7CE, 0xFF4B92BD),
-        new ApexTheme(0xFF1E3852, 214, 44, 0xFF9CCCF0, 52, 0xFFD6EEFF, 1, 13,
+        new ApexTheme(0xFF1E3852, 112, 36, 0xFF9CCCF0, 32, 0xFFD6EEFF, 1, 13,
                 0xFFFFFFFF, 112, 0xFF061321, 55, 0xFF000000, 88,
                 0xFFF2F8FF, 0xFFD4E2EF, 0xFFA5B8CC, 0xFF345A78, 0xFF183149, 0xFF2E6385,
                 0xFF31C985, 0xFF65758A, 0xFF2D435A, 0xFF78CFF0, 0xFFFFFFFF,
@@ -154,9 +154,8 @@ public record ApexTheme(
 
     /** High backing opacity keeps the worst-case black/white world pixel from lowering contrast. */
     public int textBackingAlpha() {
-        // Only Frosted Glass needs a local text mat: its blur is intentionally translucent
-        // and dark text must remain legible over both light and dark blurred world regions.
-        return index() == 1 ? 235 : 0;
+        // Frosted Glass uses one panel-wide haze, never individual label chips.
+        return 0;
     }
 
     public boolean needsLightTextOutline() {

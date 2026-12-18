@@ -54,7 +54,7 @@ void main() {
 
     // Preserve the blurred world: the milky veil is intentionally only 27% opaque.
     vec3 haze = vec3(0.88, 0.92, 0.97);
-    vec3 color = mix(blurred, haze, 0.27);
+    vec3 color = mix(blurred, haze, 0.32);
 
     float rimWidth = clamp(min(halfSize.x, halfSize.y) * 0.18, 2.0, 9.0);
     float inside = max(-edgeDistance, 0.0);
