@@ -1008,8 +1008,9 @@ public final class ApexClientScreen extends Screen {
             int y = themeGridY + row * (cardH + 8);
             boolean active = VisualSettings.themeIndex == i;
             boolean hovered = inside(mouseX, mouseY, x, y, cardW, cardH);
-            round(g, x, y, x + cardW, y + cardH,
-                    9, active ? 0xD02A4058 : (hovered ? 0xB9253549 : 0x90131F2D));
+            drawGlassSurface(g, x, y, x + cardW, y + cardH, 9,
+                    active ? 0xA52A4058 : (hovered ? 0x88253549 : 0x74131F2D),
+                    active ? 80 : (hovered ? 58 : 34), active ? 52 : 24);
             g.fill(x + 1, y + 1, x + cardW - 1, y + 2,
                     withAlpha(active ? VisualSettings.accentColor : 0xFFFFFFFF, active ? 210 : 35));
             round(g, x + 10, y + 11, x + 31, y + 32, 6,
@@ -1061,8 +1062,9 @@ public final class ApexClientScreen extends Screen {
         for (int slot = 1; slot <= 3; slot++) {
             int cardY = y + (slot - 1) * 72;
             boolean saved = ClientConfig.hasPreset(slot);
-            round(g, x, cardY, x + w, cardY + 60, 9,
-                    saved ? 0xA52A4054 : 0x88131F2D);
+            drawGlassSurface(g, x, cardY, x + w, cardY + 60, 9,
+                    saved ? 0x8B2A4054 : 0x75131F2D,
+                    saved ? 58 : 34, saved ? 38 : 20);
             g.fill(x + 1, cardY + 1, x + w - 1, cardY + 2,
                     withAlpha(slot == 1 ? VisualSettings.accentColor : 0xFFFFFFFF,
                             slot == 1 ? 145 : 35));
@@ -1092,8 +1094,9 @@ public final class ApexClientScreen extends Screen {
     private void drawPresetButton(GuiGraphics g, int mouseX, int mouseY,
                                   int x, int y, int w, int h, String label, boolean enabled) {
         boolean hovered = inside(mouseX, mouseY, x, y, w, h);
-        round(g, x, y, x + w, y + h, 6,
-                enabled ? (hovered ? 0xD044647F : 0xA32B4359) : 0x63202A35);
+        drawGlassSurface(g, x, y, x + w, y + h, 6,
+                enabled ? (hovered ? 0xA044647F : 0x7F2B4359) : 0x63202A35,
+                hovered ? 65 : 38, hovered ? 45 : 22);
         g.drawString(font, label, x + (w - font.width(label)) / 2, y + 8,
                 enabled ? 0xFFF0F6FC : 0xFF647386, false);
     }
@@ -1114,8 +1117,9 @@ public final class ApexClientScreen extends Screen {
             int cardX = x + col * (cardW + gap);
             int cardY = y + 17 + row * (cardH + gap);
             boolean loaded = PERFORMANCE_MODS_INSTALLED[i];
-            round(g, cardX, cardY, cardX + cardW, cardY + cardH, 6,
-                    loaded ? 0xA52A765F : 0x8B1A2938);
+            drawGlassSurface(g, cardX, cardY, cardX + cardW, cardY + cardH, 6,
+                    loaded ? 0x832A765F : 0x741A2938,
+                    loaded ? 54 : 30, loaded ? 34 : 18);
             String name = PERFORMANCE_MODS[i][0];
             String status = loaded ? "ON" : "—";
             int statusW = font.width(status);
@@ -1152,7 +1156,7 @@ public final class ApexClientScreen extends Screen {
     }
 
     private void drawFpsHistory(GuiGraphics g, int x, int y, int w, int h) {
-        round(g, x, y, x + w, y + h, 8, 0x8C071321);
+        drawGlassSurface(g, x, y, x + w, y + h, 8, 0x78071321, 42, 22);
         g.drawString(font, "GAMEPLAY FPS HISTORY  ·  30s", x + 8, y + 5, 0xFF91A4BA, false);
         int plotX = x + 8;
         int plotY = y + 20;
@@ -1182,8 +1186,9 @@ public final class ApexClientScreen extends Screen {
     private void drawProfileCard(GuiGraphics g, int mouseX, int mouseY, int x, int y, int w,
                                  String title, String subtitle) {
         boolean hovered = inside(mouseX, mouseY, x, y, w, 42);
-        round(g, x, y, x + w, y + 42, 7,
-                hovered ? 0xC0345068 : 0x921B2B3C);
+        drawGlassSurface(g, x, y, x + w, y + 42, 7,
+                hovered ? 0x96345068 : 0x741B2B3C,
+                hovered ? 62 : 34, hovered ? 42 : 20);
         g.fill(x + 7, y + 5, x + 9, y + 37,
                 withAlpha(VisualSettings.accentColor, hovered ? 230 : 130));
         g.drawString(font, title, x + 14, y + 8,
@@ -1194,8 +1199,9 @@ public final class ApexClientScreen extends Screen {
 
     private void drawActionCard(GuiGraphics g, int x, int y, int w, int h,
                                 String title, String subtitle, boolean active) {
-        round(g, x, y, x + w, y + h, 9,
-                active ? 0xB9233B4F : 0x94192231);
+        drawGlassSurface(g, x, y, x + w, y + h, 9,
+                active ? 0x91233B4F : 0x76192231,
+                active ? 62 : 38, 26);
         g.fill(x + 1, y + 1, x + w - 1, y + 2,
                 withAlpha(active ? VisualSettings.accentColor : 0xFFFFFFFF, 100));
         g.drawString(font, title, x + 10, y + 8,
