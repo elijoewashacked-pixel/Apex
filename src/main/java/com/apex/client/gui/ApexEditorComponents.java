@@ -132,12 +132,12 @@ public final class ApexEditorComponents {
                                    int radius, ApexTheme theme, int requestedWidth) {
         int width = Math.max(0, Math.min(3, requestedWidth));
         if (width <= 0) return;
-        drawRounded(g, x1, y1, x2, y2, radius,
-                withAlpha(theme.borderColor(), Math.max(24, theme.borderWidth() == 0 ? 0 : 160)));
-        if (width < 2) {
-            drawRounded(g, x1 + 1, y1 + 1, x2 - 1, y2 - 1, Math.max(0, radius - 1),
-                    withAlpha(theme.surfaceColor(), theme.surfaceAlpha()));
-        }
+        int border = withAlpha(theme.borderColor(), Math.max(24, Math.min(190, 110 + theme.borderWidth() * 30)));
+        int inset = Math.max(1, radius / 2);
+        g.fill(x1 + inset, y1, x2 - inset, y1 + width, border);
+        g.fill(x1 + inset, y2 - width, x2 - inset, y2, border);
+        g.fill(x1, y1 + inset, x1 + width, y2 - inset, border);
+        g.fill(x2 - width, y1 + inset, x2, y2 - inset, border);
     }
 
     private static void drawSpecularRim(GuiGraphics g, int x1, int y1, int x2, int y2,
@@ -254,6 +254,18 @@ public final class ApexEditorComponents {
             g.fill(cx + span[0], cy + span[1], cx + span[2], cy + span[1] + 1,
                     withAlpha(base, alpha));
         }
+    }
+
+    public static void drawSwatch(GuiGraphics g, int x, int y, int w, int h,
+                                  int color, boolean selected, boolean hovered) {
+        ApexTheme t = ApexTheme.current();
+        int outline = selected ? VisualSettings.accentColor : t.borderColor();
+        int outlineAlpha = selected ? 235 : hovered ? 160 : Math.max(55, t.borderWidth() * 70);
+        if (selected || hovered) drawRounded(g, x - 2, y - 2, x + w + 2, y + h + 2,
+                Math.min(t.cornerRadius(), 7), withAlpha(outline, outlineAlpha));
+        drawRounded(g, x, y, x + w, y + h, Math.min(t.cornerRadius(), 5), color);
+        if (selected) drawRounded(g, x + w / 2 - 3, y + h / 2 - 1,
+                x + w / 2 + 3, y + h / 2 + 1, 1, t.sliderKnob());
     }
 
     public static void drawScrollbar(GuiGraphics g, int x, int top, int bottom,

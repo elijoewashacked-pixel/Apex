@@ -99,29 +99,29 @@ public final class ApexHudEditorScreen extends Screen {
         g.drawString(font, "APEX  /  HUD STUDIO", panelX + 15, panelY + 12,
                 0xFFF1F7FF, true);
         g.drawString(font, "LIVE ELEMENT EDITOR  ·  GTA-STYLE RADIAL NAVIGATION",
-                panelX + 15, panelY + 29, 0xFFC1D0E0, true);
+                panelX + 15, panelY + 29, ApexTheme.current().textSecondary(), true);
         ApexEditorComponents.drawPill(g, font, panelX + panelW - 76,
                 panelY + 10, 62, 22, "DONE", false, VisualSettings.accentColor);
 
         g.fill(panelX + 12, panelY + 43, panelX + panelW - 12,
                 panelY + 44, ApexEditorComponents.withAlpha(0xFFFFFFFF, 28));
         g.drawString(font, "SELECTED HUD ELEMENT", inspectorX + 2, panelY + 54,
-                0xFFC1D0E0, true);
+                ApexTheme.current().textSecondary(), true);
         g.drawString(font, selected.label(), inspectorX + 2, panelY + 70,
                 0xFFF1F7FF, true);
         Rect enabled = toggleRect(Toggle.ENABLED);
-        g.drawString(font, "VIS", enabled.x(), enabled.y() + 7, 0xFFF1F6FC, true);
+        g.drawString(font, "VIS", enabled.x(), enabled.y() + 7, ApexTheme.current().textPrimary(), true);
         ApexEditorComponents.drawSwitch(g, enabled.x() + enabled.w() - 38,
                 enabled.y() + 2, 34, 18, settings().enabled ? 1.0f : 0.0f);
         ApexEditorComponents.drawGlassSurface(g, panelX + 14, panelY + 87,
                 panelX + 69, panelY + 108, 7, 0xD5233449, 48, 28, VisualSettings.accentColor);
-        g.drawString(font, "HUD", panelX + 20, panelY + 94, 0xFFF1F6FC, true);
+        g.drawString(font, "HUD", panelX + 20, panelY + 94, ApexTheme.current().textPrimary(), true);
         ApexEditorComponents.drawSwitch(g, panelX + 42, panelY + 89, 23, 17,
                 VisualSettings.hudEnabled ? 1.0f : 0.0f);
         g.drawString(font, "Click an actual HUD item to select + drag it.",
-                panelX + 79, panelY + 94, 0xFFC1D0E0, true);
+                panelX + 79, panelY + 94, ApexTheme.current().textSecondary(), true);
         g.drawString(font, "TAB cycles hidden items  ·  changes apply immediately",
-                panelX + 79, panelY + 107, 0xFFB6C6D8, true);
+                panelX + 79, panelY + 107, ApexTheme.current().textSecondary(), true);
         g.fill(panelX + 12, panelY + 113, panelX + panelW - 12,
                 panelY + 114, ApexEditorComponents.withAlpha(0xFFFFFFFF, 26));
 
@@ -139,7 +139,7 @@ public final class ApexHudEditorScreen extends Screen {
         g.fill(panelX + 12, panelY + panelH - 33, panelX + panelW - 12,
                 panelY + panelH - 32, ApexEditorComponents.withAlpha(0xFFFFFFFF, 28));
         g.drawString(font, "ESC / DONE to return  ·  each HUD item saves independently",
-                panelX + 15, panelY + panelH - 22, 0xFFB6C6D8, true);
+                panelX + 15, panelY + panelH - 22, ApexTheme.current().textSecondary(), true);
 
         Minecraft client = Minecraft.getInstance();
         if (client.player == null) {
@@ -201,7 +201,7 @@ public final class ApexHudEditorScreen extends Screen {
         ApexEditorComponents.drawPill(g, font, reset.x(), reset.y(),
                 reset.w(), reset.h(), "RESET ELEMENT", false, VisualSettings.accentColor);
         g.drawString(font, "Only " + selected.label() + " is modified.",
-                reset.x() + reset.w() + 9, reset.y() + 8, 0xFFB6C6D8, true);
+                reset.x() + reset.w() + 9, reset.y() + 8, ApexTheme.current().textSecondary(), true);
     }
 
     private Property[] activeProperties() {
@@ -250,7 +250,7 @@ public final class ApexHudEditorScreen extends Screen {
     }
 
     private void drawToggle(GuiGraphics g, Toggle toggle, String label, Rect rect) {
-        g.drawString(font, label, rect.x() + 8, rect.y() + 7, 0xFFF1F6FC, true);
+        g.drawString(font, label, rect.x() + 8, rect.y() + 7, ApexTheme.current().textPrimary(), true);
         float target = toggleValue(toggle) ? 1.0f : 0.0f;
         float visual = toggleAnimations.getOrDefault(toggle, target);
         visual += (target - visual) * Math.min(1.0f, toggleFrameDelta * 16.0f);
