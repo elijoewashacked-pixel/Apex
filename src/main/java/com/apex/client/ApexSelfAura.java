@@ -209,8 +209,9 @@ public final class ApexSelfAura {
             side = side.normalize();
             float taper0 = 0.027f + 0.032f * along0;
             float taper1 = 0.027f + 0.032f * along1;
-            float half0 = taper0 * size;
-            float half1 = taper1 * size;
+            // The ribbon is broad at its trailing end and narrows to a pointed leading head.
+            float half0 = (0.012f + 0.054f * (1.0f - along0)) * size;
+            float half1 = (0.012f + 0.054f * (1.0f - along1)) * size;
             float fade0 = (float) Math.sin(Math.PI * along0);
             float fade1 = (float) Math.sin(Math.PI * along1);
             int alpha0 = Math.round((82.0f + 156.0f * fade0) * intensity);
