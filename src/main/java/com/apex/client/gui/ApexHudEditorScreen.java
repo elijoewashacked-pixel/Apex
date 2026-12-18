@@ -1,6 +1,7 @@
 package com.apex.client.gui;
 
 import com.apex.client.ApexHud;
+import com.apex.client.ApexArmorHud;
 import com.apex.client.HudElementId;
 import com.apex.client.HudElementSettings;
 import com.apex.client.VisualSettings;
@@ -30,7 +31,7 @@ public final class ApexHudEditorScreen extends Screen {
             0xFFFFC98B, 0xFF8CAEFF, 0xFF72E3D5, 0xFFFFFFFF
     };
 
-    private enum Property { X, Y, SCALE, OPACITY, BACKGROUND_OPACITY }
+    private enum Property { X, Y, SCALE, OPACITY, BACKGROUND_OPACITY, ARMOR_SPACING }
     private enum Toggle { ENABLED, BACKGROUND, THEME, DYNAMIC, FADE }
     private record Rect(int x, int y, int w, int h) {}
 
@@ -38,6 +39,8 @@ public final class ApexHudEditorScreen extends Screen {
     private final boolean previousHideGui;
     private boolean guiStateRestored;
     private HudElementId selected = HudElementId.FPS;
+    private boolean editingArmorHud;
+    private boolean draggingArmorHud;
     private int panelX, panelY, panelW, panelH;
     private int inspectorX, inspectorW;
     private int contentTop, viewportBottom, viewportHeight, contentHeight;
@@ -51,9 +54,14 @@ public final class ApexHudEditorScreen extends Screen {
     private float toggleFrameDelta;
 
     public ApexHudEditorScreen(Screen parent) {
+        this(parent, false);
+    }
+
+    public ApexHudEditorScreen(Screen parent, boolean editArmorHud) {
         super(Component.literal("Apex HUD Studio"));
         this.parent = parent;
         this.previousHideGui = Minecraft.getInstance().options.hideGui;
+        this.editingArmorHud = editArmorHud;
     }
 
     @Override
@@ -89,7 +97,10 @@ public final class ApexHudEditorScreen extends Screen {
         toggleFrameDelta = lastToggleFrameNanos == 0L ? 0.05f
                 : Math.max(0.0f, Math.min(0.05f, (toggleNow - lastToggleFrameNanos) / 1_000_000_000.0f));
         lastToggleFrameNanos = toggleNow;
-        ApexHud.renderEditorPreview(g, selected);
+        if (!editingArmorHud) ApexHud.renderEditorPreview(g, selected);
+        if (editingArmorHud || (VisualSettings.hudEnabled && VisualSettings.armorHudEnabled)) {
+            ApexArmorHud.renderEditorPreview(g);
+        }
         drawWorldSelection(g);
 
         ApexEditorComponents.drawGlassSurface(g, panelX, panelY, panelX + panelW,
@@ -103,20 +114,27 @@ public final class ApexHudEditorScreen extends Screen {
 
         g.fill(panelX + 12, panelY + 43, panelX + panelW - 12,
                 panelY + 44, ApexEditorComponents.withAlpha(ApexTheme.current().specularColor(), Math.max(14, ApexTheme.current().specularAlpha() / 4)));
-        ApexEditorComponents.drawText(g, font, "SELECTED HUD ELEMENT", inspectorX + 2, panelY + 54, ApexTheme.current().textSecondary(), ApexTheme.current());
-        ApexEditorComponents.drawText(g, font, selected.label(), inspectorX + 2, panelY + 70,
-                ApexTheme.current().textPrimary(), ApexTheme.current());
+        ApexEditorComponents.drawText(g, font, editingArmorHud ? "SELECTED HUD ELEMENT" : "SELECTED HUD ELEMENT",
+                inspectorX + 2, panelY + 54, ApexTheme.current().textSecondary(), ApexTheme.current());
+        ApexEditorComponents.drawText(g, font, editingArmorHud ? "ARMOR HUD" : selected.label(),
+                inspectorX + 2, panelY + 70, ApexTheme.current().textPrimary(), ApexTheme.current());
         Rect enabled = toggleRect(Toggle.ENABLED);
-        ApexEditorComponents.drawText(g, font, "VIS", enabled.x(), enabled.y() + 7, ApexTheme.current().textPrimary(), ApexTheme.current());
+        ApexEditorComponents.drawText(g, font, "VIS", enabled.x(), enabled.y() + 7,
+                ApexTheme.current().textPrimary(), ApexTheme.current());
+        boolean targetEnabled = editingArmorHud ? VisualSettings.armorHudEnabled : settings().enabled;
         ApexEditorComponents.drawSwitch(g, enabled.x() + enabled.w() - 38,
-                enabled.y() + 2, 34, 18, settings().enabled ? 1.0f : 0.0f);
-        ApexEditorComponents.drawGlassSurface(g, panelX + 14, panelY + 87,
-                panelX + 69, panelY + 108, 7, 0xD5233449, 48, 28, VisualSettings.accentColor);
-        ApexEditorComponents.drawText(g, font, "HUD", panelX + 20, panelY + 94, ApexTheme.current().textPrimary(), ApexTheme.current());
-        ApexEditorComponents.drawSwitch(g, panelX + 42, panelY + 89, 23, 17,
-                VisualSettings.hudEnabled ? 1.0f : 0.0f);
-        ApexEditorComponents.drawText(g, font, "Click an actual HUD item to select + drag it.", panelX + 79, panelY + 94, ApexTheme.current().textSecondary(), ApexTheme.current());
-        ApexEditorComponents.drawText(g, font, "TAB cycles hidden items  ·  changes apply immediately", panelX + 79, panelY + 107, ApexTheme.current().textSecondary(), ApexTheme.current());
+                enabled.y() + 2, 34, 18, targetEnabled ? 1.0f : 0.0f);
+
+        ApexEditorComponents.drawPill(g, font, modeRect().x(), modeRect().y(),
+                modeRect().w(), modeRect().h(), editingArmorHud ? "HUD WIDGETS" : "ARMOR HUD",
+                false, VisualSettings.accentColor);
+
+        drawQuickToggle(g, masterHudRect(), "HUD", VisualSettings.hudEnabled);
+        drawQuickToggle(g, armorHudRect(), "ARMOR", VisualSettings.armorHudEnabled);
+        ApexEditorComponents.drawText(g, font, "Drag an item to move it.", panelX + 215, panelY + 93,
+                ApexTheme.current().textSecondary(), ApexTheme.current());
+        ApexEditorComponents.drawText(g, font, "Quick switches stay here while editing.", panelX + 215, panelY + 106,
+                ApexTheme.current().textSecondary(), ApexTheme.current());
         g.fill(panelX + 12, panelY + 113, panelX + panelW - 12,
                 panelY + 114, ApexEditorComponents.withAlpha(ApexTheme.current().specularColor(), Math.max(12, ApexTheme.current().specularAlpha() / 5)));
 
