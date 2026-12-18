@@ -5,13 +5,27 @@ import com.apex.client.VisualSettings;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 
-/** Theme-aware reusable components for every APEX screen and editor. */
+/** Shared, theme-parameterized primitives for the main APEX UI and both live editors. */
 public final class ApexEditorComponents {
     private ApexEditorComponents() {}
 
     public static int primaryText() { return ApexTheme.current().textPrimary(); }
     public static int secondaryText() { return ApexTheme.current().textSecondary(); }
     public static int mutedText() { return ApexTheme.current().textMuted(); }
+
+    public static void drawText(GuiGraphics g, Font font, String text, int x, int y,
+                                int color, ApexTheme theme) {
+        if (theme.needsLightTextOutline()) {
+            int outline = withAlpha(0xFFFFFFFF, 115);
+            g.drawString(font, text, x - 1, y, outline, false);
+            g.drawString(font, text, x + 1, y, outline, false);
+            g.drawString(font, text, x, y - 1, outline, false);
+            g.drawString(font, text, x, y + 1, outline, false);
+            g.drawString(font, text, x, y, color, false);
+        } else {
+            g.drawString(font, text, x, y, color, true);
+        }
+    }
 
     public static void drawGlassSurface(GuiGraphics g, int x1, int y1, int x2, int y2,
                                         int radius, int fill, int rimAlpha, int highlightAlpha,
@@ -24,177 +38,269 @@ public final class ApexEditorComponents {
                                                 int radius, int fill, int rimAlpha,
                                                 int highlightAlpha, int accentColor, int themeIndex) {
         ApexTheme theme = ApexTheme.at(themeIndex);
-        if (x2 - x1 < 4 || y2 - y1 < 4) return;
-        int w = x2 - x1, h = y2 - y1;
-        int r = Math.max(0, Math.min(theme.cornerRadius(), Math.min(w / 2, h / 2)));
         boolean selected = rimAlpha >= 74;
         boolean hovered = !selected && rimAlpha >= 50;
-        int face = selected ? theme.selectedFill() : hovered ? theme.hoverFill() : theme.surfaceColor();
+        boolean pressed = false;
+        drawSurface(g, x1, y1, x2, y2, theme, accentColor,
+                VisualSettings.secondaryColor, hovered, pressed, selected, true);
+    }
 
-        if (theme.elevation() > 0 && theme.outerShadowAlpha() > 0) {
-            int offset = Math.max(1, Math.min(5, (theme.elevation() + 2) / 3));
+    /** All material surfaces are rendered here; the explicit Theme argument also powers picker previews. */
+    public static void drawSurface(GuiGraphics g, int x1, int y1, int x2, int y2,
+                                   ApexTheme theme, int accent, int secondary,
+                                   boolean hovered, boolean pressed, boolean selected) {
+        drawSurface(g, x1, y1, x2, y2, theme, accent, secondary,
+                hovered, pressed, selected, true);
+    }
+
+    private static void drawSurface(GuiGraphics g, int x1, int y1, int x2, int y2,
+                                    ApexTheme theme, int accent, int secondary,
+                                    boolean hovered, boolean pressed, boolean selected,
+                                    boolean allowShadow) {
+        if (x2 - x1 < 3 || y2 - y1 < 3) return;
+        int index = theme.index();
+        int w = x2 - x1;
+        int h = y2 - y1;
+        int radius = Math.max(0, Math.min(theme.cornerRadius(), Math.min(w / 2, h / 2)));
+        int stateColor = selected ? theme.selectedFill()
+                : pressed ? theme.pressedFill() : hovered ? theme.hoverFill() : theme.surfaceColor();
+        // All materials retain their identity while the chosen accent gently tints every surface.
+        float tint = selected ? 0.15f : hovered ? 0.10f : 0.055f;
+        int face = blendRgb(stateColor, accent, tint);
+
+        if (allowShadow && index != 5 && index != 3 && theme.elevation() > 0
+                && theme.outerShadowAlpha() > 0) {
+            int offset = Math.max(1, Math.min(3, (theme.elevation() + 3) / 5));
             drawRounded(g, x1 + offset, y1 + offset, x2 + offset, y2 + offset,
-                    r, withAlpha(theme.outerShadowColor(), theme.outerShadowAlpha()));
+                    radius, withAlpha(theme.outerShadowColor(), theme.outerShadowAlpha()));
         }
 
-        switch (themeIndex) {
-            case 0 -> {
-                if (VisualSettings.liquidGlassEnabled && w >= 150 && h >= 34
-                        && ApexLiquidGlass.draw(g, x1, y1, x2, y2, VisualSettings.liquidGlassStrength)) return;
-                drawRounded(g, x1, y1, x2, y2, r,
-                        withAlpha(face, Math.max(theme.surfaceAlpha(), highlightAlpha + 100)));
-                drawRounded(g, x1 + 1, y1 + 1, x2 - 1, y2 - 1, Math.max(0, r - 1),
-                        withAlpha(theme.hazeColor(), theme.hazeAlpha()));
-                drawSpecularRim(g, x1, y1, x2, y2, r, theme);
-            }
-            case 1 -> {
-                drawRounded(g, x1, y1, x2, y2, r, withAlpha(face, theme.surfaceAlpha()));
-                int haze = Math.min(205, theme.hazeAlpha() + theme.blur());
-                drawRounded(g, x1 + 1, y1 + 1, x2 - 1, y2 - 1, Math.max(0, r - 1),
-                        withAlpha(theme.hazeColor(), haze));
-                if (w > 2 * r + 4) g.fillGradient(x1 + r + 2, y1 + 1, x2 - r - 2,
-                        y1 + Math.max(2, h / 2), withAlpha(theme.specularColor(), theme.specularAlpha()),
-                        withAlpha(theme.hazeColor(), 0));
-                drawBorder(g, x1, y1, x2, y2, r, theme, theme.borderWidth());
-            }
-            case 2 -> {
-                drawRounded(g, x1, y1, x2, y2, r, withAlpha(face, theme.surfaceAlpha()));
-                if (w > 2 * r + 4) g.fillGradient(x1 + r + 1, y1 + 1, x2 - r - 1,
-                        y1 + Math.max(2, h / 2), withAlpha(theme.gradientStart(), 70),
-                        withAlpha(theme.gradientEnd(), 12));
-                drawBorder(g, x1, y1, x2, y2, r, theme, theme.borderWidth());
-                drawSpecularRim(g, x1, y1, x2, y2, r, theme);
-            }
-            case 3 -> {
-                drawRounded(g, x1 + 2, y1 + 3, x2 + 2, y2 + 3, r,
-                        withAlpha(theme.outerShadowColor(), theme.outerShadowAlpha()));
-                drawRounded(g, x1 - 1, y1 - 1, x2 - 1, y2 - 1, r,
-                        withAlpha(theme.specularColor(), theme.specularAlpha() / 2));
-                drawRounded(g, x1, y1, x2, y2, r, withAlpha(face, 255));
-                if (selected || hovered) {
-                    drawRounded(g, x1 + 2, y1 + 2, x2 - 2, y2 - 2,
-                            Math.max(0, r - 2), withAlpha(theme.innerShadowColor(), theme.innerShadowAlpha() / 2));
+        switch (index) {
+            case 0 -> { // Liquid Glass
+                boolean drawn = VisualSettings.liquidGlassEnabled
+                        && ApexLiquidGlass.draw(g, x1, y1, x2, y2, VisualSettings.liquidGlassStrength);
+                if (!drawn) {
+                    drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, 184));
+                    drawRounded(g, x1 + 1, y1 + 1, x2 - 1, y2 - 1,
+                            Math.max(0, radius - 1), withAlpha(theme.hazeColor(), 28));
+                }
+                drawBorder(g, x1, y1, x2, y2, radius, theme, 1,
+                        selected ? 210 : 148);
+                drawSpecularRim(g, x1, y1, x2, y2, radius, theme);
+                if (w > radius * 2 + 8 && h > 6) {
+                    g.fillGradient(x1 + radius + 3, y1 + 2, x2 - radius - 3, y1 + 3,
+                            withAlpha(accent, 142), withAlpha(secondary, 35));
                 }
             }
-            case 4 -> {
-                drawRounded(g, x1 + 1, y1 + 3, x2 + 1, y2 + 3, r,
+            case 1 -> { // Frosted Glass: actual blurred framebuffer + a restrained translucent fallback.
+                boolean blurred = VisualSettings.glassBlur
+                        && ApexLiquidGlass.drawFrosted(g, x1, y1, x2, y2,
+                        VisualSettings.glassBlurStrength);
+                if (!blurred) {
+                    drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, 88));
+                    drawRounded(g, x1 + 1, y1 + 1, x2 - 1, y2 - 1,
+                            Math.max(0, radius - 1), withAlpha(theme.hazeColor(), 68));
+                }
+                drawBorder(g, x1, y1, x2, y2, radius, theme, 1,
+                        selected ? 118 : 72);
+                if (w > radius * 2 + 8 && h > 7) {
+                    g.fillGradient(x1 + radius + 2, y1 + 1, x2 - radius - 2, y1 + 2,
+                            withAlpha(theme.specularColor(), 38), 0x00FFFFFF);
+                }
+            }
+            case 2 -> { // Glassmorphism
+                drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, theme.surfaceAlpha()));
+                if (w > radius * 2 + 6 && h > 5) {
+                    g.fillGradient(x1 + radius + 1, y1 + 1, x2 - radius - 1,
+                            y1 + Math.max(2, h / 2),
+                            withAlpha(blendRgb(theme.gradientStart(), accent, 0.25f), 78),
+                            withAlpha(blendRgb(theme.gradientEnd(), secondary, 0.25f), 12));
+                }
+                drawBorder(g, x1, y1, x2, y2, radius, theme, 1,
+                        selected ? 180 : 120);
+                drawSpecularRim(g, x1, y1, x2, y2, radius, theme);
+            }
+            case 3 -> { // Neumorphism
+                int shadow = withAlpha(theme.outerShadowColor(), theme.outerShadowAlpha());
+                int light = withAlpha(theme.specularColor(), theme.specularAlpha() / 2);
+                if (allowShadow) {
+                    drawRounded(g, x1 + 3, y1 + 4, x2 + 3, y2 + 4, radius, shadow);
+                    drawRounded(g, x1 - 2, y1 - 2, x2 - 2, y2 - 2, radius, light);
+                }
+                drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, 255));
+                if (selected || pressed) {
+                    int inset = withAlpha(theme.innerShadowColor(), theme.innerShadowAlpha() / 2);
+                    drawRounded(g, x1 + 2, y1 + 2, x2 - 2, y1 + 3, 1, inset);
+                    drawRounded(g, x1 + 2, y2 - 3, x2 - 2, y2 - 2, 1,
+                            withAlpha(theme.specularColor(), theme.specularAlpha() / 2));
+                }
+            }
+            case 4 -> { // Skeuomorphism
+                drawRounded(g, x1 + 1, y1 + 3, x2 + 1, y2 + 3, radius,
                         withAlpha(theme.outerShadowColor(), theme.outerShadowAlpha()));
-                drawRounded(g, x1, y1, x2, y2, r, withAlpha(theme.gradientStart(), 255));
-                if (w > 2 * r + 4) g.fillGradient(x1 + r + 1, y1 + 1, x2 - r - 1, y2 - 1,
-                        withAlpha(theme.gradientEnd(), 255), withAlpha(face, 255));
-                drawRounded(g, x1 + 1, y1 + 1, x2 - 1, y1 + 2, Math.min(r, 2),
+                drawRounded(g, x1, y1, x2, y2, radius, withAlpha(theme.gradientStart(), 255));
+                if (w > radius * 2 + 6) {
+                    g.fillGradient(x1 + radius + 1, y1 + 1, x2 - radius - 1, y2 - 1,
+                            withAlpha(blendRgb(theme.gradientEnd(), accent, 0.12f), 255),
+                            withAlpha(blendRgb(face, secondary, 0.10f), 255));
+                }
+                drawRounded(g, x1 + 1, y1 + 1, x2 - 1, y1 + 2, Math.min(radius, 2),
                         withAlpha(theme.specularColor(), theme.specularAlpha()));
-                drawRounded(g, x1 + 2, y2 - 3, x2 - 2, y2 - 1, Math.min(r, 2),
+                drawRounded(g, x1 + 2, y2 - 3, x2 - 2, y2 - 1, Math.min(radius, 2),
                         withAlpha(theme.innerShadowColor(), theme.innerShadowAlpha()));
-                drawBorder(g, x1, y1, x2, y2, r, theme, theme.borderWidth());
+                drawBorder(g, x1, y1, x2, y2, radius, theme, 2,
+                        selected ? 200 : 155);
             }
-            case 5 -> drawRounded(g, x1, y1, x2, y2, r, withAlpha(face, 255));
-            case 6 -> {
-                drawRounded(g, x1, y1, x2, y2, r, withAlpha(face, 255));
-                if (theme.borderWidth() > 0) drawBorder(g, x1, y1, x2, y2, r, theme, theme.borderWidth());
-                if (selected || hovered) drawRounded(g, x1, y1, x2, y2, r,
-                        withAlpha(theme.specularColor(), Math.min(40, theme.specularAlpha() / 3)));
+            case 5 -> { // Flat Design: no blur, gradients, shadows, or bevels.
+                drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, 255));
+                if (selected) {
+                    drawRounded(g, x1, y1, x1 + Math.min(3, w), y2, 1,
+                            withAlpha(accent, 255));
+                }
             }
-            case 7 -> {
-                drawRounded(g, x1 + 2, y1 + 4, x2 + 2, y2 + 4, r,
-                        withAlpha(theme.outerShadowColor(), theme.outerShadowAlpha()));
-                drawRounded(g, x1 + 1, y1 + 1, x2 + 1, y2 + 1, r,
-                        withAlpha(theme.specularColor(), theme.specularAlpha() / 2));
-                drawRounded(g, x1, y1, x2, y2, r, withAlpha(face, theme.surfaceAlpha()));
-                if (w > 2 * r + 4) g.fillGradient(x1 + r + 2, y1 + 1, x2 - r - 2,
-                        y1 + Math.max(2, h / 2), withAlpha(theme.gradientStart(), 54),
-                        withAlpha(theme.gradientEnd(), 12));
+            case 6 -> { // Material Design
+                drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, 255));
+                if (theme.borderWidth() > 0) {
+                    drawBorder(g, x1, y1, x2, y2, radius, theme,
+                            theme.borderWidth(), selected ? 220 : 120);
+                }
+                if (selected || pressed) {
+                    drawRounded(g, x1 + 1, y1 + 1, x2 - 1, y1 + 2, 1,
+                            withAlpha(theme.specularColor(), Math.min(56, theme.specularAlpha() / 2)));
+                }
             }
-            case 8 -> {
-                drawRounded(g, x1, y1, x2, y2, r, withAlpha(face, theme.surfaceAlpha()));
-                int blobH = Math.max(3, Math.min(12, h / 3));
-                g.fillGradient(x1 + r, y1 + 1, x1 + w / 2, y1 + blobH,
-                        withAlpha(VisualSettings.secondaryColor, theme.hazeAlpha()),
-                        withAlpha(VisualSettings.secondaryColor, 0));
-                g.fillGradient(x1 + w / 2, y1 + 1, x2 - r, y1 + blobH,
-                        withAlpha(VisualSettings.accentColor, theme.hazeAlpha()),
-                        withAlpha(VisualSettings.accentColor, 0));
-                drawBorder(g, x1, y1, x2, y2, r, theme, theme.borderWidth());
+            case 7 -> { // Claymorphism
+                if (allowShadow) {
+                    drawRounded(g, x1 + 2, y1 + 4, x2 + 2, y2 + 4, radius,
+                            withAlpha(theme.outerShadowColor(), theme.outerShadowAlpha()));
+                    drawRounded(g, x1 - 1, y1 - 1, x2 - 1, y2 - 1, radius,
+                            withAlpha(theme.specularColor(), theme.specularAlpha() / 2));
+                }
+                drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, 255));
+                if (w > radius * 2 + 8 && h > 5) {
+                    g.fillGradient(x1 + radius + 2, y1 + 1, x2 - radius - 2,
+                            y1 + Math.max(2, h / 3),
+                            withAlpha(theme.gradientStart(), 75),
+                            withAlpha(theme.gradientEnd(), 12));
+                }
+                if (selected) drawBorder(g, x1, y1, x2, y2, radius, theme, 1, 150);
             }
-            case 9 -> {
-                drawRounded(g, x1, y1, x2, y2, r, withAlpha(face, theme.surfaceAlpha()));
+            case 8 -> { // Aurora UI
+                drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, theme.surfaceAlpha()));
+                int blobHeight = Math.max(3, Math.min(14, h / 3));
+                g.fillGradient(x1 + radius, y1 + 1, x1 + w / 2, y1 + blobHeight,
+                        withAlpha(blendRgb(theme.gradientStart(), secondary, 0.30f), theme.hazeAlpha()),
+                        withAlpha(secondary, 0));
+                g.fillGradient(x1 + w / 2, y1 + 1, x2 - radius, y1 + blobHeight,
+                        withAlpha(blendRgb(theme.gradientEnd(), accent, 0.35f), theme.hazeAlpha()),
+                        withAlpha(accent, 0));
+                drawBorder(g, x1, y1, x2, y2, radius, theme, 1,
+                        selected ? 185 : 120);
+            }
+            case 9 -> { // Holographic UI
+                drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, theme.surfaceAlpha()));
                 int bandY = y1 + Math.max(2, h / 4);
-                g.fillGradient(x1 + r, bandY, x2 - r,
-                        Math.min(y2 - 1, bandY + Math.max(3, h / 5)),
-                        withAlpha(theme.gradientStart(), 105), withAlpha(theme.gradientEnd(), 95));
-                drawBorder(g, x1, y1, x2, y2, r, theme, theme.borderWidth());
-                drawSpecularRim(g, x1, y1, x2, y2, r, theme);
+                if (w > radius * 2 + 6) {
+                    g.fillGradient(x1 + radius, bandY, x2 - radius,
+                            Math.min(y2 - 1, bandY + Math.max(3, h / 5)),
+                            withAlpha(blendRgb(theme.gradientStart(), accent, 0.42f), 120),
+                            withAlpha(blendRgb(theme.gradientEnd(), secondary, 0.42f), 106));
+                    for (int scan = y1 + 4; scan < y2 - 3; scan += 5) {
+                        g.fill(x1 + radius, scan, x2 - radius, scan + 1,
+                                withAlpha(scan % 10 == 0 ? accent : secondary, 24));
+                    }
+                }
+                drawBorder(g, x1, y1, x2, y2, radius, theme, 1,
+                        selected ? 225 : 150);
+                drawSpecularRim(g, x1, y1, x2, y2, radius, theme);
             }
+            default -> drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, 255));
         }
     }
 
     private static void drawBorder(GuiGraphics g, int x1, int y1, int x2, int y2,
-                                   int radius, ApexTheme theme, int requestedWidth) {
-        int width = Math.max(0, Math.min(3, requestedWidth));
-        if (width <= 0) return;
-        int border = withAlpha(theme.borderColor(), Math.max(24, Math.min(190, 110 + theme.borderWidth() * 30)));
-        int inset = Math.max(1, radius / 2);
-        g.fill(x1 + inset, y1, x2 - inset, y1 + width, border);
-        g.fill(x1 + inset, y2 - width, x2 - inset, y2, border);
-        g.fill(x1, y1 + inset, x1 + width, y2 - inset, border);
-        g.fill(x2 - width, y1 + inset, x2, y2 - inset, border);
+                                   int radius, ApexTheme theme, int width, int alpha) {
+        width = Math.max(0, Math.min(3, width));
+        if (width == 0 || x2 <= x1 || y2 <= y1) return;
+        int c = withAlpha(theme.borderColor(), alpha);
+        int inset = Math.min(Math.max(1, radius / 2), Math.min(x2 - x1, y2 - y1) / 2);
+        g.fill(x1 + inset, y1, x2 - inset, y1 + width, c);
+        g.fill(x1 + inset, y2 - width, x2 - inset, y2, c);
+        g.fill(x1, y1 + inset, x1 + width, y2 - inset, c);
+        g.fill(x2 - width, y1 + inset, x2, y2 - inset, c);
     }
 
     private static void drawSpecularRim(GuiGraphics g, int x1, int y1, int x2, int y2,
                                         int radius, ApexTheme theme) {
-        if (x2 - x1 <= radius * 2 + 4 || theme.specularAlpha() <= 0) return;
+        if (x2 - x1 <= radius * 2 + 4 || theme.specularAlpha() <= 0 || y2 - y1 < 6) return;
         g.fillGradient(x1 + radius + 2, y1 + 1, x2 - radius - 2,
-                Math.min(y2 - 1, y1 + Math.max(2, (y2 - y1) / 4)),
+                Math.min(y2 - 1, y1 + Math.max(2, (y2 - y1) / 5)),
                 withAlpha(theme.specularColor(), theme.specularAlpha()),
                 withAlpha(theme.specularColor(), 0));
     }
 
     public static void drawButton(GuiGraphics g, Font font, int x, int y, int w, int h,
                                   String label, boolean enabled, boolean hovered, boolean selected) {
-        ApexTheme theme = ApexTheme.current();
-        drawGlassSurfaceForTheme(g, x, y, x + w, y + h, theme.cornerRadius(),
-                theme.surfaceColor(), selected ? 82 : hovered ? 62 : 34,
-                selected ? 72 : hovered ? 48 : 22, VisualSettings.accentColor, VisualSettings.themeIndex);
-        int color = enabled ? theme.textPrimary() : theme.textMuted();
+        drawButton(g, font, x, y, w, h, label, ApexTheme.current(),
+                VisualSettings.accentColor, VisualSettings.secondaryColor, enabled, hovered, selected);
+    }
+
+    public static void drawButton(GuiGraphics g, Font font, int x, int y, int w, int h,
+                                  String label, ApexTheme theme, int accent, int secondary,
+                                  boolean enabled, boolean hovered, boolean selected) {
+        drawSurface(g, x, y, x + w, y + h, theme, accent, secondary, hovered, false, selected);
         String display = font.width(label) > w - 12
                 ? font.plainSubstrByWidth(label, Math.max(1, w - 12)) : label;
-        g.drawString(font, display, x + (w - font.width(display)) / 2,
-                y + (h - font.lineHeight) / 2 + 1, color, true);
+        int color = enabled ? theme.textPrimary() : theme.textMuted();
+        drawText(g, font, display, x + (w - font.width(display)) / 2,
+                y + (h - font.lineHeight) / 2 + 1, color, theme);
     }
 
     public static void drawTab(GuiGraphics g, Font font, int x, int y, int w, int h,
                                String label, boolean active, boolean hovered) {
-        drawGlassSurfaceForTheme(g, x, y, x + w, y + h, themeRadius(),
-                ApexTheme.current().surfaceColor(), active ? 82 : hovered ? 60 : 32,
-                active ? 72 : 24, VisualSettings.accentColor, VisualSettings.themeIndex);
-        ApexTheme t = ApexTheme.current();
+        drawTab(g, font, x, y, w, h, label, ApexTheme.current(),
+                VisualSettings.accentColor, VisualSettings.secondaryColor, active, hovered);
+    }
+
+    public static void drawTab(GuiGraphics g, Font font, int x, int y, int w, int h,
+                               String label, ApexTheme theme, int accent, int secondary,
+                               boolean active, boolean hovered) {
+        drawSurface(g, x, y, x + w, y + h, theme, accent, secondary, hovered, false, active);
         if (active) {
-            drawRounded(g, x + 8, y + 1, x + w - 8, y + 2, 1, withAlpha(VisualSettings.accentColor, 220));
-            drawRounded(g, x + 8, y + h - 2, x + w - 8, y + h - 1, 1, withAlpha(VisualSettings.accentColor, 170));
+            drawRounded(g, x + 8, y + 1, x + w - 8, y + 2, 1, withAlpha(accent, 220));
+            drawRounded(g, x + 8, y + h - 2, x + w - 8, y + h - 1, 1, withAlpha(secondary, 170));
         }
-        String display = font.width(label) > w - 12 ? font.plainSubstrByWidth(label, w - 12) : label;
-        g.drawString(font, display, x + (w - font.width(display)) / 2,
-                y + (h - font.lineHeight) / 2, active ? t.textPrimary() : t.textSecondary(), true);
+        String shown = font.width(label) > w - 12
+                ? font.plainSubstrByWidth(label, Math.max(1, w - 12)) : label;
+        drawText(g, font, shown, x + (w - font.width(shown)) / 2,
+                y + (h - font.lineHeight) / 2,
+                active ? theme.textPrimary() : theme.textSecondary(), theme);
     }
 
     public static int themeRadius() { return ApexTheme.current().cornerRadius(); }
 
     public static void drawToggle(GuiGraphics g, int x, int y, int w, int h, float progress) {
-        ApexTheme t = ApexTheme.current();
+        drawToggle(g, x, y, w, h, ApexTheme.current(), progress);
+    }
+
+    public static void drawToggle(GuiGraphics g, int x, int y, int w, int h,
+                                  ApexTheme theme, float progress) {
         float amount = Math.max(0.0f, Math.min(1.0f, progress));
-        int track = blendRgb(t.toggleOff(), t.toggleOn(), amount);
+        int track = blendRgb(theme.toggleOff(), theme.toggleOn(), amount);
         drawRounded(g, x, y + 1, x + w, y + h + 1, h / 2,
-                withAlpha(t.outerShadowColor(), Math.max(28, t.outerShadowAlpha() / 2)));
+                withAlpha(theme.outerShadowColor(), Math.max(28, theme.outerShadowAlpha() / 2)));
         drawRounded(g, x, y, x + w, y + h, h / 2, track);
-        if (t.specularAlpha() > 0) drawRounded(g, x + 1, y + 1, x + w - 1, y + 2,
-                Math.max(1, h / 3), withAlpha(t.specularColor(), Math.min(75, t.specularAlpha() / 2)));
+        if (theme.specularAlpha() > 0) {
+            drawRounded(g, x + 1, y + 1, x + w - 1, y + 2, Math.max(1, h / 3),
+                    withAlpha(theme.specularColor(), Math.min(75, theme.specularAlpha() / 2)));
+        }
         int knob = Math.max(8, h - 6);
         int knobX = x + 3 + Math.round((w - knob - 6) * amount);
         drawRounded(g, knobX, y + 3, knobX + knob, y + 3 + knob, knob / 2,
-                withAlpha(t.outerShadowColor(), 90));
-        drawRounded(g, knobX, y + 2, knobX + knob, y + 2 + knob, knob / 2, t.sliderKnob());
+                withAlpha(theme.outerShadowColor(), 95));
+        drawRounded(g, knobX, y + 2, knobX + knob, y + 2 + knob, knob / 2, 0xFFF9FBFF);
         drawRounded(g, knobX + 2, y + 3, knobX + knob - 2, y + 5, 1,
-                withAlpha(t.specularColor(), 120));
+                withAlpha(theme.specularColor(), 118));
     }
 
     public static void drawSwitch(GuiGraphics g, int x, int y, int w, int h, float progress) {
@@ -203,74 +309,135 @@ public final class ApexEditorComponents {
 
     public static void drawPill(GuiGraphics g, Font font, int x, int y, int w, int h,
                                 String label, boolean active, int accentColor) {
-        drawButton(g, font, x, y, w, h, label, true, false, active);
+        drawPill(g, font, x, y, w, h, label, ApexTheme.current(), active);
+    }
+
+    public static void drawPill(GuiGraphics g, Font font, int x, int y, int w, int h,
+                                String label, ApexTheme theme, boolean active) {
+        drawButton(g, font, x, y, w, h, label, theme, VisualSettings.accentColor,
+                VisualSettings.secondaryColor, true, false, active);
+    }
+
+    public static void drawSlider(GuiGraphics g, Font font, String label,
+                                  int x, int y, int w, int h,
+                                  double value, double min, double max,
+                                  int accentColor, boolean enabled, boolean hovered) {
+        drawSlider(g, font, label, x, y, w, h, value, min, max,
+                ApexTheme.current(), accentColor, VisualSettings.secondaryColor, enabled, hovered);
     }
 
     public static void drawSlider(GuiGraphics g, Font font, String label,
                                   int x, int y, int w, int h, double value, double min, double max,
-                                  int accentColor, boolean enabled, boolean hovered) {
-        ApexTheme t = ApexTheme.current();
-        drawGlassSurface(g, x, y, x + w, y + h, t.cornerRadius(),
-                t.surfaceColor(), hovered ? 66 : 34, hovered ? 46 : 18, accentColor);
-        String formatted = String.format(java.util.Locale.ROOT, max - min <= 2.5 ? "%.2f" : "%.0f", value);
-        String shown = font.width(label) > w - font.width(formatted) - 24
-                ? font.plainSubstrByWidth(label, Math.max(1, w - font.width(formatted) - 24)) : label;
-        g.drawString(font, shown, x + 8, y + 4, enabled ? t.textPrimary() : t.textMuted(), true);
-        g.drawString(font, formatted, x + w - font.width(formatted) - 8, y + 4,
-                t.textSecondary(), true);
-        int trackX = x + 9, trackRight = x + w - 9, trackY = y + h - 7;
+                                  ApexTheme theme, int accent, int secondary,
+                                  boolean enabled, boolean hovered) {
+        drawSurface(g, x, y, x + w, y + h, theme, accent, secondary, hovered, false, false);
+        String formatted = String.format(java.util.Locale.ROOT,
+                max - min <= 2.5 ? "%.2f" : "%.0f", value);
+        int valueWidth = font.width(formatted);
+        int labelMax = Math.max(1, w - valueWidth - 24);
+        String shown = font.width(label) > labelMax
+                ? font.plainSubstrByWidth(label, labelMax) : label;
+        drawText(g, font, shown, x + 8, y + 3,
+                enabled ? theme.textPrimary() : theme.textMuted(), theme);
+        drawText(g, font, formatted, x + w - valueWidth - 8, y + 3,
+                theme.textSecondary(), theme);
+
+        int trackX = x + 10;
+        int trackRight = x + w - 10;
+        int trackY = y + h - 7;
         int trackW = Math.max(1, trackRight - trackX);
         double amount = Math.max(0.0, Math.min(1.0,
                 (value - min) / Math.max(0.000001, max - min)));
         int knobX = trackX + (int) Math.round(trackW * amount);
-        drawRounded(g, trackX, trackY, trackRight, trackY + 3, 2, t.sliderTrack());
-        drawRounded(g, trackX, trackY, knobX, trackY + 3, 2, t.sliderFill());
-        drawRounded(g, knobX - 4, trackY - 4, knobX + 5, trackY + 5, 5,
-                hovered ? t.textPrimary() : t.sliderKnob());
+        int knobLeft = Math.max(trackX, Math.min(trackRight - 7, knobX - 4));
+        drawRounded(g, trackX, trackY, trackRight, trackY + 3, 2, theme.sliderTrack());
+        drawRounded(g, trackX, trackY, Math.max(trackX + 1, knobX), trackY + 3, 2,
+                withAlpha(blendRgb(theme.sliderFill(), accent, 0.22f), enabled ? 255 : 100));
+        drawRounded(g, knobLeft, trackY - 3, knobLeft + 8, trackY + 5, 4,
+                withAlpha(theme.outerShadowColor(), 90));
+        drawRounded(g, knobLeft, trackY - 4, knobLeft + 8, trackY + 4, 4,
+                hovered ? theme.textPrimary() : theme.sliderKnob());
     }
 
     public static void drawCard(GuiGraphics g, int x, int y, int w, int h,
                                 boolean hovered, boolean selected) {
-        ApexTheme t = ApexTheme.current();
-        drawGlassSurfaceForTheme(g, x, y, x + w, y + h, t.cornerRadius(), t.surfaceColor(),
-                selected ? 82 : hovered ? 62 : 34, selected ? 72 : 24,
-                VisualSettings.accentColor, VisualSettings.themeIndex);
+        drawCard(g, x, y, w, h, ApexTheme.current(), hovered, selected);
+    }
+
+    public static void drawCard(GuiGraphics g, int x, int y, int w, int h,
+                                ApexTheme theme, boolean hovered, boolean selected) {
+        drawSurface(g, x, y, x + w, y + h, theme,
+                VisualSettings.accentColor, VisualSettings.secondaryColor,
+                hovered, false, selected);
+    }
+
+    public static void drawRow(GuiGraphics g, int x, int y, int w, int h,
+                               ApexTheme theme, boolean hovered, boolean selected) {
+        // Rows deliberately omit external drop shadows so adjacent rows cannot bleed outside the stack.
+        drawSurface(g, x, y, x + w, y + h, theme,
+                VisualSettings.accentColor, VisualSettings.secondaryColor,
+                hovered, false, selected, false);
     }
 
     public static void drawRadialSegment(GuiGraphics g, int cx, int cy, int[][] spans,
                                          int themeIndex, int accent, int secondary,
                                          float hover, boolean selected) {
-        ApexTheme t = ApexTheme.at(themeIndex);
+        drawRadialSegment(g, cx, cy, spans, ApexTheme.at(themeIndex), accent, secondary, hover, selected);
+    }
+
+    public static void drawRadialSegment(GuiGraphics g, int cx, int cy, int[][] spans,
+                                         ApexTheme theme, int accent, int secondary,
+                                         float hover, boolean selected) {
         float emphasis = selected ? 1.0f : Math.max(0.0f, Math.min(1.0f, hover));
+        int index = theme.index();
         for (int[] span : spans) {
-            float vertical = (span[1] + 120.0f) / 240.0f;
-            int base = blendRgb(t.radialIdle(), t.radialSelected(), emphasis);
-            if (themeIndex == 0 || themeIndex == 1 || themeIndex == 2
-                    || themeIndex == 8 || themeIndex == 9) {
-                base = blendRgb(accent, secondary, Math.max(0.0f, Math.min(1.0f, vertical)));
-                base = blendRgb(t.radialIdle(), base, selected ? 0.74f : 0.28f + hover * 0.25f);
-            }
-            int alpha = selected ? 224 : Math.round(145 + hover * 54);
+            float vertical = Math.max(0.0f, Math.min(1.0f, (span[1] + 142.0f) / 284.0f));
+            int material = blendRgb(theme.radialIdle(), theme.radialSelected(), emphasis);
+            int spectral = blendRgb(accent, secondary, vertical);
+            int blend = index == 5 ? 0.0f : selected ? 0.65f : 0.18f + hover * 0.24f;
+            int color = blendRgb(material, spectral, blend);
+            int alpha = selected ? 230 : Math.round(150 + hover * 52);
             g.fill(cx + span[0], cy + span[1], cx + span[2], cy + span[1] + 1,
-                    withAlpha(base, alpha));
+                    withAlpha(color, alpha));
         }
     }
 
     public static void drawSwatch(GuiGraphics g, int x, int y, int w, int h,
                                   int color, boolean selected, boolean hovered) {
-        ApexTheme t = ApexTheme.current();
-        int outline = selected ? VisualSettings.accentColor : t.borderColor();
-        int outlineAlpha = selected ? 235 : hovered ? 160 : Math.max(55, t.borderWidth() * 70);
-        if (selected || hovered) drawRounded(g, x - 2, y - 2, x + w + 2, y + h + 2,
-                Math.min(t.cornerRadius(), 7), withAlpha(outline, outlineAlpha));
-        drawRounded(g, x, y, x + w, y + h, Math.min(t.cornerRadius(), 5), color);
-        if (selected) drawRounded(g, x + w / 2 - 3, y + h / 2 - 1,
-                x + w / 2 + 3, y + h / 2 + 1, 1, t.sliderKnob());
+        drawSwatch(g, x, y, w, h, color, ApexTheme.current(), selected, hovered);
+    }
+
+    public static void drawSwatch(GuiGraphics g, int x, int y, int w, int h,
+                                  int color, ApexTheme theme, boolean selected, boolean hovered) {
+        int index = theme.index();
+        int outline = selected ? (theme.needsLightTextOutline() ? 0xFF26384A : theme.textPrimary())
+                : theme.borderColor();
+        int outlineAlpha = selected ? 245 : hovered ? 175 : Math.max(45, theme.borderWidth() * 75);
+        int radius = index == 5 ? 1 : Math.min(theme.cornerRadius(), index == 7 ? 8 : 5);
+        if (index == 3) {
+            drawRounded(g, x + 2, y + 3, x + w + 2, y + h + 3, radius,
+                    withAlpha(theme.outerShadowColor(), theme.outerShadowAlpha()));
+            drawRounded(g, x - 1, y - 1, x + w - 1, y + h - 1, radius,
+                    withAlpha(theme.specularColor(), theme.specularAlpha() / 2));
+        }
+        if (selected || hovered) {
+            drawRounded(g, x - 2, y - 2, x + w + 2, y + h + 2, radius + 2,
+                    withAlpha(outline, outlineAlpha));
+        }
+        drawRounded(g, x, y, x + w, y + h, radius, color);
+        if (index == 4) {
+            drawRounded(g, x + 1, y + 1, x + w - 1, y + 2, 1, 0xBFFFFFFF);
+        }
+        if (selected) {
+            int check = theme.needsLightTextOutline() ? 0xFF203246 : 0xFFFFFFFF;
+            drawRounded(g, x + w / 2 - 3, y + h / 2 - 1,
+                    x + w / 2 + 3, y + h / 2 + 2, 1, check);
+        }
     }
 
     public static void drawScrollbar(GuiGraphics g, int x, int top, int bottom,
                                      int viewportHeight, int contentHeight, int scroll, int accentColor) {
-        ApexTheme t = ApexTheme.current();
+        ApexTheme theme = ApexTheme.current();
         int trackHeight = Math.max(1, bottom - top);
         if (contentHeight <= viewportHeight || contentHeight <= 0) return;
         int thumbHeight = Math.max(24, Math.min(trackHeight,
@@ -278,30 +445,27 @@ public final class ApexEditorComponents {
         int travel = Math.max(0, trackHeight - thumbHeight);
         int maxScroll = Math.max(1, contentHeight - viewportHeight);
         int thumbY = top + Math.round(travel * (scroll / (float) maxScroll));
-        drawRounded(g, x, top, x + 2, bottom, 1, withAlpha(t.sliderTrack(), 150));
-        drawRounded(g, x - 1, thumbY, x + 3, thumbY + thumbHeight, 2, t.sliderFill());
+        drawRounded(g, x, top, x + 2, bottom, 1, withAlpha(theme.sliderTrack(), 150));
+        drawRounded(g, x - 1, thumbY, x + 3, thumbY + thumbHeight, 2, theme.sliderFill());
     }
 
     public static void drawFrostedOverlay(GuiGraphics g, int x1, int y1, int x2, int y2,
                                           float opacity, int accentColor) {
-        float k = Math.max(0.0f, Math.min(1.0f, opacity));
-        if (x2 <= x1 || y2 <= y1 || k <= 0.001f) return;
-        ApexTheme t = ApexTheme.current();
-        int width = x2 - x1, height = y2 - y1;
-        int radius = Math.min(t.cornerRadius(), Math.min(width / 2, height / 2));
-        drawRounded(g, x1, y1, x2, y2, radius, withAlpha(t.surfaceColor(), Math.round(t.surfaceAlpha() * k)));
-        int sheenBottom = Math.min(y2 - 1, y1 + Math.max(2, height / 2));
-        if (x2 - x1 > 2 && sheenBottom > y1 + 1) {
-            g.fillGradient(x1 + 1, y1 + 1, x2 - 1, sheenBottom,
-                    withAlpha(t.specularColor(), Math.round(t.specularAlpha() * k)), 0x00FFFFFF);
-        }
-        g.fill(x1, y1, x2, Math.min(y2, y1 + 1),
-                withAlpha(t.borderColor(), Math.round(t.borderWidth() > 0 ? 160 * k : 0)));
-        if (height > 3) g.fill(x1, y1 + 2, Math.min(x2, x1 + 2), y2 - 1,
-                withAlpha(accentColor, Math.round(82.0f * k)));
+        float amount = Math.max(0.0f, Math.min(1.0f, opacity));
+        if (x2 <= x1 || y2 <= y1 || amount <= 0.001f) return;
+        ApexTheme theme = ApexTheme.current();
+        int w = x2 - x1, h = y2 - y1;
+        int r = Math.min(theme.cornerRadius(), Math.min(w / 2, h / 2));
+        boolean drawn = theme.index() == 1 && VisualSettings.glassBlur
+                && ApexLiquidGlass.drawFrosted(g, x1, y1, x2, y2, VisualSettings.glassBlurStrength);
+        if (!drawn) drawSurface(g, x1, y1, x2, y2, theme,
+                accentColor, VisualSettings.secondaryColor, false, false, false);
+        drawBorder(g, x1, y1, x2, y2, r, theme, Math.max(1, theme.borderWidth()),
+                Math.round(110.0f * amount));
     }
 
-    public static void drawRounded(GuiGraphics g, int x1, int y1, int x2, int y2, int radius, int color) {
+    public static void drawRounded(GuiGraphics g, int x1, int y1, int x2, int y2,
+                                   int radius, int color) {
         if (x2 <= x1 || y2 <= y1) return;
         int r = Math.max(0, Math.min(radius, Math.min((x2 - x1) / 2, (y2 - y1) / 2)));
         if (r == 0) {

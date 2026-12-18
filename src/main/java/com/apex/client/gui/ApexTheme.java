@@ -26,10 +26,12 @@ public record ApexTheme(
                 0xFFF5FAFF, 0xFFD0E0ED, 0xFF9EB2C9, 0xFF2C536F, 0xFF18344A, 0xFF285A73,
                 0xFF32C77A, 0xFF677688, 0xFF344A60, 0xFF78DDF7, 0xFFFFFFFF,
                 6, 0xFF0B1E31, 0xFF163D56, 0xFF9FCBE7, 0xFF4BCBEA),
-        new ApexTheme(0xFFBFCFE0, 246, 78, 0xFFF8FCFF, 112, 0xFFEAF4FF, 1, 20,
-                0xFFFFFFFF, 70, 0xFF71869D, 26, 0xFF0B1B2B, 58,
-                0xFF18283A, 0xFF354A60, 0xFF5A6C80, 0xFFDCE8F3, 0xFFAABBCD, 0xFFC5D9EA,
-                0xFF29B979, 0xFF8996A7, 0xFF8C9FB4, 0xFF3D91BA, 0xFFFFFFFF,
+        // Frosted Glass deliberately uses a translucent blue-gray fallback and a 27% haze.
+        // With the backdrop pipeline available, the same theme samples a broad blurred world frame.
+        new ApexTheme(0xFF607A95, 82, 90, 0xFFF8FCFF, 70, 0xFFD8E5F1, 1, 20,
+                0xFFFFFFFF, 42, 0xFF526B84, 20, 0xFF0B1B2B, 48,
+                0xFF172B40, 0xFF2B4158, 0xFF50667C, 0xFFB8CCDE, 0xFF9CB3C8, 0xFFB7D2E8,
+                0xFF29B979, 0xFF8996A7, 0xFF879BAF, 0xFF3D91BA, 0xFFFFFFFF,
                 4, 0xFFE7F0F8, 0xFFBACBDD, 0xFF9FB7CE, 0xFF4B92BD),
         new ApexTheme(0xFF1E3852, 214, 44, 0xFF9CCCF0, 52, 0xFFD6EEFF, 1, 13,
                 0xFFFFFFFF, 112, 0xFF061321, 55, 0xFF000000, 88,
@@ -79,5 +81,17 @@ public record ApexTheme(
 
     public static ApexTheme at(int index) {
         return THEMES[Math.floorMod(index, THEMES.length)];
+    }
+
+    /** Stable material slot used only to select the material's renderer. */
+    public int index() {
+        for (int i = 0; i < THEMES.length; i++) {
+            if (this == THEMES[i]) return i;
+        }
+        return 0;
+    }
+
+    public boolean needsLightTextOutline() {
+        return index() == 1 || index() == 3 || index() == 7;
     }
 }
