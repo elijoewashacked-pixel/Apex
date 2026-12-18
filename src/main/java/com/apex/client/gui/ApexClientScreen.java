@@ -431,10 +431,16 @@ public final class ApexClientScreen extends Screen {
         float phase = (now % 3000L) / 3000.0f;
         int accent = style == ApexAuraStyle.GOLD_REDEMPTION ? 0xFFFFD36B
                 : style == ApexAuraStyle.DARK_CELESTIA ? 0xFF9A79D8
-                : style == ApexAuraStyle.GLASS_FORM ? 0xFFBFEFFF : VisualSettings.accentColor;
+                : style == ApexAuraStyle.GLASS_FORM ? 0xFFBFEFFF
+                : style == ApexAuraStyle.PRISM_SERAPH ? 0xFF9C83FF
+                : style == ApexAuraStyle.SOLAR_BLOOM ? 0xFFFF9C2E
+                : style == ApexAuraStyle.NEBULA_DRIFT ? 0xFF777CFF : VisualSettings.accentColor;
         int secondary = style == ApexAuraStyle.GOLD_REDEMPTION ? 0xFFFFF2B0
                 : style == ApexAuraStyle.DARK_CELESTIA ? 0xFF3C285C
-                : style == ApexAuraStyle.GLASS_FORM ? 0xFF72CDE6 : VisualSettings.secondaryColor;
+                : style == ApexAuraStyle.GLASS_FORM ? 0xFF72CDE6
+                : style == ApexAuraStyle.PRISM_SERAPH ? 0xFF5CE8EB
+                : style == ApexAuraStyle.SOLAR_BLOOM ? 0xFFFFE7A3
+                : style == ApexAuraStyle.NEBULA_DRIFT ? 0xFF3B2B78 : VisualSettings.secondaryColor;
         switch (style) {
             case RINGS -> {
                 drawPreviewRing(g, cx, cy, 22, 2, withAlpha(accent, 215), phase);
@@ -493,6 +499,43 @@ public final class ApexClientScreen extends Screen {
                 g.fill(cx - 5, cy - 10, cx - 3, cy + 2, withAlpha(0xFFE5FBFF, 190));
                 g.fill(cx + 5, cy - 10, cx + 7, cy - 2, withAlpha(0xFFE5FBFF, 155));
                 g.fill(cx - 5, cy + 8, cx - 3, cy + 18, withAlpha(0xFFFFFFFF, 175));
+            }
+            case PRISM_SERAPH -> {
+                ApexEditorComponents.drawRounded(g, cx - 7, cy - 22, cx + 7, cy + 21,
+                        6, withAlpha(0xFF5241A7, 115));
+                for (int i = 0; i < 3; i++) {
+                    int y0 = cy + 15 - i * 14;
+                    g.fill(cx - 21 + i * 3, y0 - 2, cx + 18 - i * 3, y0,
+                            withAlpha(i == 1 ? secondary : accent, 220));
+                }
+                drawPreviewRing(g, cx, cy - 18, 16, 2, withAlpha(0xFFE4F9FF, 230), phase);
+                g.fill(cx - 22, cy - 19, cx - 12, cy - 16, withAlpha(0xFF66DFFF, 190));
+                g.fill(cx + 12, cy - 19, cx + 22, cy - 16, withAlpha(0xFFFF7BD9, 190));
+            }
+            case SOLAR_BLOOM -> {
+                ApexEditorComponents.drawRounded(g, cx - 6, cy - 11, cx + 6, cy + 22,
+                        5, withAlpha(0xFFFFA82C, 150));
+                for (int i = 0; i < 8; i++) {
+                    float a = phase * 0.5f + i * 6.28318f / 8.0f;
+                    int px = cx + Math.round((float) Math.cos(a) * 16);
+                    int py = cy + Math.round((float) Math.sin(a) * 18);
+                    g.fill(px - 2, py - 5, px + 3, py + 5,
+                            withAlpha(i % 2 == 0 ? accent : secondary, 190));
+                }
+                drawPreviewRing(g, cx, cy - 18, 16, 3, withAlpha(0xFFFFE9A1, 240), phase);
+            }
+            case NEBULA_DRIFT -> {
+                ApexEditorComponents.drawRounded(g, cx - 10, cy - 22, cx + 10, cy + 22,
+                        7, withAlpha(0xFF251C55, 185));
+                ApexEditorComponents.drawRounded(g, cx - 14, cy - 9, cx + 14, cy + 8,
+                        7, withAlpha(0xFF5363B9, 115));
+                drawPreviewRing(g, cx, cy - 17, 19, 2, withAlpha(0xFF83B8FF, 220), phase);
+                drawPreviewRing(g, cx, cy - 17, 13, 1, withAlpha(0xFFC99AFF, 190), -phase);
+                for (int i = 0; i < 7; i++) {
+                    int sx = cx - 18 + ((i * 13 + Math.round(phase * 13)) % 37);
+                    int sy = cy - 20 + (i * 7) % 36;
+                    g.fill(sx, sy, sx + 2, sy + 2, withAlpha(0xFFE2EEFF, 225));
+                }
             }
         }
         String sub = VisualSettings.selfAuraEnabled ? "ENABLED  ·  LIVE IN WORLD"

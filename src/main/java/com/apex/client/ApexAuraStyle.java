@@ -6,7 +6,10 @@ public enum ApexAuraStyle {
     GOLD_REDEMPTION("Gold Redemption"),
     DARK_CELESTIA("Dark Celestia"),
     SOUNDPHILE_HEAVEN("SoundPhile Heaven"),
-    GLASS_FORM("Glass Form");
+    GLASS_FORM("Glass Form"),
+    PRISM_SERAPH("Prism Seraph"),
+    SOLAR_BLOOM("Solar Bloom"),
+    NEBULA_DRIFT("Nebula Drift");
 
     private final String displayName;
 

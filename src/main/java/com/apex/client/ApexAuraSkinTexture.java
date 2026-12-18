@@ -13,8 +13,8 @@ import net.minecraft.resources.Identifier;
  * two possible skin-model variants.
  */
 final class ApexAuraSkinTexture {
-    private static final int SIZE = 64;
-    private static final long UPDATE_INTERVAL_NANOS = 16_666_667L;
+    private static final int SIZE = 256;
+    private static final long UPDATE_INTERVAL_NANOS = 33_333_333L;
     private static final Identifier TEXTURE_ID =
             Identifier.fromNamespaceAndPath("apex", "textures/aura/player_shell");
 
@@ -74,6 +74,9 @@ final class ApexAuraSkinTexture {
             case SOUNDPHILE_HEAVEN -> soundPixel(u, v, time);
             case RINGS -> ringPixel(u, v, time, accent, secondary);
             case GLASS_FORM -> glassPixel(u, v, time);
+            case PRISM_SERAPH -> prismPixel(u, v, time);
+            case SOLAR_BLOOM -> solarPixel(u, v, time);
+            case NEBULA_DRIFT -> nebulaPixel(u, v, time);
         };
     }
 
@@ -168,30 +171,100 @@ final class ApexAuraSkinTexture {
      * Clear liquid-glass coating: a cool transparent body tint, broad curved reflections,
      * razor-thin specular streaks and faint prismatic refraction. No ring motifs are used.
      */
+    /**
+     * A genuinely transparent glass material: the vanilla player skin is rendered underneath
+     * at reduced opacity, while this surface adds curved reflections and softened bevel glints.
+     */
     private static int glassPixel(float u, float v, double time) {
-        float flowA = (float) Math.sin(v * 8.5f + Math.sin(u * 7.0f + time * 0.34) * 1.25f);
-        float flowB = (float) Math.sin(v * 13.0f - u * 5.5f - time * 0.48
-                + Math.sin(u * 11.0f + time * 0.22) * 0.55f);
-        float curveA = u - (0.26f + v * 0.25f + 0.075f * flowA);
-        float curveB = u - (0.73f - v * 0.17f + 0.055f * flowB);
-        float broadReflection = (float) Math.exp(-curveA * curveA * 210.0f);
-        float sharpHighlight = (float) Math.exp(-curveA * curveA * 1500.0f);
-        float secondaryHighlight = (float) Math.exp(-curveB * curveB * 620.0f);
-        float caustic = (float) Math.pow(
-                Math.max(0.0f, 0.5f + 0.5f * Math.sin(u * 21.0f + v * 15.0f - time * 1.15)),
-                7.0f);
-        float iridescence = 0.5f + 0.5f * (float) Math.sin(u * 10.0f - v * 12.0f + time * 0.42);
+        float flowA = (float) Math.sin(v * 9.4f
+                + Math.sin(u * 7.4f + time * 0.28) * 1.55f + time * 0.46);
+        float flowB = (float) Math.sin(v * 15.0f - u * 5.0f
+                + Math.sin(u * 12.0f + time * 0.19) * 0.72f - time * 0.35);
+        float broad = (float) Math.exp(-Math.abs(flowA) * 2.35f);
+        float filament = (float) Math.exp(-Math.abs(flowB) * 8.5f);
+        float curveA = u - (0.23f + v * 0.24f + 0.075f * flowA);
+        float curveB = u - (0.73f - v * 0.18f + 0.052f * flowB);
+        float reflection = (float) Math.exp(-curveA * curveA * 230.0f);
+        float razor = (float) Math.exp(-curveA * curveA * 1500.0f);
+        float secondReflection = (float) Math.exp(-curveB * curveB * 540.0f);
+        float caustic = (float) Math.pow(Math.max(0.0f,
+                0.5f + 0.5f * Math.sin(u * 23.0f + v * 17.0f - time * 0.78)), 8.0f);
+        float prism = 0.5f + 0.5f * (float) Math.sin(u * 9.0f - v * 11.0f + time * 0.31);
 
-        int deepGlass = rgb(26, 63, 82);
-        int blueGlass = rgb(83, 153, 177);
-        int aquaGlass = rgb(145, 220, 232);
-        int pearl = rgb(235, 252, 255);
-        int color = mix(deepGlass, blueGlass, clamp01(0.30f + iridescence * 0.34f));
-        color = mix(color, aquaGlass, clamp01(broadReflection * 0.58f + secondaryHighlight * 0.18f));
-        color = mix(color, pearl, clamp01(sharpHighlight * 0.94f + caustic * 0.30f));
+        int deepGlass = rgb(18, 46, 68);
+        int blueGlass = rgb(60, 126, 158);
+        int aquaGlass = rgb(122, 205, 224);
+        int pearl = rgb(237, 253, 255);
+        int color = mix(deepGlass, blueGlass, clamp01(0.26f + prism * 0.40f + broad * 0.15f));
+        color = mix(color, aquaGlass, clamp01(reflection * 0.62f + secondReflection * 0.28f));
+        color = mix(color, pearl, clamp01(razor * 0.96f + caustic * 0.36f + filament * 0.11f));
 
-        int alpha = clamp8(Math.round(25.0f + broadReflection * 44.0f
-                + secondaryHighlight * 29.0f + sharpHighlight * 116.0f + caustic * 24.0f));
+        int alpha = clamp8(Math.round(24.0f + broad * 27.0f + reflection * 45.0f
+                + secondReflection * 28.0f + razor * 112.0f + caustic * 26.0f));
+        return packAbgr(color, alpha);
+    }
+
+    /** Iridescent crystal ribbons that sweep diagonally over the player model. */
+    private static int prismPixel(float u, float v, double time) {
+        float wave = (float) Math.sin(v * 18.0f
+                + Math.sin(u * 8.0f + time * 0.44) * 2.0f + time * 0.74);
+        float ribbon = (float) Math.exp(-Math.abs(wave) * 3.5f);
+        float glintWave = (float) Math.sin(v * 31.0f - u * 10.0f + time * 1.15);
+        float glint = (float) Math.pow(Math.max(0.0f, 0.5f + 0.5f * glintWave), 9.0f);
+        float spectrum = 0.5f + 0.5f * (float) Math.sin(u * 7.0f + v * 5.0f - time * 0.35);
+        int violet = rgb(96, 68, 214);
+        int cyan = rgb(44, 202, 238);
+        int pink = rgb(224, 94, 211);
+        int pearl = rgb(230, 250, 255);
+        int color = mix(violet, cyan, spectrum);
+        color = mix(color, pink, clamp01((1.0f - spectrum) * 0.46f));
+        color = mix(color, pearl, clamp01(glint * 0.92f + ribbon * 0.18f));
+        int alpha = clamp8(Math.round(48.0f + ribbon * 105.0f + glint * 82.0f));
+        return packAbgr(color, alpha);
+    }
+
+    /** Molten sunrise gradients with narrow, upward-running fire filaments. */
+    private static int solarPixel(float u, float v, double time) {
+        float flame = (float) Math.sin(v * 17.0f
+                + Math.sin(u * 9.0f + time * 0.58) * 2.15f - time * 0.92);
+        float body = (float) Math.exp(-Math.abs(flame) * 2.6f);
+        float coreWave = (float) Math.sin(v * 29.0f - u * 8.0f + time * 1.55);
+        float core = (float) Math.pow(Math.max(0.0f, 0.5f + 0.5f * coreWave), 8.0f);
+        float warmth = 0.5f + 0.5f * (float) Math.sin(u * 6.0f + v * 3.5f + time * 0.21);
+        int ember = rgb(178, 49, 8);
+        int orange = rgb(255, 111, 20);
+        int gold = rgb(255, 190, 48);
+        int ivory = rgb(255, 245, 190);
+        int color = mix(ember, orange, clamp01(0.36f + body * 0.74f));
+        color = mix(color, gold, clamp01(body * 0.42f + warmth * 0.24f));
+        color = mix(color, ivory, clamp01(core * 0.86f));
+        int alpha = clamp8(Math.round(64.0f + body * 86.0f + core * 98.0f));
+        return packAbgr(color, alpha);
+    }
+
+    /** Deep-space clouds with slowly drifting teal and magenta nebula filaments. */
+    private static int nebulaPixel(float u, float v, double time) {
+        float cloudA = (float) Math.sin(u * 10.0f
+                + Math.sin(v * 8.0f + time * 0.18) * 2.2f);
+        float cloudB = (float) Math.cos(v * 13.0f - u * 6.5f + time * 0.23);
+        float cloud = clamp01(0.5f + cloudA * 0.24f + cloudB * 0.26f);
+        float filamentWave = (float) Math.sin(v * 24.0f
+                + Math.sin(u * 8.0f + time * 0.28) * 1.8f - u * 4.0f);
+        float filament = (float) Math.exp(-Math.abs(filamentWave) * 5.4f);
+        float stars = (float) Math.pow(Math.max(0.0f,
+                0.5f + 0.5f * Math.sin(u * 91.0f + v * 67.0f + time * 0.12)), 24.0f);
+        int deep = rgb(8, 12, 38);
+        int violet = rgb(75, 41, 143);
+        int blue = rgb(31, 111, 190);
+        int teal = rgb(66, 203, 201);
+        int magenta = rgb(185, 70, 190);
+        int white = rgb(220, 233, 255);
+        int color = mix(deep, violet, clamp01(0.18f + cloud * 0.86f));
+        color = mix(color, blue, clamp01(filament * 0.58f));
+        color = mix(color, teal, clamp01(filament * 0.28f + cloud * 0.12f));
+        color = mix(color, magenta, clamp01((1.0f - cloud) * 0.20f));
+        color = mix(color, white, clamp01(stars * 0.92f));
+        int alpha = clamp8(Math.round(42.0f + cloud * 64.0f + filament * 72.0f + stars * 76.0f));
         return packAbgr(color, alpha);
     }
 

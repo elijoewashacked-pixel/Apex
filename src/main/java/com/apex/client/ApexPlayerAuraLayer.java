@@ -25,7 +25,7 @@ import net.minecraft.world.entity.player.PlayerModelType;
  * expanded and copies the live player model's part transforms every render.
  */
 public final class ApexPlayerAuraLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
-    private static final float SHELL_DEFORMATION = 0.055f;
+    private static final float SHELL_DEFORMATION = 0.022f;
 
     private final PlayerModel wideShell;
     private final PlayerModel slimShell;
@@ -62,12 +62,20 @@ public final class ApexPlayerAuraLayer extends RenderLayer<AvatarRenderState, Pl
 
         ApexAuraStyle style = ApexAuraStyle.fromIndex(VisualSettings.selfAuraStyle);
         PlayerModel source = getParentModel();
-        PlayerModel shell = state.skin != null && state.skin.model() == PlayerModelType.SLIM
-                ? slimShell : wideShell;
-
-        copyVisibleParts(source, shell);
         Identifier texture = ApexAuraSkinTexture.update(
                 style, VisualSettings.accentColor, VisualSettings.secondaryColor);
+
+        if (style == ApexAuraStyle.GLASS_FORM) {
+            boolean slim = state.skin != null && state.skin.model() == PlayerModelType.SLIM;
+            ApexRoundedGlassGeometry.submit(
+                    source, poseStack, collector,
+                    RenderTypes.entityTranslucent(texture), packedLight, slim);
+            return;
+        }
+
+        PlayerModel shell = state.skin != null && state.skin.model() == PlayerModelType.SLIM
+                ? slimShell : wideShell;
+        copyVisibleParts(source, shell);
 
         ArmorRenderer.submitTransformCopyingModel(
                 source, state,
@@ -75,9 +83,7 @@ public final class ApexPlayerAuraLayer extends RenderLayer<AvatarRenderState, Pl
                 false,
                 collector,
                 poseStack,
-                style == ApexAuraStyle.GLASS_FORM
-                        ? RenderTypes.entityTranslucent(texture)
-                        : RenderTypes.entityTranslucentEmissive(texture),
+                RenderTypes.entityTranslucentEmissive(texture),
                 packedLight,
                 OverlayTexture.NO_OVERLAY,
                 0xFFFFFFFF,

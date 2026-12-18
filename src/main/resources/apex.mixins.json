@@ -6,7 +6,8 @@
     "ItemInHandRendererMixin",
     "GuiMixin",
     "GuiGraphicsAccessor",
-    "RenderPipelinesAccessor"
+    "RenderPipelinesAccessor",
+    "LivingEntityRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

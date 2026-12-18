@@ -151,6 +151,12 @@ public final class ApexSelfAura {
                 case SOUNDPHILE_HEAVEN -> renderSound(glow, radial, star, pose, seconds,
                         drawIntensity, intensity, lx, ly, lz, ux, uy, uz, firstPerson);
                 case GLASS_FORM -> { /* handled by ApexPlayerAuraLayer */ }
+                case PRISM_SERAPH -> renderPrismSeraph(glow, radial, star, pose, seconds,
+                        drawIntensity, lx, ly, lz, ux, uy, uz, firstPerson);
+                case SOLAR_BLOOM -> renderSolarBloom(glow, radial, star, pose, seconds,
+                        drawIntensity, lx, ly, lz, ux, uy, uz, firstPerson);
+                case NEBULA_DRIFT -> renderNebulaDrift(glow, radial, star, smoke, pose, seconds,
+                        drawIntensity, lx, ly, lz, ux, uy, uz, firstPerson);
             }
             drawParticles(radial, star, pose, seconds, drawIntensity, lx, ly, lz, ux, uy, uz, firstPerson, style);
         } finally {
@@ -253,49 +259,17 @@ public final class ApexSelfAura {
     private static void drawGoldNeonHalo(VertexConsumer glow, PoseStack.Pose pose,
                                             double time, float radius, float y, float alpha,
                                             int gold, int ivoryGold) {
-        drawGoldHaloBand(glow, pose, time, radius, y, 0.085f, 0xFFFF8A16,
-                clamp8(Math.round(alpha * 96.0f)));
-        drawGoldHaloBand(glow, pose, time, radius, y, 0.058f, gold,
-                clamp8(Math.round(alpha * 205.0f)));
-        drawGoldHaloBand(glow, pose, time, radius, y, 0.027f, ivoryGold,
-                clamp8(Math.round(alpha * 245.0f)));
-        drawGoldHaloBand(glow, pose, time, radius * 1.075f, y + 0.018f, 0.010f, gold,
-                clamp8(Math.round(alpha * 155.0f)));
-    }
-
-    private static void drawGoldHaloBand(VertexConsumer glow, PoseStack.Pose pose,
-                                         double time, float radius, float y, float halfWidth,
-                                         int color, int alpha) {
-        final int segments = 72;
-        final float tilt = 0.30f;
-        for (int i = 0; i < segments; i++) {
-            float a0 = (float) (time * 0.24 + TAU * i / segments);
-            float a1 = (float) (time * 0.24 + TAU * (i + 1) / segments);
-            float x0 = (float) Math.cos(a0) * radius;
-            float z0 = (float) Math.sin(a0) * radius;
-            float y0 = y + (float) Math.sin(a0) * radius * tilt;
-            float x1 = (float) Math.cos(a1) * radius;
-            float z1 = (float) Math.sin(a1) * radius;
-            float y1 = y + (float) Math.sin(a1) * radius * tilt;
-
-            float nx0 = (float) Math.cos(a0);
-            float ny0 = (float) Math.sin(a0) * tilt;
-            float nz0 = (float) Math.sin(a0);
-            float nl0 = (float) Math.sqrt(nx0 * nx0 + ny0 * ny0 + nz0 * nz0);
-            nx0 /= nl0; ny0 /= nl0; nz0 /= nl0;
-            float nx1 = (float) Math.cos(a1);
-            float ny1 = (float) Math.sin(a1) * tilt;
-            float nz1 = (float) Math.sin(a1);
-            float nl1 = (float) Math.sqrt(nx1 * nx1 + ny1 * ny1 + nz1 * nz1);
-            nx1 /= nl1; ny1 /= nl1; nz1 /= nl1;
-
-            addColorQuad(glow, pose,
-                    x0 - nx0 * halfWidth, y0 - ny0 * halfWidth, z0 - nz0 * halfWidth,
-                    x0 + nx0 * halfWidth, y0 + ny0 * halfWidth, z0 + nz0 * halfWidth,
-                    x1 + nx1 * halfWidth, y1 + ny1 * halfWidth, z1 + nz1 * halfWidth,
-                    x1 - nx1 * halfWidth, y1 - ny1 * halfWidth, z1 - nz1 * halfWidth,
-                    color, alpha);
-        }
+        float nx = 0.28f + 0.055f * (float) Math.sin(time * 0.21);
+        float ny = 0.82f;
+        float nz = 0.48f + 0.07f * (float) Math.cos(time * 0.18);
+        drawHaloTorus3D(glow, pose, time, radius, 0.062f, y,
+                nx, ny, nz, 0.18f, 0xFFFF8A16, clamp8(Math.round(alpha * 96.0f)));
+        drawHaloTorus3D(glow, pose, time, radius, 0.037f, y,
+                nx, ny, nz, 0.18f, gold, clamp8(Math.round(alpha * 224.0f)));
+        drawHaloTorus3D(glow, pose, time, radius, 0.014f, y,
+                nx, ny, nz, 0.18f, ivoryGold, clamp8(Math.round(alpha * 250.0f)));
+        drawHaloTorus3D(glow, pose, time, radius * 1.075f, 0.009f, y + 0.025f,
+                0.52f, 0.58f, 0.63f, -0.36f, gold, clamp8(Math.round(alpha * 168.0f)));
     }
 
     private static void drawGoldAuroraTrails(VertexConsumer glow, PoseStack.Pose pose,
@@ -420,8 +394,6 @@ public final class ApexSelfAura {
             return;
         }
         drawSmokeShell(smoke, pose, time, alpha, black, violet);
-        drawCylinderRing(glow, pose, 0.46f, 0.02f, 2.13f,
-                0xFF756488, Math.round(132 * alpha), Math.round(42 * alpha));
         drawTiltedHalo(glow, radial, pose, -time * 0.25, 0.46f, 2.16f,
                 black, violet, alpha, lx, ly, lz, ux, uy, uz);
         drawFloorBloom(radial, pose, 0.84f, 0.24f, 0.022f,
@@ -459,6 +431,276 @@ public final class ApexSelfAura {
     // -------------------------------------------------------------------------
 
 
+
+    // -------------------------------------------------------------------------
+    // Prism Seraph: iridescent ribbons and a floating, multi-axis crystal halo.
+    // -------------------------------------------------------------------------
+
+    private static void renderPrismSeraph(VertexConsumer glow, VertexConsumer radial,
+                                          VertexConsumer star, PoseStack.Pose pose, double time,
+                                          float alpha, float lx, float ly, float lz,
+                                          float ux, float uy, float uz, boolean firstPerson) {
+        drawHelixRibbon(glow, pose, time, alpha, 0.25f, 1.38f, 0.53f, 0.075f,
+                0.06f, 2.20f, 0xFF55DFFF, 0xFF9B72FF, 0xFFF1FDFF);
+        drawHelixRibbon(glow, pose, time, alpha, 2.34f, 1.38f, 0.56f, 0.067f,
+                0.06f, 2.20f, 0xFFFF72D8, 0xFF8A6BFF, 0xFFE8F8FF);
+        drawHelixRibbon(glow, pose, time, alpha, 4.43f, 1.38f, 0.50f, 0.055f,
+                0.06f, 2.20f, 0xFF4C90FF, 0xFF55E8E7, 0xFFFFFFFF);
+        if (!firstPerson) {
+            float nx = 0.34f + 0.06f * (float) Math.sin(time * 0.24);
+            float ny = 0.73f;
+            float nz = 0.59f + 0.06f * (float) Math.cos(time * 0.20);
+            drawHaloTorus3D(glow, pose, time, 0.50f, 0.036f, 2.18f,
+                    nx, ny, nz, 0.24f, 0xFF9A78FF, clamp8(Math.round(alpha * 175.0f)));
+            drawHaloTorus3D(glow, pose, time, 0.50f, 0.012f, 2.18f,
+                    nx, ny, nz, 0.24f, 0xFFBDFBFF, clamp8(Math.round(alpha * 245.0f)));
+            drawOrbitSparks(radial, star, pose, time, alpha,
+                    0xFF64DDFF, 0xFFFF8CE4, 16, lx, ly, lz, ux, uy, uz);
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // Solar Bloom: broad flame-petals unfurl upward from the player's feet.
+    // -------------------------------------------------------------------------
+
+    private static void renderSolarBloom(VertexConsumer glow, VertexConsumer radial,
+                                         VertexConsumer star, PoseStack.Pose pose, double time,
+                                         float alpha, float lx, float ly, float lz,
+                                         float ux, float uy, float uz, boolean firstPerson) {
+        drawSolarPetals(glow, pose, time, alpha);
+        if (!firstPerson) {
+            float nx = 0.48f + 0.05f * (float) Math.sin(time * 0.17);
+            float ny = 0.70f;
+            float nz = 0.53f + 0.08f * (float) Math.cos(time * 0.19);
+            drawHaloTorus3D(glow, pose, time, 0.52f, 0.052f, 2.20f,
+                    nx, ny, nz, -0.18f, 0xFFFF8A21, clamp8(Math.round(alpha * 102.0f)));
+            drawHaloTorus3D(glow, pose, time, 0.52f, 0.027f, 2.20f,
+                    nx, ny, nz, -0.18f, 0xFFFFC64D, clamp8(Math.round(alpha * 220.0f)));
+            drawHaloTorus3D(glow, pose, time, 0.52f, 0.010f, 2.20f,
+                    nx, ny, nz, -0.18f, 0xFFFFF1B0, clamp8(Math.round(alpha * 248.0f)));
+            drawOrbitSparks(radial, star, pose, time, alpha,
+                    0xFFFF9E27, 0xFFFFF0A8, 18, lx, ly, lz, ux, uy, uz);
+        }
+    }
+
+    // -------------------------------------------------------------------------
+    // Nebula Drift: a soft volumetric cloud, star drift and intersecting 3D halo paths.
+    // -------------------------------------------------------------------------
+
+    private static void renderNebulaDrift(VertexConsumer glow, VertexConsumer radial,
+                                          VertexConsumer star, VertexConsumer smoke,
+                                          PoseStack.Pose pose, double time, float alpha,
+                                          float lx, float ly, float lz,
+                                          float ux, float uy, float uz, boolean firstPerson) {
+        drawSmokeShell(smoke, pose, time, alpha, 0xFF080D27, 0xFF35216F);
+        drawHelixRibbon(glow, pose, time, alpha, 0.12f, 0.92f, 0.46f, 0.048f,
+                0.10f, 2.16f, 0xFF694EFF, 0xFF3E85E9, 0xFFB7AEFF);
+        drawHelixRibbon(glow, pose, time, alpha, 3.15f, -0.86f, 0.49f, 0.042f,
+                0.10f, 2.16f, 0xFF2BA9D8, 0xFF8760E8, 0xFFB8F5FF);
+        if (!firstPerson) {
+            drawHaloTorus3D(glow, pose, time, 0.49f, 0.026f, 2.17f,
+                    0.60f, 0.54f, 0.58f, time * 0.06f,
+                    0xFF7555D9, clamp8(Math.round(alpha * 180.0f)));
+            drawHaloTorus3D(glow, pose, time, 0.43f, 0.009f, 2.12f,
+                    -0.34f, 0.80f, 0.49f, -time * 0.09f,
+                    0xFF6AD9FF, clamp8(Math.round(alpha * 224.0f)));
+            drawOrbitSparks(radial, star, pose, time, alpha,
+                    0xFF5A6FFF, 0xFFB7EDFF, 18, lx, ly, lz, ux, uy, uz);
+        }
+    }
+
+    /**
+     * Build a true 3D tube torus. The ring plane is defined by a 3D normal and
+     * an orthonormal XYZ basis; the tube itself also has depth around that plane.
+     */
+    private static void drawHaloTorus3D(VertexConsumer glow, PoseStack.Pose pose,
+                                        double time, float radius, float tubeRadius, float centerY,
+                                        float normalX, float normalY, float normalZ, float spin,
+                                        int color, int alpha) {
+        float normalLength = (float) Math.sqrt(normalX * normalX
+                + normalY * normalY + normalZ * normalZ);
+        if (normalLength < 1.0e-5f) return;
+        float nx = normalX / normalLength;
+        float ny = normalY / normalLength;
+        float nz = normalZ / normalLength;
+
+        float refX = Math.abs(ny) < 0.88f ? 0.0f : 1.0f;
+        float refY = Math.abs(ny) < 0.88f ? 1.0f : 0.0f;
+        float refZ = 0.0f;
+        float ux = refY * nz - refZ * ny;
+        float uy = refZ * nx - refX * nz;
+        float uz = refX * ny - refY * nx;
+        float uLength = (float) Math.sqrt(ux * ux + uy * uy + uz * uz);
+        ux /= uLength;
+        uy /= uLength;
+        uz /= uLength;
+        float vx = ny * uz - nz * uy;
+        float vy = nz * ux - nx * uz;
+        float vz = nx * uy - ny * ux;
+
+        float rotation = spin + (float) (time * 0.085);
+        float cs = (float) Math.cos(rotation);
+        float sn = (float) Math.sin(rotation);
+        float rx = ux * cs + vx * sn;
+        float ry = uy * cs + vy * sn;
+        float rz = uz * cs + vz * sn;
+        float sx = -ux * sn + vx * cs;
+        float sy = -uy * sn + vy * cs;
+        float sz = -uz * sn + vz * cs;
+
+        final int majorSegments = 40;
+        final int minorSegments = 6;
+        for (int major = 0; major < majorSegments; major++) {
+            float a0 = TAU * major / majorSegments;
+            float a1 = TAU * (major + 1) / majorSegments;
+            float ca0 = (float) Math.cos(a0), sa0 = (float) Math.sin(a0);
+            float ca1 = (float) Math.cos(a1), sa1 = (float) Math.sin(a1);
+            float radial0x = rx * ca0 + sx * sa0;
+            float radial0y = ry * ca0 + sy * sa0;
+            float radial0z = rz * ca0 + sz * sa0;
+            float radial1x = rx * ca1 + sx * sa1;
+            float radial1y = ry * ca1 + sy * sa1;
+            float radial1z = rz * ca1 + sz * sa1;
+
+            for (int minor = 0; minor < minorSegments; minor++) {
+                float b0 = TAU * minor / minorSegments;
+                float b1 = TAU * (minor + 1) / minorSegments;
+                float cb0 = (float) Math.cos(b0), sb0 = (float) Math.sin(b0);
+                float cb1 = (float) Math.cos(b1), sb1 = (float) Math.sin(b1);
+                float rr0 = radius + tubeRadius * cb0;
+                float rr1 = radius + tubeRadius * cb1;
+
+                float x00 = radial0x * rr0 + nx * tubeRadius * sb0;
+                float y00 = centerY + radial0y * rr0 + ny * tubeRadius * sb0;
+                float z00 = radial0z * rr0 + nz * tubeRadius * sb0;
+                float x10 = radial1x * rr0 + nx * tubeRadius * sb0;
+                float y10 = centerY + radial1y * rr0 + ny * tubeRadius * sb0;
+                float z10 = radial1z * rr0 + nz * tubeRadius * sb0;
+                float x11 = radial1x * rr1 + nx * tubeRadius * sb1;
+                float y11 = centerY + radial1y * rr1 + ny * tubeRadius * sb1;
+                float z11 = radial1z * rr1 + nz * tubeRadius * sb1;
+                float x01 = radial0x * rr1 + nx * tubeRadius * sb1;
+                float y01 = centerY + radial0y * rr1 + ny * tubeRadius * sb1;
+                float z01 = radial0z * rr1 + nz * tubeRadius * sb1;
+
+                addColorQuad(glow, pose, x00, y00, z00, x10, y10, z10,
+                        x11, y11, z11, x01, y01, z01, color, alpha);
+            }
+        }
+    }
+
+    /** Smooth, volumetric aurora ribbon that spirals from the feet to the head. */
+    private static void drawHelixRibbon(VertexConsumer glow, PoseStack.Pose pose,
+                                        double time, float alpha, float phase, float turns,
+                                        float radius, float halfWidth, float startY, float endY,
+                                        int edgeColor, int bodyColor, int coreColor) {
+        final int samples = 64;
+        for (int i = 0; i < samples; i++) {
+            float t0 = i / (float) samples;
+            float t1 = (i + 1.0f) / samples;
+            float a0 = phase + (float) (time * 0.22) + t0 * TAU * turns;
+            float a1 = phase + (float) (time * 0.22) + t1 * TAU * turns;
+            float r0 = radius + 0.028f * (float) Math.sin(time * 0.75 + t0 * TAU * 2.0 + phase);
+            float r1 = radius + 0.028f * (float) Math.sin(time * 0.75 + t1 * TAU * 2.0 + phase);
+            float x0 = (float) Math.cos(a0) * r0;
+            float z0 = (float) Math.sin(a0) * r0;
+            float x1 = (float) Math.cos(a1) * r1;
+            float z1 = (float) Math.sin(a1) * r1;
+            float y0 = startY + (endY - startY) * t0
+                    + 0.022f * (float) Math.sin(t0 * TAU * 2.0 + time + phase);
+            float y1 = startY + (endY - startY) * t1
+                    + 0.022f * (float) Math.sin(t1 * TAU * 2.0 + time + phase);
+            float dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
+            float s0x = -(float) Math.sin(a0) * dy;
+            float s0y = (float) Math.sin(a0) * dx - (float) Math.cos(a0) * dz;
+            float s0z = (float) Math.cos(a0) * dy;
+            float s1x = -(float) Math.sin(a1) * dy;
+            float s1y = (float) Math.sin(a1) * dx - (float) Math.cos(a1) * dz;
+            float s1z = (float) Math.cos(a1) * dy;
+            float n0 = (float) Math.sqrt(s0x * s0x + s0y * s0y + s0z * s0z);
+            float n1 = (float) Math.sqrt(s1x * s1x + s1y * s1y + s1z * s1z);
+            if (n0 < 1.0e-5f || n1 < 1.0e-5f) continue;
+            s0x /= n0; s0y /= n0; s0z /= n0;
+            s1x /= n1; s1y /= n1; s1z /= n1;
+            float taper = 0.30f + 0.70f * (float) Math.pow(Math.sin(Math.PI * t0), 0.45);
+            float width = halfWidth * taper;
+
+            addRibbonLayer(glow, pose, x0, y0, z0, s0x, s0y, s0z,
+                    x1, y1, z1, s1x, s1y, s1z, width * 1.60f,
+                    edgeColor, clamp8(Math.round(alpha * 54.0f * taper)));
+            addRibbonLayer(glow, pose, x0, y0, z0, s0x, s0y, s0z,
+                    x1, y1, z1, s1x, s1y, s1z, width * 0.78f,
+                    bodyColor, clamp8(Math.round(alpha * 142.0f * taper)));
+            addRibbonLayer(glow, pose, x0, y0, z0, s0x, s0y, s0z,
+                    x1, y1, z1, s1x, s1y, s1z, width * 0.15f,
+                    coreColor, clamp8(Math.round(alpha * 230.0f * taper)));
+        }
+    }
+
+    /** Petal-shaped strips that open outward, curl upward and taper to a bright point. */
+    private static void drawSolarPetals(VertexConsumer glow, PoseStack.Pose pose,
+                                        double time, float alpha) {
+        final int petals = 8;
+        final int samples = 42;
+        for (int petal = 0; petal < petals; petal++) {
+            float phase = petal * TAU / petals;
+            int outer = petal % 2 == 0 ? 0xFFFF7B19 : 0xFFFF9E26;
+            int center = petal % 2 == 0 ? 0xFFFFBD42 : 0xFFFFD86A;
+            for (int i = 0; i < samples; i++) {
+                float t0 = i / (float) samples;
+                float t1 = (i + 1.0f) / samples;
+                float fan0 = (float) Math.sin(Math.PI * t0);
+                float fan1 = (float) Math.sin(Math.PI * t1);
+                float a0 = phase + (float) (time * 0.16) + 0.44f * fan0;
+                float a1 = phase + (float) (time * 0.16) + 0.44f * fan1;
+                float r0 = 0.12f + 0.55f * fan0 + 0.07f * t0;
+                float r1 = 0.12f + 0.55f * fan1 + 0.07f * t1;
+                float x0 = (float) Math.cos(a0) * r0;
+                float z0 = (float) Math.sin(a0) * r0;
+                float x1 = (float) Math.cos(a1) * r1;
+                float z1 = (float) Math.sin(a1) * r1;
+                float y0 = 0.10f + t0 * 2.12f;
+                float y1 = 0.10f + t1 * 2.12f;
+                float dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
+                float s0x = -(float) Math.sin(a0) * dy;
+                float s0y = (float) Math.sin(a0) * dx - (float) Math.cos(a0) * dz;
+                float s0z = (float) Math.cos(a0) * dy;
+                float s1x = -(float) Math.sin(a1) * dy;
+                float s1y = (float) Math.sin(a1) * dx - (float) Math.cos(a1) * dz;
+                float s1z = (float) Math.cos(a1) * dy;
+                float n0 = (float) Math.sqrt(s0x * s0x + s0y * s0y + s0z * s0z);
+                float n1 = (float) Math.sqrt(s1x * s1x + s1y * s1y + s1z * s1z);
+                if (n0 < 1.0e-5f || n1 < 1.0e-5f) continue;
+                s0x /= n0; s0y /= n0; s0z /= n0;
+                s1x /= n1; s1y /= n1; s1z /= n1;
+                float width = 0.014f + 0.105f * (float) Math.pow(Math.max(0.0f, fan0), 0.82f);
+                float taper = 0.24f + 0.76f * fan0;
+                addRibbonLayer(glow, pose, x0, y0, z0, s0x, s0y, s0z,
+                        x1, y1, z1, s1x, s1y, s1z, width * 1.55f,
+                        outer, clamp8(Math.round(alpha * 61.0f * taper)));
+                addRibbonLayer(glow, pose, x0, y0, z0, s0x, s0y, s0z,
+                        x1, y1, z1, s1x, s1y, s1z, width * 0.78f,
+                        center, clamp8(Math.round(alpha * 160.0f * taper)));
+                addRibbonLayer(glow, pose, x0, y0, z0, s0x, s0y, s0z,
+                        x1, y1, z1, s1x, s1y, s1z, width * 0.13f,
+                        0xFFFFF0BA, clamp8(Math.round(alpha * 240.0f * taper)));
+            }
+        }
+    }
+
+    private static void addRibbonLayer(VertexConsumer glow, PoseStack.Pose pose,
+                                       float x0, float y0, float z0,
+                                       float sx0, float sy0, float sz0,
+                                       float x1, float y1, float z1,
+                                       float sx1, float sy1, float sz1,
+                                       float halfWidth, int color, int alpha) {
+        addColorQuad(glow, pose,
+                x0 - sx0 * halfWidth, y0 - sy0 * halfWidth, z0 - sz0 * halfWidth,
+                x0 + sx0 * halfWidth, y0 + sy0 * halfWidth, z0 + sz0 * halfWidth,
+                x1 + sx1 * halfWidth, y1 + sy1 * halfWidth, z1 + sz1 * halfWidth,
+                x1 - sx1 * halfWidth, y1 - sy1 * halfWidth, z1 - sz1 * halfWidth,
+                color, alpha);
+    }
 
     private static void drawFloorBloom(VertexConsumer radial, PoseStack.Pose pose,
                                        float radius, float width, float y, int color, int alpha,
@@ -572,45 +814,13 @@ public final class ApexSelfAura {
     private static void drawTiltedHalo(VertexConsumer glow, VertexConsumer radial, PoseStack.Pose pose,
                                        double time, float radius, float y, int gold, int edge, float alpha,
                                        float lx, float ly, float lz, float ux, float uy, float uz) {
-        float tilt = 0.28f;
-        float planeNy = -tilt / (float) Math.sqrt(1.0f + tilt * tilt);
-        float planeNz = 1.0f / (float) Math.sqrt(1.0f + tilt * tilt);
-        float halfWidth = 0.014f;
-        for (int i = 0; i < RING_SEGMENTS; i++) {
-            float a0 = (float) (time * 0.34 + TAU * i / RING_SEGMENTS);
-            float a1 = (float) (time * 0.34 + TAU * (i + 1) / RING_SEGMENTS);
-            float x0 = (float) Math.cos(a0) * radius;
-            float z0 = (float) Math.sin(a0) * radius;
-            float y0 = y + (float) Math.sin(a0) * radius * tilt;
-            float x1 = (float) Math.cos(a1) * radius;
-            float z1 = (float) Math.sin(a1) * radius;
-            float y1 = y + (float) Math.sin(a1) * radius * tilt;
-
-            float tx0 = -(float) Math.sin(a0), ty0 = tilt * (float) Math.cos(a0), tz0 = (float) Math.cos(a0);
-            float nx0 = ty0 * planeNz - tz0 * planeNy;
-            float ny0 = -tx0 * planeNz;
-            float nz0 = tx0 * planeNy;
-            float n0 = (float) Math.sqrt(nx0 * nx0 + ny0 * ny0 + nz0 * nz0);
-            nx0 /= n0; ny0 /= n0; nz0 /= n0;
-
-            float tx1 = -(float) Math.sin(a1), ty1 = tilt * (float) Math.cos(a1), tz1 = (float) Math.cos(a1);
-            float nx1 = ty1 * planeNz - tz1 * planeNy;
-            float ny1 = -tx1 * planeNz;
-            float nz1 = tx1 * planeNy;
-            float n1 = (float) Math.sqrt(nx1 * nx1 + ny1 * ny1 + nz1 * nz1);
-            nx1 /= n1; ny1 /= n1; nz1 /= n1;
-
-            addColorQuad(glow, pose,
-                    x0 - nx0 * halfWidth, y0 - ny0 * halfWidth, z0 - nz0 * halfWidth,
-                    x0 + nx0 * halfWidth, y0 + ny0 * halfWidth, z0 + nz0 * halfWidth,
-                    x1 + nx1 * halfWidth, y1 + ny1 * halfWidth, z1 + nz1 * halfWidth,
-                    x1 - nx1 * halfWidth, y1 - ny1 * halfWidth, z1 - nz1 * halfWidth,
-                    edge, clamp8(Math.round(190 * alpha)));
-            if (i % 8 == 0) {
-                drawSprite(radial, pose, x0, y0, z0, 0.028f, 0.028f,
-                        gold, clamp8(Math.round(128 * alpha)), lx, ly, lz, ux, uy, uz);
-            }
-        }
+        float nx = 0.34f + 0.07f * (float) Math.sin(time * 0.23);
+        float ny = 0.72f;
+        float nz = 0.61f + 0.06f * (float) Math.cos(time * 0.19);
+        drawHaloTorus3D(glow, pose, time, radius, 0.026f, y,
+                nx, ny, nz, -0.24f, edge, clamp8(Math.round(190 * alpha)));
+        drawHaloTorus3D(glow, pose, time, radius * 0.88f, 0.009f, y + 0.035f,
+                0.58f, 0.54f, 0.61f, time * 0.12f, gold, clamp8(Math.round(142 * alpha)));
     }
 
     private static void drawSmokeShell(VertexConsumer smoke, PoseStack.Pose pose,
@@ -746,9 +956,10 @@ public final class ApexSelfAura {
         }
         if (active >= desired || RANDOM.nextFloat() > Math.min(0.88f, dt * (36.0f + intensity * 112.0f))) return;
         int color = switch (style) {
-            case GOLD_REDEMPTION -> RANDOM.nextBoolean() ? 0xFFFFC968 : 0xFFFFF0C8;
-            case DARK_CELESTIA -> RANDOM.nextBoolean() ? 0xFF514568 : 0xFFB9B2D0;
+            case GOLD_REDEMPTION, SOLAR_BLOOM -> RANDOM.nextBoolean() ? 0xFFFFC968 : 0xFFFFF0C8;
+            case DARK_CELESTIA, NEBULA_DRIFT -> RANDOM.nextBoolean() ? 0xFF514568 : 0xFFB9B2D0;
             case SOUNDPHILE_HEAVEN -> RANDOM.nextBoolean() ? 0xFF58E9FF : 0xFFFF6DDA;
+            case PRISM_SERAPH -> RANDOM.nextBoolean() ? 0xFF64DFFF : 0xFFFF84E5;
             default -> RANDOM.nextBoolean() ? VisualSettings.accentColor : VisualSettings.secondaryColor;
         };
         for (Particle particle : PARTICLES) {
