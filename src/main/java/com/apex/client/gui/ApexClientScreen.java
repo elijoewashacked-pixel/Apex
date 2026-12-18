@@ -8,6 +8,7 @@ import com.apex.client.HudElementSettings;
 import com.apex.client.ApexCrosshair;
 import com.apex.client.config.ClientConfig;
 import com.apex.client.optimization.PerformanceMonitor;
+import com.apex.client.optimization.ConnectionDiagnostics;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.CloudStatus;
@@ -37,7 +38,7 @@ public final class ApexClientScreen extends Screen {
     private static final int PERFORMANCE_CONTROLS_TOP = 280;
     private static final int PERFORMANCE_ROW_HEIGHT = 23;
     private static final int PERFORMANCE_ROW_GAP = ApexUiMetrics.DENSE_CONTROL_GAP;
-    private static final int PERFORMANCE_CONTROL_COUNT = 13;
+    private static final int PERFORMANCE_CONTROL_COUNT = 14;
     private static final int HUD_CONTROL_TOP = 205;
     private static final int HUD_CONTROL_VIEW_TOP = 197;
     private static final int HUD_CONTROL_ROW_HEIGHT = 21;
@@ -793,6 +794,9 @@ public final class ApexClientScreen extends Screen {
             }
             case 5 -> {
                 Minecraft client = Minecraft.getInstance();
+                addToggle(x, y, w, h, "Connection diagnostics", VisualSettings.connectionEnabled,
+                        value -> VisualSettings.connectionEnabled = value);
+                y += h + gap;
                 addSlider(x, y, w, h, "Render distance (chunks)",
                         client.options.renderDistance().get(), 2, 32,
                         value -> {
@@ -1210,6 +1214,32 @@ public final class ApexClientScreen extends Screen {
                 ApexTheme.current().textPrimary(), ApexTheme.current());
         ApexEditorComponents.drawText(g, font, "Profiles adjust Minecraft graphics options; actual FPS gains vary by system.", x + 1, y + 168, ApexTheme.current().textSecondary(), ApexTheme.current());
 
+        ConnectionDiagnostics.Snapshot connection = ConnectionDiagnostics.snapshot();
+        int connectionY = y + 184;
+        drawGlassSurface(g, x, connectionY, x + detailW - 28, connectionY + 36,
+                7, 0x76101D2B, 38, 20);
+        String connectionTitle = "CONNECTION  ·  " + connection.status();
+        int maxConnectionWidth = Math.max(20, detailW - 50);
+        if (font.width(connectionTitle) > maxConnectionWidth) {
+            connectionTitle = font.plainSubstrByWidth(connectionTitle, maxConnectionWidth);
+        }
+        ApexEditorComponents.drawText(g, font, connectionTitle, x + 9, connectionY + 6,
+                connection.enabled() ? ApexTheme.current().textPrimary() : ApexTheme.current().textSecondary(),
+                ApexTheme.current());
+        String connectionVersions = "SODIUM " + connection.sodiumVersion()
+                + "   VULKANMOD " + connection.vulkanVersion();
+        if (font.width(connectionVersions) > maxConnectionWidth) {
+            connectionVersions = font.plainSubstrByWidth(connectionVersions, maxConnectionWidth);
+        }
+        ApexEditorComponents.drawText(g, font, connectionVersions, x + 9, connectionY + 18,
+                ApexTheme.current().textSecondary(), ApexTheme.current());
+        String connectionNote = connection.note();
+        if (font.width(connectionNote) > maxConnectionWidth) {
+            connectionNote = font.plainSubstrByWidth(connectionNote, maxConnectionWidth);
+        }
+        ApexEditorComponents.drawText(g, font, connectionNote, x + 9, connectionY + 28,
+                ApexTheme.current().textMuted(), ApexTheme.current());
+
         int profileY = detailY + PERFORMANCE_PROFILE_TOP - performanceScroll;
         int profileGap = 7;
         int profileW = (detailW - 28 - profileGap * 2) / 3;
@@ -1598,6 +1628,7 @@ public final class ApexClientScreen extends Screen {
             VisualSettings.selfAuraEnabled = false;
             VisualSettings.selfAuraIntensity = 0.65f;
             VisualSettings.animationSpeed = 1.0f;
+            VisualSettings.connectionEnabled = false;
             VisualSettings.adaptiveRenderDistance = false;
             VisualSettings.adaptiveTargetFps = 120;
             VisualSettings.adaptiveMinRenderDistance = 4;
