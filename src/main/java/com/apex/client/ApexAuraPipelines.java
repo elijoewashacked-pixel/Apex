@@ -4,6 +4,10 @@ import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.DepthTestFunction;
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.AddressMode;
+import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.blaze3d.textures.GpuSampler;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.apex.client.mixin.RenderPipelinesAccessor;
 import net.minecraft.client.Minecraft;
@@ -14,6 +18,7 @@ import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Supplier;
 
 /**
  * Reusable world-aura materials. The generated textures are white masks so per-vertex
@@ -85,15 +90,17 @@ public final class ApexAuraPipelines {
     }
 
     private static RenderType textured(String name, RenderPipeline pipeline, Identifier texture) {
+        Supplier<GpuSampler> sampler = () -> RenderSystem.getSamplerCache().getSampler(
+                AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE,
+                FilterMode.LINEAR, FilterMode.LINEAR, true);
         return RenderType.create(name, RenderSetup.builder(pipeline)
-                .withTexture("Sampler0", texture)
-                .translucent()
+                .withTexture("Sampler0", texture, sampler)
+                .sortOnUpload()
                 .createRenderSetup());
     }
 
     private static void createTexture(Identifier id, NativeImage image) {
         DynamicTexture texture = new DynamicTexture(() -> "APEX procedural aura texture " + id, image);
-        texture.setFilter(true, false);
         Minecraft.getInstance().getTextureManager().register(id, texture);
         texture.upload();
     }

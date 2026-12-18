@@ -126,6 +126,8 @@ public final class ApexSelfAura {
         matrices.pushPose();
         try {
             matrices.translate(world.x - cameraWorld.x, world.y - cameraWorld.y, world.z - cameraWorld.z);
+            float sizeScale = 0.58f + 0.42f * intensity;
+            matrices.scale(sizeScale, sizeScale, sizeScale);
             PoseStack.Pose pose = matrices.last();
             Vector3fc cameraLeft = camera.leftVector();
             Vector3fc cameraUp = camera.upVector();
@@ -155,9 +157,9 @@ public final class ApexSelfAura {
                 case DARK_CELESTIA -> renderDark(glow, radial, star, smoke, pose, seconds,
                         drawIntensity, intensity, lx, ly, lz, ux, uy, uz, firstPerson);
                 case SOUNDPHILE_HEAVEN -> renderSound(glow, radial, star, pose, seconds,
-                        drawIntensity, intensity, lx, ly, lz, ux, uy, uz);
+                        drawIntensity, intensity, lx, ly, lz, ux, uy, uz, firstPerson);
             }
-            drawParticles(radial, star, pose, seconds, drawIntensity, lx, ly, lz, ux, uy, uz);
+            drawParticles(radial, star, pose, seconds, drawIntensity, lx, ly, lz, ux, uy, uz, firstPerson);
         } finally {
             matrices.popPose();
         }
@@ -255,7 +257,7 @@ public final class ApexSelfAura {
     private static void renderSound(VertexConsumer glow, VertexConsumer radial, VertexConsumer star,
                                     PoseStack.Pose pose, double time, float alpha,
                                     float intensity, float lx, float ly, float lz,
-                                    float ux, float uy, float uz) {
+                                    float ux, float uy, float uz, boolean firstPerson) {
         int cyan = 0xFF48E5FF, magenta = 0xFFFF72D6, white = 0xFFFFFFFF;
         for (int i = 0; i < 3; i++) {
             float phase = fract((float) (time * 2.0 + i / 3.0));
@@ -266,8 +268,10 @@ public final class ApexSelfAura {
             drawCylinderRing(glow, pose, radius, 0.026f + phase * 0.012f, 0.034f,
                     color, Math.round(232 * alpha * (1.0f - phase)), Math.round(100 * alpha * (1.0f - phase)));
         }
-        drawEqualizerPrisms(glow, pose, time, alpha, cyan, magenta, white);
-        drawMusicNotes(radial, star, pose, time, alpha, cyan, magenta, lx, ly, lz, ux, uy, uz);
+        if (!firstPerson) {
+            drawEqualizerPrisms(glow, radial, pose, time, alpha, cyan, magenta, white);
+            drawMusicNotes(radial, star, pose, time, alpha, cyan, magenta, lx, ly, lz, ux, uy, uz);
+        }
     }
 
     // -------------------------------------------------------------------------
@@ -345,8 +349,9 @@ public final class ApexSelfAura {
     private static void drawFloorBloom(VertexConsumer radial, PoseStack.Pose pose,
                                        float radius, float width, float y, int color, int alpha,
                                        float lx, float ly, float lz, float ux, float uy, float uz) {
-        drawSprite(radial, pose, 0.0f, y, 0.0f, radius * 1.9f, radius * 1.9f,
-                color, Math.round(alpha * 0.48f), lx, ly, lz, ux, uy, uz);
+        // Fixed XZ billboard keeps the bloom on the floor rather than turning it into a camera-facing disc.
+        drawSpriteFromBasis(radial, pose, 0.0f, y, 0.0f, radius * 0.95f, radius * 0.95f,
+                color, Math.round(alpha * 0.48f), 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f);
         for (int band = 0; band < 5; band++) {
             float inner = radius - width * 0.5f + width * band / 5.0f;
             float outer = radius - width * 0.5f + width * (band + 1) / 5.0f;
@@ -405,6 +410,29 @@ public final class ApexSelfAura {
             addColorQuad(glow, pose, x - w, 0.04f, z, x + w, 0.04f, z,
                     x + w * 0.28f, 2.1f, z + 0.02f, x - w * 0.28f, 2.1f, z - 0.02f,
                     color, clamp8(Math.round(76 * alpha)));
+        }
+    }
+
+    private static void drawOrbitSparks(VertexConsumer radial, VertexConsumer star,
+                                         PoseStack.Pose pose, double time, float alpha,
+                                         int first, int second, int count,
+                                         float lx, float ly, float lz,
+                                         float ux, float uy, float uz) {
+        for (int i = 0; i < count; i++) {
+            float phase = fract((float) (time * 0.23 + i / (float) count));
+            float angle = (float) (time * 0.46 + i * TAU / count);
+            float radius = 0.49f + 0.12f * (float) Math.sin(i * 2.37 + time * 0.6);
+            float x = (float) Math.cos(angle) * radius;
+            float z = (float) Math.sin(angle) * radius;
+            float y = 0.34f + phase * 1.86f;
+            int color = mix(first, second, i / (float) Math.max(1, count - 1));
+            int alphaNow = clamp8(Math.round(alpha * 176 * (1.0f - phase * 0.42f)));
+            float size = 0.038f + 0.018f * (float) Math.sin(time * 3.2 + i);
+            drawSprite(radial, pose, x, y, z, size * 2.4f, size * 2.4f,
+                    color, alphaNow, lx, ly, lz, ux, uy, uz);
+            drawSprite(star, pose, x, y, z, size, size,
+                    0xFFFFFFFF, clamp8(Math.round(alpha * 250 * (1.0f - phase))),
+                    lx, ly, lz, ux, uy, uz);
         }
     }
 
@@ -496,8 +524,9 @@ public final class ApexSelfAura {
         }
     }
 
-    private static void drawEqualizerPrisms(VertexConsumer glow, PoseStack.Pose pose,
-                                             double time, float alpha, int first, int second, int white) {
+    private static void drawEqualizerPrisms(VertexConsumer glow, VertexConsumer radial,
+                                             PoseStack.Pose pose, double time, float alpha,
+                                             int first, int second, int white) {
         for (int bar = 0; bar < SOUND_BARS; bar++) {
             float angle = TAU * bar / SOUND_BARS + (float) time * 0.12f;
             float ca = (float) Math.cos(angle), sa = (float) Math.sin(angle);
@@ -528,7 +557,7 @@ public final class ApexSelfAura {
             addColorQuad(glow, pose, ix0, height, iz0, ix1, height, iz1,
                     ox1, height, oz1, ox0, height, oz0, white, clamp8(Math.round(alpha * 255)));
             // Glow base softly blooms onto the floor below each bar.
-            drawSpriteFromBasis(glow, pose, ca * 0.66f, 0.07f, sa * 0.66f,
+            drawSpriteFromBasis(radial, pose, ca * 0.66f, 0.07f, sa * 0.66f,
                     0.075f, 0.075f, color, clamp8(Math.round(alpha * 135)),
                     tx, 0.0f, tz, 0.0f, 1.0f, 0.0f);
         }
@@ -604,8 +633,10 @@ public final class ApexSelfAura {
 
     private static void drawParticles(VertexConsumer radial, VertexConsumer star, PoseStack.Pose pose,
                                       double time, float alpha,
-                                      float lx, float ly, float lz, float ux, float uy, float uz) {
-        for (int i = 0; i < PARTICLES.length; i++) {
+                                      float lx, float ly, float lz, float ux, float uy, float uz,
+                                      boolean firstPerson) {
+        int limit = firstPerson ? 20 : PARTICLES.length;
+        for (int i = 0; i < limit; i++) {
             Particle p = PARTICLES[i];
             if (!p.active) continue;
             float life = p.age / p.lifetime;
