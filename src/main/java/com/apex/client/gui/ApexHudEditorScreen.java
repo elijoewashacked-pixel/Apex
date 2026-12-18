@@ -67,9 +67,13 @@ public final class ApexHudEditorScreen extends Screen {
     @Override
     protected void init() {
         panelW = Math.max(1, Math.min(PANEL_WIDTH, width - 16));
-        panelH = Math.max(1, Math.min(MAX_PANEL_HEIGHT, height - 16));
+        panelH = editingArmorHud
+                ? Math.max(1, Math.min(460, height - 88))
+                : Math.max(1, Math.min(MAX_PANEL_HEIGHT, height - 16));
         panelX = Math.max(8, width - panelW - 8);
-        panelY = Math.max(8, (height - panelH) / 2);
+        panelY = editingArmorHud
+                ? Math.max(8, height - panelH - 8)
+                : Math.max(8, (height - panelH) / 2);
         inspectorX = panelX + 14;
         inspectorW = Math.max(1, panelW - 28);
         contentTop = panelY + 119;
@@ -566,7 +570,10 @@ public final class ApexHudEditorScreen extends Screen {
     }
 
     private void beginArmorWorldDrag(double mx, double my) {
-        editingArmorHud = true;
+        if (!editingArmorHud) {
+            editingArmorHud = true;
+            init();
+        }
         draggingArmorHud = true;
         ApexArmorHud.Bounds bounds = ApexArmorHud.getBounds(Minecraft.getInstance());
         if (bounds == null) return;
@@ -671,7 +678,7 @@ public final class ApexHudEditorScreen extends Screen {
             draggingArmorHud = false;
             draggingProperty = null;
             scroll = 0;
-            updateContentHeight();
+            init();
             return true;
         }
 
