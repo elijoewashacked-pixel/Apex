@@ -13,6 +13,8 @@ public final class ApexHud {
     private static String cachedFpsLine = "FPS  --";
     private static String cachedCoordinatesLine = "XYZ  --";
     private static String cachedPingLine = "PING  --";
+    private static String cachedWorldTimeLine = "TIME  --:--";
+    private static String cachedBiomeLine = "BIOME  --";
 
     private ApexHud() {}
 
@@ -62,29 +64,64 @@ public final class ApexHud {
                 cachedPingLine = playerInfo == null ? "PING  --"
                         : "PING  " + playerInfo.getLatency() + " ms";
             }
+            if (VisualSettings.hudShowWorldTime && client.level != null) {
+                long ticks = Math.floorMod(client.level.getDayTime(), 24_000L);
+                int hours = (int) ((ticks / 1_000L + 6L) % 24L);
+                int minutes = (int) ((ticks % 1_000L) * 60L / 1_000L);
+                cachedWorldTimeLine = "TIME  " + twoDigits(hours) + ":" + twoDigits(minutes);
+            }
+            if (VisualSettings.hudShowBiome && client.level != null) {
+                String registeredName = client.level.getBiome(client.player.blockPosition()).getRegisteredName();
+                int separator = registeredName.indexOf(':');
+                String biomeName = separator >= 0 ? registeredName.substring(separator + 1) : registeredName;
+                cachedBiomeLine = "BIOME  " + biomeName.replace('_', ' ').toUpperCase(java.util.Locale.ROOT);
+            }
             lastTextUpdateNanos = now;
         }
 
         String firstLine = null;
         String secondLine = null;
         String thirdLine = null;
+        String fourthLine = null;
+        String fifthLine = null;
         if (VisualSettings.hudShowFps) firstLine = cachedFpsLine;
         if (VisualSettings.hudShowCoordinates) {
             if (firstLine == null) firstLine = cachedCoordinatesLine;
             else if (secondLine == null) secondLine = cachedCoordinatesLine;
-            else thirdLine = cachedCoordinatesLine;
+            else if (thirdLine == null) thirdLine = cachedCoordinatesLine;
+            else if (fourthLine == null) fourthLine = cachedCoordinatesLine;
+            else fifthLine = cachedCoordinatesLine;
         }
         if (VisualSettings.hudShowPing) {
             if (firstLine == null) firstLine = cachedPingLine;
             else if (secondLine == null) secondLine = cachedPingLine;
-            else thirdLine = cachedPingLine;
+            else if (thirdLine == null) thirdLine = cachedPingLine;
+            else if (fourthLine == null) fourthLine = cachedPingLine;
+            else fifthLine = cachedPingLine;
+        }
+        if (VisualSettings.hudShowWorldTime) {
+            if (firstLine == null) firstLine = cachedWorldTimeLine;
+            else if (secondLine == null) secondLine = cachedWorldTimeLine;
+            else if (thirdLine == null) thirdLine = cachedWorldTimeLine;
+            else if (fourthLine == null) fourthLine = cachedWorldTimeLine;
+            else fifthLine = cachedWorldTimeLine;
+        }
+        if (VisualSettings.hudShowBiome) {
+            if (firstLine == null) firstLine = cachedBiomeLine;
+            else if (secondLine == null) secondLine = cachedBiomeLine;
+            else if (thirdLine == null) thirdLine = cachedBiomeLine;
+            else if (fourthLine == null) fourthLine = cachedBiomeLine;
+            else fifthLine = cachedBiomeLine;
         }
         if (firstLine == null) return;
 
-        int lineCount = thirdLine != null ? 3 : secondLine != null ? 2 : 1;
+        int lineCount = fifthLine != null ? 5 : fourthLine != null ? 4
+                : thirdLine != null ? 3 : secondLine != null ? 2 : 1;
         int maxWidth = Math.max(client.font.width(firstLine),
                 Math.max(secondLine == null ? 0 : client.font.width(secondLine),
-                        thirdLine == null ? 0 : client.font.width(thirdLine)));
+                Math.max(thirdLine == null ? 0 : client.font.width(thirdLine),
+                Math.max(fourthLine == null ? 0 : client.font.width(fourthLine),
+                        fifthLine == null ? 0 : client.font.width(fifthLine)))));
         int rowHeight = client.font.lineHeight + 5;
         int totalHeight = lineCount * rowHeight + 8;
 
@@ -127,6 +164,12 @@ public final class ApexHud {
         if (thirdLine != null) {
             drawHudLine(graphics, client, thirdLine, 2, rowHeight, textVisibility, phase);
         }
+        if (fourthLine != null) {
+            drawHudLine(graphics, client, fourthLine, 3, rowHeight, textVisibility, phase);
+        }
+        if (fifthLine != null) {
+            drawHudLine(graphics, client, fifthLine, 4, rowHeight, textVisibility, phase);
+        }
 
         graphics.pose().popMatrix();
     }
@@ -142,6 +185,10 @@ public final class ApexHud {
         int shadow = withAlpha(0xFF000000, Math.round(visibility * 145.0f));
         graphics.drawString(client.font, line, 2, y + 1, shadow, false);
         graphics.drawString(client.font, line, 1, y, color, false);
+    }
+
+    private static String twoDigits(int value) {
+        return value < 10 ? "0" + value : Integer.toString(value);
     }
 
     private static String formatCoordinate(double value) {

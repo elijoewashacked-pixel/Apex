@@ -36,6 +36,8 @@ public final class ClientConfig {
             root.addProperty("hudShowFps", VisualSettings.hudShowFps);
             root.addProperty("hudShowCoordinates", VisualSettings.hudShowCoordinates);
             root.addProperty("hudShowPing", VisualSettings.hudShowPing);
+            root.addProperty("hudShowWorldTime", VisualSettings.hudShowWorldTime);
+            root.addProperty("hudShowBiome", VisualSettings.hudShowBiome);
             root.addProperty("customCrosshairEnabled", VisualSettings.customCrosshairEnabled);
             root.addProperty("crosshairStyle", VisualSettings.crosshairStyle);
             root.addProperty("crosshairSize", VisualSettings.crosshairSize);
@@ -123,6 +125,8 @@ public final class ClientConfig {
             VisualSettings.hudShowFps = bool(root, "hudShowFps", VisualSettings.hudShowFps);
             VisualSettings.hudShowCoordinates = bool(root, "hudShowCoordinates", VisualSettings.hudShowCoordinates);
             VisualSettings.hudShowPing = bool(root, "hudShowPing", VisualSettings.hudShowPing);
+            VisualSettings.hudShowWorldTime = bool(root, "hudShowWorldTime", VisualSettings.hudShowWorldTime);
+            VisualSettings.hudShowBiome = bool(root, "hudShowBiome", VisualSettings.hudShowBiome);
             VisualSettings.customCrosshairEnabled = bool(root, "customCrosshairEnabled", VisualSettings.customCrosshairEnabled);
             VisualSettings.crosshairStyle = integer(root, "crosshairStyle", VisualSettings.crosshairStyle);
             VisualSettings.crosshairSize = decimal(root, "crosshairSize", VisualSettings.crosshairSize);

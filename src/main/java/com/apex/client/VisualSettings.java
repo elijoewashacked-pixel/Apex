@@ -27,6 +27,8 @@ public final class VisualSettings {
     public static boolean hudShowFps = true;
     public static boolean hudShowCoordinates = true;
     public static boolean hudShowPing = true;
+    public static boolean hudShowWorldTime = false;
+    public static boolean hudShowBiome = false;
     public static boolean customCrosshairEnabled = false;
     public static int crosshairStyle = 1;
     public static float crosshairSize = 7.0f;

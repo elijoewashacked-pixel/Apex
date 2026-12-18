@@ -32,11 +32,11 @@ public final class ApexClientScreen extends Screen {
     private static final int PERFORMANCE_ROW_HEIGHT = 23;
     private static final int PERFORMANCE_ROW_GAP = 2;
     private static final int PERFORMANCE_CONTROL_COUNT = 13;
-    private static final int HUD_CONTROL_TOP = 178;
-    private static final int HUD_CONTROL_VIEW_TOP = 170;
-    private static final int HUD_CONTROL_ROW_HEIGHT = 22;
-    private static final int HUD_CONTROL_ROW_GAP = 2;
-    private static final int HUD_CONTROL_COUNT = 14;
+    private static final int HUD_CONTROL_TOP = 205;
+    private static final int HUD_CONTROL_VIEW_TOP = 197;
+    private static final int HUD_CONTROL_ROW_HEIGHT = 21;
+    private static final int HUD_CONTROL_ROW_GAP = 1;
+    private static final int HUD_CONTROL_COUNT = 16;
     private static final int MAX_CACHED_CORNER_RADIUS = 24;
     private static final int[][] ROUND_CORNER_INSETS = buildRoundCornerInsets();
     private static final int[][] CENTER_DISC_OUTER = buildDiscSpans(INNER_RADIUS - 5);
@@ -116,6 +116,8 @@ public final class ApexClientScreen extends Screen {
     private String hudPreviewFpsText = "FPS  --";
     private String hudPreviewCoordinatesText = "XYZ  --";
     private String hudPreviewPingText = "PING  --";
+    private String hudPreviewTimeText = "TIME  --:--";
+    private String hudPreviewBiomeText = "BIOME  --";
     private int performanceScroll;
     private int hudScroll;
 
@@ -353,7 +355,7 @@ public final class ApexClientScreen extends Screen {
         hudPreviewCanvasX = detailX + 14;
         hudPreviewCanvasY = detailY + 62;
         hudPreviewCanvasW = detailW - 28;
-        hudPreviewCanvasH = 104;
+        hudPreviewCanvasH = 130;
 
         round(g, hudPreviewCanvasX, hudPreviewCanvasY,
                 hudPreviewCanvasX + hudPreviewCanvasW, hudPreviewCanvasY + hudPreviewCanvasH,
@@ -368,10 +370,12 @@ public final class ApexClientScreen extends Screen {
         int safeHeight = Math.max(1, hudPreviewCanvasH - 32);
         int guiWidth = Math.max(1, client.getWindow().getGuiScaledWidth());
         int guiHeight = Math.max(1, client.getWindow().getGuiScaledHeight());
-        hudPreviewElementW = Math.min(164, Math.max(100, hudPreviewCanvasW - 32));
+        hudPreviewElementW = Math.min(230, Math.max(100, hudPreviewCanvasW - 32));
         int previewLines = (VisualSettings.hudShowFps ? 1 : 0)
                 + (VisualSettings.hudShowCoordinates ? 1 : 0)
-                + (VisualSettings.hudShowPing ? 1 : 0);
+                + (VisualSettings.hudShowPing ? 1 : 0)
+                + (VisualSettings.hudShowWorldTime ? 1 : 0)
+                + (VisualSettings.hudShowBiome ? 1 : 0);
         hudPreviewElementH = Math.max(18, 8 + previewLines * 14);
         int usableX = Math.max(1, safeWidth - hudPreviewElementW);
         int usableY = Math.max(1, safeHeight - hudPreviewElementH);
@@ -421,8 +425,18 @@ public final class ApexClientScreen extends Screen {
             previewLineY += 14;
         }
         if (VisualSettings.hudShowPing) {
-            g.drawString(font, hudPreviewPingText, hudPreviewElementX + 5,
-                    hudPreviewElementY + previewLineY, VisualSettings.secondaryColor, false);
+            drawPreviewRow(g, hudPreviewPingText, hudPreviewElementX, hudPreviewElementY,
+                    previewLineY, hudPreviewElementW, VisualSettings.secondaryColor, previewTextAlpha);
+            previewLineY += 14;
+        }
+        if (VisualSettings.hudShowWorldTime) {
+            drawPreviewRow(g, hudPreviewTimeText, hudPreviewElementX, hudPreviewElementY,
+                    previewLineY, hudPreviewElementW, VisualSettings.secondaryColor, previewTextAlpha);
+            previewLineY += 14;
+        }
+        if (VisualSettings.hudShowBiome) {
+            drawPreviewRow(g, hudPreviewBiomeText, hudPreviewElementX, hudPreviewElementY,
+                    previewLineY, hudPreviewElementW, VisualSettings.secondaryColor, previewTextAlpha);
         }
         if (VisualSettings.customCrosshairEnabled) {
             ApexCrosshair.drawPreview(g,
@@ -437,6 +451,15 @@ public final class ApexClientScreen extends Screen {
             g.drawString(font, "DRAG", hudPreviewElementX + hudPreviewElementW - 35,
                     hudPreviewElementY - 10, 0xFFFFFFFF, false);
         }
+    }
+
+    private void drawPreviewRow(GuiGraphics g, String value, int x, int y,
+                                int lineY, int maxWidth, int color, int alpha) {
+        String line = value;
+        if (font.width(line) > maxWidth - 10) {
+            line = font.plainSubstrByWidth(line, Math.max(24, maxWidth - 14));
+        }
+        g.drawString(font, line, x + 5, y + lineY, withAlpha(color, alpha), false);
     }
 
     private void updateHudPreviewTelemetry(Minecraft client) {
@@ -459,6 +482,25 @@ public final class ApexClientScreen extends Screen {
                 : connection.getPlayerInfo(client.player.getUUID());
         hudPreviewPingText = playerInfo == null ? "PING  --"
                 : "PING  " + playerInfo.getLatency() + " ms";
+
+        if (client.level != null) {
+            long ticks = Math.floorMod(client.level.getDayTime(), 24_000L);
+            int hours = (int) ((ticks / 1_000L + 6L) % 24L);
+            int minutes = (int) ((ticks % 1_000L) * 60L / 1_000L);
+            hudPreviewTimeText = "TIME  " + (hours < 10 ? "0" : "") + hours
+                    + ":" + (minutes < 10 ? "0" : "") + minutes;
+        } else {
+            hudPreviewTimeText = "TIME  --:--";
+        }
+
+        if (client.player != null && client.level != null) {
+            String registeredName = client.level.getBiome(client.player.blockPosition()).getRegisteredName();
+            int separator = registeredName.indexOf(':');
+            String biomeName = separator >= 0 ? registeredName.substring(separator + 1) : registeredName;
+            hudPreviewBiomeText = "BIOME  " + biomeName.replace('_', ' ').toUpperCase(java.util.Locale.ROOT);
+        } else {
+            hudPreviewBiomeText = "BIOME  --";
+        }
     }
 
     private static int snapPosition(double position, int range) {
@@ -570,6 +612,12 @@ public final class ApexClientScreen extends Screen {
                 y += h + gap;
                 addToggle(x, y, w, h, "Show ping", VisualSettings.hudShowPing,
                         value -> VisualSettings.hudShowPing = value);
+                y += h + gap;
+                addToggle(x, y, w, h, "Show world time", VisualSettings.hudShowWorldTime,
+                        value -> VisualSettings.hudShowWorldTime = value);
+                y += h + gap;
+                addToggle(x, y, w, h, "Show biome", VisualSettings.hudShowBiome,
+                        value -> VisualSettings.hudShowBiome = value);
                 y += h + gap;
                 addToggle(x, y, w, h, "Custom crosshair", VisualSettings.customCrosshairEnabled,
                         value -> VisualSettings.customCrosshairEnabled = value);
@@ -1415,6 +1463,8 @@ public final class ApexClientScreen extends Screen {
             VisualSettings.hudShowFps = true;
             VisualSettings.hudShowCoordinates = true;
             VisualSettings.hudShowPing = true;
+            VisualSettings.hudShowWorldTime = false;
+            VisualSettings.hudShowBiome = false;
             VisualSettings.customCrosshairEnabled = false;
             VisualSettings.crosshairStyle = 1;
             VisualSettings.crosshairSize = 7.0f;
