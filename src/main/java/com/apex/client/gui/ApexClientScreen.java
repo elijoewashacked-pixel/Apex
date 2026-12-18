@@ -752,7 +752,7 @@ public final class ApexClientScreen extends Screen {
                 || label.equals("Simulation distance (chunks)")
                 || label.equals("FPS limit") || label.equals("Adaptive target FPS")
                 || label.equals("Minimum render distance")
-                || label.equals("Maximum render distance");
+                || label.equals("Maximum render distance") || label.equals("Reticle size");
         String displayValue = label.equals("FPS limit") && value >= 260.0
                 ? "UNLIMITED"
                 : wholeNumber ? Integer.toString((int) Math.round(value))

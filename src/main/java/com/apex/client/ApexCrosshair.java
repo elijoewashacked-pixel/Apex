@@ -38,7 +38,6 @@ public final class ApexCrosshair {
             }
             case 1 -> {
                 int gap = 2;
-                int thickness = 2;
                 drawOutlinedRect(graphics, centerX - gap - size, centerY - 1,
                         centerX - gap, centerY + 1, color);
                 drawOutlinedRect(graphics, centerX + gap, centerY - 1,
@@ -61,12 +60,15 @@ public final class ApexCrosshair {
                 }
             }
             default -> {
-                for (int offset = -size; offset <= size; offset++) {
-                    drawOutlinedRect(graphics, centerX + offset - 1, centerY + offset - 1,
-                            centerX + offset + 1, centerY + offset + 1, color);
-                    drawOutlinedRect(graphics, centerX + offset - 1, centerY - offset - 1,
-                            centerX + offset + 1, centerY - offset + 1, color);
-                }
+                int thickness = 2;
+                drawOutlinedRect(graphics, centerX - size, centerY - size,
+                        centerX + size + 1, centerY - size + thickness, color);
+                drawOutlinedRect(graphics, centerX - size, centerY + size - thickness + 1,
+                        centerX + size + 1, centerY + size + 1, color);
+                drawOutlinedRect(graphics, centerX - size, centerY - size,
+                        centerX - size + thickness, centerY + size + 1, color);
+                drawOutlinedRect(graphics, centerX + size - thickness + 1, centerY - size,
+                        centerX + size + 1, centerY + size + 1, color);
             }
         }
     }
