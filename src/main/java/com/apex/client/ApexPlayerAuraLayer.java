@@ -75,7 +75,9 @@ public final class ApexPlayerAuraLayer extends RenderLayer<AvatarRenderState, Pl
                 false,
                 collector,
                 poseStack,
-                RenderTypes.entityTranslucentEmissive(texture),
+                style == ApexAuraStyle.GLASS_FORM
+                        ? RenderTypes.entityTranslucent(texture)
+                        : RenderTypes.entityTranslucentEmissive(texture),
                 packedLight,
                 OverlayTexture.NO_OVERLAY,
                 0xFFFFFFFF,
