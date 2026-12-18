@@ -405,13 +405,18 @@ public final class ApexClientScreen extends Screen {
         int x = hudPreviewCanvasX + 9;
         String text = font.width(value) > maxWidth
                 ? font.plainSubstrByWidth(value, maxWidth - 4) : value;
-        int width = Math.min(maxWidth, font.width(text) + 14);
+        int labelWidth = font.width(label);
+        int availableTextWidth = Math.max(1, maxWidth - labelWidth - 20);
+        if (font.width(text) > availableTextWidth) {
+            text = font.plainSubstrByWidth(text, availableTextWidth);
+        }
+        int width = Math.min(maxWidth, labelWidth + font.width(text) + 18);
         if (VisualSettings.hudBackground) {
             drawGlassSurface(g, x, rowY - 2, x + width, rowY + 12,
                     4, 0x88101D2C, 38, 22);
         }
         g.drawString(font, label, x + 5, rowY, 0xFF8095AC, false);
-        g.drawString(font, text, x + Math.max(5, width - font.width(text) - 5), rowY,
+        g.drawString(font, text, x + width - font.width(text) - 5, rowY,
                 withAlpha(VisualSettings.accentColor, alpha), false);
     }
 

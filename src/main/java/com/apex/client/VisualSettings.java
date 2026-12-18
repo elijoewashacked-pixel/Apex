@@ -45,16 +45,16 @@ public final class VisualSettings {
     public static int hudFpsY = 14;
     public static float hudFpsScale = 1.0f;
     public static int hudCoordinatesX = 14;
-    public static int hudCoordinatesY = 30;
+    public static int hudCoordinatesY = 34;
     public static float hudCoordinatesScale = 1.0f;
     public static int hudPingX = 14;
-    public static int hudPingY = 46;
+    public static int hudPingY = 54;
     public static float hudPingScale = 1.0f;
     public static int hudWorldTimeX = 14;
-    public static int hudWorldTimeY = 62;
+    public static int hudWorldTimeY = 74;
     public static float hudWorldTimeScale = 1.0f;
     public static int hudBiomeX = 14;
-    public static int hudBiomeY = 78;
+    public static int hudBiomeY = 94;
     public static float hudBiomeScale = 1.0f;
 
     public static boolean animationsEnabled = true;

@@ -48,8 +48,8 @@ public final class ApexHudEditorScreen extends Screen {
 
     @Override
     protected void init() {
-        panelW = Math.min(PANEL_WIDTH, Math.max(250, width - 16));
-        panelH = Math.min(MAX_PANEL_HEIGHT, Math.max(220, height - 16));
+        panelW = Math.max(1, Math.min(PANEL_WIDTH, width - 16));
+        panelH = Math.max(1, Math.min(MAX_PANEL_HEIGHT, height - 16));
         panelX = Math.max(8, width - panelW - 8);
         panelY = Math.max(8, (height - panelH) / 2);
         contentTop = panelY + 76;
@@ -68,25 +68,25 @@ public final class ApexHudEditorScreen extends Screen {
                 () -> VisualSettings.hudCoordinatesX, value -> VisualSettings.hudCoordinatesX = value,
                 () -> VisualSettings.hudCoordinatesY, value -> VisualSettings.hudCoordinatesY = value,
                 () -> VisualSettings.hudCoordinatesScale, value -> VisualSettings.hudCoordinatesScale = (float) value,
-                30));
+                34));
         elements.add(new HudElement("PING",
                 () -> VisualSettings.hudShowPing, value -> VisualSettings.hudShowPing = value,
                 () -> VisualSettings.hudPingX, value -> VisualSettings.hudPingX = value,
                 () -> VisualSettings.hudPingY, value -> VisualSettings.hudPingY = value,
                 () -> VisualSettings.hudPingScale, value -> VisualSettings.hudPingScale = (float) value,
-                46));
+                54));
         elements.add(new HudElement("WORLD TIME",
                 () -> VisualSettings.hudShowWorldTime, value -> VisualSettings.hudShowWorldTime = value,
                 () -> VisualSettings.hudWorldTimeX, value -> VisualSettings.hudWorldTimeX = value,
                 () -> VisualSettings.hudWorldTimeY, value -> VisualSettings.hudWorldTimeY = value,
                 () -> VisualSettings.hudWorldTimeScale, value -> VisualSettings.hudWorldTimeScale = (float) value,
-                62));
+                74));
         elements.add(new HudElement("BIOME",
                 () -> VisualSettings.hudShowBiome, value -> VisualSettings.hudShowBiome = value,
                 () -> VisualSettings.hudBiomeX, value -> VisualSettings.hudBiomeX = value,
                 () -> VisualSettings.hudBiomeY, value -> VisualSettings.hudBiomeY = value,
                 () -> VisualSettings.hudBiomeScale, value -> VisualSettings.hudBiomeScale = (float) value,
-                78));
+                94));
         contentHeight = elements.size() * ENTRY_HEIGHT;
         scroll = Math.max(0, Math.min(scroll, maxScroll()));
     }

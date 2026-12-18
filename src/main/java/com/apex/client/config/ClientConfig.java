@@ -172,16 +172,16 @@ public final class ClientConfig {
             VisualSettings.hudFpsY = integer(root, "hudFpsY", legacyHudY);
             VisualSettings.hudFpsScale = decimal(root, "hudFpsScale", legacyHudScale);
             VisualSettings.hudCoordinatesX = integer(root, "hudCoordinatesX", legacyHudX);
-            VisualSettings.hudCoordinatesY = integer(root, "hudCoordinatesY", legacyHudY + 16);
+            VisualSettings.hudCoordinatesY = integer(root, "hudCoordinatesY", legacyHudY + 20);
             VisualSettings.hudCoordinatesScale = decimal(root, "hudCoordinatesScale", legacyHudScale);
             VisualSettings.hudPingX = integer(root, "hudPingX", legacyHudX);
-            VisualSettings.hudPingY = integer(root, "hudPingY", legacyHudY + 32);
+            VisualSettings.hudPingY = integer(root, "hudPingY", legacyHudY + 40);
             VisualSettings.hudPingScale = decimal(root, "hudPingScale", legacyHudScale);
             VisualSettings.hudWorldTimeX = integer(root, "hudWorldTimeX", legacyHudX);
-            VisualSettings.hudWorldTimeY = integer(root, "hudWorldTimeY", legacyHudY + 48);
+            VisualSettings.hudWorldTimeY = integer(root, "hudWorldTimeY", legacyHudY + 60);
             VisualSettings.hudWorldTimeScale = decimal(root, "hudWorldTimeScale", legacyHudScale);
             VisualSettings.hudBiomeX = integer(root, "hudBiomeX", legacyHudX);
-            VisualSettings.hudBiomeY = integer(root, "hudBiomeY", legacyHudY + 64);
+            VisualSettings.hudBiomeY = integer(root, "hudBiomeY", legacyHudY + 80);
             VisualSettings.hudBiomeScale = decimal(root, "hudBiomeScale", legacyHudScale);
 
             VisualSettings.animationsEnabled = bool(root, "animationsEnabled", VisualSettings.animationsEnabled);
