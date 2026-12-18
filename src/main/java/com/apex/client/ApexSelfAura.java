@@ -135,7 +135,6 @@ public final class ApexSelfAura {
             VertexConsumer glow = context.consumers().getBuffer(glowType);
             VertexConsumer normal = context.consumers().getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.debugQuads());
             VertexConsumer radial = additive ? context.consumers().getBuffer(ApexAuraPipelines.additiveRadial()) : glow;
-            VertexConsumer ribbon = additive ? context.consumers().getBuffer(ApexAuraPipelines.additiveRibbon()) : glow;
             VertexConsumer star = additive ? context.consumers().getBuffer(ApexAuraPipelines.additiveStar()) : radial;
             VertexConsumer smoke = additive && ApexAuraPipelines.smokeAvailable()
                     ? context.consumers().getBuffer(ApexAuraPipelines.normalSmoke()) : normal;
@@ -206,9 +205,9 @@ public final class ApexSelfAura {
         drawGoldAuroraGroundBand(glow, pose, 1.48f * pulse, 0.064f, 0.044f,
                 time, 3.1f, orangeGold, neonGold, Math.round(alpha * 78.0f));
 
-        // A low-intensity waist trace visually ties the ground aurora to the body.
-        drawCylinderRing(glow, pose, 0.46f, 0.026f, 1.03f,
-                gold, Math.round(96 * alpha), Math.round(30 * alpha));
+        // The waist trace uses the same wavering aurora geometry instead of a plain metal ring.
+        drawGoldAuroraGroundBand(glow, pose, 0.46f, 0.060f, 1.03f,
+                time, 4.2f, orangeGold, gold, Math.round(alpha * 76.0f));
 
         // Thick, high-energy gold neon halo above the head.
         if (!firstPerson) {
@@ -402,101 +401,7 @@ public final class ApexSelfAura {
         }
     }
 
-    private static void drawGoldBodyRibbons(VertexConsumer glow, PoseStack.Pose pose, double time,
-                                             float alpha, int gold, int orange, int warmWhite,
-                                             float lx, float ly, float lz,
-                                             float ux, float uy, float uz) {
-        final int ribbons = 4;
-        final int samples = 48;
 
-        for (int ribbon = 0; ribbon < ribbons; ribbon++) {
-            float phase = ribbon * TAU / ribbons;
-            for (int segment = 0; segment < samples - 1; segment++) {
-                float along0 = segment / (float) (samples - 1);
-                float along1 = (segment + 1.0f) / (samples - 1);
-
-                float angle0 = (float) (time * 0.62 + phase + along0 * TAU * 1.28);
-                float angle1 = (float) (time * 0.62 + phase + along1 * TAU * 1.28);
-                float y0 = 0.10f + along0 * 1.76f
-                        + 0.035f * (float) Math.sin(time * 1.15 + along0 * TAU * 2.0 + phase);
-                float y1 = 0.10f + along1 * 1.76f
-                        + 0.035f * (float) Math.sin(time * 1.15 + along1 * TAU * 2.0 + phase);
-                float radius0 = 0.405f + 0.025f * (float) Math.sin(time * 1.25 + phase + along0 * TAU * 1.7);
-                float radius1 = 0.405f + 0.025f * (float) Math.sin(time * 1.25 + phase + along1 * TAU * 1.7);
-
-                float x0 = (float) Math.cos(angle0) * radius0;
-                float z0 = (float) Math.sin(angle0) * radius0;
-                float x1 = (float) Math.cos(angle1) * radius1;
-                float z1 = (float) Math.sin(angle1) * radius1;
-
-                // Build a camera-facing ribbon normal that stays perpendicular to the curve.
-                float tx = x1 - x0, ty = y1 - y0, tz = z1 - z0;
-                float tangentLength = (float) Math.sqrt(tx * tx + ty * ty + tz * tz);
-                if (tangentLength < 1.0e-5f) continue;
-                tx /= tangentLength;
-                ty /= tangentLength;
-                tz /= tangentLength;
-
-                float projection = lx * tx + ly * ty + lz * tz;
-                float sx = lx - tx * projection;
-                float sy = ly - ty * projection;
-                float sz = lz - tz * projection;
-                float sideLength = (float) Math.sqrt(sx * sx + sy * sy + sz * sz);
-                if (sideLength < 1.0e-4f) {
-                    projection = ux * tx + uy * ty + uz * tz;
-                    sx = ux - tx * projection;
-                    sy = uy - ty * projection;
-                    sz = uz - tz * projection;
-                    sideLength = (float) Math.sqrt(sx * sx + sy * sy + sz * sz);
-                }
-                if (sideLength < 1.0e-4f) continue;
-                sx /= sideLength;
-                sy /= sideLength;
-                sz /= sideLength;
-
-                float taper0 = (float) Math.pow(Math.max(0.0f, Math.sin(Math.PI * along0)), 0.72);
-                float taper1 = (float) Math.pow(Math.max(0.0f, Math.sin(Math.PI * along1)), 0.72);
-                float pulse0 = 0.88f + 0.12f * (float) Math.sin(time * 2.4 + phase + along0 * 5.0f);
-                float pulse1 = 0.88f + 0.12f * (float) Math.sin(time * 2.4 + phase + along1 * 5.0f);
-
-                float outer0 = (0.006f + 0.031f * taper0) * pulse0;
-                float outer1 = (0.006f + 0.031f * taper1) * pulse1;
-                float middle0 = outer0 * 0.57f;
-                float middle1 = outer1 * 0.57f;
-                float core0 = outer0 * 0.19f;
-                float core1 = outer1 * 0.19f;
-
-                float fade0 = 0.24f + 0.76f * taper0;
-                float fade1 = 0.24f + 0.76f * taper1;
-                int outerColor = mix(orange, gold,
-                        0.45f + 0.25f * (float) Math.sin(time * 1.8 + phase + along0 * 4.0f));
-                int outerAlpha = clamp8(Math.round(alpha * 42.0f * fade0));
-                int middleAlpha = clamp8(Math.round(alpha * 105.0f * fade0));
-                int coreAlpha = clamp8(Math.round(alpha * 168.0f * fade0));
-
-                addColorQuad(glow, pose,
-                        x0 - sx * outer0, y0 - sy * outer0, z0 - sz * outer0,
-                        x0 + sx * outer0, y0 + sy * outer0, z0 + sz * outer0,
-                        x1 + sx * outer1, y1 + sy * outer1, z1 + sz * outer1,
-                        x1 - sx * outer1, y1 - sy * outer1, z1 - sz * outer1,
-                        outerColor, outerAlpha);
-
-                addColorQuad(glow, pose,
-                        x0 - sx * middle0, y0 - sy * middle0, z0 - sz * middle0,
-                        x0 + sx * middle0, y0 + sy * middle0, z0 + sz * middle0,
-                        x1 + sx * middle1, y1 + sy * middle1, z1 + sz * middle1,
-                        x1 - sx * middle1, y1 - sy * middle1, z1 - sz * middle1,
-                        gold, middleAlpha);
-
-                addColorQuad(glow, pose,
-                        x0 - sx * core0, y0 - sy * core0, z0 - sz * core0,
-                        x0 + sx * core0, y0 + sy * core0, z0 + sz * core0,
-                        x1 + sx * core1, y1 + sy * core1, z1 + sz * core1,
-                        x1 - sx * core1, y1 - sy * core1, z1 - sz * core1,
-                        warmWhite, coreAlpha);
-            }
-        }
-    }
 
     // -------------------------------------------------------------------------
     // Dark Celestia: normal-alpha smoke and additive violet silhouette/glints.
