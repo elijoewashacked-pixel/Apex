@@ -430,9 +430,11 @@ public final class ApexClientScreen extends Screen {
         int cy = y + 37;
         float phase = (now % 3000L) / 3000.0f;
         int accent = style == ApexAuraStyle.GOLD_REDEMPTION ? 0xFFFFD36B
-                : style == ApexAuraStyle.DARK_CELESTIA ? 0xFF9A79D8 : VisualSettings.accentColor;
+                : style == ApexAuraStyle.DARK_CELESTIA ? 0xFF9A79D8
+                : style == ApexAuraStyle.GLASS_FORM ? 0xFFBFEFFF : VisualSettings.accentColor;
         int secondary = style == ApexAuraStyle.GOLD_REDEMPTION ? 0xFFFFF2B0
-                : style == ApexAuraStyle.DARK_CELESTIA ? 0xFF3C285C : VisualSettings.secondaryColor;
+                : style == ApexAuraStyle.DARK_CELESTIA ? 0xFF3C285C
+                : style == ApexAuraStyle.GLASS_FORM ? 0xFF72CDE6 : VisualSettings.secondaryColor;
         switch (style) {
             case RINGS -> {
                 drawPreviewRing(g, cx, cy, 22, 2, withAlpha(accent, 215), phase);
@@ -440,16 +442,20 @@ public final class ApexClientScreen extends Screen {
                 drawPreviewRing(g, cx, cy, 8, 2, withAlpha(accent, 220), phase * 0.7f);
             }
             case GOLD_REDEMPTION -> {
-                for (int i = 0; i < 4; i++) {
-                    float a = phase * 6.28f + i * 1.57f;
+                // Larger gold aurora bands around the feet, with a thicker neon halo overhead.
+                drawPreviewRing(g, cx, cy + 12, 22, 3, withAlpha(0xFFFF8A20, 170), phase);
+                drawPreviewRing(g, cx, cy + 12, 17, 2, withAlpha(accent, 225), -phase * 0.8f);
+                drawPreviewRing(g, cx, cy - 14, 18, 4, withAlpha(secondary, 255), phase);
+                drawPreviewRing(g, cx, cy - 14, 15, 2, withAlpha(0xFFFFF8D5, 245), -phase);
+                for (int i = 0; i < 3; i++) {
+                    float a = phase * 6.28f + i * 2.094f;
                     int x0 = cx + Math.round((float) Math.cos(a) * 8);
-                    int x1 = cx + Math.round((float) Math.cos(a + 2.3f) * 14);
-                    int y0 = cy - 16 + i * 4;
-                    int y1 = y0 - 8;
-                    g.fill(x0 - 1, y0, x0 + 2, y0 + 2, withAlpha(accent, 225));
-                    g.fill(x1 - 1, y1, x1 + 2, y1 + 2, withAlpha(secondary, 220));
+                    int x1 = cx + Math.round((float) Math.cos(a + 1.5f) * 14);
+                    int y0 = cy + 7 - i * 8;
+                    int y1 = y0 - 5;
+                    g.fill(x0 - 1, y0, x0 + 2, y0 + 2, withAlpha(accent, 230));
+                    g.fill(x1 - 1, y1, x1 + 2, y1 + 2, withAlpha(secondary, 230));
                 }
-                drawPreviewRing(g, cx, cy - 14, 18, 2, withAlpha(secondary, 240), phase);
             }
             case DARK_CELESTIA -> {
                 ApexEditorComponents.drawRounded(g, cx - 12, cy - 23, cx + 12, cy + 18,
@@ -467,6 +473,26 @@ public final class ApexClientScreen extends Screen {
                     g.fill(bx, cy + 2 - height, bx + 2, cy + 3,
                             withAlpha(i % 2 == 0 ? accent : secondary, 225));
                 }
+            }
+            case GLASS_FORM -> {
+                // Tiny model silhouette: translucent cyan glass body, no surrounding rings.
+                ApexEditorComponents.drawRounded(g, cx - 5, cy - 25, cx + 5, cy - 15,
+                        4, withAlpha(0xFFBDEEFF, 112));
+                ApexEditorComponents.drawRounded(g, cx - 8, cy - 14, cx + 8, cy + 5,
+                        5, withAlpha(0xFF73CDE4, 92));
+                ApexEditorComponents.drawRounded(g, cx - 13, cy - 13, cx - 8, cy + 4,
+                        3, withAlpha(0xFF8BDCF0, 78));
+                ApexEditorComponents.drawRounded(g, cx + 8, cy - 13, cx + 13, cy + 4,
+                        3, withAlpha(0xFF8BDCF0, 78));
+                ApexEditorComponents.drawRounded(g, cx - 7, cy + 6, cx - 1, cy + 22,
+                        3, withAlpha(0xFF75CBE7, 88));
+                ApexEditorComponents.drawRounded(g, cx + 1, cy + 6, cx + 7, cy + 22,
+                        3, withAlpha(0xFF75CBE7, 88));
+                int shine = withAlpha(0xFFFFFFFF, 215);
+                g.fill(cx - 3, cy - 23, cx - 1, cy - 17, shine);
+                g.fill(cx - 5, cy - 10, cx - 3, cy + 2, withAlpha(0xFFE5FBFF, 190));
+                g.fill(cx + 5, cy - 10, cx + 7, cy - 2, withAlpha(0xFFE5FBFF, 155));
+                g.fill(cx - 5, cy + 8, cx - 3, cy + 18, withAlpha(0xFFFFFFFF, 175));
             }
         }
         String sub = VisualSettings.selfAuraEnabled ? "ENABLED  ·  LIVE IN WORLD"
