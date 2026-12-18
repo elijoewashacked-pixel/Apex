@@ -26,8 +26,7 @@ public record ApexTheme(
                 0xFFF5FAFF, 0xFFD0E0ED, 0xFF9EB2C9, 0xFF2C536F, 0xFF18344A, 0xFF285A73,
                 0xFF32C77A, 0xFF677688, 0xFF344A60, 0xFF78DDF7, 0xFFFFFFFF,
                 6, 0xFF0B1E31, 0xFF163D56, 0xFF9FCBE7, 0xFF4BCBEA),
-        // Frosted Glass deliberately uses a translucent blue-gray fallback and a 27% haze.
-        // With the backdrop pipeline available, the same theme samples a broad blurred world frame.
+        // Frosted Glass uses a translucent blue-gray panel and a restrained 27% haze.
         new ApexTheme(0xFF607A95, 82, 90, 0xFFF8FCFF, 70, 0xFFD8E5F1, 1, 20,
                 0xFFFFFFFF, 42, 0xFF526B84, 20, 0xFF0B1B2B, 48,
                 0xFF000000, 0xFF080C10, 0xFF1A232C, 0xFFB8CCDE, 0xFF9CB3C8, 0xFFB7D2E8,
