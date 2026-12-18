@@ -39,7 +39,7 @@ public final class ApexClientScreen extends Screen {
     private static final int PERFORMANCE_CONTROLS_TOP = 280;
     private static final int PERFORMANCE_ROW_HEIGHT = 23;
     private static final int PERFORMANCE_ROW_GAP = ApexUiMetrics.DENSE_CONTROL_GAP;
-    private static final int PERFORMANCE_CONTROL_COUNT = 20;
+    private static final int PERFORMANCE_CONTROL_COUNT = 22;
     private static final int HUD_CONTROL_TOP = 205;
     private static final int HUD_CONTROL_VIEW_TOP = 197;
     private static final int HUD_CONTROL_ROW_HEIGHT = 21;
@@ -887,6 +887,15 @@ public final class ApexClientScreen extends Screen {
                     addToggle(x, y, w, h, module.label(), module.isEnabled(), module::setEnabled);
                     y += h + gap;
                 }
+                addActionControl(x, y, w, h, "DISABLE ALL OPTIONAL APEX MODULES", () -> {
+                    ApexModuleSwitchboard.setAllEnabled(false);
+                    ClientConfig.save();
+                });
+                y += h + gap;
+                addActionControl(x, y, w, h, "ENABLE ALL OPTIONAL APEX MODULES", () -> {
+                    ApexModuleSwitchboard.setAllEnabled(true);
+                    ClientConfig.save();
+                });
                 VisualSettings.sanitize();
             }
             default -> { }
