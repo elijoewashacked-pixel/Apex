@@ -9,7 +9,8 @@
     "RenderPipelinesAccessor",
     "LivingEntityRendererMixin",
     "EntityFreelookMixin",
-    "CameraFreelookMixin"
+    "CameraFreelookMixin",
+    "LightTextureMixin"
   ],
   "injectors": {
     "defaultRequire": 1
