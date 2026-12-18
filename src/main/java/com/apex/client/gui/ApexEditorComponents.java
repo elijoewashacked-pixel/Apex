@@ -1,5 +1,7 @@
 package com.apex.client.gui;
 
+import com.apex.client.ApexLiquidGlass;
+import com.apex.client.VisualSettings;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 
@@ -11,6 +13,10 @@ public final class ApexEditorComponents {
                                         int radius, int fill, int rimAlpha, int highlightAlpha,
                                         int accentColor) {
         if (x2 - x1 < 4 || y2 - y1 < 4) return;
+        if (VisualSettings.liquidGlassEnabled && x2 - x1 >= 150 && y2 - y1 >= 34
+                && ApexLiquidGlass.draw(g, x1, y1, x2, y2, VisualSettings.liquidGlassStrength)) {
+            return;
+        }
         // Match the supplied frosted reference: dense fills are softened so the world
         // remains visible through the panel instead of becoming a solid color block.
         int fillAlpha = (fill >>> 24) & 255;

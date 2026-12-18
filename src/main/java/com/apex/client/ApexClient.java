@@ -27,8 +27,10 @@ public final class ApexClient implements ClientModInitializer {
         ));
 
         ClientConfig.load();
+        ApexLiquidGlass.initialize();
         ApexHud.register();
         ApexCrosshair.register();
+        ApexSelfAura.register();
         ClientTickEvents.END_CLIENT_TICK.register(ApexClient::onClientTick);
     }
 

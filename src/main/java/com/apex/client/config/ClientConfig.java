@@ -90,6 +90,10 @@ public final class ClientConfig {
             root.addProperty("reducedMotion", VisualSettings.reducedMotion);
             root.addProperty("glassBlur", VisualSettings.glassBlur);
             root.addProperty("glassBlurStrength", VisualSettings.glassBlurStrength);
+            root.addProperty("liquidGlassEnabled", VisualSettings.liquidGlassEnabled);
+            root.addProperty("liquidGlassStrength", VisualSettings.liquidGlassStrength);
+            root.addProperty("selfAuraEnabled", VisualSettings.selfAuraEnabled);
+            root.addProperty("selfAuraIntensity", VisualSettings.selfAuraIntensity);
             root.addProperty("gtaInterface", VisualSettings.gtaInterface);
             root.addProperty("animationSpeed", VisualSettings.animationSpeed);
             root.addProperty("adaptiveRenderDistance", VisualSettings.adaptiveRenderDistance);
@@ -276,6 +280,10 @@ public final class ClientConfig {
             VisualSettings.reducedMotion = bool(root, "reducedMotion", VisualSettings.reducedMotion);
             VisualSettings.glassBlur = bool(root, "glassBlur", VisualSettings.glassBlur);
             VisualSettings.glassBlurStrength = integer(root, "glassBlurStrength", VisualSettings.glassBlurStrength);
+            VisualSettings.liquidGlassEnabled = bool(root, "liquidGlassEnabled", VisualSettings.liquidGlassEnabled);
+            VisualSettings.liquidGlassStrength = decimal(root, "liquidGlassStrength", VisualSettings.liquidGlassStrength);
+            VisualSettings.selfAuraEnabled = bool(root, "selfAuraEnabled", VisualSettings.selfAuraEnabled);
+            VisualSettings.selfAuraIntensity = decimal(root, "selfAuraIntensity", VisualSettings.selfAuraIntensity);
             VisualSettings.gtaInterface = bool(root, "gtaInterface", VisualSettings.gtaInterface);
             VisualSettings.animationSpeed = decimal(root, "animationSpeed", VisualSettings.animationSpeed);
             VisualSettings.adaptiveRenderDistance = bool(root, "adaptiveRenderDistance", VisualSettings.adaptiveRenderDistance);
