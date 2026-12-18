@@ -22,23 +22,16 @@ import java.util.Random;
  */
 public final class ApexSelfAura {
     private static final int RING_SEGMENTS = 48;
-    private static final int RIBBON_COUNT = 6;
-    private static final int TRAIL_SAMPLES = 32;
     private static final int MAX_PARTICLES = 96;
     private static final int SOUND_BARS = 28;
     private static final float TAU = (float) (Math.PI * 2.0);
-    private static final float[][][] TRAILS = new float[RIBBON_COUNT][TRAIL_SAMPLES][3];
-    private static final int[] TRAIL_HEAD = new int[RIBBON_COUNT];
-    private static final int[] TRAIL_COUNT = new int[RIBBON_COUNT];
     private static final Particle[] PARTICLES = new Particle[MAX_PARTICLES];
     private static final Random RANDOM = new Random(0xA9E5C0DEL);
 
     private static boolean failed;
     private static boolean wasEnabled;
     private static boolean errorLogged;
-    private static boolean trailsSeeded;
     private static double previousSeconds;
-    private static float lastTrailIntensity = 1.0f;
 
     private ApexSelfAura() {
         throw new UnsupportedOperationException("Utility class");
@@ -65,7 +58,6 @@ public final class ApexSelfAura {
         if (!VisualSettings.selfAuraEnabled) {
             wasEnabled = false;
             failed = false;
-            trailsSeeded = false;
             return;
         }
         if (!wasEnabled) {
@@ -74,8 +66,7 @@ public final class ApexSelfAura {
             wasEnabled = true;
             previousSeconds = 0.0;
             clearParticles();
-            trailsSeeded = false;
-        }
+            }
         if (failed) return;
 
         Minecraft client = Minecraft.getInstance();
@@ -144,16 +135,13 @@ public final class ApexSelfAura {
                     ? context.consumers().getBuffer(ApexAuraPipelines.normalSmoke()) : normal;
 
             ApexAuraStyle style = ApexAuraStyle.fromIndex(VisualSettings.selfAuraStyle);
-            if (!firstPerson && distance > 0.7) {
-                updateTrails(seconds, intensity);
-            }
             updateParticles(seconds, dt, intensity, style);
 
             switch (style) {
                 case RINGS -> renderRings(glow, radial, star, pose, seconds,
                         drawIntensity, intensity, lx, ly, lz, ux, uy, uz, firstPerson);
-                case GOLD_REDEMPTION -> renderGold(glow, radial, ribbon, star, pose, seconds,
-                        drawIntensity, intensity, lx, ly, lz, ux, uy, uz, firstPerson);
+                case GOLD_REDEMPTION -> renderGold(glow, pose, seconds,
+                        drawIntensity, lx, ly, lz, ux, uy, uz, firstPerson);
                 case DARK_CELESTIA -> renderDark(glow, radial, star, smoke, pose, seconds,
                         drawIntensity, intensity, lx, ly, lz, ux, uy, uz, firstPerson);
                 case SOUNDPHILE_HEAVEN -> renderSound(glow, radial, star, pose, seconds,
@@ -195,31 +183,129 @@ public final class ApexSelfAura {
     // Gold Redemption: eight stored-history ribbons, hot cores, head halo and embers.
     // -------------------------------------------------------------------------
 
-    private static void renderGold(VertexConsumer glow, VertexConsumer radial, VertexConsumer ribbon,
-                                   VertexConsumer star, PoseStack.Pose pose, double time, float alpha,
-                                   float intensity, float lx, float ly, float lz,
-                                   float ux, float uy, float uz, boolean firstPerson) {
-        int gold = 0xFFFFC24D, orange = 0xFFFF7E25, white = 0xFFFFF4D8;
-        float flicker = 0.92f + 0.08f * (float) Math.sin(time * 19.0);
-        float expand = fract((float) (time * 0.42));
-        drawFloorBloom(radial, pose, 0.74f, 0.20f, 0.022f,
-                gold, Math.round(176 * alpha * flicker), lx, ly, lz, ux, uy, uz);
-        drawCylinderRing(glow, pose, 0.74f, 0.038f, 0.045f,
-                white, Math.round(248 * alpha * flicker), Math.round(92 * alpha));
-        drawFloorBloom(radial, pose, 0.62f + expand * 0.86f, 0.13f, 0.032f,
-                orange, Math.round(100 * alpha * (1.0f - expand)), lx, ly, lz, ux, uy, uz);
+    private static void renderGold(VertexConsumer glow, PoseStack.Pose pose, double time, float alpha,
+                                   float lx, float ly, float lz, float ux, float uy, float uz,
+                                   boolean firstPerson) {
+        int gold = 0xFFFFC24D;
+        int orange = 0xFFFF7E25;
+        int warmWhite = 0xFFFFEBC1;
+        float pulse = 1.0f + 0.035f * (float) Math.sin(time * 2.1);
+
+        // A clean ground seal made only from geometry: no billboard texture can turn into squares.
+        for (int band = 0; band < 4; band++) {
+            float inner = (0.49f + band * 0.075f) * pulse;
+            float outer = inner + 0.018f;
+            int color = (band & 1) == 0 ? gold : orange;
+            int bandAlpha = Math.round(alpha * (band == 0 ? 72 : band == 1 ? 43 : band == 2 ? 25 : 13));
+            drawHorizontalAnnulus(glow, pose, inner, outer, 0.026f + band * 0.001f,
+                    color, bandAlpha);
+        }
+
+        // A subtle waist orbit anchors the effect to the player instead of floating above the head.
+        drawCylinderRing(glow, pose, 0.405f, 0.018f, 1.02f,
+                gold, Math.round(78 * alpha), Math.round(22 * alpha));
+
         if (firstPerson) return;
 
-        for (int i = 0; i < RIBBON_COUNT; i++) {
-            drawRibbonTrail(ribbon, glow, pose, i, alpha * flicker, gold, orange, white,
-                    lx, ly, lz, ux, uy, uz);
-        }
-        drawCylinderRing(glow, pose, 0.47f, 0.026f, 2.14f,
-                gold, Math.round(230 * alpha), Math.round(80 * alpha));
-        drawTiltedHalo(glow, radial, pose, time, 0.48f, 2.18f,
-                gold, orange, alpha, lx, ly, lz, ux, uy, uz);
-        drawOrbitSparks(radial, star, pose, time, alpha, gold, white, 20,
+        // Continuous, tapered mesh ribbons replace the old rising billboard sparks and particles.
+        drawGoldBodyRibbons(glow, pose, time, alpha, gold, orange, warmWhite,
                 lx, ly, lz, ux, uy, uz);
+    }
+
+    private static void drawGoldBodyRibbons(VertexConsumer glow, PoseStack.Pose pose, double time,
+                                             float alpha, int gold, int orange, int warmWhite,
+                                             float lx, float ly, float lz,
+                                             float ux, float uy, float uz) {
+        final int ribbons = 4;
+        final int samples = 48;
+
+        for (int ribbon = 0; ribbon < ribbons; ribbon++) {
+            float phase = ribbon * TAU / ribbons;
+            for (int segment = 0; segment < samples - 1; segment++) {
+                float along0 = segment / (float) (samples - 1);
+                float along1 = (segment + 1.0f) / (samples - 1);
+
+                float angle0 = (float) (time * 0.62 + phase + along0 * TAU * 1.28);
+                float angle1 = (float) (time * 0.62 + phase + along1 * TAU * 1.28);
+                float y0 = 0.10f + along0 * 1.76f
+                        + 0.035f * (float) Math.sin(time * 1.15 + along0 * TAU * 2.0 + phase);
+                float y1 = 0.10f + along1 * 1.76f
+                        + 0.035f * (float) Math.sin(time * 1.15 + along1 * TAU * 2.0 + phase);
+                float radius0 = 0.405f + 0.025f * (float) Math.sin(time * 1.25 + phase + along0 * TAU * 1.7);
+                float radius1 = 0.405f + 0.025f * (float) Math.sin(time * 1.25 + phase + along1 * TAU * 1.7);
+
+                float x0 = (float) Math.cos(angle0) * radius0;
+                float z0 = (float) Math.sin(angle0) * radius0;
+                float x1 = (float) Math.cos(angle1) * radius1;
+                float z1 = (float) Math.sin(angle1) * radius1;
+
+                // Build a camera-facing ribbon normal that stays perpendicular to the curve.
+                float tx = x1 - x0, ty = y1 - y0, tz = z1 - z0;
+                float tangentLength = (float) Math.sqrt(tx * tx + ty * ty + tz * tz);
+                if (tangentLength < 1.0e-5f) continue;
+                tx /= tangentLength;
+                ty /= tangentLength;
+                tz /= tangentLength;
+
+                float projection = lx * tx + ly * ty + lz * tz;
+                float sx = lx - tx * projection;
+                float sy = ly - ty * projection;
+                float sz = lz - tz * projection;
+                float sideLength = (float) Math.sqrt(sx * sx + sy * sy + sz * sz);
+                if (sideLength < 1.0e-4f) {
+                    projection = ux * tx + uy * ty + uz * tz;
+                    sx = ux - tx * projection;
+                    sy = uy - ty * projection;
+                    sz = uz - tz * projection;
+                    sideLength = (float) Math.sqrt(sx * sx + sy * sy + sz * sz);
+                }
+                if (sideLength < 1.0e-4f) continue;
+                sx /= sideLength;
+                sy /= sideLength;
+                sz /= sideLength;
+
+                float taper0 = (float) Math.pow(Math.max(0.0f, Math.sin(Math.PI * along0)), 0.72);
+                float taper1 = (float) Math.pow(Math.max(0.0f, Math.sin(Math.PI * along1)), 0.72);
+                float pulse0 = 0.88f + 0.12f * (float) Math.sin(time * 2.4 + phase + along0 * 5.0f);
+                float pulse1 = 0.88f + 0.12f * (float) Math.sin(time * 2.4 + phase + along1 * 5.0f);
+
+                float outer0 = (0.006f + 0.031f * taper0) * pulse0;
+                float outer1 = (0.006f + 0.031f * taper1) * pulse1;
+                float middle0 = outer0 * 0.57f;
+                float middle1 = outer1 * 0.57f;
+                float core0 = outer0 * 0.19f;
+                float core1 = outer1 * 0.19f;
+
+                float fade0 = 0.24f + 0.76f * taper0;
+                float fade1 = 0.24f + 0.76f * taper1;
+                int outerColor = mix(orange, gold,
+                        0.45f + 0.25f * (float) Math.sin(time * 1.8 + phase + along0 * 4.0f));
+                int outerAlpha = clamp8(Math.round(alpha * 42.0f * fade0));
+                int middleAlpha = clamp8(Math.round(alpha * 105.0f * fade0));
+                int coreAlpha = clamp8(Math.round(alpha * 168.0f * fade0));
+
+                addColorQuad(glow, pose,
+                        x0 - sx * outer0, y0 - sy * outer0, z0 - sz * outer0,
+                        x0 + sx * outer0, y0 + sy * outer0, z0 + sz * outer0,
+                        x1 + sx * outer1, y1 + sy * outer1, z1 + sz * outer1,
+                        x1 - sx * outer1, y1 - sy * outer1, z1 - sz * outer1,
+                        outerColor, outerAlpha);
+
+                addColorQuad(glow, pose,
+                        x0 - sx * middle0, y0 - sy * middle0, z0 - sz * middle0,
+                        x0 + sx * middle0, y0 + sy * middle0, z0 + sz * middle0,
+                        x1 + sx * middle1, y1 + sy * middle1, z1 + sz * middle1,
+                        x1 - sx * middle1, y1 - sy * middle1, z1 - sz * middle1,
+                        gold, middleAlpha);
+
+                addColorQuad(glow, pose,
+                        x0 - sx * core0, y0 - sy * core0, z0 - sz * core0,
+                        x0 + sx * core0, y0 + sy * core0, z0 + sz * core0,
+                        x1 + sx * core1, y1 + sy * core1, z1 + sz * core1,
+                        x1 - sx * core1, y1 - sy * core1, z1 - sz * core1,
+                        warmWhite, coreAlpha);
+            }
+        }
     }
 
     // -------------------------------------------------------------------------
@@ -277,92 +363,7 @@ public final class ApexSelfAura {
     // Stored ribbon head histories: two additive layers (wide textured edge + white-hot core).
     // -------------------------------------------------------------------------
 
-    private static void updateTrails(double time, float intensity) {
-        // Build the complete helixes on every frame. Their length is independent of frame rate
-        // and they are visible immediately, with no slow history-buffer warm-up.
-        lastTrailIntensity = intensity;
-        for (int ribbon = 0; ribbon < RIBBON_COUNT; ribbon++) {
-            float phase = ribbon * TAU / RIBBON_COUNT;
-            for (int sample = 0; sample < TRAIL_SAMPLES; sample++) {
-                float along = sample / (float) (TRAIL_SAMPLES - 1);
-                float angle = (float) (time * 1.85 + phase - along * TAU * 1.42);
-                float radius = 0.31f + 0.028f * (float) Math.sin(along * TAU * 2.0f + time * 1.35 + phase);
-                // History traversal in drawRibbonTrail walks backward from head index 0.
-                int slot = sample == 0 ? 0 : TRAIL_SAMPLES - sample;
-                TRAILS[ribbon][slot][0] = (float) Math.cos(angle) * radius;
-                TRAILS[ribbon][slot][1] = 2.08f - along * 1.94f;
-                TRAILS[ribbon][slot][2] = (float) Math.sin(angle) * radius;
-            }
-            TRAIL_HEAD[ribbon] = 0;
-            TRAIL_COUNT[ribbon] = TRAIL_SAMPLES;
-        }
-        trailsSeeded = true;
-    }
 
-    private static void drawRibbonTrail(VertexConsumer edge, VertexConsumer core, PoseStack.Pose pose,
-                                        int ribbonIndex, float alpha, int gold, int orange, int white,
-                                        float lx, float ly, float lz,
-                                        float ux, float uy, float uz) {
-        int count = TRAIL_COUNT[ribbonIndex];
-        if (count < 2) return;
-        int head = TRAIL_HEAD[ribbonIndex];
-        boolean textured = ApexAuraPipelines.available();
-        for (int step = 0; step < count - 1; step++) {
-            int i0 = (head - step + TRAIL_SAMPLES) % TRAIL_SAMPLES;
-            int i1 = (head - step - 1 + TRAIL_SAMPLES * 2) % TRAIL_SAMPLES;
-            float x0 = TRAILS[ribbonIndex][i0][0], y0 = TRAILS[ribbonIndex][i0][1], z0 = TRAILS[ribbonIndex][i0][2];
-            float x1 = TRAILS[ribbonIndex][i1][0], y1 = TRAILS[ribbonIndex][i1][1], z1 = TRAILS[ribbonIndex][i1][2];
-            float tx = x0 - x1, ty = y0 - y1, tz = z0 - z1;
-            float tLen = (float) Math.sqrt(tx * tx + ty * ty + tz * tz);
-            if (tLen < 1.0e-4f) continue;
-            tx /= tLen; ty /= tLen; tz /= tLen;
-            float projection = lx * tx + ly * ty + lz * tz;
-            float sx = lx - tx * projection;
-            float sy = ly - ty * projection;
-            float sz = lz - tz * projection;
-            float sl = (float) Math.sqrt(sx * sx + sy * sy + sz * sz);
-            if (sl < 1.0e-4f) {
-                projection = ux * tx + uy * ty + uz * tz;
-                sx = ux - tx * projection;
-                sy = uy - ty * projection;
-                sz = uz - tz * projection;
-                sl = (float) Math.sqrt(sx * sx + sy * sy + sz * sz);
-            }
-            if (sl < 1.0e-4f) { sx = 1.0f; sy = 0.0f; sz = 0.0f; sl = 1.0f; }
-            sx /= sl; sy /= sl; sz /= sl;
-            float tail = step / (float) (count - 1);
-            float fade = (float) Math.pow(1.0f - tail, 1.18f);
-            float nextTail = (step + 1.0f) / (count - 1.0f);
-            float nextFade = (float) Math.pow(Math.max(0.0f, 1.0f - nextTail), 1.18f);
-            float w0 = (0.012f + 0.060f * (1.0f - tail)) * fade;
-            float w1 = (0.012f + 0.060f * (1.0f - nextTail)) * nextFade;
-            int color = mix(white, orange, Math.min(1.0f, tail * 1.6f));
-            int red = (color >>> 16) & 255, green = (color >>> 8) & 255, blue = color & 255;
-            int a = clamp8(Math.round(alpha * (0.90f * fade + 0.025f)));
-            if (textured) {
-                ApexAuraPipelines.addTexturedQuad(edge, pose,
-                        x0 - sx * w0, y0 - sy * w0, z0 - sz * w0, 0, tail,
-                        x0 + sx * w0, y0 + sy * w0, z0 + sz * w0, 1, tail,
-                        x1 + sx * w1, y1 + sy * w1, z1 + sz * w1, 1, tail + 1.0f / count,
-                        x1 - sx * w1, y1 - sy * w1, z1 - sz * w1, 0, tail + 1.0f / count,
-                        red, green, blue, a);
-            } else {
-                addColorQuad(edge, pose,
-                        x0 - sx * w0, y0 - sy * w0, z0 - sz * w0,
-                        x0 + sx * w0, y0 + sy * w0, z0 + sz * w0,
-                        x1 + sx * w1, y1 + sy * w1, z1 + sz * w1,
-                        x1 - sx * w1, y1 - sy * w1, z1 - sz * w1,
-                        color, a);
-            }
-            float coreW0 = w0 * 0.18f, coreW1 = w1 * 0.18f;
-            addColorQuad(core, pose,
-                    x0 - sx * coreW0, y0 - sy * coreW0, z0 - sz * coreW0,
-                    x0 + sx * coreW0, y0 + sy * coreW0, z0 + sz * coreW0,
-                    x1 + sx * coreW1, y1 + sy * coreW1, z1 + sz * coreW1,
-                    x1 - sx * coreW1, y1 - sy * coreW1, z1 - sz * coreW1,
-                    white, clamp8(Math.round(alpha * fade)));
-        }
-    }
 
     private static void drawFloorBloom(VertexConsumer radial, PoseStack.Pose pose,
                                        float radius, float width, float y, int color, int alpha,
@@ -617,6 +618,10 @@ public final class ApexSelfAura {
     // -------------------------------------------------------------------------
 
     private static void updateParticles(double time, double dt, float intensity, ApexAuraStyle style) {
+        if (style == ApexAuraStyle.GOLD_REDEMPTION) {
+            for (Particle particle : PARTICLES) particle.active = false;
+            return;
+        }
         int base = switch (style) {
             case GOLD_REDEMPTION -> 10;
             case DARK_CELESTIA -> 6;
@@ -676,7 +681,7 @@ public final class ApexSelfAura {
                                       double time, float alpha,
                                       float lx, float ly, float lz, float ux, float uy, float uz,
                                       boolean firstPerson, ApexAuraStyle style) {
-        if (!ApexAuraPipelines.available()) return;
+        if (style == ApexAuraStyle.GOLD_REDEMPTION || !ApexAuraPipelines.available()) return;
         int limit = firstPerson ? 12 : MAX_PARTICLES;
         for (int i = 0; i < limit; i++) {
             Particle p = PARTICLES[i];
@@ -765,7 +770,6 @@ public final class ApexSelfAura {
 
     private static void clearParticles() {
         for (Particle p : PARTICLES) p.active = false;
-        for (int i = 0; i < RIBBON_COUNT; i++) TRAIL_COUNT[i] = 0;
     }
 
     private static float smoothstep(float edge0, float edge1, float x) {
