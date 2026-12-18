@@ -24,6 +24,9 @@ public final class VisualSettings {
 
     public static boolean hudEnabled = true;
     public static boolean armorHudEnabled = true;
+    public static boolean freelookEnabled = true;
+    /** GLFW key code; Left Alt by default. */
+    public static int freelookKeyCode = 342;
     public static boolean hudBackground = false;
     public static boolean hudDynamicColor = true;
     public static boolean hudFade = true;
