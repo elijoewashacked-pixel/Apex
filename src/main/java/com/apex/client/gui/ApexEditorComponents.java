@@ -53,8 +53,9 @@ public final class ApexEditorComponents {
 
     /** Logs each theme/text pair once when worst-case backing contrast falls below WCAG AA. */
     private static void warnIfLowContrast(String text, int foreground, ApexTheme theme) {
-        int alpha = theme.textBackingAlpha();
-        int backing = theme.textBackingColor();
+        int backingAlpha = theme.textBackingAlpha();
+        int backing = backingAlpha > 0 ? theme.textBackingColor() : theme.surfaceColor();
+        int alpha = backingAlpha > 0 ? backingAlpha : theme.surfaceAlpha();
         int overBlack = composite(backing, 0xFF000000, alpha);
         int overWhite = composite(backing, 0xFFFFFFFF, alpha);
         int foregroundAlpha = (foreground >>> 24) & 255;

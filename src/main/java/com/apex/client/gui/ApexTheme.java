@@ -100,8 +100,10 @@ public record ApexTheme(
     @Override
     public int textMuted() {
         return switch (index()) {
+            case 0 -> 0xFFB6C8DA;
+            case 2 -> 0xFFC1CFDC;
             case 3 -> 0xFF4E5D70;
-            case 7 -> 0xFF6F5A79;
+            case 7 -> 0xFF604B68;
             default -> textMuted;
         };
     }
@@ -138,25 +140,15 @@ public record ApexTheme(
         return switch (index()) {
             case 0 -> 0xFF06111F;
             case 1 -> 0xFFF4F8FC;
-            case 2 -> 0xFF102039;
-            case 3 -> 0xFFD0D8E3;
-            case 4 -> 0xFF39291F;
-            case 5 -> 0xFF172B3D;
-            case 6 -> 0xFF1B3857;
-            case 7 -> 0xFFFFF7FC;
-            case 8 -> 0xFF08142E;
-            case 9 -> 0xFF06182A;
             default -> surfaceColor;
         };
     }
 
     /** High backing opacity keeps the worst-case black/white world pixel from lowering contrast. */
     public int textBackingAlpha() {
-        return switch (index()) {
-            case 0, 2, 8, 9 -> 238;
-            case 1, 3, 4, 5, 6, 7 -> 250;
-            default -> 245;
-        };
+        // Only Frosted Glass needs a local text mat: its blur is intentionally translucent
+        // and dark text must remain legible over both light and dark blurred world regions.
+        return index() == 1 ? 235 : 0;
     }
 
     public boolean needsLightTextOutline() {
