@@ -1,5 +1,6 @@
 package com.apex.client.gui;
 
+import com.apex.client.ApexLiquidGlass;
 import com.apex.client.ApexHud;
 import com.apex.client.HudElementId;
 import com.apex.client.HudElementSettings;

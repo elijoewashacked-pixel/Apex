@@ -5,7 +5,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
@@ -29,12 +30,12 @@ public final class ApexSelfAura {
         float intensity = VisualSettings.clamp(VisualSettings.selfAuraIntensity, 0.0f, 1.0f);
         if (intensity <= 0.01f) return;
 
-        Vec3 camera = client.gameRenderer.getMainCamera().getPosition();
+        Vec3 camera = client.gameRenderer.getMainCamera().position();
         PoseStack matrices = context.matrices();
         matrices.pushPose();
         matrices.translate(player.getX() - camera.x, player.getY() - camera.y, player.getZ() - camera.z);
         PoseStack.Pose pose = matrices.last();
-        VertexConsumer lines = context.consumers().getBuffer(RenderType.lines());
+        VertexConsumer lines = context.consumers().getBuffer(RenderTypes.LINES);
 
         double time = System.nanoTime() / 1_000_000_000.0;
         float spin = (float) (time * 0.62);

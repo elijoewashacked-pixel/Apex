@@ -1,5 +1,6 @@
 package com.apex.client.gui;
 
+import com.apex.client.ApexLiquidGlass;
 import com.apex.client.VisualSettings;
 import com.apex.client.config.ClientConfig;
 import net.minecraft.client.Minecraft;

@@ -4,7 +4,7 @@ import com.apex.client.mixin.GuiGraphicsAccessor;
 import com.apex.client.mixin.RenderPipelinesAccessor;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.platform.BlendFunction;
+import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.platform.DepthTestFunction;
 import com.mojang.blaze3d.systems.CommandEncoder;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -17,7 +17,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.gui.render.state.TexturedQuadGuiElementRenderState;
+import net.minecraft.client.gui.render.state.BlitRenderState;
 import net.minecraft.resources.Identifier;
 import org.joml.Matrix3x2f;
 
@@ -106,8 +106,8 @@ public final class ApexLiquidGlass {
         Matrix3x2f pose = new Matrix3x2f(graphics.pose());
         ScreenRectangle bounds = new ScreenRectangle(x1, y1, x2 - x1, y2 - y1)
                 .transformAxisAligned(pose);
-        TexturedQuadGuiElementRenderState state = new TexturedQuadGuiElementRenderState(
-                pipeline, TextureSetup.of(backdropView, backdropSampler), pose,
+        TexturedQuadGuiElementRenderState state = new BlitRenderState(
+                pipeline, TextureSetup.singleTexture(backdropView, backdropSampler), pose,
                 x1, y1, x2, y2, 0.0f, 1.0f, 0.0f, 1.0f,
                 (alpha << 24) | 0x00FFFFFF, null, bounds
         );
