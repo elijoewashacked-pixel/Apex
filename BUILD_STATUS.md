@@ -12,7 +12,7 @@
 - Six-section circular navigation with precomputed scanline and border geometry, accent gradients, animated page transitions, cached icon ItemStacks, and proportional full-screen scaling with matching mouse hit-testing for high GUI scales.
 - Ten material themes, independent accent/secondary color palettes, animated hover feedback, and an optional Minecraft background-blur pass.
 - Customizable FPS/coordinate/ping/world-time/biome HUD with text-only default, optional panel, dynamic two-color fade, visibility fade, opacity, scale, and full-resolution X/Y positioning; the scaled HUD bounds are clamped to the visible screen.
-- Optional theme-colored custom crosshair with dot, plus, ring, and square styles, size control, cached ring geometry, and HUD-editor preview; vanilla crosshair is replaced only while this option is enabled.
+- Optional theme-colored custom crosshair with dot, plus, ring, and square styles, adjustable size/gap/thickness/opacity, cached ring geometry, and HUD-editor preview; vanilla crosshair is replaced only while this option is enabled.
 - HUD FPS, coordinates, ping, world-time, and biome text sampling is throttled to 10 updates per second rather than formatting values every rendered frame; text shadows follow the HUD's fade transition.
 - Settings controls are cached until the selected page or a setting changes; preset-file existence and FPS history statistics are cached instead of recalculated on every GUI frame.
 - Radial icons, center-disc spans, and rounded-corner insets are precomputed to reduce repeated menu rendering math.
@@ -28,9 +28,9 @@
 
 ## CI verification
 
-- GitHub Actions run `#142` passed for commit `002c6928525486571c57a9d6d197ee6bbccf34db`; the Gradle build, runtime JAR packaging, and artifact upload all completed successfully.
-- Verified artifact: `ApexClient-0.7.0-alpha`, 59,435 bytes, SHA-256 `249136155644202293a83a46cca5dbaceca1f7b7f68d40722d507fd5a5c79ef9`.
-- Recent build runs `#137`–`#142` passed, covering the optional crosshair replacement, scrollable HUD settings, and world-time/biome telemetry.
+- GitHub Actions run `#146` passed for commit `82d919311725e0d90fc02884094528859fb3ce32`; Gradle compilation, runtime JAR packaging, and artifact upload all succeeded.
+- Verified artifact: `ApexClient-0.7.0-alpha`, 60,482 bytes, SHA-256 `1e6de3803a100187c1e7f7dddaa6a14c69a7972ed247fab0cbc93689385fca18`.
+- Run `#145` also passed for the proportional full-screen scaling and pointer hit-testing update. Runs `#137`–`#146` passed for the recent HUD, crosshair, and responsive UI work.
 - CI validates compilation and JAR packaging; it does not replace in-game smoke testing or measured performance comparisons.
 
 ## Still pending before release
