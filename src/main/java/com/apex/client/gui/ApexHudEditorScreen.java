@@ -544,11 +544,36 @@ public final class ApexHudEditorScreen extends Screen {
 
     private void beginWorldDrag(double mx, double my, HudElementId id) {
         selected = id;
+        editingArmorHud = false;
         draggingWorldElement = true;
         ApexHud.HudBounds bounds = ApexHud.getBounds(Minecraft.getInstance(), id);
         if (bounds == null) return;
         dragOffsetX = mx - bounds.anchorX();
         dragOffsetY = my - bounds.anchorY();
+    }
+
+    private void beginArmorWorldDrag(double mx, double my) {
+        editingArmorHud = true;
+        draggingArmorHud = true;
+        ApexArmorHud.Bounds bounds = ApexArmorHud.getBounds(Minecraft.getInstance());
+        if (bounds == null) return;
+        dragOffsetX = mx - bounds.x();
+        dragOffsetY = my - bounds.y();
+    }
+
+    private void updateArmorWorldDrag(double mx, double my) {
+        Minecraft client = Minecraft.getInstance();
+        ApexArmorHud.Bounds bounds = ApexArmorHud.getBounds(client);
+        if (bounds == null) return;
+        int screenW = client.getWindow().getGuiScaledWidth();
+        int screenH = client.getWindow().getGuiScaledHeight();
+        int maxLeft = Math.max(0, screenW - bounds.renderWidth());
+        int left = snap((int) Math.round(mx - dragOffsetX), maxLeft, screenW / 2, true);
+        int topMax = Math.max(0, screenH - bounds.renderHeight());
+        int top = snap((int) Math.round(my - dragOffsetY), topMax, screenH / 2, false);
+        VisualSettings.armorHudX = Math.max(0, Math.min(maxLeft, left));
+        VisualSettings.armorHudY = Math.max(0, Math.min(topMax, top));
+        VisualSettings.sanitize();
     }
 
     private void updateWorldDrag(double mx, double my) {
@@ -614,17 +639,72 @@ public final class ApexHudEditorScreen extends Screen {
             onClose();
             return true;
         }
-        if (ApexEditorComponents.contains(mx, my, panelX + 14, panelY + 87, 55, 21)) {
+        if (ApexEditorComponents.contains(mx, my, masterHudRect().x(), masterHudRect().y(),
+                masterHudRect().w(), masterHudRect().h())) {
             VisualSettings.hudEnabled = !VisualSettings.hudEnabled;
             ClientConfig.save();
             return true;
         }
+        if (ApexEditorComponents.contains(mx, my, armorHudRect().x(), armorHudRect().y(),
+                armorHudRect().w(), armorHudRect().h())) {
+            VisualSettings.armorHudEnabled = !VisualSettings.armorHudEnabled;
+            ClientConfig.save();
+            return true;
+        }
+        if (ApexEditorComponents.contains(mx, my, modeRect().x(), modeRect().y(),
+                modeRect().w(), modeRect().h())) {
+            editingArmorHud = !editingArmorHud;
+            draggingWorldElement = false;
+            draggingArmorHud = false;
+            draggingProperty = null;
+            scroll = 0;
+            updateContentHeight();
+            return true;
+        }
 
         if (inPanel(mx, my)) {
+            if (editingArmorHud) {
+                if (ApexEditorComponents.contains(mx, my, armorDurabilityRect().x(),
+                        armorDurabilityRect().y(), armorDurabilityRect().w(), armorDurabilityRect().h())) {
+                    VisualSettings.armorHudDurability = !VisualSettings.armorHudDurability;
+                    ClientConfig.save();
+                    return true;
+                }
+                if (ApexEditorComponents.contains(mx, my, armorBackgroundRect().x(),
+                        armorBackgroundRect().y(), armorBackgroundRect().w(), armorBackgroundRect().h())) {
+                    VisualSettings.armorHudBackground = !VisualSettings.armorHudBackground;
+                    ClientConfig.save();
+                    updateContentHeight();
+                    return true;
+                }
+                Rect armorReset = resetRect();
+                if (ApexEditorComponents.contains(mx, my, armorReset.x(), armorReset.y(),
+                        armorReset.w(), armorReset.h())) {
+                    VisualSettings.resetArmorHud();
+                    ClientConfig.save();
+                    updateContentHeight();
+                    return true;
+                }
+                for (Property property : activeProperties()) {
+                    Rect rect = sliderRect(property);
+                    if (ApexEditorComponents.contains(mx, my, rect.x(), rect.y(), rect.w(), rect.h())
+                            && rect.y() >= contentTop && rect.y() + rect.h() <= viewportBottom) {
+                        draggingProperty = property;
+                        updateSlider(property, mx);
+                        return true;
+                    }
+                }
+                return true;
+            }
+
             Rect enableRect = toggleRect(Toggle.ENABLED);
             if (ApexEditorComponents.contains(mx, my, enableRect.x(), enableRect.y(),
                     enableRect.w(), enableRect.h())) {
-                toggle(Toggle.ENABLED);
+                if (editingArmorHud) {
+                    VisualSettings.armorHudEnabled = !VisualSettings.armorHudEnabled;
+                } else {
+                    toggle(Toggle.ENABLED);
+                }
                 ClientConfig.save();
                 return true;
             }
@@ -676,8 +756,15 @@ public final class ApexHudEditorScreen extends Screen {
             return true;
         }
 
+        ApexArmorHud.Bounds armorBounds = ApexArmorHud.getBounds(Minecraft.getInstance());
+        if (armorBounds != null && ApexEditorComponents.contains(mx, my,
+                armorBounds.x(), armorBounds.y(), armorBounds.renderWidth(), armorBounds.renderHeight())) {
+            beginArmorWorldDrag(mx, my);
+            return true;
+        }
         HudElementId hit = hitTestHud(mx, my);
         if (hit != null) {
+            editingArmorHud = false;
             beginWorldDrag(mx, my, hit);
             return true;
         }
@@ -686,6 +773,10 @@ public final class ApexHudEditorScreen extends Screen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double offsetX, double offsetY) {
+        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && draggingArmorHud) {
+            updateArmorWorldDrag(event.x(), event.y());
+            return true;
+        }
         if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && draggingWorldElement) {
             updateWorldDrag(event.x(), event.y());
             return true;
@@ -700,8 +791,9 @@ public final class ApexHudEditorScreen extends Screen {
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
         if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT
-                && (draggingWorldElement || draggingProperty != null)) {
+                && (draggingWorldElement || draggingArmorHud || draggingProperty != null)) {
             draggingWorldElement = false;
+            draggingArmorHud = false;
             draggingProperty = null;
             guideX = -1;
             guideY = -1;
@@ -726,10 +818,15 @@ public final class ApexHudEditorScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent event) {
         if (event.key() == GLFW.GLFW_KEY_TAB) {
-            int direction = (event.modifiers() & GLFW.GLFW_MOD_SHIFT) != 0 ? -1 : 1;
-            selected = HudElementId.values()[Math.floorMod(selected.ordinal() + direction,
-                    HudElementId.values().length)];
+            if (editingArmorHud) {
+                editingArmorHud = false;
+            } else {
+                int direction = (event.modifiers() & GLFW.GLFW_MOD_SHIFT) != 0 ? -1 : 1;
+                selected = HudElementId.values()[Math.floorMod(selected.ordinal() + direction,
+                        HudElementId.values().length)];
+            }
             scroll = 0;
+            updateContentHeight();
             return true;
         }
         return super.keyPressed(event);
@@ -738,6 +835,7 @@ public final class ApexHudEditorScreen extends Screen {
     @Override
     public void onClose() {
         draggingWorldElement = false;
+        draggingArmorHud = false;
         draggingProperty = null;
         guideX = -1;
         guideY = -1;
@@ -750,6 +848,7 @@ public final class ApexHudEditorScreen extends Screen {
     @Override
     public void removed() {
         draggingWorldElement = false;
+        draggingArmorHud = false;
         draggingProperty = null;
         VisualSettings.hudEditorActive = false;
         restoreGuiState();
