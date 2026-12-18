@@ -44,7 +44,7 @@ public final class ApexClientScreen extends Screen {
     private static final int HUD_CONTROL_VIEW_TOP = 197;
     private static final int HUD_CONTROL_ROW_HEIGHT = 21;
     private static final int HUD_CONTROL_ROW_GAP = 1;
-    private static final int HUD_CONTROL_COUNT = 16;
+    private static final int HUD_CONTROL_COUNT = 17;
     private static final int MAX_CACHED_CORNER_RADIUS = 64;
     private static final int[][] ROUND_CORNER_INSETS = buildRoundCornerInsets();
     private static final int[][] CENTER_DISC_OUTER = buildDiscSpans(INNER_RADIUS - 5);
@@ -705,6 +705,9 @@ public final class ApexClientScreen extends Screen {
                 y += h + gap;
                 addToggle(x, y, w, h, "Armor HUD", VisualSettings.armorHudEnabled,
                         value -> VisualSettings.armorHudEnabled = value);
+                y += h + gap;
+                addActionControl(x, y, w, h, "EDIT ARMOR HUD",
+                        () -> Minecraft.getInstance().setScreen(new ApexHudEditorScreen(this, true)));
                 y += h + gap;
                 addToggle(x, y, w, h, "Fullbright", VisualSettings.fullbrightEnabled,
                         value -> VisualSettings.fullbrightEnabled = value);
