@@ -389,9 +389,11 @@ public final class ApexClientScreen extends Screen {
                     4, withAlpha(0xFF0A1422, Math.round(VisualSettings.hudOpacity * 190)));
         }
         int previewLineY = 3;
+        int previewTextAlpha = Math.round(VisualSettings.hudOpacity * 255.0f);
         if (VisualSettings.hudShowFps) {
             g.drawString(font, hudPreviewFpsText, hudPreviewElementX + 5,
-                    hudPreviewElementY + previewLineY, VisualSettings.accentColor, false);
+                    hudPreviewElementY + previewLineY,
+                    withAlpha(VisualSettings.accentColor, previewTextAlpha), false);
             previewLineY += 14;
         }
         if (VisualSettings.hudShowCoordinates) {
@@ -400,7 +402,8 @@ public final class ApexClientScreen extends Screen {
                 coords = font.plainSubstrByWidth(coords, hudPreviewElementW - 14);
             }
             g.drawString(font, coords, hudPreviewElementX + 5,
-                    hudPreviewElementY + previewLineY, VisualSettings.secondaryColor, false);
+                    hudPreviewElementY + previewLineY,
+                    withAlpha(VisualSettings.secondaryColor, previewTextAlpha), false);
             previewLineY += 14;
         }
         if (VisualSettings.hudShowPing) {
