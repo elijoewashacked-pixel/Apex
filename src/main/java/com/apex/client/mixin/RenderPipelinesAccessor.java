@@ -14,6 +14,11 @@ public interface RenderPipelinesAccessor {
         throw new AssertionError("Accessor mixin not applied");
     }
 
+    @Accessor("DEBUG_FILLED_SNIPPET")
+    static RenderPipeline.Snippet apex$getDebugFilledSnippet() {
+        throw new AssertionError("Accessor mixin not applied");
+    }
+
     @Invoker("register")
     static RenderPipeline apex$register(RenderPipeline pipeline) {
         throw new AssertionError("Invoker mixin not applied");

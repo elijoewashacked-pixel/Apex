@@ -4,55 +4,85 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3fc;
+
+import java.util.Random;
 
 /**
- * Four local-player cosmetic auras. All quads use the 1.21.11 DEBUG_QUADS pipeline
- * (POSITION_COLOR, translucent blend, depth testing, no depth writes). All outlines use
- * LINES_TRANSLUCENT (POSITION_COLOR_NORMAL_LINE_WIDTH); every submitted line vertex sets
- * its own line-width element, as required by the 1.21.11 vertex format.
+ * High-energy cosmetic aura renderer for the local player.
+ *
+ * The aura materials are independent of combat/module rendering. Glow uses an additive,
+ * depth-tested/no-depth-write pipeline; only the black smoke shell uses normal alpha blending.
+ * Trails and particles are stored in fixed-size arrays to keep the render callback allocation-light.
  */
 public final class ApexSelfAura {
-    private static final int RING_SEGMENTS = 56;
-    private static final int GLOW_BANDS = 5;
-    private static final int GOLD_RIBBONS = 4;
-    private static final int GOLD_RIBBON_SEGMENTS = 28;
-    private static final int SHELL_SEGMENTS = 24;
-    private static final int SOUND_BARS = 32;
-    private static final int SPARKLES = 12;
+    private static final int RING_SEGMENTS = 64;
+    private static final int RIBBON_COUNT = 8;
+    private static final int TRAIL_SAMPLES = 36;
+    private static final int MAX_PARTICLES = 240;
+    private static final int SOUND_BARS = 48;
+    private static final float TAU = (float) (Math.PI * 2.0);
+
+    private static final float[][][] TRAILS = new float[RIBBON_COUNT][TRAIL_SAMPLES][3];
+    private static final int[] TRAIL_HEAD = new int[RIBBON_COUNT];
+    private static final int[] TRAIL_COUNT = new int[RIBBON_COUNT];
+    private static final Particle[] PARTICLES = new Particle[MAX_PARTICLES];
+    private static final Random RANDOM = new Random(0xA9E5C0DEL);
 
     private static boolean failed;
     private static boolean wasEnabled;
     private static boolean errorLogged;
+    private static boolean trailsSeeded;
+    private static double previousSeconds;
+    private static float lastTrailIntensity = 1.0f;
 
-    private ApexSelfAura() {}
+    private ApexSelfAura() {
+        throw new UnsupportedOperationException("Utility class");
+    }
+
+    private static final class Particle {
+        float x, y, z;
+        float vx, vy, vz;
+        float age, lifetime, size;
+        int color;
+        boolean active;
+    }
+
+    static {
+        for (int i = 0; i < PARTICLES.length; i++) PARTICLES[i] = new Particle();
+    }
 
     public static void register() {
+        ApexAuraPipelines.initialize();
         WorldRenderEvents.AFTER_ENTITIES.register(ApexSelfAura::render);
     }
 
     private static void render(WorldRenderContext context) {
         if (!VisualSettings.selfAuraEnabled) {
-            // Toggling off clears the failure latch; the next on transition is a clean retry.
             wasEnabled = false;
+            failed = false;
+            trailsSeeded = false;
             return;
         }
         if (!wasEnabled) {
             failed = false;
             errorLogged = false;
             wasEnabled = true;
+            previousSeconds = 0.0;
+            clearParticles();
+            trailsSeeded = false;
         }
         if (failed) return;
 
         Minecraft client = Minecraft.getInstance();
         Player player = client.player;
         if (client.level == null || player == null || !player.isAlive()
-                || player.isRemoved() || player.isSpectator()) {
-            return;
-        }
+                || player.isRemoved() || player.isSpectator()) return;
 
         try {
             renderAura(context, client, player);
@@ -62,7 +92,7 @@ public final class ApexSelfAura {
             wasEnabled = false;
             if (!errorLogged) {
                 errorLogged = true;
-                System.err.println("[Apex] Self aura disabled after render error: " + throwable);
+                System.err.println("[Apex] Cosmetic aura failed safely and was disabled: " + throwable);
                 throwable.printStackTrace(System.err);
             }
         }
@@ -70,508 +100,612 @@ public final class ApexSelfAura {
 
     private static void renderAura(WorldRenderContext context, Minecraft client, Player player) {
         if (context == null || context.matrices() == null || context.consumers() == null) return;
+        if (!ApexAuraPipelines.available()) ApexAuraPipelines.initialize();
 
         float intensity = VisualSettings.clamp(VisualSettings.selfAuraIntensity, 0.0f, 1.0f);
         if (intensity <= 0.001f) return;
 
-        float partialTick = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-        Vec3 position = player.getPosition(partialTick);
-        Vec3 camera = client.gameRenderer.getMainCamera().position();
-        double distance = Math.sqrt(position.distanceToSqr(camera));
-        // Screen-space line width cannot collapse to a one-pixel hairline at long distances.
-        float lineWidth = Math.max(3.2f, Math.min(6.2f, 3.35f + (float) distance * 0.035f));
-        float size = intensity;
-        double gameSeconds = (client.level.getGameTime() + partialTick) / 20.0;
+        float partial = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        Vec3 world = player.getPosition(partial);
+        Camera camera = client.gameRenderer.getMainCamera();
+        Vec3 cameraWorld = camera.position();
+        double distance = Math.sqrt(world.distanceToSqr(cameraWorld));
         boolean firstPerson = client.options.getCameraType().isFirstPerson();
+
+        double seconds = (client.level.getGameTime() + partial) / 20.0;
+        double dt = previousSeconds <= 0.0 ? 0.05 : Math.max(0.0, Math.min(0.05, seconds - previousSeconds));
+        previousSeconds = seconds;
+        float nearFade = smoothstep(0.45f, 0.95f, (float) distance);
+        float drawIntensity = intensity * (firstPerson ? 0.58f : nearFade);
+        if (drawIntensity <= 0.002f) {
+            if (!firstPerson) updateParticles(seconds, dt, intensity, ApexAuraStyle.fromIndex(VisualSettings.selfAuraStyle));
+            return;
+        }
 
         PoseStack matrices = context.matrices();
         matrices.pushPose();
         try {
-            matrices.translate(position.x - camera.x, position.y - camera.y, position.z - camera.z);
+            matrices.translate(world.x - cameraWorld.x, world.y - cameraWorld.y, world.z - cameraWorld.z);
             PoseStack.Pose pose = matrices.last();
-            VertexConsumer quads = context.consumers().getBuffer(RenderTypes.debugQuads());
-            VertexConsumer lines = context.consumers().getBuffer(RenderTypes.linesTranslucent());
+            Vector3fc cameraLeft = camera.leftVector();
+            Vector3fc cameraUp = camera.upVector();
+            float lx = cameraLeft.x(), ly = cameraLeft.y(), lz = cameraLeft.z();
+            float ux = cameraUp.x(), uy = cameraUp.y(), uz = cameraUp.z();
+            boolean additive = ApexAuraPipelines.available();
+
+            RenderType glowType = additive ? ApexAuraPipelines.additiveQuads() : net.minecraft.client.renderer.rendertype.RenderTypes.debugQuads();
+            VertexConsumer glow = context.consumers().getBuffer(glowType);
+            VertexConsumer normal = context.consumers().getBuffer(net.minecraft.client.renderer.rendertype.RenderTypes.debugQuads());
+            VertexConsumer radial = additive ? context.consumers().getBuffer(ApexAuraPipelines.additiveRadial()) : glow;
+            VertexConsumer ribbon = additive ? context.consumers().getBuffer(ApexAuraPipelines.additiveRibbon()) : glow;
+            VertexConsumer star = additive ? context.consumers().getBuffer(ApexAuraPipelines.additiveStar()) : radial;
+            VertexConsumer smoke = additive ? context.consumers().getBuffer(ApexAuraPipelines.normalRadial()) : normal;
 
             ApexAuraStyle style = ApexAuraStyle.fromIndex(VisualSettings.selfAuraStyle);
-            switch (style) {
-                case RINGS -> renderRings(quads, lines, pose, gameSeconds, intensity, size,
-                        lineWidth, firstPerson);
-                case GOLD_REDEMPTION -> renderGoldRedemption(quads, lines, pose, position, camera,
-                        gameSeconds, intensity, size, lineWidth, firstPerson);
-                case DARK_CELESTIA -> renderDarkCelestia(quads, lines, pose, gameSeconds,
-                        intensity, size, lineWidth, firstPerson);
-                case SOUNDPHILE_HEAVEN -> renderSoundPhileHeaven(quads, lines, pose, gameSeconds,
-                        intensity, size, lineWidth);
+            if (!firstPerson && distance > 0.7) {
+                updateTrails(seconds, intensity);
             }
+            updateParticles(seconds, dt, intensity, style);
+
+            switch (style) {
+                case RINGS -> renderRings(glow, radial, star, pose, seconds,
+                        drawIntensity, intensity, lx, ly, lz, ux, uy, uz, firstPerson);
+                case GOLD_REDEMPTION -> renderGold(glow, radial, ribbon, star, pose, seconds,
+                        drawIntensity, intensity, lx, ly, lz, ux, uy, uz, firstPerson);
+                case DARK_CELESTIA -> renderDark(glow, radial, star, smoke, pose, seconds,
+                        drawIntensity, intensity, lx, ly, lz, ux, uy, uz, firstPerson);
+                case SOUNDPHILE_HEAVEN -> renderSound(glow, radial, star, pose, seconds,
+                        drawIntensity, intensity, lx, ly, lz, ux, uy, uz);
+            }
+            drawParticles(radial, star, pose, seconds, drawIntensity, lx, ly, lz, ux, uy, uz);
         } finally {
             matrices.popPose();
         }
     }
 
     // -------------------------------------------------------------------------
-    // 1. Rings: three bright concentric floor rings, radial glow, and rising streaks.
+    // Default: bright, thick rings with a floor halo, cylindrical side walls and sparks.
     // -------------------------------------------------------------------------
 
-    private static void renderRings(VertexConsumer quads, VertexConsumer lines, PoseStack.Pose pose,
-                                    double time, float intensity, float size,
-                                    float lineWidth, boolean firstPerson) {
-        float pulse = 1.0f + 0.045f * (float) Math.sin(time * 2.25);
-        float spin = (float) (time * 0.72);
-        int accent = opaque(VisualSettings.accentColor);
-        int secondary = opaque(VisualSettings.secondaryColor);
-
-        drawGlowRing(quads, pose, 0.66f * size * pulse, 0.13f * size, spin,
-                accent, Math.round(92.0f * intensity), 0.028f);
-        drawGlowRing(quads, pose, 0.88f * size, 0.15f * size, -spin * 0.78f,
-                secondary, Math.round(88.0f * intensity), 0.032f);
-        drawGlowRing(quads, pose, 1.10f * size * pulse, 0.12f * size, spin * 0.56f,
-                accent, Math.round(82.0f * intensity), 0.036f);
-
-        drawRingLines(lines, pose, 0.66f * size * pulse, 0.042f, spin,
-                accent, Math.round(226.0f * intensity), lineWidth);
-        drawRingLines(lines, pose, 0.88f * size, 0.064f, -spin * 0.78f,
-                secondary, Math.round(224.0f * intensity), lineWidth);
-        drawRingLines(lines, pose, 1.10f * size * pulse, 0.086f, spin * 0.56f,
-                accent, Math.round(220.0f * intensity), lineWidth);
-
+    private static void renderRings(VertexConsumer glow, VertexConsumer radial, VertexConsumer star,
+                                    PoseStack.Pose pose, double time, float alpha,
+                                    float intensity, float lx, float ly, float lz,
+                                    float ux, float uy, float uz, boolean firstPerson) {
+        float pulse = 1.0f + 0.07f * (float) Math.sin(time * 2.4);
+        int accent = VisualSettings.accentColor | 0xFF000000;
+        int secondary = VisualSettings.secondaryColor | 0xFF000000;
+        drawFloorBloom(radial, pose, 0.88f * pulse, 0.30f, 0.018f,
+                accent, Math.round(152 * alpha), lx, ly, lz, ux, uy, uz);
+        drawCylinderRing(glow, pose, 0.68f * pulse, 0.045f, 0.035f,
+                accent, Math.round(235 * alpha), Math.round(80 * alpha));
+        drawCylinderRing(glow, pose, 0.93f, 0.055f, 0.055f,
+                secondary, Math.round(230 * alpha), Math.round(72 * alpha));
+        drawCylinderRing(glow, pose, 1.18f * pulse, 0.038f, 0.075f,
+                accent, Math.round(224 * alpha), Math.round(70 * alpha));
         if (!firstPerson) {
-            drawRisingStreaks(quads, lines, pose, time, intensity, size, lineWidth,
-                    VisualSettings.secondaryColor);
+            drawLightColumn(glow, pose, time, alpha, accent, secondary);
+            drawRisingSparks(radial, star, pose, time, alpha,
+                    accent, secondary, lx, ly, lz, ux, uy, uz);
         }
     }
 
     // -------------------------------------------------------------------------
-    // 2. Gold Redemption: four flowing gold ribbons, tilted head halo, and sparkles.
+    // Gold Redemption: eight stored-history ribbons, hot cores, head halo and embers.
     // -------------------------------------------------------------------------
 
-    private static void renderGoldRedemption(VertexConsumer quads, VertexConsumer lines,
-                                             PoseStack.Pose pose, Vec3 playerPosition, Vec3 camera,
-                                             double time, float intensity, float size,
-                                             float lineWidth, boolean firstPerson) {
-        final int gold = 0xFFFFD36B;
-        final int paleGold = 0xFFFFF2B0;
-        final int orange = 0xFFFF963D;
-
-        // First-person view only receives the foot halo, never the body-wrapping ribbons.
-        drawGlowRing(quads, pose, 0.82f * size, 0.18f * size,
-                (float) time * 0.34f, gold, Math.round(92.0f * intensity), 0.035f);
-        drawRingLines(lines, pose, 0.82f * size, 0.038f, (float) time * 0.34f,
-                paleGold, Math.round(228.0f * intensity), lineWidth);
+    private static void renderGold(VertexConsumer glow, VertexConsumer radial, VertexConsumer ribbon,
+                                   VertexConsumer star, PoseStack.Pose pose, double time, float alpha,
+                                   float intensity, float lx, float ly, float lz,
+                                   float ux, float uy, float uz, boolean firstPerson) {
+        int gold = 0xFFFFC24D, orange = 0xFFFF7E25, white = 0xFFFFF4D8;
+        float flicker = 0.92f + 0.08f * (float) Math.sin(time * 19.0);
+        float expand = fract((float) (time * 0.42));
+        drawFloorBloom(radial, pose, 0.74f, 0.20f, 0.022f,
+                gold, Math.round(176 * alpha * flicker), lx, ly, lz, ux, uy, uz);
+        drawCylinderRing(glow, pose, 0.74f, 0.038f, 0.045f,
+                white, Math.round(248 * alpha * flicker), Math.round(92 * alpha));
+        drawFloorBloom(radial, pose, 0.62f + expand * 0.86f, 0.13f, 0.032f,
+                orange, Math.round(100 * alpha * (1.0f - expand)), lx, ly, lz, ux, uy, uz);
         if (firstPerson) return;
 
-        Vec3 cameraDirection = camera.subtract(playerPosition).normalize();
-        for (int ribbon = 0; ribbon < GOLD_RIBBONS; ribbon++) {
-            drawGoldRibbon(quads, pose, cameraDirection, time, intensity, size,
-                    ribbon, gold, paleGold, orange);
+        for (int i = 0; i < RIBBON_COUNT; i++) {
+            drawRibbonTrail(ribbon, glow, pose, i, alpha * flicker, gold, orange, white);
         }
-
-        // Tilted, floating halo and its soft outer glow.
-        float haloRotation = (float) (time * 0.42);
-        drawTiltedGlowRing(quads, pose, 0.48f * size, 0.11f * size,
-                2.08f, haloRotation, 0.20f, gold, Math.round(88.0f * intensity));
-        drawTiltedRingLines(lines, pose, 0.48f * size, 2.105f,
-                haloRotation, 0.20f, paleGold,
-                Math.round(236.0f * intensity), Math.max(lineWidth, 3.6f));
-        drawGoldSparkles(quads, pose, time, intensity, size, gold, paleGold);
-    }
-
-    private static void drawGoldRibbon(VertexConsumer quads, PoseStack.Pose pose, Vec3 cameraDirection,
-                                       double time, float intensity, float size, int ribbon,
-                                       int gold, int paleGold, int orange) {
-        float head = fract((float) (time * 0.28 + ribbon * 0.25));
-        float length = 0.34f;
-        float phase = (float) (time * 0.72 + ribbon * Math.PI * 0.5);
-        float previousX = 0.0f, previousY = 0.0f, previousZ = 0.0f;
-
-        for (int segment = 0; segment < GOLD_RIBBON_SEGMENTS; segment++) {
-            float along0 = segment / (float) GOLD_RIBBON_SEGMENTS;
-            float along1 = (segment + 1) / (float) GOLD_RIBBON_SEGMENTS;
-            // A ribbon occupies a moving segment of the player's height; clipping the tail
-            // at the floor avoids a discontinuous jump when the animated head completes a turn.
-            float tailStart = Math.max(0.0f, head - length);
-            float tailLength = Math.max(0.001f, head - tailStart);
-            float t0 = tailStart + along0 * tailLength;
-            float t1 = tailStart + along1 * tailLength;
-            float y0 = 0.12f + (t0 * 1.72f * size);
-            float y1 = 0.12f + (t1 * 1.72f * size);
-            float a0 = (float) (Math.PI * 2.0 * (t0 * 1.7 + ribbon * 0.25)) + phase;
-            float a1 = (float) (Math.PI * 2.0 * (t1 * 1.7 + ribbon * 0.25)) + phase;
-            float r0 = (0.29f + 0.035f * (float) Math.sin(t0 * 12.0 + phase)) * size;
-            float r1 = (0.29f + 0.035f * (float) Math.sin(t1 * 12.0 + phase)) * size;
-            float x0 = (float) Math.cos(a0) * r0;
-            float z0 = (float) Math.sin(a0) * r0;
-            float x1 = (float) Math.cos(a1) * r1;
-            float z1 = (float) Math.sin(a1) * r1;
-
-            Vec3 tangent = new Vec3(x1 - x0, y1 - y0, z1 - z0).normalize();
-            Vec3 side = tangent.cross(cameraDirection);
-            if (side.lengthSqr() < 1.0e-5) side = tangent.cross(new Vec3(0.0, 1.0, 0.0));
-            side = side.normalize();
-            float taper0 = 0.027f + 0.032f * along0;
-            float taper1 = 0.027f + 0.032f * along1;
-            // The ribbon is broad at its trailing end and narrows to a pointed leading head.
-            float half0 = (0.012f + 0.054f * (1.0f - along0)) * size;
-            float half1 = (0.012f + 0.054f * (1.0f - along1)) * size;
-            float fade0 = (float) Math.sin(Math.PI * along0);
-            float fade1 = (float) Math.sin(Math.PI * along1);
-            int alpha0 = Math.round((82.0f + 156.0f * fade0) * intensity);
-            int alpha1 = Math.round((82.0f + 156.0f * fade1) * intensity);
-            int color0 = mixColor(orange, gold, along0);
-            int color1 = mixColor(gold, paleGold, along1);
-
-            quads.addVertex(pose, x0 - (float) side.x * half0, y0 - (float) side.y * half0,
-                            z0 - (float) side.z * half0)
-                    .setColor(red(color0), green(color0), blue(color0), alpha0);
-            quads.addVertex(pose, x0 + (float) side.x * half0, y0 + (float) side.y * half0,
-                            z0 + (float) side.z * half0)
-                    .setColor(red(color0), green(color0), blue(color0), alpha0);
-            quads.addVertex(pose, x1 + (float) side.x * half1, y1 + (float) side.y * half1,
-                            z1 + (float) side.z * half1)
-                    .setColor(red(color1), green(color1), blue(color1), alpha1);
-            quads.addVertex(pose, x1 - (float) side.x * half1, y1 - (float) side.y * half1,
-                            z1 - (float) side.z * half1)
-                    .setColor(red(color1), green(color1), blue(color1), alpha1);
-
-            previousX = x1; previousY = y1; previousZ = z1;
-        }
-    }
-
-    private static void drawGoldSparkles(VertexConsumer quads, PoseStack.Pose pose,
-                                         double time, float intensity, float size,
-                                         int gold, int paleGold) {
-        for (int i = 0; i < SPARKLES; i++) {
-            double seed = i * 17.137;
-            float phase = fract((float) (time * 0.19 + i * 0.083));
-            float angle = (float) (seed + time * (0.13 + i * 0.001));
-            float radius = (0.38f + 0.13f * (float) Math.sin(seed)) * size;
-            float x = (float) Math.cos(angle) * radius;
-            float z = (float) Math.sin(angle) * radius;
-            float y = 0.18f + phase * 1.82f * size;
-            float half = (0.018f + 0.018f * phase) * size;
-            int color = (i & 1) == 0 ? gold : paleGold;
-            int alpha = Math.round(190.0f * intensity * (1.0f - phase * 0.5f));
-            quad(quads, pose,
-                    x - half, y, z, x, y + half * 1.9f, z,
-                    x + half, y, z, x, y - half * 1.9f, z,
-                    color, alpha);
-        }
+        drawCylinderRing(glow, pose, 0.47f, 0.026f, 2.14f,
+                gold, Math.round(230 * alpha), Math.round(80 * alpha));
+        drawTiltedHalo(glow, radial, pose, time, 0.48f, 2.18f,
+                gold, orange, alpha, lx, ly, lz, ux, uy, uz);
+        drawBodyRim(glow, pose, time, alpha, gold, white);
+        drawOrbitSparks(radial, star, pose, time, alpha, gold, white, 20,
+                lx, ly, lz, ux, uy, uz);
     }
 
     // -------------------------------------------------------------------------
-    // 3. Dark Celestia: alpha-blended body shell, violet rim, halo and dissolving wisps.
+    // Dark Celestia: normal-alpha smoke and additive violet silhouette/glints.
     // -------------------------------------------------------------------------
 
-    private static void renderDarkCelestia(VertexConsumer quads, VertexConsumer lines,
-                                           PoseStack.Pose pose, double time, float intensity,
-                                           float size, float lineWidth, boolean firstPerson) {
-        int black = 0xFF090712;
-        int violet = 0xFF9A79D8;
-        int paleViolet = 0xFFD7CBFF;
-
-        drawGlowRing(quads, pose, 0.58f * size, 0.20f * size,
-                (float) time * 0.22f, violet, Math.round(62.0f * intensity), 0.03f);
-        drawRingLines(lines, pose, 0.58f * size, 0.045f, (float) time * 0.22f,
-                paleViolet, Math.round(186.0f * intensity), lineWidth);
-        if (firstPerson) return;
-
-        drawDarkBodyShell(quads, pose, time, intensity, size, black, violet);
-        drawDarkWisps(quads, pose, time, intensity, size, violet);
-        drawGlowRing(quads, pose, 0.46f * size, 0.105f * size,
-                (float) -time * 0.31f, black, Math.round(104.0f * intensity), 2.08f);
-        drawRingLines(lines, pose, 0.46f * size, 2.095f,
-                (float) -time * 0.31f, paleViolet,
-                Math.round(204.0f * intensity), lineWidth);
-        drawDarkParticles(quads, pose, time, intensity, size, violet);
-    }
-
-    private static void drawDarkBodyShell(VertexConsumer quads, PoseStack.Pose pose,
-                                          double time, float intensity, float size,
-                                          int black, int violet) {
-        for (int vertical = 0; vertical < 8; vertical++) {
-            float y0 = 0.08f + vertical * 0.235f * size;
-            float y1 = y0 + 0.24f * size;
-            float verticalFade = (float) Math.sin(Math.PI * (vertical + 0.5) / 8.0);
-            for (int segment = 0; segment < SHELL_SEGMENTS; segment++) {
-                float a0 = (float) (Math.PI * 2.0 * segment / SHELL_SEGMENTS)
-                        + (float) time * 0.045f + vertical * 0.04f;
-                float a1 = (float) (Math.PI * 2.0 * (segment + 1) / SHELL_SEGMENTS)
-                        + (float) time * 0.045f + vertical * 0.04f;
-                float wobble0 = 0.43f + 0.035f * (float) Math.sin(time * 0.9 + segment * 0.8);
-                float wobble1 = 0.43f + 0.035f * (float) Math.sin(time * 0.9 + (segment + 1) * 0.8);
-                float r0 = wobble0 * size;
-                float r1 = wobble1 * size;
-                float alphaFade = 0.54f + 0.46f * (float) Math.sin(segment * 0.63 + time * 0.8);
-                int alpha = Math.round(144.0f * intensity * verticalFade * alphaFade);
-                int color = mixColor(black, violet, 0.14f + 0.14f * alphaFade);
-                quad(quads, pose,
-                        r0 * (float) Math.cos(a0), y0, r0 * (float) Math.sin(a0),
-                        r1 * (float) Math.cos(a1), y0, r1 * (float) Math.sin(a1),
-                        r1 * (float) Math.cos(a1), y1, r1 * (float) Math.sin(a1),
-                        r0 * (float) Math.cos(a0), y1, r0 * (float) Math.sin(a0),
-                        color, alpha);
-            }
+    private static void renderDark(VertexConsumer glow, VertexConsumer radial, VertexConsumer star,
+                                   VertexConsumer smoke, PoseStack.Pose pose, double time, float alpha,
+                                   float intensity, float lx, float ly, float lz,
+                                   float ux, float uy, float uz, boolean firstPerson) {
+        int violet = 0xFF9C78E8, white = 0xFFEDE7FF, black = 0xFF07050D;
+        drawCylinderRing(glow, pose, 0.58f, 0.04f, 0.034f,
+                violet, Math.round(210 * alpha), Math.round(72 * alpha));
+        if (firstPerson) {
+            drawFloorBloom(radial, pose, 0.66f, 0.24f, 0.025f,
+                    violet, Math.round(105 * alpha), lx, ly, lz, ux, uy, uz);
+            return;
         }
-    }
-
-    private static void drawDarkWisps(VertexConsumer quads, PoseStack.Pose pose,
-                                      double time, float intensity, float size, int violet) {
-        for (int i = 0; i < 9; i++) {
-            float phase = fract((float) (time * 0.14 + i * 0.173));
-            float angle = (float) (i * Math.PI * 2.0 / 9.0 + time * 0.18);
-            float baseR = (0.36f + 0.07f * (float) Math.sin(i * 3.1)) * size;
-            float topR = baseR + 0.10f * (float) Math.sin(time + i);
-            float x0 = baseR * (float) Math.cos(angle);
-            float z0 = baseR * (float) Math.sin(angle);
-            float x1 = topR * (float) Math.cos(angle + 0.20f);
-            float z1 = topR * (float) Math.sin(angle + 0.20f);
-            float y0 = 0.45f + phase * 0.88f;
-            float y1 = y0 + 0.30f + 0.20f * (float) Math.sin(time * 0.8 + i);
-            int alpha = Math.round(72.0f * intensity * (1.0f - phase));
-            float width = 0.055f * size;
-            quad(quads, pose,
-                    x0 - width, y0, z0,
-                    x0 + width, y0, z0,
-                    x1 + width * 0.25f, y1, z1,
-                    x1 - width * 0.25f, y1, z1,
-                    violet, alpha);
-        }
-    }
-
-    private static void drawDarkParticles(VertexConsumer quads, PoseStack.Pose pose,
-                                          double time, float intensity, float size, int violet) {
-        for (int i = 0; i < 7; i++) {
-            float phase = fract((float) (time * 0.11 + i * 0.197));
-            float angle = (float) (i * 2.39996 + time * 0.07);
-            float radius = (0.48f + 0.10f * (float) Math.sin(i * 4.2)) * size;
-            float x = radius * (float) Math.cos(angle);
-            float z = radius * (float) Math.sin(angle);
-            float y = 0.28f + phase * 1.9f;
-            float half = 0.018f * size;
-            quad(quads, pose,
-                    x - half, y, z, x, y + half * 2.4f, z,
-                    x + half, y, z, x, y - half * 2.4f, z,
-                    violet, Math.round(105.0f * intensity * (1.0f - phase)));
-        }
+        drawSmokeShell(smoke, pose, time, alpha, black, violet);
+        drawBodyRim(glow, pose, time, alpha * 0.88f, violet, white);
+        drawCylinderRing(glow, pose, 0.46f, 0.02f, 2.13f,
+                white, Math.round(230 * alpha), Math.round(76 * alpha));
+        drawTiltedHalo(glow, radial, pose, -time * 0.25, 0.46f, 2.16f,
+                black, violet, alpha, lx, ly, lz, ux, uy, uz);
+        drawFloorBloom(radial, pose, 0.84f, 0.24f, 0.022f,
+                violet, Math.round(106 * alpha), lx, ly, lz, ux, uy, uz);
+        drawOrbitSparks(radial, star, pose, time, alpha, violet, white, 16,
+                lx, ly, lz, ux, uy, uz);
     }
 
     // -------------------------------------------------------------------------
-    // 4. SoundPhile Heaven: rhythmic expanding waves and a lower-leg equalizer ring.
+    // SoundPhile Heaven: expanding waves and 360-degree four-face equalizer prisms.
     // -------------------------------------------------------------------------
 
-    private static void renderSoundPhileHeaven(VertexConsumer quads, VertexConsumer lines,
-                                               PoseStack.Pose pose, double time,
-                                               float intensity, float size, float lineWidth) {
-        // Two cycles per second = a 120 BPM pulse. Three phases create 1-3 overlapping waves.
-        for (int wave = 0; wave < 3; wave++) {
-            float phase = fract((float) (time * 2.0 + wave / 3.0));
-            float radius = (0.22f + phase * 1.12f) * size;
-            float alphaFade = (1.0f - phase) * (0.72f + 0.28f * (float) Math.sin(phase * Math.PI));
-            float thickness = (0.075f + phase * 0.035f) * size;
-            int color = mixColor(VisualSettings.accentColor, VisualSettings.secondaryColor,
-                    wave / 2.0f);
-            drawGlowRing(quads, pose, radius, thickness * 2.3f,
-                    (float) (time * 0.12 + wave), color,
-                    Math.round(84.0f * intensity * alphaFade), 0.032f);
-            drawRingLines(lines, pose, radius, 0.035f, (float) (time * 0.12 + wave),
-                    opaque(color), Math.round(222.0f * intensity * alphaFade), lineWidth);
+    private static void renderSound(VertexConsumer glow, VertexConsumer radial, VertexConsumer star,
+                                    PoseStack.Pose pose, double time, float alpha,
+                                    float intensity, float lx, float ly, float lz,
+                                    float ux, float uy, float uz) {
+        int cyan = 0xFF48E5FF, magenta = 0xFFFF72D6, white = 0xFFFFFFFF;
+        for (int i = 0; i < 3; i++) {
+            float phase = fract((float) (time * 2.0 + i / 3.0));
+            float radius = 0.22f + phase * 1.44f;
+            int color = mix(cyan, magenta, i / 2.0f);
+            drawFloorBloom(radial, pose, radius, 0.12f + phase * 0.06f, 0.026f,
+                    color, Math.round(150 * alpha * (1.0f - phase)), lx, ly, lz, ux, uy, uz);
+            drawCylinderRing(glow, pose, radius, 0.026f + phase * 0.012f, 0.034f,
+                    color, Math.round(232 * alpha * (1.0f - phase)), Math.round(100 * alpha * (1.0f - phase)));
         }
-
-        for (int bar = 0; bar < SOUND_BARS; bar++) {
-            float angle = (float) (Math.PI * 2.0 * bar / SOUND_BARS + time * 0.16);
-            float beat = (float) Math.sin(time * Math.PI * 4.0 + bar * 0.58);
-            float overtone = (float) Math.sin(time * Math.PI * 2.0 + bar * 1.31 + 0.8);
-            float sub = (float) Math.sin(time * Math.PI * 6.0 + bar * 0.23);
-            float normalized = 0.5f + 0.22f * beat + 0.16f * overtone + 0.12f * sub;
-            float height = (0.10f + Math.max(0.0f, normalized) * 0.34f) * size;
-            float radius = 0.68f * size;
-            float inner = radius - 0.027f * size;
-            float outer = radius + 0.027f * size;
-            float ca = (float) Math.cos(angle);
-            float sa = (float) Math.sin(angle);
-            int color = mixColor(VisualSettings.accentColor, VisualSettings.secondaryColor,
-                    bar / (float) (SOUND_BARS - 1));
-            int alpha = Math.round(220.0f * intensity);
-            quad(quads, pose,
-                    inner * ca, 0.035f, inner * sa,
-                    outer * ca, 0.035f, outer * sa,
-                    outer * ca, 0.035f + height, outer * sa,
-                    inner * ca, 0.035f + height, inner * sa,
-                    color, alpha);
-            // Thin bright cap for definition at a distance.
-            line(lines, pose,
-                    inner * ca, 0.035f + height, inner * sa,
-                    outer * ca, 0.035f + height, outer * sa,
-                    red(color), green(color), blue(color), alpha, Math.max(3.0f, lineWidth * 0.85f),
-                    0.0f, 1.0f, 0.0f);
-        }
+        drawEqualizerPrisms(glow, pose, time, alpha, cyan, magenta, white);
+        drawMusicNotes(radial, star, pose, time, alpha, cyan, magenta, lx, ly, lz, ux, uy, uz);
     }
 
     // -------------------------------------------------------------------------
-    // Shared geometry helpers. DEBUG_QUADS are translucent and never write depth.
+    // Stored ribbon head histories: two additive layers (wide textured edge + white-hot core).
     // -------------------------------------------------------------------------
 
-    private static void drawRingLines(VertexConsumer lines, PoseStack.Pose pose,
-                                      float radius, float y, float rotation,
-                                      int color, int alpha, float lineWidth) {
-        for (int segment = 0; segment < RING_SEGMENTS; segment++) {
-            double a0 = rotation + Math.PI * 2.0 * segment / RING_SEGMENTS;
-            double a1 = rotation + Math.PI * 2.0 * (segment + 1) / RING_SEGMENTS;
-            line(lines, pose,
-                    (float) Math.cos(a0) * radius, y, (float) Math.sin(a0) * radius,
-                    (float) Math.cos(a1) * radius, y, (float) Math.sin(a1) * radius,
-                    red(color), green(color), blue(color), alpha, lineWidth,
-                    0.0f, 1.0f, 0.0f);
+    private static void updateTrails(double time, float intensity) {
+        if (intensity < lastTrailIntensity * 0.18f) {
+            trailsSeeded = false;
+            for (int i = 0; i < RIBBON_COUNT; i++) TRAIL_COUNT[i] = 0;
+        }
+        lastTrailIntensity = intensity;
+        for (int ribbon = 0; ribbon < RIBBON_COUNT; ribbon++) {
+            float phase = (float) (time * 1.55 + ribbon * TAU / RIBBON_COUNT);
+            float chaos = (float) Math.sin(time * 0.61 + ribbon * 1.77);
+            float x = 0.39f * (float) Math.cos(phase + chaos * 0.54f)
+                    + 0.12f * (float) Math.sin(time * 0.87 + ribbon * 2.1);
+            float z = 0.39f * (float) Math.sin(phase + chaos * 0.54f)
+                    + 0.12f * (float) Math.cos(time * 0.73 + ribbon * 1.3);
+            float y = 0.12f + (0.5f + 0.5f * (float) Math.sin(time * 0.49 + ribbon * 1.22)) * 1.78f;
+            int next = TRAIL_COUNT[ribbon] == 0 ? 0 : (TRAIL_HEAD[ribbon] + 1) % TRAIL_SAMPLES;
+            TRAIL_HEAD[ribbon] = next;
+            TRAILS[ribbon][next][0] = x;
+            TRAILS[ribbon][next][1] = y;
+            TRAILS[ribbon][next][2] = z;
+            if (TRAIL_COUNT[ribbon] < TRAIL_SAMPLES) TRAIL_COUNT[ribbon]++;
+        }
+        trailsSeeded = true;
+    }
+
+    private static void drawRibbonTrail(VertexConsumer edge, VertexConsumer core, PoseStack.Pose pose,
+                                        int ribbonIndex, float alpha, int gold, int orange, int white) {
+        int count = TRAIL_COUNT[ribbonIndex];
+        if (count < 2) return;
+        int head = TRAIL_HEAD[ribbonIndex];
+        for (int step = 0; step < count - 1; step++) {
+            int i0 = (head - step + TRAIL_SAMPLES) % TRAIL_SAMPLES;
+            int i1 = (head - step - 1 + TRAIL_SAMPLES * 2) % TRAIL_SAMPLES;
+            float x0 = TRAILS[ribbonIndex][i0][0], y0 = TRAILS[ribbonIndex][i0][1], z0 = TRAILS[ribbonIndex][i0][2];
+            float x1 = TRAILS[ribbonIndex][i1][0], y1 = TRAILS[ribbonIndex][i1][1], z1 = TRAILS[ribbonIndex][i1][2];
+            float tx = x0 - x1, ty = y0 - y1, tz = z0 - z1;
+            float tLen = (float) Math.sqrt(tx * tx + ty * ty + tz * tz);
+            if (tLen < 1.0e-4f) continue;
+            tx /= tLen; ty /= tLen; tz /= tLen;
+            float vx = 0.0f, vy = 0.12f, vz = 1.0f;
+            float sx = ty * vz - tz * vy;
+            float sy = tz * vx - tx * vz;
+            float sz = tx * vy - ty * vx;
+            float sl = (float) Math.sqrt(sx * sx + sy * sy + sz * sz);
+            if (sl < 1.0e-4f) { sx = 1.0f; sy = 0.0f; sz = 0.0f; sl = 1.0f; }
+            sx /= sl; sy /= sl; sz /= sl;
+            float tail = step / (float) (count - 1);
+            float fade = (float) Math.pow(1.0f - tail, 1.45f);
+            float w0 = (0.018f + 0.082f * (1.0f - tail)) * fade;
+            float w1 = (0.018f + 0.082f * (1.0f - (step + 1.0f) / (count - 1))) * fade;
+            int color = mix(white, orange, Math.min(1.0f, tail * 1.6f));
+            int red = (color >>> 16) & 255, green = (color >>> 8) & 255, blue = color & 255;
+            int a = clamp8(Math.round(alpha * (0.84f * fade + 0.10f)));
+            ApexAuraPipelines.addTexturedQuad(edge, pose,
+                    x0 - sx * w0, y0 - sy * w0, z0 - sz * w0, 0, tail,
+                    x0 + sx * w0, y0 + sy * w0, z0 + sz * w0, 1, tail,
+                    x1 + sx * w1, y1 + sy * w1, z1 + sz * w1, 1, tail + 1.0f / count,
+                    x1 - sx * w1, y1 - sy * w1, z1 - sz * w1, 0, tail + 1.0f / count,
+                    red, green, blue, a);
+            float coreW0 = w0 * 0.18f, coreW1 = w1 * 0.18f;
+            addColorQuad(core, pose,
+                    x0 - sx * coreW0, y0 - sy * coreW0, z0 - sz * coreW0,
+                    x0 + sx * coreW0, y0 + sy * coreW0, z0 + sz * coreW0,
+                    x1 + sx * coreW1, y1 + sy * coreW1, z1 + sz * coreW1,
+                    x1 - sx * coreW1, y1 - sy * coreW1, z1 - sz * coreW1,
+                    white, clamp8(Math.round(alpha * fade)));
         }
     }
 
-    private static void drawGlowRing(VertexConsumer quads, PoseStack.Pose pose,
-                                     float radius, float bandWidth, float rotation,
-                                     int color, int peakAlpha, float lift) {
-        for (int band = 0; band < GLOW_BANDS; band++) {
-            float t0 = band / (float) GLOW_BANDS;
-            float t1 = (band + 1) / (float) GLOW_BANDS;
-            float mid = (t0 + t1) * 0.5f;
-            float falloff = (float) Math.sin(Math.PI * mid);
-            int alpha = Math.round(peakAlpha * falloff);
-            float inner = Math.max(0.01f, radius - bandWidth * 0.5f + bandWidth * t0);
-            float outer = radius - bandWidth * 0.5f + bandWidth * t1;
-            drawHorizontalAnnulus(quads, pose, inner, outer, rotation, lift, color, alpha);
+    private static void drawFloorBloom(VertexConsumer radial, PoseStack.Pose pose,
+                                       float radius, float width, float y, int color, int alpha,
+                                       float lx, float ly, float lz, float ux, float uy, float uz) {
+        drawSprite(radial, pose, 0.0f, y, 0.0f, radius * 1.9f, radius * 1.9f,
+                color, Math.round(alpha * 0.48f), lx, ly, lz, ux, uy, uz);
+        for (int band = 0; band < 5; band++) {
+            float inner = radius - width * 0.5f + width * band / 5.0f;
+            float outer = radius - width * 0.5f + width * (band + 1) / 5.0f;
+            int bandAlpha = Math.round(alpha * (float) Math.sin(Math.PI * (band + 0.5f) / 5.0f));
+            drawHorizontalAnnulus(radial, pose, inner, outer, y, color, bandAlpha);
         }
     }
 
-    private static void drawHorizontalAnnulus(VertexConsumer quads, PoseStack.Pose pose,
-                                              float inner, float outer, float rotation,
-                                              float y, int color, int alpha) {
-        for (int segment = 0; segment < RING_SEGMENTS; segment++) {
-            double a0 = rotation + Math.PI * 2.0 * segment / RING_SEGMENTS;
-            double a1 = rotation + Math.PI * 2.0 * (segment + 1) / RING_SEGMENTS;
+    private static void drawCylinderRing(VertexConsumer glow, PoseStack.Pose pose, float radius,
+                                         float width, float y, int color, int topAlpha, int sideAlpha) {
+        float inner = Math.max(0.02f, radius - width * 0.5f);
+        float outer = radius + width * 0.5f;
+        float bottom = Math.max(0.012f, y - 0.018f);
+        for (int i = 0; i < RING_SEGMENTS; i++) {
+            double a0 = TAU * i / RING_SEGMENTS, a1 = TAU * (i + 1) / RING_SEGMENTS;
             float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0);
             float c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
-            quad(quads, pose,
+            addColorQuad(glow, pose,
                     inner * c0, y, inner * s0,
                     inner * c1, y, inner * s1,
                     outer * c1, y, outer * s1,
-                    outer * c0, y, outer * s0,
-                    color, alpha);
+                    outer * c0, y, outer * s0, color, topAlpha);
+            addColorQuad(glow, pose,
+                    outer * c0, bottom, outer * s0,
+                    outer * c1, bottom, outer * s1,
+                    outer * c1, y, outer * s1,
+                    outer * c0, y, outer * s0, color, sideAlpha);
+            addColorQuad(glow, pose,
+                    inner * c1, bottom, inner * s1,
+                    inner * c0, bottom, inner * s0,
+                    inner * c0, y, inner * s0,
+                    inner * c1, y, inner * s1, color, Math.round(sideAlpha * 0.7f));
         }
     }
 
-    private static void drawTiltedGlowRing(VertexConsumer quads, PoseStack.Pose pose,
-                                           float radius, float bandWidth, float centerY,
-                                           float rotation, float tilt, int color, int peakAlpha) {
-        for (int band = 0; band < GLOW_BANDS; band++) {
-            float t0 = band / (float) GLOW_BANDS;
-            float t1 = (band + 1) / (float) GLOW_BANDS;
-            float falloff = (float) Math.sin(Math.PI * (t0 + t1) * 0.5f);
-            int alpha = Math.round(peakAlpha * falloff);
-            float inner = radius - bandWidth * 0.5f + bandWidth * t0;
-            float outer = radius - bandWidth * 0.5f + bandWidth * t1;
-            for (int segment = 0; segment < RING_SEGMENTS; segment++) {
-                double a0 = rotation + Math.PI * 2.0 * segment / RING_SEGMENTS;
-                double a1 = rotation + Math.PI * 2.0 * (segment + 1) / RING_SEGMENTS;
-                Vec3 p00 = tiltedPoint(inner, a0, centerY, tilt);
-                Vec3 p01 = tiltedPoint(inner, a1, centerY, tilt);
-                Vec3 p11 = tiltedPoint(outer, a1, centerY, tilt);
-                Vec3 p10 = tiltedPoint(outer, a0, centerY, tilt);
-                quad(quads, pose, p00, p01, p11, p10, color, alpha);
+    private static void drawHorizontalAnnulus(VertexConsumer out, PoseStack.Pose pose,
+                                              float inner, float outer, float y, int color, int alpha) {
+        for (int i = 0; i < RING_SEGMENTS; i++) {
+            double a0 = TAU * i / RING_SEGMENTS, a1 = TAU * (i + 1) / RING_SEGMENTS;
+            float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0);
+            float c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
+            addColorQuad(out, pose, inner * c0, y, inner * s0,
+                    inner * c1, y, inner * s1,
+                    outer * c1, y, outer * s1,
+                    outer * c0, y, outer * s0, color, alpha);
+        }
+    }
+
+    private static void drawLightColumn(VertexConsumer glow, PoseStack.Pose pose,
+                                        double time, float alpha, int first, int second) {
+        for (int i = 0; i < 8; i++) {
+            float a = (float) (time * 0.17 + i * Math.PI / 4.0);
+            float x = (float) Math.cos(a) * 0.16f, z = (float) Math.sin(a) * 0.16f;
+            float w = 0.025f + 0.012f * (float) Math.sin(time * 2.5 + i);
+            int color = mix(first, second, i / 7.0f);
+            addColorQuad(glow, pose, x - w, 0.04f, z, x + w, 0.04f, z,
+                    x + w * 0.28f, 2.1f, z + 0.02f, x - w * 0.28f, 2.1f, z - 0.02f,
+                    color, clamp8(Math.round(76 * alpha)));
+        }
+    }
+
+    private static void drawRisingSparks(VertexConsumer radial, VertexConsumer star, PoseStack.Pose pose,
+                                         double time, float alpha, int first, int second,
+                                         float lx, float ly, float lz, float ux, float uy, float uz) {
+        for (int i = 0; i < 12; i++) {
+            float phase = fract((float) (time * 0.28 + i * 0.083));
+            float angle = (float) (time * 0.55 + i * TAU / 12.0);
+            float radius = 0.72f + 0.08f * (float) Math.sin(time + i);
+            float x = (float) Math.cos(angle) * radius;
+            float z = (float) Math.sin(angle) * radius;
+            float y = 0.08f + phase * 1.65f;
+            int color = mix(first, second, i / 11.0f);
+            drawSprite(radial, pose, x, y, z, 0.10f, 0.10f,
+                    color, clamp8(Math.round(120 * alpha * (1.0f - phase * 0.45f))),
+                    lx, ly, lz, ux, uy, uz);
+            drawSprite(star, pose, x, y, z, 0.042f, 0.042f,
+                    0xFFFFFFFF, clamp8(Math.round(236 * alpha * (1.0f - phase))),
+                    lx, ly, lz, ux, uy, uz);
+        }
+    }
+
+    private static void drawTiltedHalo(VertexConsumer glow, VertexConsumer radial, PoseStack.Pose pose,
+                                       double time, float radius, float y, int gold, int edge, float alpha,
+                                       float lx, float ly, float lz, float ux, float uy, float uz) {
+        float tilt = 0.27f;
+        for (int i = 0; i < RING_SEGMENTS; i++) {
+            float a0 = (float) (time * 0.55 + TAU * i / RING_SEGMENTS);
+            float a1 = (float) (time * 0.55 + TAU * (i + 1) / RING_SEGMENTS);
+            float x0 = (float) Math.cos(a0) * radius;
+            float z0 = (float) Math.sin(a0) * radius;
+            float y0 = y + (float) Math.sin(a0) * radius * tilt;
+            float x1 = (float) Math.cos(a1) * radius;
+            float z1 = (float) Math.sin(a1) * radius;
+            float y1 = y + (float) Math.sin(a1) * radius * tilt;
+            float w = 0.024f;
+            addColorQuad(glow, pose, x0 - w, y0, z0, x0 + w, y0, z0,
+                    x1 + w, y1, z1, x1 - w, y1, z1,
+                    edge, clamp8(Math.round(232 * alpha)));
+            if (i % 8 == 0) drawSprite(radial, pose, x0, y0, z0,
+                    0.10f, 0.10f, gold, clamp8(Math.round(165 * alpha)),
+                    lx, ly, lz, ux, uy, uz);
+        }
+        drawSprite(radial, pose, 0.0f, y, 0.0f, 0.76f, 0.76f,
+                gold, clamp8(Math.round(98 * alpha)), lx, ly, lz, ux, uy, uz);
+    }
+
+    private static void drawBodyRim(VertexConsumer glow, PoseStack.Pose pose,
+                                    double time, float alpha, int rim, int white) {
+        for (int band = 0; band < 3; band++) {
+            float radius = 0.43f + band * 0.045f;
+            int a = clamp8(Math.round(alpha * (118 - band * 25)));
+            for (int i = 0; i < RING_SEGMENTS; i++) {
+                double t0 = TAU * i / RING_SEGMENTS + time * (0.05 + band * 0.02);
+                double t1 = TAU * (i + 1) / RING_SEGMENTS + time * (0.05 + band * 0.02);
+                float y0 = 0.08f + i / (float) RING_SEGMENTS * 1.79f;
+                float y1 = 0.08f + (i + 1) / (float) RING_SEGMENTS * 1.79f;
+                float r0 = radius + 0.022f * (float) Math.sin(time * 2.1 + i * 0.5);
+                float r1 = radius + 0.022f * (float) Math.sin(time * 2.1 + i * 0.5 + 0.5f);
+                addColorQuad(glow, pose,
+                        r0 * (float) Math.cos(t0), y0, r0 * (float) Math.sin(t0),
+                        r1 * (float) Math.cos(t1), y0, r1 * (float) Math.sin(t1),
+                        r1 * (float) Math.cos(t1), y1, r1 * (float) Math.sin(t1),
+                        r0 * (float) Math.cos(t0), y1, r0 * (float) Math.sin(t0),
+                        band == 0 ? white : rim, a);
             }
         }
     }
 
-    private static void drawTiltedRingLines(VertexConsumer lines, PoseStack.Pose pose,
-                                            float radius, float centerY, float rotation,
-                                            float tilt, int color, int alpha, float lineWidth) {
-        for (int segment = 0; segment < RING_SEGMENTS; segment++) {
-            double a0 = rotation + Math.PI * 2.0 * segment / RING_SEGMENTS;
-            double a1 = rotation + Math.PI * 2.0 * (segment + 1) / RING_SEGMENTS;
-            Vec3 p0 = tiltedPoint(radius, a0, centerY, tilt);
-            Vec3 p1 = tiltedPoint(radius, a1, centerY, tilt);
-            line(lines, pose, (float) p0.x, (float) p0.y, (float) p0.z,
-                    (float) p1.x, (float) p1.y, (float) p1.z,
-                    red(color), green(color), blue(color), alpha, lineWidth,
-                    0.0f, 1.0f, -tilt);
+    private static void drawSmokeShell(VertexConsumer smoke, PoseStack.Pose pose,
+                                       double time, float alpha, int black, int violet) {
+        for (int yBand = 0; yBand < 12; yBand++) {
+            float y0 = 0.06f + yBand * 0.15f;
+            float y1 = y0 + 0.17f;
+            float pulse = 0.92f + 0.08f * (float) Math.sin(time * 1.7 + yBand);
+            for (int segment = 0; segment < 32; segment++) {
+                float a0 = (float) (TAU * segment / 32.0 + time * 0.09 + yBand * 0.05);
+                float a1 = (float) (TAU * (segment + 1) / 32.0 + time * 0.09 + yBand * 0.05);
+                float r0 = (0.46f + 0.035f * (float) Math.sin(time * 2.0 + segment * 0.8 + yBand)) * pulse;
+                float r1 = (0.46f + 0.035f * (float) Math.sin(time * 2.0 + (segment + 1) * 0.8 + yBand)) * pulse;
+                int c = mix(black, violet, 0.09f + 0.05f * (float) Math.sin(time + segment));
+                int a = clamp8(Math.round(alpha * 100 * (float) Math.sin(Math.PI * (yBand + 0.5f) / 12.0f)));
+                addColorQuad(smoke, pose, r0 * (float) Math.cos(a0), y0, r0 * (float) Math.sin(a0),
+                        r1 * (float) Math.cos(a1), y0, r1 * (float) Math.sin(a1),
+                        r1 * (float) Math.cos(a1), y1, r1 * (float) Math.sin(a1),
+                        r0 * (float) Math.cos(a0), y1, r0 * (float) Math.sin(a0), c, a);
+            }
         }
     }
 
-    private static Vec3 tiltedPoint(float radius, double angle, float centerY, float tilt) {
-        float x = (float) Math.cos(angle) * radius;
-        float z = (float) Math.sin(angle) * radius;
-        float y = centerY + (float) Math.sin(angle) * radius * tilt;
-        return new Vec3(x, y, z);
-    }
-
-    private static void drawRisingStreaks(VertexConsumer quads, VertexConsumer lines,
-                                          PoseStack.Pose pose, double time, float intensity,
-                                          float size, float lineWidth, int secondary) {
-        for (int i = 0; i < 10; i++) {
-            float phase = fract((float) (time * 0.38 + i * 0.173));
-            float angle = (float) (time * 0.70 + i * Math.PI * 2.0 / 10.0);
-            float radius = (0.80f + 0.10f * (float) Math.sin(time + i)) * size;
-            float x = radius * (float) Math.cos(angle);
-            float z = radius * (float) Math.sin(angle);
-            float y0 = 0.05f * size;
-            float y1 = 0.15f + phase * 0.95f * size;
-            int alpha = Math.round(160.0f * intensity * (float) Math.sin(Math.PI * phase));
-            float width = 0.026f * size;
-            int color = mixColor(VisualSettings.accentColor, secondary, i / 9.0f);
-            quad(quads, pose,
-                    x - width, y0, z, x + width, y0, z,
-                    x + width * 0.20f, y1, z + width * 0.20f,
-                    x - width * 0.20f, y1, z - width * 0.20f,
-                    color, alpha);
-            line(lines, pose, x, y0, z, x, y1, z,
-                    red(color), green(color), blue(color),
-                    Math.round(222.0f * intensity * (float) Math.sin(Math.PI * phase)),
-                    lineWidth * 0.9f, 0.0f, 0.0f, 1.0f);
+    private static void drawEqualizerPrisms(VertexConsumer glow, PoseStack.Pose pose,
+                                             double time, float alpha, int first, int second, int white) {
+        for (int bar = 0; bar < SOUND_BARS; bar++) {
+            float angle = TAU * bar / SOUND_BARS + (float) time * 0.12f;
+            float ca = (float) Math.cos(angle), sa = (float) Math.sin(angle);
+            float tx = -sa, tz = ca;
+            float beat = (float) Math.sin(time * Math.PI * 4.0 + bar * 0.57);
+            float overtone = (float) Math.sin(time * Math.PI * 2.0 + bar * 1.19 + 0.7);
+            float transient = (float) Math.sin(time * Math.PI * 6.0 + bar * 0.23);
+            float level = Math.max(0.05f, 0.5f + 0.23f * beat + 0.18f * overtone + 0.09f * transient);
+            float height = 0.10f + level * 0.56f;
+            float inner = 0.60f, outer = 0.72f;
+            float halfWidth = 0.025f;
+            float ix0 = ca * inner - tx * halfWidth, iz0 = sa * inner - tz * halfWidth;
+            float ix1 = ca * inner + tx * halfWidth, iz1 = sa * inner + tz * halfWidth;
+            float ox0 = ca * outer - tx * halfWidth, oz0 = sa * outer - tz * halfWidth;
+            float ox1 = ca * outer + tx * halfWidth, oz1 = sa * outer + tz * halfWidth;
+            int color = mix(first, second, bar / (float) (SOUND_BARS - 1));
+            int a = clamp8(Math.round(alpha * 220));
+            // Four vertical faces of a shallow rectangular prism remain visible from every side.
+            addColorQuad(glow, pose, ix0, 0.04f, iz0, ix1, 0.04f, iz1,
+                    ix1, height, iz1, ix0, height, iz0, color, a);
+            addColorQuad(glow, pose, ox1, 0.04f, oz1, ox0, 0.04f, oz0,
+                    ox0, height, oz0, ox1, height, oz1, color, a);
+            addColorQuad(glow, pose, ix1, 0.04f, iz1, ox1, 0.04f, oz1,
+                    ox1, height, oz1, ix1, height, iz1, mix(color, white, 0.18f), a);
+            addColorQuad(glow, pose, ox0, 0.04f, oz0, ix0, 0.04f, iz0,
+                    ix0, height, iz0, ox0, height, oz0, color, a);
+            // Bright cap gives the bars a readable 3D silhouette.
+            addColorQuad(glow, pose, ix0, height, iz0, ix1, height, iz1,
+                    ox1, height, oz1, ox0, height, oz0, white, clamp8(Math.round(alpha * 255)));
+            // Glow base softly blooms onto the floor below each bar.
+            drawSpriteFromBasis(glow, pose, ca * 0.66f, 0.07f, sa * 0.66f,
+                    0.075f, 0.075f, color, clamp8(Math.round(alpha * 135)),
+                    tx, 0.0f, tz, 0.0f, 1.0f, 0.0f);
         }
     }
 
-    private static void line(VertexConsumer lines, PoseStack.Pose pose,
-                             float x0, float y0, float z0, float x1, float y1, float z1,
-                             int red, int green, int blue, int alpha, float width,
-                             float nx, float ny, float nz) {
-        lines.addVertex(pose, x0, y0, z0).setColor(red, green, blue, alpha)
-                .setNormal(pose, nx, ny, nz).setLineWidth(width);
-        lines.addVertex(pose, x1, y1, z1).setColor(red, green, blue, alpha)
-                .setNormal(pose, nx, ny, nz).setLineWidth(width);
+    private static void drawMusicNotes(VertexConsumer radial, VertexConsumer star,
+                                       PoseStack.Pose pose, double time, float alpha,
+                                       int first, int second, float lx, float ly, float lz,
+                                       float ux, float uy, float uz) {
+        for (int i = 0; i < 8; i++) {
+            float phase = fract((float) (time * 0.16 + i * 0.13));
+            float a = (float) (time * 0.21 + i * TAU / 8.0);
+            float x = (float) Math.cos(a) * (0.75f + 0.08f * (float) Math.sin(i));
+            float z = (float) Math.sin(a) * (0.75f + 0.08f * (float) Math.sin(i));
+            float y = 0.12f + phase * 1.1f;
+            int color = mix(first, second, i / 7.0f);
+            drawSprite(radial, pose, x, y, z, 0.08f, 0.08f, color,
+                    clamp8(Math.round(alpha * 135 * (1.0f - phase * 0.5f))),
+                    lx, ly, lz, ux, uy, uz);
+            drawSprite(star, pose, x, y + 0.10f, z, 0.033f, 0.033f,
+                    0xFFFFFFFF, clamp8(Math.round(alpha * 220 * (1.0f - phase))),
+                    lx, ly, lz, ux, uy, uz);
+        }
     }
 
-    private static void quad(VertexConsumer quads, PoseStack.Pose pose,
-                             float x0, float y0, float z0, float x1, float y1, float z1,
-                             float x2, float y2, float z2, float x3, float y3, float z3,
-                             int color, int alpha) {
-        int a = clampAlpha(alpha);
-        quads.addVertex(pose, x0, y0, z0).setColor(red(color), green(color), blue(color), a);
-        quads.addVertex(pose, x1, y1, z1).setColor(red(color), green(color), blue(color), a);
-        quads.addVertex(pose, x2, y2, z2).setColor(red(color), green(color), blue(color), a);
-        quads.addVertex(pose, x3, y3, z3).setColor(red(color), green(color), blue(color), a);
+    // -------------------------------------------------------------------------
+    // Reusable client particle pool and emissive billboard sprites.
+    // -------------------------------------------------------------------------
+
+    private static void updateParticles(double time, double dt, float intensity, ApexAuraStyle style) {
+        int desired = Math.max(8, Math.min(MAX_PARTICLES,
+                22 + Math.round(intensity * (style == ApexAuraStyle.GOLD_REDEMPTION ? 136
+                        : style == ApexAuraStyle.SOUNDPHILE_HEAVEN ? 84 : 66))));
+        int active = 0;
+        for (Particle particle : PARTICLES) {
+            if (!particle.active) continue;
+            particle.age += (float) dt;
+            if (particle.age >= particle.lifetime) {
+                particle.active = false;
+                continue;
+            }
+            particle.vy -= 0.10f * (float) dt;
+            particle.x += particle.vx * (float) dt;
+            particle.y += particle.vy * (float) dt;
+            particle.z += particle.vz * (float) dt;
+            active++;
+        }
+        if (active >= desired || RANDOM.nextFloat() > Math.min(0.92f, dt * (50.0f + intensity * 170.0f))) return;
+        int color = switch (style) {
+            case GOLD_REDEMPTION -> RANDOM.nextBoolean() ? 0xFFFFCE6C : 0xFFFFF4D8;
+            case DARK_CELESTIA -> RANDOM.nextBoolean() ? 0xFFAE8CFF : 0xFFF5F0FF;
+            case SOUNDPHILE_HEAVEN -> RANDOM.nextBoolean() ? 0xFF58E9FF : 0xFFFF6DDA;
+            default -> RANDOM.nextBoolean() ? VisualSettings.accentColor : VisualSettings.secondaryColor;
+        };
+        for (Particle particle : PARTICLES) {
+            if (particle.active) continue;
+            float angle = RANDOM.nextFloat() * TAU;
+            float radius = 0.24f + RANDOM.nextFloat() * 0.52f;
+            particle.x = (float) Math.cos(angle) * radius;
+            particle.z = (float) Math.sin(angle) * radius;
+            particle.y = 0.08f + RANDOM.nextFloat() * 0.5f;
+            particle.vx = (float) Math.cos(angle + 1.3f) * (0.08f + RANDOM.nextFloat() * 0.15f);
+            particle.vy = 0.34f + RANDOM.nextFloat() * 0.62f;
+            particle.vz = (float) Math.sin(angle + 1.3f) * (0.08f + RANDOM.nextFloat() * 0.15f);
+            particle.age = 0.0f;
+            particle.lifetime = 0.85f + RANDOM.nextFloat() * 1.55f;
+            particle.size = 0.035f + RANDOM.nextFloat() * 0.055f;
+            particle.color = color;
+            particle.active = true;
+            break;
+        }
     }
 
-    private static void quad(VertexConsumer quads, PoseStack.Pose pose,
-                             Vec3 p0, Vec3 p1, Vec3 p2, Vec3 p3, int color, int alpha) {
-        quad(quads, pose,
-                (float) p0.x, (float) p0.y, (float) p0.z,
-                (float) p1.x, (float) p1.y, (float) p1.z,
-                (float) p2.x, (float) p2.y, (float) p2.z,
-                (float) p3.x, (float) p3.y, (float) p3.z,
-                color, alpha);
+    private static void drawParticles(VertexConsumer radial, VertexConsumer star, PoseStack.Pose pose,
+                                      double time, float alpha,
+                                      float lx, float ly, float lz, float ux, float uy, float uz) {
+        for (int i = 0; i < PARTICLES.length; i++) {
+            Particle p = PARTICLES[i];
+            if (!p.active) continue;
+            float life = p.age / p.lifetime;
+            float fade = (float) Math.sin(Math.PI * life);
+            float size = p.size * (0.60f + 0.75f * (float) Math.sin(Math.PI * life));
+            drawSprite(radial, pose, p.x, p.y, p.z, size * 2.9f, size * 2.9f,
+                    p.color, clamp8(Math.round(alpha * 148 * fade)),
+                    lx, ly, lz, ux, uy, uz);
+            if ((i % 4) == 0) {
+                drawSprite(star, pose, p.x, p.y, p.z, size, size,
+                        0xFFFFFFFF, clamp8(Math.round(alpha * 240 * fade)),
+                        lx, ly, lz, ux, uy, uz);
+            }
+        }
     }
 
-    private static int mixColor(int from, int to, float amount) {
+    private static void drawSprite(VertexConsumer sprite, PoseStack.Pose pose,
+                                   float x, float y, float z, float width, float height,
+                                   int color, int alpha,
+                                   float lx, float ly, float lz, float ux, float uy, float uz) {
+        float halfW = width * 0.5f, halfH = height * 0.5f;
+        drawSpriteFromBasis(sprite, pose, x, y, z, halfW, halfH,
+                color, alpha, lx, ly, lz, ux, uy, uz);
+    }
+
+    private static void drawSpriteFromBasis(VertexConsumer sprite, PoseStack.Pose pose,
+                                            float x, float y, float z,
+                                            float halfW, float halfH, int color, int alpha,
+                                            float lx, float ly, float lz, float ux, float uy, float uz) {
+        float leftX = x - lx * halfW - ux * halfH;
+        float leftY = y - ly * halfW - uy * halfH;
+        float leftZ = z - lz * halfW - uz * halfH;
+        float rightX = x + lx * halfW - ux * halfH;
+        float rightY = y + ly * halfW - uy * halfH;
+        float rightZ = z + lz * halfW - uz * halfH;
+        float topX = x + lx * halfW + ux * halfH;
+        float topY = y + ly * halfW + uy * halfH;
+        float topZ = z + lz * halfW + uz * halfH;
+        float bottomX = x - lx * halfW + ux * halfH;
+        float bottomY = y - ly * halfW + uy * halfH;
+        float bottomZ = z - lz * halfW + uz * halfH;
+        int r = red(color), g = green(color), b = blue(color);
+        ApexAuraPipelines.addTexturedQuad(sprite, pose,
+                leftX, leftY, leftZ, 0, 0,
+                rightX, rightY, rightZ, 1, 0,
+                topX, topY, topZ, 1, 1,
+                bottomX, bottomY, bottomZ, 0, 1,
+                r, g, b, alpha);
+    }
+
+    // -------------------------------------------------------------------------
+    // Geometry helpers. Every glow surface uses the additive material; smoke stays alpha blended.
+    // -------------------------------------------------------------------------
+
+    private static void drawEqualizerPrismBase(VertexConsumer glow, PoseStack.Pose pose,
+                                               float x, float y, float z, float radius,
+                                               int color, int alpha, double time, int index) {
+        // This overload is deliberately reserved for the glow base and keeps it cylindrical.
+        float pulse = 1.0f + 0.12f * (float) Math.sin(time * 4.0 + index * 0.52);
+        drawCylinderRing(glow, pose, radius * pulse, 0.02f, y, color, alpha, Math.round(alpha * 0.4f));
+    }
+
+    private static void drawSprite(VertexConsumer glow, PoseStack.Pose pose,
+                                   float x, float y, float z, float half, int color, int alpha) {
+        addColorQuad(glow, pose, x - half, y - half, z, x + half, y - half, z,
+                x + half, y + half, z, x - half, y + half, z, color, alpha);
+    }
+
+    private static void addColorQuad(VertexConsumer out, PoseStack.Pose pose,
+                                     float x0, float y0, float z0, float x1, float y1, float z1,
+                                     float x2, float y2, float z2, float x3, float y3, float z3,
+                                     int color, int alpha) {
+        int a = clamp8(alpha);
+        out.addVertex(pose, x0, y0, z0).setColor(red(color), green(color), blue(color), a);
+        out.addVertex(pose, x1, y1, z1).setColor(red(color), green(color), blue(color), a);
+        out.addVertex(pose, x2, y2, z2).setColor(red(color), green(color), blue(color), a);
+        out.addVertex(pose, x3, y3, z3).setColor(red(color), green(color), blue(color), a);
+    }
+
+    private static void clearParticles() {
+        for (Particle p : PARTICLES) p.active = false;
+        for (int i = 0; i < RIBBON_COUNT; i++) TRAIL_COUNT[i] = 0;
+    }
+
+    private static float smoothstep(float edge0, float edge1, float x) {
+        float t = Math.max(0.0f, Math.min(1.0f, (x - edge0) / (edge1 - edge0)));
+        return t * t * (3.0f - 2.0f * t);
+    }
+
+    private static float fract(float value) { return value - (float) Math.floor(value); }
+    private static int clamp8(int value) { return Math.max(0, Math.min(255, value)); }
+    private static int red(int color) { return (color >>> 16) & 255; }
+    private static int green(int color) { return (color >>> 8) & 255; }
+    private static int blue(int color) { return color & 255; }
+
+    private static int mix(int from, int to, float amount) {
         float t = Math.max(0.0f, Math.min(1.0f, amount));
         int r = Math.round(red(from) * (1.0f - t) + red(to) * t);
         int g = Math.round(green(from) * (1.0f - t) + green(to) * t);
         int b = Math.round(blue(from) * (1.0f - t) + blue(to) * t);
         return 0xFF000000 | (r << 16) | (g << 8) | b;
     }
-
-    private static float fract(float value) {
-        return value - (float) Math.floor(value);
-    }
-
-    private static int opaque(int color) { return color | 0xFF000000; }
-    private static int red(int color) { return (color >>> 16) & 255; }
-    private static int green(int color) { return (color >>> 8) & 255; }
-    private static int blue(int color) { return color & 255; }
-    private static int clampAlpha(int alpha) { return Math.max(0, Math.min(255, alpha)); }
 }
