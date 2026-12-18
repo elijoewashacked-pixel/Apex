@@ -3,7 +3,7 @@ name: Build Apex Visual Client
 on:
   workflow_dispatch:
   push:
-    branches: [main, master, visual-client-redesign, aura-smoothness-fix, glass-form-3d-halos, glass-form-visibility-fix]
+    branches: [main, master, visual-client-redesign, aura-smoothness-fix, glass-form-3d-halos, glass-form-visibility-fix, apex-live-switchboard-frosted]
 
 permissions:
   contents: read
