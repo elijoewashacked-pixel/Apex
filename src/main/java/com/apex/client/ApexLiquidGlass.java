@@ -14,6 +14,7 @@ import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.textures.GpuSampler;
 import net.minecraft.client.Minecraft;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
@@ -39,10 +40,16 @@ public final class ApexLiquidGlass {
     private static int backdropWidth;
     private static int backdropHeight;
     private static boolean warningLogged;
+    private static boolean vulkanSafeMode;
 
     private ApexLiquidGlass() {}
 
     public static void initialize() {
+        if (FabricLoader.getInstance().isModLoaded("vulkanmod")) {
+            vulkanSafeMode = true;
+            System.out.println("[Apex] VulkanMod detected; shader-backed glass is disabled for backend-safe GUI rendering.");
+            return;
+        }
         if (pipeline == null) {
             pipeline = RenderPipelinesAccessor.apex$register(
                     RenderPipeline.builder(RenderPipelinesAccessor.apex$getGuiTexturedSnippet())
@@ -83,6 +90,7 @@ public final class ApexLiquidGlass {
 
     /** Captures once per screen frame; both material previews sample the same scene snapshot. */
     public static void captureBackdrop() {
+        if (vulkanSafeMode) return;
         if ((pipeline == null && frostedPipeline == null && glassmorphismPipeline == null)
                 || (!VisualSettings.liquidGlassEnabled && !VisualSettings.glassBlur)) return;
         if (!RenderSystem.isOnRenderThread()) return;
@@ -151,7 +159,7 @@ public final class ApexLiquidGlass {
 
     private static boolean drawSnapshot(GuiGraphics graphics, RenderPipeline selectedPipeline,
                                         int x1, int y1, int x2, int y2, int encodedStrength) {
-        if (selectedPipeline == null || backdropView == null || backdropSampler == null
+        if (vulkanSafeMode || selectedPipeline == null || backdropView == null || backdropSampler == null
                 || backdropView.isClosed() || x2 - x1 < 8 || y2 - y1 < 8) return false;
 
         Matrix3x2f pose = new Matrix3x2f(graphics.pose());
