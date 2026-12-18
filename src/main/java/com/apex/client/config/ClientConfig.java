@@ -35,6 +35,8 @@ public final class ClientConfig {
             root.addProperty("armorHudEnabled", VisualSettings.armorHudEnabled);
             root.addProperty("freelookEnabled", VisualSettings.freelookEnabled);
             root.addProperty("freelookKeyCode", VisualSettings.freelookKeyCode);
+            root.addProperty("fullbrightEnabled", VisualSettings.fullbrightEnabled);
+            root.addProperty("fullbrightStrength", VisualSettings.fullbrightStrength);
             root.addProperty("hudBackground", VisualSettings.hudBackground);
             root.addProperty("hudDynamicColor", VisualSettings.hudDynamicColor);
             root.addProperty("hudFade", VisualSettings.hudFade);
@@ -180,6 +182,8 @@ public final class ClientConfig {
             VisualSettings.armorHudEnabled = bool(root, "armorHudEnabled", VisualSettings.armorHudEnabled);
             VisualSettings.freelookEnabled = bool(root, "freelookEnabled", VisualSettings.freelookEnabled);
             VisualSettings.freelookKeyCode = integer(root, "freelookKeyCode", VisualSettings.freelookKeyCode);
+            VisualSettings.fullbrightEnabled = bool(root, "fullbrightEnabled", VisualSettings.fullbrightEnabled);
+            VisualSettings.fullbrightStrength = decimal(root, "fullbrightStrength", VisualSettings.fullbrightStrength);
             VisualSettings.hudBackground = bool(root, "hudBackground", VisualSettings.hudBackground);
             VisualSettings.hudDynamicColor = bool(root, "hudDynamicColor", VisualSettings.hudDynamicColor);
             VisualSettings.hudFade = bool(root, "hudFade", VisualSettings.hudFade);
