@@ -9,7 +9,7 @@
 ## Implemented
 
 - Converted the branch to a visual-only client and removed the old gameplay/anti-cheat implementation from this build branch.
-- Six-section circular navigation with precomputed scanline and border geometry, accent gradients, animated page transitions, and cached icon ItemStacks.
+- Six-section circular navigation with precomputed scanline and border geometry, accent gradients, animated page transitions, cached icon ItemStacks, and proportional full-screen scaling with matching mouse hit-testing for high GUI scales.
 - Ten material themes, independent accent/secondary color palettes, animated hover feedback, and an optional Minecraft background-blur pass.
 - Customizable FPS/coordinate/ping/world-time/biome HUD with text-only default, optional panel, dynamic two-color fade, visibility fade, opacity, scale, and full-resolution X/Y positioning; the scaled HUD bounds are clamped to the visible screen.
 - Optional theme-colored custom crosshair with dot, plus, ring, and square styles, size control, cached ring geometry, and HUD-editor preview; vanilla crosshair is replaced only while this option is enabled.

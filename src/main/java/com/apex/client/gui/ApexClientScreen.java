@@ -1249,16 +1249,16 @@ public final class ApexClientScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY,
                                  double horizontalAmount, double verticalAmount) {
-        mouseX /= uiScale;
-        mouseY /= uiScale;
-        if (selectedPage == 0 && inside(mouseX, mouseY,
+        double virtualMouseX = mouseX / uiScale;
+        double virtualMouseY = mouseY / uiScale;
+        if (selectedPage == 0 && inside(virtualMouseX, virtualMouseY,
                 detailX, detailY + HUD_CONTROL_VIEW_TOP, detailW, detailH - (HUD_CONTROL_VIEW_TOP + 9))) {
             hudScroll = Math.max(0, Math.min(maxHudScroll(),
                     hudScroll - (int) Math.round(verticalAmount * 24.0)));
             controlsDirty = true;
             return true;
         }
-        if (selectedPage == 5 && inside(mouseX, mouseY,
+        if (selectedPage == 5 && inside(virtualMouseX, virtualMouseY,
                 detailX, detailY + PERFORMANCE_BODY_TOP, detailW, detailH - (PERFORMANCE_BODY_TOP + 9))) {
             performanceScroll = Math.max(0, Math.min(maxPerformanceScroll(),
                     performanceScroll - (int) Math.round(verticalAmount * 24.0)));

@@ -6,7 +6,7 @@ The project focuses on interface design, HUD personalization, material themes, f
 
 ## Current visual systems
 
-- **Radial studio navigation:** a six-section circular menu with animated selection, Minecraft item-texture icons, and geometry cached once instead of recalculated on every frame.
+- **Radial studio navigation:** a six-section circular menu with animated selection, Minecraft item-texture icons, and geometry cached once instead of recalculated on every frame. The full studio scales proportionally on smaller GUI canvases, with pointer hit-testing scaled to match.
 - **Material presets:** Liquid Glass-inspired, Frosted Glass, Glassmorphism, Neumorphism, Skeuomorphic, Flat, Material, Clay, Aurora, and Holographic treatments, with independent accent and secondary color palettes.
 - **Glass performance switch:** enable the Minecraft background-blur pass for the glass look, or disable it to reduce the menu's GPU cost.
 - **HUD editor:** toggle the HUD, remove its background entirely, enable animated two-color transitions, configure fade in/out, show FPS, coordinates, network ping, world time, and biome, and adjust scale and full-screen position with sliders or a live drag-and-drop preview with edge/center snapping. The HUD clamps its scaled bounds to the screen, and its settings list scrolls on shorter displays.
