@@ -1,6 +1,5 @@
 package com.apex.client.gui;
 
-import com.apex.client.ApexLiquidGlass;
 import com.apex.client.VisualSettings;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -157,38 +156,31 @@ public final class ApexEditorComponents {
         float tint = selected ? 0.15f : hovered ? 0.10f : 0.055f;
         int face = blendRgb(stateColor, accent, tint);
 
-        if (allowShadow && index != 5 && index != 3 && theme.elevation() > 0
+        if (allowShadow && !VisualSettings.lightweightUi && index != 5 && index != 3 && theme.elevation() > 0
                 && theme.outerShadowAlpha() > 0) {
             drawSoftShadow(g, x1, y1, x2, y2, radius,
                     theme.outerShadowColor(), theme.outerShadowAlpha(), theme.elevation());
         }
 
         switch (index) {
-            case 0 -> { // Liquid Glass
-                boolean drawn = VisualSettings.liquidGlassEnabled
-                        && ApexLiquidGlass.draw(g, x1, y1, x2, y2, VisualSettings.liquidGlassStrength);
-                if (!drawn) {
-                    drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, 184));
-                    drawRounded(g, x1 + 1, y1 + 1, x2 - 1, y2 - 1,
-                            Math.max(0, radius - 1), withAlpha(theme.hazeColor(), 28));
-                }
+            case 0 -> { // Satin Acrylic: layered tint, crisp rim, no framebuffer sampling.
+                drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, 224));
+                drawRounded(g, x1 + 1, y1 + 1, x2 - 1, y2 - 1,
+                        Math.max(0, radius - 1), withAlpha(theme.hazeColor(), 22));
                 drawBorder(g, x1, y1, x2, y2, radius, theme, 1,
                         selected ? 210 : 148);
-                drawSpecularRim(g, x1, y1, x2, y2, radius, theme);
-                if (w > radius * 2 + 8 && h > 6) {
-                    g.fillGradient(x1 + radius + 3, y1 + 2, x2 - radius - 3, y1 + 3,
-                            withAlpha(accent, 142), withAlpha(secondary, 35));
+                if (!VisualSettings.lightweightUi) {
+                    drawSpecularRim(g, x1, y1, x2, y2, radius, theme);
+                    if (w > radius * 2 + 8 && h > 6) {
+                        g.fillGradient(x1 + radius + 3, y1 + 2, x2 - radius - 3, y1 + 3,
+                                withAlpha(accent, 142), withAlpha(secondary, 35));
+                    }
                 }
             }
-            case 1 -> { // Frosted Glass: actual blurred framebuffer + a restrained translucent fallback.
-                boolean blurred = VisualSettings.glassBlur
-                        && ApexLiquidGlass.drawFrosted(g, x1, y1, x2, y2,
-                        VisualSettings.glassBlurStrength);
-                if (!blurred) {
-                    drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, 88));
-                    drawRounded(g, x1 + 1, y1 + 1, x2 - 1, y2 - 1,
-                            Math.max(0, radius - 1), withAlpha(theme.hazeColor(), 68));
-                }
+            case 1 -> { // Frosted Glass: restrained matte haze over the optional vanilla menu blur.
+                drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, 112));
+                drawRounded(g, x1 + 1, y1 + 1, x2 - 1, y2 - 1,
+                        Math.max(0, radius - 1), withAlpha(theme.hazeColor(), 68));
                 drawBorder(g, x1, y1, x2, y2, radius, theme, 1,
                         selected ? 118 : 72);
                 if (w > radius * 2 + 8 && h > 7) {
@@ -196,14 +188,10 @@ public final class ApexEditorComponents {
                             withAlpha(theme.specularColor(), 38), 0x00FFFFFF);
                 }
             }
-            case 2 -> { // Glassmorphism: medium blur, low haze, 1px rim and no bevel.
-                // Tint is laid down first; the blurred snapshot overlays it with partial opacity.
+            case 2 -> { // Translucent Glass: low haze, no framebuffer sampling or blur shader.
                 drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, 24));
-                boolean blurred = VisualSettings.glassBlur
-                        && ApexLiquidGlass.drawGlassmorphism(g, x1, y1, x2, y2);
-                if (!blurred) {
-                    drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, theme.surfaceAlpha()));
-                }
+                drawRounded(g, x1, y1, x2, y2, radius,
+                        withAlpha(face, theme.surfaceAlpha()));
                 if (w > radius * 2 + 6 && h > 5) {
                     g.fillGradient(x1 + radius + 2, y1 + 2, x2 - radius - 2,
                             y1 + Math.max(3, h / 3),
@@ -214,7 +202,7 @@ public final class ApexEditorComponents {
                         selected ? 186 : hovered ? 145 : 108);
             }
             case 3 -> { // Neumorphism: broad low-opacity paired shadows; selected parts are inset.
-                if (allowShadow) {
+                if (allowShadow && !VisualSettings.lightweightUi) {
                     drawSoftShadow(g, x1, y1, x2, y2, radius,
                             theme.outerShadowColor(), 40, 8);
                     drawSoftShadow(g, x1, y1, x2, y2, radius,
@@ -685,9 +673,7 @@ public final class ApexEditorComponents {
         ApexTheme theme = ApexTheme.current();
         int w = x2 - x1, h = y2 - y1;
         int r = Math.min(theme.cornerRadius(), Math.min(w / 2, h / 2));
-        boolean drawn = theme.index() == 1 && VisualSettings.glassBlur
-                && ApexLiquidGlass.drawFrosted(g, x1, y1, x2, y2, VisualSettings.glassBlurStrength);
-        if (!drawn) drawSurface(g, x1, y1, x2, y2, theme,
+        drawSurface(g, x1, y1, x2, y2, theme,
                 accentColor, VisualSettings.secondaryColor, false, false, false);
         drawBorder(g, x1, y1, x2, y2, r, theme, Math.max(1, theme.borderWidth()),
                 Math.round(110.0f * amount));
@@ -727,7 +713,7 @@ public final class ApexEditorComponents {
 
     private static void drawAuroraBlob(GuiGraphics g, float cx, float cy, float rx, float ry,
                                        int color, int alpha) {
-        int layers = 8;
+        int layers = VisualSettings.lightweightUi ? 3 : 8;
         for (int layer = layers; layer >= 1; layer--) {
             float t = layer / (float) layers;
             int halfW = Math.max(1, Math.round(rx * t));
@@ -759,7 +745,8 @@ public final class ApexEditorComponents {
     public static void drawRounded(GuiGraphics g, int x1, int y1, int x2, int y2,
                                    int radius, int color) {
         if (x2 <= x1 || y2 <= y1) return;
-        int r = Math.max(0, Math.min(radius, Math.min((x2 - x1) / 2, (y2 - y1) / 2)));
+        int adjustedRadius = Math.round(radius * VisualSettings.uiCornerScale);
+        int r = Math.max(0, Math.min(adjustedRadius, Math.min((x2 - x1) / 2, (y2 - y1) / 2)));
         if (r == 0) {
             g.fill(x1, y1, x2, y2, color);
             return;
@@ -767,7 +754,7 @@ public final class ApexEditorComponents {
         g.fill(x1 + r, y1, x2 - r, y2, color);
         g.fill(x1, y1 + r, x2, y2 - r, color);
         int rgb = color & 0x00FFFFFF;
-        int baseAlpha = color >>> 24;
+        int baseAlpha = Math.round((color >>> 24) * VisualSettings.uiSurfaceOpacity);
         for (int row = 0; row < r; row++) {
             double dy = r - row - 0.5;
             double exact = r - Math.sqrt(Math.max(0.0, r * r - dy * dy));
