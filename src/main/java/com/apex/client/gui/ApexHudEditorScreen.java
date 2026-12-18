@@ -96,10 +96,10 @@ public final class ApexHudEditorScreen extends Screen {
 
         ApexEditorComponents.drawGlassSurface(g, panelX, panelY, panelX + panelW,
                 panelY + panelH, 16, 0xD50A1422, 66, 42, VisualSettings.accentColor);
-        g.drawString(font, "APEX  /  HUD STUDIO", panelX + 15, panelY + 12,
-                ApexTheme.current().textPrimary(), true);
-        g.drawString(font, "LIVE ELEMENT EDITOR  ·  GTA-STYLE RADIAL NAVIGATION",
-                panelX + 15, panelY + 29, ApexTheme.current().textSecondary(), true);
+        ApexEditorComponents.drawText(g, font, "APEX  /  HUD STUDIO", panelX + 15, panelY + 12,
+                ApexTheme.current().textPrimary(), ApexTheme.current());
+        ApexEditorComponents.drawText(g, font, "LIVE ELEMENT EDITOR  ·  GTA-STYLE RADIAL NAVIGATION",
+                panelX + 15, panelY + 29, ApexTheme.current().textSecondary(), ApexTheme.current());
         ApexEditorComponents.drawPill(g, font, panelX + panelW - 76,
                 panelY + 10, 62, 22, "DONE", false, VisualSettings.accentColor);
 
@@ -107,8 +107,8 @@ public final class ApexHudEditorScreen extends Screen {
                 panelY + 44, ApexEditorComponents.withAlpha(ApexTheme.current().specularColor(), Math.max(14, ApexTheme.current().specularAlpha() / 4)));
         g.drawString(font, "SELECTED HUD ELEMENT", inspectorX + 2, panelY + 54,
                 ApexTheme.current().textSecondary(), true);
-        g.drawString(font, selected.label(), inspectorX + 2, panelY + 70,
-                ApexTheme.current().textPrimary(), true);
+        ApexEditorComponents.drawText(g, font, selected.label(), inspectorX + 2, panelY + 70,
+                ApexTheme.current().textPrimary(), ApexTheme.current());
         Rect enabled = toggleRect(Toggle.ENABLED);
         g.drawString(font, "VIS", enabled.x(), enabled.y() + 7, ApexTheme.current().textPrimary(), true);
         ApexEditorComponents.drawSwitch(g, enabled.x() + enabled.w() - 38,
@@ -250,7 +250,8 @@ public final class ApexHudEditorScreen extends Screen {
     }
 
     private void drawToggle(GuiGraphics g, Toggle toggle, String label, Rect rect) {
-        g.drawString(font, label, rect.x() + 8, rect.y() + 7, ApexTheme.current().textPrimary(), true);
+        ApexEditorComponents.drawText(g, font, label, rect.x() + 8, rect.y() + 7,
+                ApexTheme.current().textPrimary(), ApexTheme.current());
         float target = toggleValue(toggle) ? 1.0f : 0.0f;
         float visual = toggleAnimations.getOrDefault(toggle, target);
         visual += (target - visual) * Math.min(1.0f, toggleFrameDelta * 16.0f);
@@ -345,16 +346,19 @@ public final class ApexHudEditorScreen extends Screen {
     }
 
     private void drawColorPalette(GuiGraphics g, int y, int mouseX, int mouseY) {
-        int gap = 5;
-        int cellW = Math.max(12, (inspectorW - 20 - gap * 7) / 8);
+        int count = COLORS.length;
+        int available = Math.max(1, inspectorW - 20);
         int startX = inspectorX + 10;
-        for (int i = 0; i < COLORS.length; i++) {
-            int x = startX + i * (cellW + gap);
+        for (int i = 0; i < count; i++) {
+            int left = startX + i * available / count;
+            int right = startX + (i + 1) * available / count;
+            int x = left + 1;
+            int cellW = Math.max(1, right - left - 2);
             int color = COLORS[i];
             boolean active = !settings().useThemeColor && settings().textColor == color;
             boolean hovered = ApexEditorComponents.contains(mouseX, mouseY, x, y, cellW, 20);
-            ApexEditorComponents.drawSwatch(g, x + 1, y + 1, cellW - 2, 18,
-                    color, active, hovered);
+            ApexEditorComponents.drawSwatch(g, x, y + 1, cellW, 18,
+                    color, ApexTheme.current(), active, hovered);
         }
     }
 

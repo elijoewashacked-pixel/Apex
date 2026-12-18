@@ -243,17 +243,17 @@ public final class ApexClientScreen extends Screen {
     }
 
     private void drawBackdrop(GuiGraphics g, long now) {
-        int surface = ApexTheme.current().surfaceColor();
-        round(g, panelX - 2, panelY + 5, panelX + panelW + 2, panelY + panelH + 5, 22, 0x55000000);
-        drawGlassSurface(g, panelX, panelY, panelX + panelW, panelY + panelH,
-                20, surface, 58, 30);
-        g.fill(panelX + 24, panelY + 57, panelX + panelW - 24, panelY + 58,
-                withAlpha(0xFFFFFFFF, 35));
-        int accent = withAlpha(VisualSettings.accentColor, 140);
-        g.fill(panelX + 24, panelY + 57, panelX + 150, panelY + 58, accent);
-        g.fill(panelX + 1, panelY + 1, panelX + panelW - 1, panelY + 2,
-                withAlpha(0xFFFFFFFF, 40));
-        if (VisualSettings.themeIndex == 0 || VisualSettings.themeIndex == 8 || VisualSettings.themeIndex == 9) {
+        ApexTheme theme = ApexTheme.current();
+        int surface = theme.surfaceColor();
+        ApexEditorComponents.drawSurface(g, panelX, panelY, panelX + panelW, panelY + panelH,
+                theme, VisualSettings.accentColor, VisualSettings.secondaryColor,
+                false, false, false);
+        int separator = withAlpha(theme.specularColor(),
+                Math.max(18, Math.min(78, theme.specularAlpha() / 3)));
+        g.fill(panelX + 24, panelY + 57, panelX + panelW - 24, panelY + 58, separator);
+        g.fill(panelX + 24, panelY + 57, panelX + 150, panelY + 58,
+                withAlpha(VisualSettings.accentColor, theme.index() == 5 ? 210 : 160));
+        if (theme.index() == 0 || theme.index() == 8 || theme.index() == 9) {
             boolean animated = VisualSettings.animationsEnabled && !VisualSettings.reducedMotion;
             float pulse = animated
                     ? 0.5f + 0.5f * (float) Math.sin(now / 1_100_000_000.0) : 0.5f;
@@ -261,30 +261,30 @@ public final class ApexClientScreen extends Screen {
             g.fill(panelX + 3, panelY + 4, panelX + 5, panelY + panelH - 4, glow);
             g.fill(panelX + panelW - 5, panelY + 4, panelX + panelW - 3, panelY + panelH - 4,
                     withAlpha(VisualSettings.secondaryColor, Math.round(14 + pulse * 14)));
-
-            // A slow specular sweep gives the Liquid Glass surface a moving reflection.
             int sweepWidth = Math.min(112, Math.max(24, panelW / 8));
             int sweepRange = Math.max(1, panelW - sweepWidth - 48);
             float sweepPhase = animated ? (now % 3_200_000_000L) / 3_200_000_000.0f : 0.5f;
             int sweepX = panelX + 24 + Math.round(sweepPhase * sweepRange);
             round(g, sweepX, panelY + 1, sweepX + sweepWidth, panelY + 3, 2,
-                    withAlpha(0xFFFFFFFF, Math.round(42 + pulse * 24)));
+                    withAlpha(theme.specularColor(), Math.round(42 + pulse * 24)));
         }
     }
 
     private void drawHeader(GuiGraphics g, long now) {
         ApexTheme theme = ApexTheme.current();
-        g.drawString(font, "APEX", panelX + 24, panelY + 18, theme.textPrimary(), true);
-        g.drawString(font, "VISUAL CLIENT", panelX + 80, panelY + 20,
-                VisualSettings.accentColor, true);
-        g.drawString(font, "1.21.11  /  PERSONALIZATION STUDIO",
-                panelX + 24, panelY + 39, theme.textSecondary(), true);
+        ApexEditorComponents.drawText(g, font, "APEX", panelX + 24, panelY + 18,
+                theme.textPrimary(), theme);
+        ApexEditorComponents.drawText(g, font, "VISUAL CLIENT", panelX + 80, panelY + 20,
+                VisualSettings.accentColor, theme);
+        ApexEditorComponents.drawText(g, font, "1.21.11  /  PERSONALIZATION STUDIO",
+                panelX + 24, panelY + 39, theme.textSecondary(), theme);
         String state = (VisualSettings.gtaInterface ? "GTA RADIAL  ·  " : "STUDIO TABS  ·  ")
                 + THEME_LABELS[VisualSettings.themeIndex];
         int stateX = panelX + panelW - font.width(state) - 26;
-        g.drawString(font, state, stateX, panelY + 20, theme.textPrimary(), true);
-        g.drawString(font, "RIGHT SHIFT  ·  CLOSE", panelX + panelW - 150,
-                panelY + 39, theme.textMuted(), true);
+        ApexEditorComponents.drawText(g, font, state, stateX, panelY + 20,
+                theme.textPrimary(), theme);
+        ApexEditorComponents.drawText(g, font, "RIGHT SHIFT  ·  CLOSE",
+                panelX + panelW - 150, panelY + 39, theme.textMuted(), theme);
     }
 
     private void drawWheel(GuiGraphics g, int mouseX, int mouseY, float delta, long now) {
@@ -297,11 +297,12 @@ public final class ApexClientScreen extends Screen {
             segmentHover[i] += (target - segmentHover[i]) * animationRate;
             int start = -122 + i * 60;
             int end = start + 56;
-            drawSegment(g, wheelX, wheelY, INNER_RADIUS, OUTER_RADIUS,
-                    start, end, segmentHover[i], i == selectedPage);
+            ApexEditorComponents.drawRadialSegment(g, wheelX, wheelY,
+                    SEGMENT_SPANS[i], theme, VisualSettings.accentColor,
+                    VisualSettings.secondaryColor, segmentHover[i], i == selectedPage);
             if (i == selectedPage) {
                 drawArcEdges(g, wheelX, wheelY, INNER_RADIUS, OUTER_RADIUS,
-                        start, end, withAlpha(VisualSettings.accentColor, 215));
+                        start, end, withAlpha(VisualSettings.accentColor, 225));
             }
 
             double angle = Math.toRadians(-94 + i * 60);
@@ -314,27 +315,40 @@ public final class ApexClientScreen extends Screen {
 
             String label = PAGES[i].title();
             int labelX = iconX - font.width(label) / 2;
-            g.drawString(font, label, labelX, iconY + 13,
-                    i == selectedPage ? theme.textPrimary() : theme.textSecondary(), true);
+            ApexEditorComponents.drawText(g, font, label, labelX, iconY + 13,
+                    i == selectedPage ? theme.textPrimary() : theme.textSecondary(), theme);
         }
 
-        ApexEditorComponents.drawRounded(g, wheelX - INNER_RADIUS + 5,
-                wheelY - INNER_RADIUS + 5, wheelX + INNER_RADIUS - 5,
-                wheelY + INNER_RADIUS - 5, INNER_RADIUS - 5,
-                ApexEditorComponents.withAlpha(theme.surfaceColor(), theme.surfaceAlpha()));
-        ApexEditorComponents.drawRounded(g, wheelX - INNER_RADIUS + 8,
-                wheelY - INNER_RADIUS + 8, wheelX + INNER_RADIUS - 8,
-                wheelY + INNER_RADIUS - 8, INNER_RADIUS - 8,
-                ApexEditorComponents.withAlpha(VisualSettings.accentColor, 30));
+        int disc = withAlpha(theme.surfaceColor(), Math.max(218, theme.surfaceAlpha()));
+        drawDisc(g, wheelX, wheelY, INNER_RADIUS - 5, disc);
+        drawDisc(g, wheelX, wheelY, INNER_RADIUS - 8,
+                withAlpha(VisualSettings.accentColor, theme.index() == 5 ? 42 : 28));
         String top = "APEX";
-        g.drawString(font, top, wheelX - font.width(top) / 2, wheelY - 19, theme.textPrimary(), true);
+        ApexEditorComponents.drawText(g, font, top, wheelX - font.width(top) / 2,
+                wheelY - 19, theme.textPrimary(), theme);
         String selected = PAGES[selectedPage].title();
-        g.drawString(font, selected, wheelX - font.width(selected) / 2, wheelY - 3,
-                VisualSettings.accentColor, true);
+        ApexEditorComponents.drawText(g, font, selected,
+                wheelX - font.width(selected) / 2, wheelY - 3,
+                VisualSettings.accentColor, theme);
         String hint = "SELECT";
-        g.drawString(font, hint, wheelX - font.width(hint) / 2, wheelY + 15, theme.textMuted(), true);
-        g.drawString(font, "CLICK A SEGMENT TO OPEN",
-                wheelX - 85, wheelY + OUTER_RADIUS + 25, theme.textSecondary(), true);
+        ApexEditorComponents.drawText(g, font, hint, wheelX - font.width(hint) / 2,
+                wheelY + 15, theme.textMuted(), theme);
+        ApexEditorComponents.drawText(g, font, "CLICK A SEGMENT TO OPEN",
+                wheelX - 85, wheelY + OUTER_RADIUS + 25, theme.textSecondary(), theme);
+    }
+
+    private void drawStudioTabs(GuiGraphics g, int mouseX, int mouseY) {
+        ApexTheme theme = ApexTheme.current();
+        int gap = studioTabGap;
+        int tabWidth = Math.max(1, (studioTabsW - gap * (PAGES.length - 1)) / PAGES.length);
+        for (int i = 0; i < PAGES.length; i++) {
+            int x = studioTabsX + i * (tabWidth + gap);
+            boolean active = i == selectedPage;
+            boolean hovered = inside(mouseX, mouseY, x, studioTabsY, tabWidth, 32);
+            ApexEditorComponents.drawTab(g, font, x, studioTabsY, tabWidth, 32,
+                    PAGES[i].title(), theme, VisualSettings.accentColor,
+                    VisualSettings.secondaryColor, active, hovered);
+        }
     }
 
     private void drawStudioTabs(GuiGraphics g, int mouseX, int mouseY) {
@@ -356,12 +370,17 @@ public final class ApexClientScreen extends Screen {
         g.fill(detailX + 13, detailY + 13, detailX + 15, detailY + 43,
                 withAlpha(VisualSettings.accentColor, 220));
         Page page = PAGES[selectedPage];
-        g.drawString(font, page.title(), detailX + 25, detailY + 14, ApexTheme.current().textPrimary(), true);
-        g.drawString(font, page.subtitle(), detailX + 25, detailY + 29, ApexTheme.current().textSecondary(), true);
+        ApexEditorComponents.drawText(g, font, page.title(), detailX + 25, detailY + 14,
+                ApexTheme.current().textPrimary(), ApexTheme.current());
+        ApexEditorComponents.drawText(g, font, page.subtitle(), detailX + 25, detailY + 29,
+                ApexTheme.current().textSecondary(), ApexTheme.current());
 
         if (selectedPage == 1) {
             ensureControlsBuilt();
+            g.enableScissor(detailX + 2, detailY + 55,
+                    detailX + detailW - 2, detailY + detailH - 8);
             drawThemeGrid(g, mouseX, mouseY, now);
+            g.disableScissor();
         } else if (selectedPage == 4) {
             ensureControlsBuilt();
             drawPresets(g, mouseX, mouseY);
@@ -400,8 +419,9 @@ public final class ApexClientScreen extends Screen {
         drawGlassSurface(g, hudPreviewCanvasX, hudPreviewCanvasY,
                 hudPreviewCanvasX + hudPreviewCanvasW, hudPreviewCanvasY + hudPreviewCanvasH,
                 9, 0x83071321, 46, 24);
-        g.drawString(font, "LIVE HUD ELEMENTS",
-                hudPreviewCanvasX + 9, hudPreviewCanvasY + 7, 0xFFB6C8DC, true);
+        ApexEditorComponents.drawText(g, font, "LIVE HUD ELEMENTS",
+                hudPreviewCanvasX + 9, hudPreviewCanvasY + 7,
+                ApexTheme.current().textSecondary(), ApexTheme.current());
         g.drawString(font, "CLICK TO OPEN INDIVIDUAL EDITOR",
                 hudPreviewCanvasX + 9, hudPreviewCanvasY + 20, VisualSettings.accentColor, true);
 
@@ -782,13 +802,13 @@ public final class ApexClientScreen extends Screen {
             if (control.slider() != null) {
                 ApexEditorComponents.drawSlider(g, font, control.label(),
                         control.x(), control.y(), control.w(), control.h(),
-                        control.current(), control.min(), control.max(),
-                        VisualSettings.accentColor, true, hovered);
+                        control.current(), control.min(), control.max(), theme,
+                        VisualSettings.accentColor, VisualSettings.secondaryColor, true, hovered);
                 continue;
             }
 
-            ApexEditorComponents.drawCard(g, control.x(), control.y(), control.w(), control.h(),
-                    hovered, false);
+            ApexEditorComponents.drawRow(g, control.x(), control.y(), control.w(), control.h(),
+                    theme, hovered, false);
             int labelX = control.x() + 10;
             int textY = control.y() + Math.max(2, (control.h() - font.lineHeight) / 2);
             boolean isToggle = control.value().equals("ON") || control.value().equals("OFF");
@@ -804,8 +824,9 @@ public final class ApexClientScreen extends Screen {
                 int labelMaxWidth = Math.max(24, switchX - labelX - 12);
                 String label = font.width(control.label()) > labelMaxWidth
                         ? font.plainSubstrByWidth(control.label(), labelMaxWidth) : control.label();
-                g.drawString(font, label, labelX, textY, theme.textPrimary(), true);
-                ApexEditorComponents.drawToggle(g, switchX, switchY, switchW, switchH, visual);
+                ApexEditorComponents.drawText(g, font, label, labelX, textY,
+                        theme.textPrimary(), theme);
+                ApexEditorComponents.drawToggle(g, switchX, switchY, switchW, switchH, theme, visual);
             } else {
                 int chipW = Math.max(42, font.width(control.value()) + 12);
                 int chipX = control.x() + control.w() - chipW - 9;
@@ -813,8 +834,11 @@ public final class ApexClientScreen extends Screen {
                 String label = font.width(control.label()) > labelMaxWidth
                         ? font.plainSubstrByWidth(control.label(), labelMaxWidth) : control.label();
                 ApexEditorComponents.drawButton(g, font, chipX, control.y() + 4,
-                        chipW, control.h() - 8, control.value(), true, hovered, false);
-                g.drawString(font, label, labelX, textY, theme.textPrimary(), true);
+                        chipW, Math.max(1, control.h() - 8), control.value(), theme,
+                        VisualSettings.accentColor, VisualSettings.secondaryColor,
+                        true, hovered, false);
+                ApexEditorComponents.drawText(g, font, label, labelX, textY,
+                        theme.textPrimary(), theme);
             }
         }
     }
@@ -913,45 +937,48 @@ public final class ApexClientScreen extends Screen {
             int row = i / columns;
             int x = detailX + 14 + col * (cardW + gap);
             int y = themeGridY + row * (cardH + 8);
+            ApexTheme cardTheme = ApexTheme.at(i);
             boolean active = VisualSettings.themeIndex == i;
             boolean hovered = inside(mouseX, mouseY, x, y, cardW, cardH);
-            ApexEditorComponents.drawGlassSurfaceForTheme(g, x, y, x + cardW, y + cardH, 9,
-                    0xD51A2C40, active ? 80 : (hovered ? 58 : 34),
-                    active ? 52 : 24, themeAccent(i), i);
-            g.fill(x + 1, y + 1, x + cardW - 1, y + 2,
-                    withAlpha(active ? VisualSettings.accentColor : 0xFFFFFFFF, active ? 210 : 35));
-            round(g, x + 10, y + 11, x + 31, y + 32, 6,
-                    withAlpha(themeAccent(i), 225));
-            g.fill(x + 14, y + 14, x + 27, y + 16, withAlpha(0xFFFFFFFF, 170));
-            g.drawString(font, VisualSettings.MATERIAL_NAMES[i], x + 40, y + 17,
-                    active ? 0xFFFFFFFF : ApexTheme.current().textSecondary(), true);
+
+            // The card uses the exact same renderer as the live theme, not a mock preview.
+            ApexEditorComponents.drawCard(g, x, y, cardW, cardH, cardTheme, hovered, active);
+            ApexEditorComponents.drawSwatch(g, x + 10, y + 11, 21, 21,
+                    themeAccent(i), cardTheme, false, hovered);
+            ApexEditorComponents.drawText(g, font, VisualSettings.MATERIAL_NAMES[i],
+                    x + 40, y + 17, cardTheme.textPrimary(), cardTheme);
             if (active) {
-                g.drawString(font, "SELECTED", x + cardW - 64, y + 17, VisualSettings.accentColor, true);
+                ApexEditorComponents.drawText(g, font, "SELECTED",
+                        x + cardW - 64, y + 17, VisualSettings.accentColor, cardTheme);
             }
         }
 
         int paletteX = detailX + 14;
         int paletteW = detailW - 28;
         themePaletteY = themeGridY + 5 * (cardH + 8) + 7;
-        g.drawString(font, "ACCENT COLOR", paletteX, themePaletteY, ApexTheme.current().textSecondary(), true);
+        ApexEditorComponents.drawText(g, font, "ACCENT COLOR",
+                paletteX, themePaletteY, ApexTheme.current().textSecondary(), ApexTheme.current());
         drawPaletteRow(g, mouseX, mouseY, paletteX, themePaletteY + 12,
                 paletteW, VisualSettings.accentColor);
-        g.drawString(font, "SECONDARY COLOR", paletteX, themePaletteY + 40, ApexTheme.current().textSecondary(), true);
+        ApexEditorComponents.drawText(g, font, "SECONDARY COLOR",
+                paletteX, themePaletteY + 40, ApexTheme.current().textSecondary(), ApexTheme.current());
         drawPaletteRow(g, mouseX, mouseY, paletteX, themePaletteY + 52,
                 paletteW, VisualSettings.secondaryColor);
     }
 
     private void drawPaletteRow(GuiGraphics g, int mouseX, int mouseY,
                                 int x, int y, int width, int selectedColor) {
-        int gap = 5;
-        int cellW = Math.max(18, (width - gap * (PALETTE.length - 1)) / PALETTE.length);
-        for (int i = 0; i < PALETTE.length; i++) {
-            int cellX = x + i * (cellW + gap);
+        int count = PALETTE.length;
+        for (int i = 0; i < count; i++) {
+            int left = x + i * width / count;
+            int right = x + (i + 1) * width / count;
+            int cellX = left + 2;
+            int cellW = Math.max(1, right - left - 4);
             int color = PALETTE[i];
             boolean selected = color == selectedColor;
             boolean hovered = inside(mouseX, mouseY, cellX, y, cellW, 22);
-            ApexEditorComponents.drawSwatch(g, cellX + 2, y + 2,
-                    cellW - 4, 18, color, selected, hovered);
+            ApexEditorComponents.drawSwatch(g, cellX, y + 2,
+                    cellW, 18, color, ApexTheme.current(), selected, hovered);
         }
     }
 
@@ -1004,8 +1031,8 @@ public final class ApexClientScreen extends Screen {
         int columns = 4;
         int cardW = (detailW - 28 - gap * (columns - 1)) / columns;
         int cardH = 24;
-        g.drawString(font, "OPTIONAL OPTIMIZATION MODS  ·  DETECTED LOCALLY",
-                x + 1, y, ApexTheme.current().textSecondary(), true);
+        ApexEditorComponents.drawText(g, font, "OPTIONAL OPTIMIZATION MODS  ·  DETECTED LOCALLY",
+                x + 1, y, ApexTheme.current().textSecondary(), ApexTheme.current());
 
         for (int i = 0; i < PERFORMANCE_MODS.length; i++) {
             int col = i % columns;
@@ -1053,7 +1080,8 @@ public final class ApexClientScreen extends Screen {
 
     private void drawFpsHistory(GuiGraphics g, int x, int y, int w, int h) {
         drawGlassSurface(g, x, y, x + w, y + h, 8, 0x78071321, 42, 22);
-        g.drawString(font, "GAMEPLAY FPS HISTORY  ·  30s", x + 8, y + 5, ApexTheme.current().textSecondary(), true);
+        ApexEditorComponents.drawText(g, font, "GAMEPLAY FPS HISTORY  ·  30s", x + 8, y + 5,
+                ApexTheme.current().textSecondary(), ApexTheme.current());
         int plotX = x + 8;
         int plotY = y + 20;
         int plotW = Math.max(1, w - 16);
@@ -1109,10 +1137,10 @@ public final class ApexClientScreen extends Screen {
 
     private void drawFooter(GuiGraphics g) {
         ApexTheme theme = ApexTheme.current();
-        g.drawString(font, "VISUALS ONLY  ·  SETTINGS SAVE AUTOMATICALLY",
-                panelX + 24, panelY + panelH - 19, theme.textSecondary(), true);
-        g.drawString(font, "APEX", panelX + panelW - 54,
-                panelY + panelH - 19, VisualSettings.accentColor, true);
+        ApexEditorComponents.drawText(g, font, "VISUALS ONLY  ·  SETTINGS SAVE AUTOMATICALLY",
+                panelX + 24, panelY + panelH - 19, theme.textSecondary(), theme);
+        ApexEditorComponents.drawText(g, font, "APEX", panelX + panelW - 54,
+                panelY + panelH - 19, VisualSettings.accentColor, theme);
     }
 
     private int hudContentBottom() {
@@ -1487,7 +1515,7 @@ public final class ApexClientScreen extends Screen {
                              int startAngle, int endAngle, float hover, boolean selected) {
         int index = Math.floorMod((startAngle + 122) / 60, PAGES.length);
         ApexEditorComponents.drawRadialSegment(g, cx, cy, SEGMENT_SPANS[index],
-                VisualSettings.themeIndex, VisualSettings.accentColor,
+                ApexTheme.current(), VisualSettings.accentColor,
                 VisualSettings.secondaryColor, hover, selected);
     }
 

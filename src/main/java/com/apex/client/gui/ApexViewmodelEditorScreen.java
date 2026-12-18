@@ -122,10 +122,10 @@ public final class ApexViewmodelEditorScreen extends Screen {
         ApexLiquidGlass.captureBackdrop();
         drawGlassSurface(graphics, panelX, panelY, panelX + panelW, panelY + panelH,
                 15, 0xD50A1422, 66, 42);
-        graphics.drawString(font, "APEX  /  VIEWMODEL STUDIO", panelX + 15, panelY + 13,
-                ApexTheme.current().textPrimary(), true);
-        graphics.drawString(font, "LIVE FIRST-PERSON RENDER  ·  HUD HIDDEN  ·  INSTANT APPLY",
-                panelX + 15, panelY + 30, ApexTheme.current().textSecondary(), true);
+        ApexEditorComponents.drawText(graphics, font, "APEX  /  VIEWMODEL STUDIO", panelX + 15, panelY + 13,
+                ApexTheme.current().textPrimary(), ApexTheme.current());
+        ApexEditorComponents.drawText(graphics, font, "LIVE FIRST-PERSON RENDER  ·  HUD HIDDEN  ·  INSTANT APPLY",
+                panelX + 15, panelY + 30, ApexTheme.current().textSecondary(), ApexTheme.current());
 
         int doneX = panelX + panelW - 75;
         ApexEditorComponents.drawButton(graphics, font, doneX, panelY + 10,
@@ -152,14 +152,15 @@ public final class ApexViewmodelEditorScreen extends Screen {
         if (maxScroll() > 0) drawScrollbar(graphics);
         graphics.fill(panelX + 12, panelY + panelH - 33, panelX + panelW - 12,
                 panelY + panelH - 32, withAlpha(ApexTheme.current().specularColor(), Math.max(14, ApexTheme.current().specularAlpha() / 4)));
-        graphics.drawString(font, "Drag a track to adjust  ·  HAND REMAINS VISIBLE  ·  ESC TO EXIT",
-                panelX + 15, panelY + panelH - 22, ApexTheme.current().textSecondary(), true);
+        ApexEditorComponents.drawText(graphics, font, "Drag a track to adjust  ·  HAND REMAINS VISIBLE  ·  ESC TO EXIT",
+                panelX + 15, panelY + panelH - 22, ApexTheme.current().textSecondary(), ApexTheme.current());
     }
 
     private void drawSection(GuiGraphics g, String label, int offset) {
         int y = contentTop + offset - scroll;
         if (y + SECTION_HEIGHT < contentTop || y > viewportBottom) return;
-        g.drawString(font, label, panelX + 14, y + 5, VisualSettings.accentColor, true);
+        ApexEditorComponents.drawText(g, font, label, panelX + 14, y + 5,
+                VisualSettings.accentColor, ApexTheme.current());
         int buttonX = panelX + panelW - 70;
         ApexEditorComponents.drawButton(g, font, buttonX, y + 1,
                 55, 18, "RESET", true, false, false);
