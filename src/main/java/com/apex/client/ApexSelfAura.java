@@ -114,8 +114,9 @@ public final class ApexSelfAura {
         previousSeconds = seconds;
         float nearFade = smoothstep(0.45f, 0.95f, (float) distance);
         float drawIntensity = intensity * (firstPerson ? 0.58f : nearFade);
+        int particleBudget = adaptiveParticleBudget(client.getFps());
         if (drawIntensity <= 0.002f) {
-            if (!firstPerson) updateParticles(seconds, dt, intensity, style);
+            if (!firstPerson) tickParticles(seconds, dt, intensity, style, particleBudget);
             return;
         }
 
@@ -140,7 +141,6 @@ public final class ApexSelfAura {
             VertexConsumer smoke = additive && ApexAuraPipelines.smokeAvailable()
                     ? context.consumers().getBuffer(ApexAuraPipelines.normalSmoke()) : normal;
 
-            int particleBudget = adaptiveParticleBudget(client.getFps());
             tickParticles(seconds, dt, intensity, style, particleBudget);
             drawPaletteFootGlow(glow, radial, pose, seconds, drawIntensity, firstPerson,
                     lx, ly, lz, ux, uy, uz);
