@@ -97,11 +97,11 @@ public final class ApexHudEditorScreen extends Screen {
         toggleFrameDelta = lastToggleFrameNanos == 0L ? 0.05f
                 : Math.max(0.0f, Math.min(0.05f, (toggleNow - lastToggleFrameNanos) / 1_000_000_000.0f));
         lastToggleFrameNanos = toggleNow;
-        if (!editingArmorHud) ApexHud.renderEditorPreview(g, selected);
-        if (editingArmorHud || (VisualSettings.hudEnabled && VisualSettings.armorHudEnabled)) {
-            ApexArmorHud.renderEditorPreview(g);
+        if (VisualSettings.hudEnabled) {
+            if (!editingArmorHud) ApexHud.renderEditorPreview(g, selected);
+            if (VisualSettings.armorHudEnabled) ApexArmorHud.renderEditorPreview(g);
+            drawWorldSelection(g);
         }
-        drawWorldSelection(g);
 
         ApexEditorComponents.drawGlassSurface(g, panelX, panelY, panelX + panelW,
                 panelY + panelH, 16, 0xD50A1422, 66, 42, VisualSettings.accentColor);
@@ -129,7 +129,7 @@ public final class ApexHudEditorScreen extends Screen {
                 modeRect().w(), modeRect().h(), editingArmorHud ? "HUD WIDGETS" : "ARMOR HUD",
                 false, VisualSettings.accentColor);
 
-        drawQuickToggle(g, masterHudRect(), "HUD", VisualSettings.hudEnabled);
+        drawQuickToggle(g, masterHudRect(), "ALL HUDS", VisualSettings.hudEnabled);
         drawQuickToggle(g, armorHudRect(), "ARMOR", VisualSettings.armorHudEnabled);
         ApexEditorComponents.drawText(g, font, "Drag an item to move it.", panelX + 215, panelY + 93,
                 ApexTheme.current().textSecondary(), ApexTheme.current());
@@ -157,7 +157,7 @@ public final class ApexHudEditorScreen extends Screen {
         if (client.player == null) {
             ApexEditorComponents.drawText(g, font, "Join a world to see the live HUD.", panelX + 15, panelY + panelH - 50, ApexTheme.current().textWarning(), ApexTheme.current());
         } else if (!VisualSettings.hudEnabled) {
-            ApexEditorComponents.drawText(g, font, "Master HUD is off. The selected widget is shown as an editor preview.", panelX + 15, panelY + panelH - 50, ApexTheme.current().textWarning(), ApexTheme.current());
+            ApexEditorComponents.drawText(g, font, "All HUD previews are hidden. Turn them back on to edit visually.", panelX + 15, panelY + panelH - 50, ApexTheme.current().textWarning(), ApexTheme.current());
         } else if (editingArmorHud && !VisualSettings.armorHudEnabled) {
             ApexEditorComponents.drawText(g, font, "Armor HUD is disabled. Its editor preview remains visible.", panelX + 15, panelY + panelH - 50, ApexTheme.current().textWarning(), ApexTheme.current());
         } else if (!editingArmorHud && !settings().enabled) {
@@ -399,8 +399,14 @@ public final class ApexHudEditorScreen extends Screen {
     private double maxOf(Property property) {
         Minecraft client = Minecraft.getInstance();
         return switch (property) {
-            case X -> Math.max(1, client.getWindow().getGuiScaledWidth());
-            case Y -> Math.max(1, client.getWindow().getGuiScaledHeight());
+            case X -> editingArmorHud
+                    ? Math.max(1, client.getWindow().getGuiScaledWidth()
+                    - (int) Math.ceil((4 * 20 + 3 * VisualSettings.armorHudSpacing) * VisualSettings.armorHudScale))
+                    : Math.max(1, client.getWindow().getGuiScaledWidth());
+            case Y -> editingArmorHud
+                    ? Math.max(1, client.getWindow().getGuiScaledHeight()
+                    - (int) Math.ceil(20 * VisualSettings.armorHudScale))
+                    : Math.max(1, client.getWindow().getGuiScaledHeight());
             case SCALE -> editingArmorHud ? 2.0 : 2.5;
             case OPACITY, BACKGROUND_OPACITY -> 1.0;
             case ARMOR_SPACING -> 12.0;
@@ -481,6 +487,8 @@ public final class ApexHudEditorScreen extends Screen {
     }
 
     private void drawWorldSelection(GuiGraphics g) {
+        if (!VisualSettings.hudEnabled
+                || (editingArmorHud && !VisualSettings.armorHudEnabled)) return;
         Minecraft client = Minecraft.getInstance();
         if (client.player == null) {
             drawAlignmentGuides(g);
@@ -533,7 +541,7 @@ public final class ApexHudEditorScreen extends Screen {
 
     private HudElementId hitTestHud(double mx, double my) {
         Minecraft client = Minecraft.getInstance();
-        if (client.player == null) return null;
+        if (client.player == null || !VisualSettings.hudEnabled) return null;
         HudElementId[] all = HudElementId.values();
         for (int i = all.length - 1; i >= 0; i--) {
             HudElementId id = all[i];
@@ -768,7 +776,8 @@ public final class ApexHudEditorScreen extends Screen {
             return true;
         }
 
-        ApexArmorHud.Bounds armorBounds = ApexArmorHud.getBounds(Minecraft.getInstance());
+        ApexArmorHud.Bounds armorBounds = VisualSettings.hudEnabled && VisualSettings.armorHudEnabled
+                ? ApexArmorHud.getBounds(Minecraft.getInstance()) : null;
         if (armorBounds != null && ApexEditorComponents.contains(mx, my,
                 armorBounds.x(), armorBounds.y(), armorBounds.renderWidth(), armorBounds.renderHeight())) {
             beginArmorWorldDrag(mx, my);
