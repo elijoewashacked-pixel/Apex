@@ -5,7 +5,8 @@ public enum ApexAuraStyle {
     RINGS("Rings"),
     GOLD_REDEMPTION("Gold Redemption"),
     DARK_CELESTIA("Dark Celestia"),
-    SOUNDPHILE_HEAVEN("SoundPhile Heaven");
+    SOUNDPHILE_HEAVEN("SoundPhile Heaven"),
+    GLASS_FORM("Glass Form");
 
     private final String displayName;
 
