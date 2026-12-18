@@ -186,10 +186,12 @@ public final class ApexSelfAura {
         for (int segment = 0; segment < GOLD_RIBBON_SEGMENTS; segment++) {
             float along0 = segment / (float) GOLD_RIBBON_SEGMENTS;
             float along1 = (segment + 1) / (float) GOLD_RIBBON_SEGMENTS;
-            float t0 = fract(head - length + along0 * length);
-            float t1 = fract(head - length + along1 * length);
-            // Keep the animated segment continuous when its head wraps to the bottom.
-            if (t1 < t0) t1 += 1.0f;
+            // A ribbon occupies a moving segment of the player's height; clipping the tail
+            // at the floor avoids a discontinuous jump when the animated head completes a turn.
+            float tailStart = Math.max(0.0f, head - length);
+            float tailLength = Math.max(0.001f, head - tailStart);
+            float t0 = tailStart + along0 * tailLength;
+            float t1 = tailStart + along1 * tailLength;
             float y0 = 0.12f + (t0 * 1.72f * size);
             float y1 = 0.12f + (t1 * 1.72f * size);
             float a0 = (float) (Math.PI * 2.0 * (t0 * 1.7 + ribbon * 0.25)) + phase;
