@@ -44,8 +44,10 @@ public final class ApexViewmodelEditorScreen extends Screen {
     @Override
     protected void init() {
         VisualSettings.viewmodelEditorActive = true;
-        // Hide vanilla HUD overlays while leaving the first-person hand/item world render intact.
-        Minecraft.getInstance().options.hideGui = true;
+        // GameRenderer only draws first-person hands/items when hideGui is false.
+        // GuiMixin independently cancels the vanilla HUD pass while this editor is active.
+        Minecraft client = Minecraft.getInstance();
+        client.options.hideGui = false;
         panelW = Math.min(PANEL_WIDTH, Math.max(260, width - 16));
         panelH = Math.min(MAX_PANEL_HEIGHT, Math.max(180, height - 16));
         panelX = Math.max(8, width - panelW - 8);
@@ -120,7 +122,7 @@ public final class ApexViewmodelEditorScreen extends Screen {
                 15, 0xD50A1422, 66, 42);
         graphics.drawString(font, "APEX  /  VIEWMODEL STUDIO", panelX + 15, panelY + 13,
                 0xFFF1F7FF, false);
-        graphics.drawString(font, "LIVE FIRST-PERSON RENDER  ·  INSTANT APPLY",
+        graphics.drawString(font, "LIVE FIRST-PERSON RENDER  ·  HUD HIDDEN  ·  INSTANT APPLY",
                 panelX + 15, panelY + 30, 0xFF91A5BC, false);
 
         int doneX = panelX + panelW - 75;
@@ -149,7 +151,7 @@ public final class ApexViewmodelEditorScreen extends Screen {
         if (maxScroll() > 0) drawScrollbar(graphics);
         graphics.fill(panelX + 12, panelY + panelH - 33, panelX + panelW - 12,
                 panelY + panelH - 32, withAlpha(0xFFFFFFFF, 28));
-        graphics.drawString(font, "Drag a track to adjust  ·  ESC to exit",
+        graphics.drawString(font, "Drag a track to adjust  ·  HAND REMAINS VISIBLE  ·  ESC TO EXIT",
                 panelX + 15, panelY + panelH - 22, 0xFF8296AD, false);
     }
 

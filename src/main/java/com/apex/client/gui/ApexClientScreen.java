@@ -869,7 +869,7 @@ public final class ApexClientScreen extends Screen {
         int w = detailW - 28;
         int h = 137;
         drawGlassSurface(g, x, y, x + w, y + h, 11, 0x840B1725, 50, 28);
-        g.drawString(font, "PLAYER SKIN REFERENCE",
+        g.drawString(font, "PLAYER MODEL REFERENCE",
                 x + 10, y + 9, 0xFFB9C8D9, false);
 
         Minecraft client = Minecraft.getInstance();
@@ -882,26 +882,26 @@ public final class ApexClientScreen extends Screen {
         g.drawString(font, editLabel, editX + (82 - font.width(editLabel)) / 2,
                 y + 10, canEditLive ? 0xFFF2FAFF : 0xFF91A0B2, false);
 
-        int previewWidth = Math.min(112, Math.max(84, w / 3));
+        // Reserve a real portrait-sized viewport instead of shrinking the entity into
+        // a tiny thumbnail. The viewport stays wholly above the viewmodel slider stack.
+        int previewWidth = Math.min(156, Math.max(128, w / 3));
         int previewX = x + w - previewWidth - 8;
-        int previewTop = y + 27;
-        int previewBottom = y + h - 8;
+        int previewTop = y + 26;
+        int previewBottom = y + h - 6;
         drawGlassSurface(g, previewX, previewTop, previewX + previewWidth, previewBottom,
-                7, 0x66101D2C, 38, 24);
+                8, 0x66101D2C, 42, 28);
 
         if (client.player != null) {
-            // Keep the player model inside a dedicated clipped preview viewport, separated
-            // from the viewmodel settings below so the skin can never overlap slider rows.
-            g.enableScissor(previewX + 3, previewTop + 2,
-                    previewX + previewWidth - 3, previewBottom - 2);
+            g.enableScissor(previewX + 2, previewTop + 2,
+                    previewX + previewWidth - 2, previewBottom - 2);
             boolean hoveringPreview = inside(mouseX, mouseY, previewX, previewTop,
                     previewWidth, previewBottom - previewTop);
             float previewMouseX = hoveringPreview ? mouseX : previewX + previewWidth / 2.0f;
             float previewMouseY = hoveringPreview ? mouseY : previewTop + (previewBottom - previewTop) * 0.55f;
             InventoryScreen.renderEntityInInventoryFollowsMouse(
-                    g, previewX + 3, previewTop + 2,
-                    previewX + previewWidth - 3, previewBottom - 2,
-                    28, 0.0f, previewMouseX, previewMouseY, client.player
+                    g, previewX + 2, previewTop + 2,
+                    previewX + previewWidth - 2, previewBottom - 2,
+                    44, 0.0f, previewMouseX, previewMouseY, client.player
             );
             g.disableScissor();
 
@@ -915,9 +915,9 @@ public final class ApexClientScreen extends Screen {
                 heldName = font.plainSubstrByWidth(heldName, Math.max(1, itemTextWidth - 4)) + "…";
             }
             g.drawString(font, heldName, itemTextX, y + 63, 0xFFF0F5FC, false);
-            g.drawString(font, "SKIN REFERENCE ONLY",
+            g.drawString(font, "LIVE SKIN PREVIEW",
                     x + 12, y + 91, 0xFF7E91A8, false);
-            g.drawString(font, "EDIT LIVE changes the actual first-person hand/item.",
+            g.drawString(font, "EDIT LIVE adjusts the first-person hand/item.",
                     x + 12, y + 105, 0xFF7E91A8, false);
         } else {
             g.drawString(font, "Join a world to preview your skin.",
