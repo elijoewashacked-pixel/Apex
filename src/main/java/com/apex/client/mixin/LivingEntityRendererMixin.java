@@ -28,6 +28,6 @@ public abstract class LivingEntityRendererMixin {
 
         // PlayerModel already uses the translucent entity material; this alpha makes
         // the actual skin/clothing beneath the animated glass surface visible.
-        cir.setReturnValue(0x42FFFFFF);
+        cir.setReturnValue(0x1CFFFFFF);
     }
 }

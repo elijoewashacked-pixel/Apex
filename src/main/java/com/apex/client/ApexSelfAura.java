@@ -212,12 +212,12 @@ public final class ApexSelfAura {
                 time, 3.1f, orangeGold, neonGold, Math.round(alpha * 78.0f));
 
         // The waist trace uses the same wavering aurora geometry instead of a plain metal ring.
-        drawGoldAuroraGroundBand(glow, pose, 0.46f, 0.060f, 1.03f,
+        drawGoldAuroraGroundBand(glow, pose, 0.70f, 0.030f, 1.03f,
                 time, 4.2f, orangeGold, gold, Math.round(alpha * 76.0f));
 
         // Thick, high-energy gold neon halo above the head.
         if (!firstPerson) {
-            drawGoldNeonHalo(glow, pose, time, 0.51f, 2.18f, alpha, neonGold, ivoryGold);
+            drawGoldNeonHalo(glow, pose, time, 0.51f, 2.13f, alpha, neonGold, ivoryGold);
             drawGoldAuroraTrails(glow, pose, time, alpha,
                     gold, orangeGold, neonGold, ivoryGold,
                     lx, ly, lz, ux, uy, uz);
@@ -259,9 +259,9 @@ public final class ApexSelfAura {
     private static void drawGoldNeonHalo(VertexConsumer glow, PoseStack.Pose pose,
                                             double time, float radius, float y, float alpha,
                                             int gold, int ivoryGold) {
-        float nx = 0.28f + 0.055f * (float) Math.sin(time * 0.21);
-        float ny = 0.82f;
-        float nz = 0.48f + 0.07f * (float) Math.cos(time * 0.18);
+        float nx = 0.055f + 0.018f * (float) Math.sin(time * 0.21);
+        float ny = 0.997f;
+        float nz = 0.045f + 0.018f * (float) Math.cos(time * 0.18);
         drawHaloTorus3D(glow, pose, time, radius, 0.062f, y,
                 nx, ny, nz, 0.18f, 0xFFFF8A16, clamp8(Math.round(alpha * 96.0f)));
         drawHaloTorus3D(glow, pose, time, radius, 0.037f, y,
@@ -269,7 +269,7 @@ public final class ApexSelfAura {
         drawHaloTorus3D(glow, pose, time, radius, 0.014f, y,
                 nx, ny, nz, 0.18f, ivoryGold, clamp8(Math.round(alpha * 250.0f)));
         drawHaloTorus3D(glow, pose, time, radius * 1.075f, 0.009f, y + 0.025f,
-                0.52f, 0.58f, 0.63f, -0.36f, gold, clamp8(Math.round(alpha * 168.0f)));
+                0.035f, 0.998f, 0.045f, -0.36f, gold, clamp8(Math.round(alpha * 168.0f)));
     }
 
     private static void drawGoldAuroraTrails(VertexConsumer glow, PoseStack.Pose pose,
@@ -292,8 +292,8 @@ public final class ApexSelfAura {
                 float wave1 = (float) Math.sin(time * 1.1 + along1 * 8.0 + phase);
                 float y0 = 0.06f + along0 * 2.28f + wave0 * 0.055f;
                 float y1 = 0.06f + along1 * 2.28f + wave1 * 0.055f;
-                float radius0 = 0.62f + 0.065f * (float) Math.sin(time * 0.72 + phase + along0 * 6.0f);
-                float radius1 = 0.62f + 0.065f * (float) Math.sin(time * 0.72 + phase + along1 * 6.0f);
+                float radius0 = 0.82f + 0.035f * (float) Math.sin(time * 0.72 + phase + along0 * 6.0f);
+                float radius1 = 0.82f + 0.035f * (float) Math.sin(time * 0.72 + phase + along1 * 6.0f);
                 float x0 = (float) Math.cos(angle0) * radius0;
                 float z0 = (float) Math.sin(angle0) * radius0;
                 float x1 = (float) Math.cos(angle1) * radius1;
@@ -323,8 +323,8 @@ public final class ApexSelfAura {
                 float taper1 = (float) Math.pow(Math.max(0.0f, Math.sin(Math.PI * along1)), 0.42);
                 float shimmer0 = 0.84f + 0.16f * (float) Math.sin(time * 2.4 + phase + along0 * 11.0f);
                 float shimmer1 = 0.84f + 0.16f * (float) Math.sin(time * 2.4 + phase + along1 * 11.0f);
-                float width0 = (0.018f + 0.092f * taper0) * shimmer0;
-                float width1 = (0.018f + 0.092f * taper1) * shimmer1;
+                float width0 = (0.010f + 0.050f * taper0) * shimmer0;
+                float width1 = (0.010f + 0.050f * taper1) * shimmer1;
 
                 float outer0 = width0;
                 float outer1 = width1;
@@ -338,8 +338,8 @@ public final class ApexSelfAura {
                 int sheetColor = mix(orangeGold, gold,
                         0.50f + 0.50f * (float) Math.sin(time * 0.55 + phase + along0 * 5.0f));
                 int sheetAlpha = clamp8(Math.round(alpha * 56.0f * fade0));
-                int bodyAlpha = clamp8(Math.round(alpha * 135.0f * fade0));
-                int coreAlpha = clamp8(Math.round(alpha * 232.0f * fade0));
+                int bodyAlpha = clamp8(Math.round(alpha * 108.0f * fade0));
+                int coreAlpha = clamp8(Math.round(alpha * 184.0f * fade0));
 
                 addColorQuad(glow, pose,
                         x0 - sx * outer0, y0 - sy * outer0, z0 - sz * outer0,
@@ -369,7 +369,7 @@ public final class ApexSelfAura {
                             x0 - sx * offset0 + sx * 0.006f, y0 - sy * offset0 + sy * 0.006f, z0 - sz * offset0 + sz * 0.006f,
                             x1 - sx * offset1 + sx * 0.006f, y1 - sy * offset1 + sy * 0.006f, z1 - sz * offset1 + sz * 0.006f,
                             x1 - sx * offset1 - sx * 0.006f, y1 - sy * offset1 - sy * 0.006f, z1 - sz * offset1 - sz * 0.006f,
-                            ivoryGold, clamp8(Math.round(alpha * 125.0f * fade0)));
+                            ivoryGold, clamp8(Math.round(alpha * 94.0f * fade0)));
                 }
             }
         }
@@ -440,19 +440,21 @@ public final class ApexSelfAura {
                                           VertexConsumer star, PoseStack.Pose pose, double time,
                                           float alpha, float lx, float ly, float lz,
                                           float ux, float uy, float uz, boolean firstPerson) {
-        drawHelixRibbon(glow, pose, time, alpha, 0.25f, 1.38f, 0.53f, 0.075f,
-                0.06f, 2.20f, 0xFF55DFFF, 0xFF9B72FF, 0xFFF1FDFF);
-        drawHelixRibbon(glow, pose, time, alpha, 2.34f, 1.38f, 0.56f, 0.067f,
-                0.06f, 2.20f, 0xFFFF72D8, 0xFF8A6BFF, 0xFFE8F8FF);
-        drawHelixRibbon(glow, pose, time, alpha, 4.43f, 1.38f, 0.50f, 0.055f,
-                0.06f, 2.20f, 0xFF4C90FF, 0xFF55E8E7, 0xFFFFFFFF);
         if (!firstPerson) {
-            float nx = 0.34f + 0.06f * (float) Math.sin(time * 0.24);
-            float ny = 0.73f;
-            float nz = 0.59f + 0.06f * (float) Math.cos(time * 0.20);
-            drawHaloTorus3D(glow, pose, time, 0.50f, 0.036f, 2.18f,
+            drawHelixRibbon(glow, pose, time, alpha, 0.25f, 1.38f, 0.79f, 0.042f,
+                    0.08f, 2.16f, 0xFF55DFFF, 0xFF9B72FF, 0xFFF1FDFF);
+            drawHelixRibbon(glow, pose, time, alpha, 2.34f, 1.38f, 0.83f, 0.038f,
+                    0.08f, 2.16f, 0xFFFF72D8, 0xFF8A6BFF, 0xFFE8F8FF);
+            drawHelixRibbon(glow, pose, time, alpha, 4.43f, 1.38f, 0.76f, 0.034f,
+                    0.08f, 2.16f, 0xFF4C90FF, 0xFF55E8E7, 0xFFFFFFFF);
+            float nx = 0.065f + 0.015f * (float) Math.sin(time * 0.24);
+            float ny = 0.995f;
+            float nz = 0.065f + 0.015f * (float) Math.cos(time * 0.20);
+            drawHaloTorus3D(glow, pose, time, 0.50f, 0.070f, 2.14f,
+                    nx, ny, nz, 0.24f, 0xFF7658FF, clamp8(Math.round(alpha * 62.0f)));
+            drawHaloTorus3D(glow, pose, time, 0.50f, 0.034f, 2.14f,
                     nx, ny, nz, 0.24f, 0xFF9A78FF, clamp8(Math.round(alpha * 175.0f)));
-            drawHaloTorus3D(glow, pose, time, 0.50f, 0.012f, 2.18f,
+            drawHaloTorus3D(glow, pose, time, 0.50f, 0.012f, 2.14f,
                     nx, ny, nz, 0.24f, 0xFFBDFBFF, clamp8(Math.round(alpha * 245.0f)));
             drawOrbitSparks(radial, star, pose, time, alpha,
                     0xFF64DDFF, 0xFFFF8CE4, 16, lx, ly, lz, ux, uy, uz);
@@ -467,16 +469,18 @@ public final class ApexSelfAura {
                                          VertexConsumer star, PoseStack.Pose pose, double time,
                                          float alpha, float lx, float ly, float lz,
                                          float ux, float uy, float uz, boolean firstPerson) {
-        drawSolarPetals(glow, pose, time, alpha);
         if (!firstPerson) {
-            float nx = 0.48f + 0.05f * (float) Math.sin(time * 0.17);
-            float ny = 0.70f;
-            float nz = 0.53f + 0.08f * (float) Math.cos(time * 0.19);
-            drawHaloTorus3D(glow, pose, time, 0.52f, 0.052f, 2.20f,
-                    nx, ny, nz, -0.18f, 0xFFFF8A21, clamp8(Math.round(alpha * 102.0f)));
-            drawHaloTorus3D(glow, pose, time, 0.52f, 0.027f, 2.20f,
+            drawSolarPetals(glow, pose, time, alpha);
+            float nx = 0.060f + 0.012f * (float) Math.sin(time * 0.17);
+            float ny = 0.997f;
+            float nz = 0.045f + 0.012f * (float) Math.cos(time * 0.19);
+            drawHaloTorus3D(glow, pose, time, 0.52f, 0.074f, 2.14f,
+                    nx, ny, nz, -0.18f, 0xFFFF7B1E, clamp8(Math.round(alpha * 66.0f)));
+            drawHaloTorus3D(glow, pose, time, 0.52f, 0.050f, 2.14f,
+                    nx, ny, nz, -0.18f, 0xFFFF8A21, clamp8(Math.round(alpha * 112.0f)));
+            drawHaloTorus3D(glow, pose, time, 0.52f, 0.027f, 2.14f,
                     nx, ny, nz, -0.18f, 0xFFFFC64D, clamp8(Math.round(alpha * 220.0f)));
-            drawHaloTorus3D(glow, pose, time, 0.52f, 0.010f, 2.20f,
+            drawHaloTorus3D(glow, pose, time, 0.52f, 0.010f, 2.14f,
                     nx, ny, nz, -0.18f, 0xFFFFF1B0, clamp8(Math.round(alpha * 248.0f)));
             drawOrbitSparks(radial, star, pose, time, alpha,
                     0xFFFF9E27, 0xFFFFF0A8, 18, lx, ly, lz, ux, uy, uz);
@@ -492,18 +496,21 @@ public final class ApexSelfAura {
                                           PoseStack.Pose pose, double time, float alpha,
                                           float lx, float ly, float lz,
                                           float ux, float uy, float uz, boolean firstPerson) {
-        drawSmokeShell(smoke, pose, time, alpha, 0xFF080D27, 0xFF35216F);
-        drawHelixRibbon(glow, pose, time, alpha, 0.12f, 0.92f, 0.46f, 0.048f,
-                0.10f, 2.16f, 0xFF694EFF, 0xFF3E85E9, 0xFFB7AEFF);
-        drawHelixRibbon(glow, pose, time, alpha, 3.15f, -0.86f, 0.49f, 0.042f,
-                0.10f, 2.16f, 0xFF2BA9D8, 0xFF8760E8, 0xFFB8F5FF);
         if (!firstPerson) {
-            drawHaloTorus3D(glow, pose, time, 0.49f, 0.026f, 2.17f,
-                    0.60f, 0.54f, 0.58f, (float) (time * 0.06),
+            drawSmokeShell(smoke, pose, time, alpha, 0xFF080D27, 0xFF35216F);
+            drawHelixRibbon(glow, pose, time, alpha, 0.12f, 0.92f, 0.77f, 0.030f,
+                    0.12f, 2.14f, 0xFF694EFF, 0xFF3E85E9, 0xFFB7AEFF);
+            drawHelixRibbon(glow, pose, time, alpha, 3.15f, -0.86f, 0.83f, 0.028f,
+                    0.12f, 2.14f, 0xFF2BA9D8, 0xFF8760E8, 0xFFB8F5FF);
+            drawHaloTorus3D(glow, pose, time, 0.49f, 0.066f, 2.14f,
+                    0.055f, 0.997f, 0.055f, (float) (time * 0.06),
+                    0xFF6147C6, clamp8(Math.round(alpha * 58.0f)));
+            drawHaloTorus3D(glow, pose, time, 0.49f, 0.026f, 2.14f,
+                    0.055f, 0.997f, 0.055f, (float) (time * 0.06),
                     0xFF7555D9, clamp8(Math.round(alpha * 180.0f)));
-            drawHaloTorus3D(glow, pose, time, 0.43f, 0.009f, 2.12f,
-                    -0.34f, 0.80f, 0.49f, (float) (-time * 0.09),
-                    0xFF6AD9FF, clamp8(Math.round(alpha * 224.0f)));
+            drawHaloTorus3D(glow, pose, time, 0.49f, 0.009f, 2.14f,
+                    0.055f, 0.997f, 0.055f, (float) (time * 0.06),
+                    0xFFAABEFF, clamp8(Math.round(alpha * 224.0f)));
             drawOrbitSparks(radial, star, pose, time, alpha,
                     0xFF5A6FFF, 0xFFB7EDFF, 18, lx, ly, lz, ux, uy, uz);
         }
@@ -548,8 +555,8 @@ public final class ApexSelfAura {
         float sy = -uy * sn + vy * cs;
         float sz = -uz * sn + vz * cs;
 
-        final int majorSegments = 40;
-        final int minorSegments = 6;
+        final int majorSegments = 64;
+        final int minorSegments = 8;
         for (int major = 0; major < majorSegments; major++) {
             float a0 = TAU * major / majorSegments;
             float a1 = TAU * (major + 1) / majorSegments;
@@ -653,8 +660,8 @@ public final class ApexSelfAura {
                 float fan1 = (float) Math.sin(Math.PI * t1);
                 float a0 = phase + (float) (time * 0.16) + 0.44f * fan0;
                 float a1 = phase + (float) (time * 0.16) + 0.44f * fan1;
-                float r0 = 0.12f + 0.55f * fan0 + 0.07f * t0;
-                float r1 = 0.12f + 0.55f * fan1 + 0.07f * t1;
+                float r0 = 0.70f + 0.24f * fan0 + 0.06f * t0;
+                float r1 = 0.70f + 0.24f * fan1 + 0.06f * t1;
                 float x0 = (float) Math.cos(a0) * r0;
                 float z0 = (float) Math.sin(a0) * r0;
                 float x1 = (float) Math.cos(a1) * r1;
@@ -673,17 +680,17 @@ public final class ApexSelfAura {
                 if (n0 < 1.0e-5f || n1 < 1.0e-5f) continue;
                 s0x /= n0; s0y /= n0; s0z /= n0;
                 s1x /= n1; s1y /= n1; s1z /= n1;
-                float width = 0.014f + 0.105f * (float) Math.pow(Math.max(0.0f, fan0), 0.82f);
+                float width = 0.008f + 0.060f * (float) Math.pow(Math.max(0.0f, fan0), 0.82f);
                 float taper = 0.24f + 0.76f * fan0;
                 addRibbonLayer(glow, pose, x0, y0, z0, s0x, s0y, s0z,
                         x1, y1, z1, s1x, s1y, s1z, width * 1.55f,
-                        outer, clamp8(Math.round(alpha * 61.0f * taper)));
+                        outer, clamp8(Math.round(alpha * 46.0f * taper)));
                 addRibbonLayer(glow, pose, x0, y0, z0, s0x, s0y, s0z,
                         x1, y1, z1, s1x, s1y, s1z, width * 0.78f,
-                        center, clamp8(Math.round(alpha * 160.0f * taper)));
+                        center, clamp8(Math.round(alpha * 118.0f * taper)));
                 addRibbonLayer(glow, pose, x0, y0, z0, s0x, s0y, s0z,
                         x1, y1, z1, s1x, s1y, s1z, width * 0.13f,
-                        0xFFFFF0BA, clamp8(Math.round(alpha * 240.0f * taper)));
+                        0xFFFFF0BA, clamp8(Math.round(alpha * 194.0f * taper)));
             }
         }
     }
@@ -759,12 +766,12 @@ public final class ApexSelfAura {
                                         double time, float alpha, int first, int second) {
         for (int i = 0; i < 8; i++) {
             float a = (float) (time * 0.17 + i * Math.PI / 4.0);
-            float x = (float) Math.cos(a) * 0.16f, z = (float) Math.sin(a) * 0.16f;
-            float w = 0.025f + 0.012f * (float) Math.sin(time * 2.5 + i);
+            float x = (float) Math.cos(a) * 0.76f, z = (float) Math.sin(a) * 0.76f;
+            float w = 0.012f + 0.006f * (float) Math.sin(time * 2.5 + i);
             int color = mix(first, second, i / 7.0f);
             addColorQuad(glow, pose, x - w, 0.04f, z, x + w, 0.04f, z,
                     x + w * 0.28f, 2.1f, z + 0.02f, x - w * 0.28f, 2.1f, z - 0.02f,
-                    color, clamp8(Math.round(76 * alpha)));
+                    color, clamp8(Math.round(48 * alpha)));
         }
     }
 
@@ -776,13 +783,13 @@ public final class ApexSelfAura {
         for (int i = 0; i < count; i++) {
             float phase = fract((float) (time * 0.23 + i / (float) count));
             float angle = (float) (time * 0.46 + i * TAU / count);
-            float radius = 0.49f + 0.12f * (float) Math.sin(i * 2.37 + time * 0.6);
+            float radius = 0.84f + 0.055f * (float) Math.sin(i * 2.37 + time * 0.6);
             float x = (float) Math.cos(angle) * radius;
             float z = (float) Math.sin(angle) * radius;
             float y = 0.34f + phase * 1.86f;
             int color = mix(first, second, i / (float) Math.max(1, count - 1));
             int alphaNow = clamp8(Math.round(alpha * 176 * (1.0f - phase * 0.42f)));
-            float size = 0.038f + 0.018f * (float) Math.sin(time * 3.2 + i);
+            float size = 0.026f + 0.010f * (float) Math.sin(time * 3.2 + i);
             drawSprite(radial, pose, x, y, z, size * 2.4f, size * 2.4f,
                     color, alphaNow, lx, ly, lz, ux, uy, uz);
             drawSprite(star, pose, x, y, z, size, size,
@@ -797,15 +804,15 @@ public final class ApexSelfAura {
         for (int i = 0; i < 12; i++) {
             float phase = fract((float) (time * 0.28 + i * 0.083));
             float angle = (float) (time * 0.55 + i * TAU / 12.0);
-            float radius = 0.72f + 0.08f * (float) Math.sin(time + i);
+            float radius = 0.86f + 0.05f * (float) Math.sin(time + i);
             float x = (float) Math.cos(angle) * radius;
             float z = (float) Math.sin(angle) * radius;
             float y = 0.08f + phase * 1.65f;
             int color = mix(first, second, i / 11.0f);
-            drawSprite(radial, pose, x, y, z, 0.10f, 0.10f,
+            drawSprite(radial, pose, x, y, z, 0.065f, 0.065f,
                     color, clamp8(Math.round(120 * alpha * (1.0f - phase * 0.45f))),
                     lx, ly, lz, ux, uy, uz);
-            drawSprite(star, pose, x, y, z, 0.042f, 0.042f,
+            drawSprite(star, pose, x, y, z, 0.030f, 0.030f,
                     0xFFFFFFFF, clamp8(Math.round(236 * alpha * (1.0f - phase))),
                     lx, ly, lz, ux, uy, uz);
         }
@@ -814,13 +821,15 @@ public final class ApexSelfAura {
     private static void drawTiltedHalo(VertexConsumer glow, VertexConsumer radial, PoseStack.Pose pose,
                                        double time, float radius, float y, int gold, int edge, float alpha,
                                        float lx, float ly, float lz, float ux, float uy, float uz) {
-        float nx = 0.34f + 0.07f * (float) Math.sin(time * 0.23);
-        float ny = 0.72f;
-        float nz = 0.61f + 0.06f * (float) Math.cos(time * 0.19);
+        float nx = 0.045f + 0.015f * (float) Math.sin(time * 0.23);
+        float ny = 0.997f;
+        float nz = 0.050f + 0.015f * (float) Math.cos(time * 0.19);
+        drawHaloTorus3D(glow, pose, time, radius, 0.064f, y,
+                nx, ny, nz, -0.24f, 0xFF241A38, clamp8(Math.round(58 * alpha)));
         drawHaloTorus3D(glow, pose, time, radius, 0.026f, y,
                 nx, ny, nz, -0.24f, edge, clamp8(Math.round(190 * alpha)));
-        drawHaloTorus3D(glow, pose, time, radius * 0.88f, 0.009f, y + 0.035f,
-                0.58f, 0.54f, 0.61f, (float) (time * 0.12), gold, clamp8(Math.round(142 * alpha)));
+        drawHaloTorus3D(glow, pose, time, radius, 0.009f, y,
+                nx, ny, nz, -0.24f, 0xFFD5C8FF, clamp8(Math.round(224 * alpha)));
     }
 
     private static void drawSmokeShell(VertexConsumer smoke, PoseStack.Pose pose,
@@ -838,12 +847,12 @@ public final class ApexSelfAura {
             for (int segment = 0; segment < segments; segment++) {
                 float a0 = (float) (TAU * segment / segments + time * 0.12 + yBand * 0.08);
                 float a1 = (float) (TAU * (segment + 1) / segments + time * 0.12 + yBand * 0.08);
-                float wobble0 = 0.035f * (float) Math.sin(time * 0.72 + segment * 0.56 + yBand * 0.74);
-                float wobble1 = 0.035f * (float) Math.sin(time * 0.72 + (segment + 1) * 0.56 + yBand * 0.74);
-                float r0 = (0.355f + wobble0) * (0.92f + 0.08f * bandFade);
-                float r1 = (0.355f + wobble1) * (0.92f + 0.08f * bandFade);
+                float wobble0 = 0.055f * (float) Math.sin(time * 0.72 + segment * 0.56 + yBand * 0.74);
+                float wobble1 = 0.055f * (float) Math.sin(time * 0.72 + (segment + 1) * 0.56 + yBand * 0.74);
+                float r0 = (0.78f + wobble0) * (0.92f + 0.08f * bandFade);
+                float r1 = (0.78f + wobble1) * (0.92f + 0.08f * bandFade);
                 int c = mix(black, violet, 0.025f + 0.055f * (0.5f + 0.5f * (float) Math.sin(time + segment)));
-                int a = clamp8(Math.round(alpha * 74.0f * bandFade));
+                int a = clamp8(Math.round(alpha * 34.0f * bandFade));
                 float x00 = r0 * (float) Math.cos(a0), z00 = r0 * (float) Math.sin(a0);
                 float x01 = r1 * (float) Math.cos(a1), z01 = r1 * (float) Math.sin(a1);
                 float u0 = segment / (float) segments;
@@ -873,7 +882,7 @@ public final class ApexSelfAura {
             float overtone = (float) Math.sin(time * Math.PI * 2.0 + bar * 1.19 + 0.7);
             float level = Math.max(0.0f, 0.5f + 0.25f * beat + 0.16f * overtone);
             float height = 0.34f + level * 0.34f;
-            float inner = 0.64f, outer = 0.75f;
+            float inner = 0.78f, outer = 0.88f;
             float halfWidth = 0.014f;
             float ix0 = ca * inner - tx * halfWidth, iz0 = sa * inner - tz * halfWidth;
             float ix1 = ca * inner + tx * halfWidth, iz1 = sa * inner + tz * halfWidth;
@@ -892,7 +901,7 @@ public final class ApexSelfAura {
             addColorQuad(glow, pose, ix0, height, iz0, ix1, height, iz1,
                     ox1, height, oz1, ox0, height, oz0, white,
                     clamp8(Math.round(alpha * 176)));
-            drawSpriteFromBasis(radial, pose, ca * 0.69f, 0.30f, sa * 0.69f,
+            drawSpriteFromBasis(radial, pose, ca * 0.83f, 0.30f, sa * 0.83f,
                     0.046f, 0.026f, color, clamp8(Math.round(alpha * 82)),
                     tx, 0.0f, tz, 0.0f, 1.0f, 0.0f);
         }

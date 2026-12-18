@@ -17,9 +17,9 @@ import net.minecraft.client.renderer.rendertype.RenderType;
  * using another enlarged, square armor shell.
  */
 final class ApexRoundedGlassGeometry {
-    private static final int FACE_SEGMENTS = 4;
+    private static final int FACE_SEGMENTS = 6;
     private static final float EDGE_RADIUS = 0.82f;
-    private static final int VERTEX_ALPHA = 232;
+    private static final int VERTEX_ALPHA = 148;
 
     private ApexRoundedGlassGeometry() {
         throw new UnsupportedOperationException("Utility class");
@@ -27,10 +27,13 @@ final class ApexRoundedGlassGeometry {
 
     static void submit(PlayerModel model, PoseStack poseStack, SubmitNodeCollector collector,
                        RenderType renderType, int packedLight, boolean slim) {
+        RenderType glowType = ApexAuraPipelines.available()
+                ? ApexAuraPipelines.additiveQuads() : null;
+
         // Core skin geometry.
-        submitPart(model.head, poseStack, collector, renderType, packedLight,
+        submitPart(model.head, poseStack, collector, renderType, glowType, packedLight,
                 -4.0f, -8.0f, -4.0f, 4.0f, 0.0f, 4.0f, EDGE_RADIUS);
-        submitPart(model.body, poseStack, collector, renderType, packedLight,
+        submitPart(model.body, poseStack, collector, renderType, glowType, packedLight,
                 -4.0f, 0.0f, -2.0f, 4.0f, 12.0f, 2.0f, EDGE_RADIUS * 0.82f);
 
         float rightMinX = slim ? -2.0f : -3.0f;
@@ -38,33 +41,33 @@ final class ApexRoundedGlassGeometry {
         float leftMinX = -1.0f;
         float leftMaxX = slim ? 2.0f : 3.0f;
 
-        submitPart(model.rightArm, poseStack, collector, renderType, packedLight,
+        submitPart(model.rightArm, poseStack, collector, renderType, glowType, packedLight,
                 rightMinX, -2.0f, -2.0f, rightMaxX, 10.0f, 2.0f, EDGE_RADIUS * 0.52f);
-        submitPart(model.leftArm, poseStack, collector, renderType, packedLight,
+        submitPart(model.leftArm, poseStack, collector, renderType, glowType, packedLight,
                 leftMinX, -2.0f, -2.0f, leftMaxX, 10.0f, 2.0f, EDGE_RADIUS * 0.52f);
-        submitPart(model.rightLeg, poseStack, collector, renderType, packedLight,
+        submitPart(model.rightLeg, poseStack, collector, renderType, glowType, packedLight,
                 -2.0f, 0.0f, -2.0f, 2.0f, 12.0f, 2.0f, EDGE_RADIUS * 0.56f);
-        submitPart(model.leftLeg, poseStack, collector, renderType, packedLight,
+        submitPart(model.leftLeg, poseStack, collector, renderType, glowType, packedLight,
                 -2.0f, 0.0f, -2.0f, 2.0f, 12.0f, 2.0f, EDGE_RADIUS * 0.56f);
 
         // Skin overlays are separate animated parts; they receive their own softly beveled glass layer.
-        submitPart(model.hat, poseStack, collector, renderType, packedLight,
+        submitNested(model.head, model.hat, poseStack, collector, renderType, glowType, packedLight,
                 -4.5f, -8.5f, -4.5f, 4.5f, 0.5f, 4.5f, EDGE_RADIUS * 0.76f);
-        submitNested(model.body, model.jacket, poseStack, collector, renderType, packedLight,
+        submitNested(model.body, model.jacket, poseStack, collector, renderType, glowType, packedLight,
                 -4.25f, 0.25f, -2.25f, 4.25f, 12.25f, 2.25f, EDGE_RADIUS * 0.74f);
 
-        submitNested(model.rightArm, model.rightSleeve, poseStack, collector, renderType, packedLight,
+        submitNested(model.rightArm, model.rightSleeve, poseStack, collector, renderType, glowType, packedLight,
                 rightMinX - 0.25f, -2.25f, -2.25f, rightMaxX + 0.25f, 10.25f, 2.25f, EDGE_RADIUS * 0.50f);
-        submitNested(model.leftArm, model.leftSleeve, poseStack, collector, renderType, packedLight,
+        submitNested(model.leftArm, model.leftSleeve, poseStack, collector, renderType, glowType, packedLight,
                 leftMinX - 0.25f, -2.25f, -2.25f, leftMaxX + 0.25f, 10.25f, 2.25f, EDGE_RADIUS * 0.50f);
-        submitNested(model.rightLeg, model.rightPants, poseStack, collector, renderType, packedLight,
+        submitNested(model.rightLeg, model.rightPants, poseStack, collector, renderType, glowType, packedLight,
                 -2.25f, -0.25f, -2.25f, 2.25f, 12.25f, 2.25f, EDGE_RADIUS * 0.52f);
-        submitNested(model.leftLeg, model.leftPants, poseStack, collector, renderType, packedLight,
+        submitNested(model.leftLeg, model.leftPants, poseStack, collector, renderType, glowType, packedLight,
                 -2.25f, -0.25f, -2.25f, 2.25f, 12.25f, 2.25f, EDGE_RADIUS * 0.52f);
     }
 
     private static void submitPart(ModelPart part, PoseStack poseStack, SubmitNodeCollector collector,
-                                   RenderType renderType, int packedLight,
+                                   RenderType renderType, RenderType glowType, int packedLight,
                                    float minX, float minY, float minZ,
                                    float maxX, float maxY, float maxZ, float radius) {
         if (part == null || !part.visible || part.skipDraw) return;
@@ -72,13 +75,18 @@ final class ApexRoundedGlassGeometry {
         part.translateAndRotate(poseStack);
         collector.submitCustomGeometry(poseStack, renderType,
                 (pose, buffer) -> drawRoundedBox(pose, buffer, packedLight,
-                        minX, minY, minZ, maxX, maxY, maxZ, radius));
+                        minX, minY, minZ, maxX, maxY, maxZ, radius, false));
+        if (glowType != null) {
+            collector.submitCustomGeometry(poseStack, glowType,
+                    (pose, buffer) -> drawRoundedBox(pose, buffer, packedLight,
+                            minX, minY, minZ, maxX, maxY, maxZ, radius, true));
+        }
         poseStack.popPose();
     }
 
     private static void submitNested(ModelPart parent, ModelPart child,
                                      PoseStack poseStack, SubmitNodeCollector collector,
-                                     RenderType renderType, int packedLight,
+                                     RenderType renderType, RenderType glowType, int packedLight,
                                      float minX, float minY, float minZ,
                                      float maxX, float maxY, float maxZ, float radius) {
         if (parent == null || child == null || !parent.visible || !child.visible || child.skipDraw) return;
@@ -87,13 +95,19 @@ final class ApexRoundedGlassGeometry {
         child.translateAndRotate(poseStack);
         collector.submitCustomGeometry(poseStack, renderType,
                 (pose, buffer) -> drawRoundedBox(pose, buffer, packedLight,
-                        minX, minY, minZ, maxX, maxY, maxZ, radius));
+                        minX, minY, minZ, maxX, maxY, maxZ, radius, false));
+        if (glowType != null) {
+            collector.submitCustomGeometry(poseStack, glowType,
+                    (pose, buffer) -> drawRoundedBox(pose, buffer, packedLight,
+                            minX, minY, minZ, maxX, maxY, maxZ, radius, true));
+        }
         poseStack.popPose();
     }
 
     private static void drawRoundedBox(PoseStack.Pose pose, VertexConsumer buffer, int packedLight,
                                        float minX, float minY, float minZ,
-                                       float maxX, float maxY, float maxZ, float radius) {
+                                       float maxX, float maxY, float maxZ, float radius,
+                                       boolean glowPass) {
         float hx = (maxX - minX) * 0.5f;
         float hy = (maxY - minY) * 0.5f;
         float hz = (maxZ - minZ) * 0.5f;
@@ -135,10 +149,27 @@ final class ApexRoundedGlassGeometry {
                         float u01 = textureU(axis, p01, hx, hy, hz, cx, cy, cz);
                         float v01 = textureV(axis, p01, hx, hy, hz, cx, cy, cz);
 
+                        if (glowPass && !(isBevel(p00) || isBevel(p10)
+                                || isBevel(p11) || isBevel(p01))) {
+                            continue;
+                        }
+
                         boolean reverse = (axis == 0 && side > 0)
                                 || (axis == 1 && side > 0)
                                 || (axis == 2 && side < 0);
-                        if (reverse) {
+                        if (glowPass) {
+                            if (reverse) {
+                                putGlowVertex(buffer, pose, p00);
+                                putGlowVertex(buffer, pose, p01);
+                                putGlowVertex(buffer, pose, p11);
+                                putGlowVertex(buffer, pose, p10);
+                            } else {
+                                putGlowVertex(buffer, pose, p00);
+                                putGlowVertex(buffer, pose, p10);
+                                putGlowVertex(buffer, pose, p11);
+                                putGlowVertex(buffer, pose, p01);
+                            }
+                        } else if (reverse) {
                             putVertex(buffer, pose, p00, u00, v00, packedLight);
                             putVertex(buffer, pose, p01, u01, v01, packedLight);
                             putVertex(buffer, pose, p11, u11, v11, packedLight);
@@ -216,6 +247,25 @@ final class ApexRoundedGlassGeometry {
         return axis == 0 ? clamp01(((p[1] * 16.0f - cy) / hy + 1.0f) * 0.5f)
                 : axis == 1 ? clamp01(((p[2] * 16.0f - cz) / hz + 1.0f) * 0.5f)
                 : clamp01(((p[1] * 16.0f - cy) / hy + 1.0f) * 0.5f);
+    }
+
+    private static boolean isBevel(float[] p) {
+        int axes = 0;
+        if (Math.abs(p[3]) > 0.16f) axes++;
+        if (Math.abs(p[4]) > 0.16f) axes++;
+        if (Math.abs(p[5]) > 0.16f) axes++;
+        return axes >= 2;
+    }
+
+    private static void putGlowVertex(VertexConsumer buffer, PoseStack.Pose pose, float[] p) {
+        float ax = Math.abs(p[3]);
+        float ay = Math.abs(p[4]);
+        float az = Math.abs(p[5]);
+        float strongest = Math.max(ax, Math.max(ay, az));
+        float secondary = ax + ay + az - strongest;
+        int alpha = Math.round(36.0f + Math.min(1.0f, secondary * 1.8f) * 88.0f);
+        buffer.addVertex(pose, p[0], p[1], p[2])
+                .setColor(126, 224, 255, alpha);
     }
 
     private static void putVertex(VertexConsumer buffer, PoseStack.Pose pose, float[] p,
