@@ -146,7 +146,7 @@ public final class ApexClientScreen extends Screen {
         panelY = (virtualHeight - panelH) / 2;
         if (VisualSettings.gtaInterface) {
             wheelX = panelX + 238;
-            wheelY = panelY + panelH / 2 + 8;
+            wheelY = panelY + panelH / 2 - 3;
             detailX = panelX + 470;
             detailY = panelY + 76;
             detailW = panelW - 490;
@@ -187,9 +187,16 @@ public final class ApexClientScreen extends Screen {
                 blurOption.set(previousBlur);
             }
         }
-        // Darken the game scene enough that text remains readable through every material.
-        int tint = VisualSettings.glassBlur && VisualSettings.glassBlurStrength > 0
-                ? 0xA0050A14 : 0xC2050A14;
+        // Keep the sampled world visible through transparent materials; dense themes get a darker base.
+        int tint = switch (ApexTheme.current().index()) {
+            case 1 -> 0x26050A14; // Frosted haze remains the material's primary backing.
+            case 2 -> 0x20050A14; // Glassmorphism deliberately exposes most of the scene.
+            case 8 -> 0x4D050A14; // Aurora has a darker, but still visible, world base.
+            case 9 -> 0x52050A14;
+            case 5 -> 0x8C050A14;
+            default -> VisualSettings.glassBlur && VisualSettings.glassBlurStrength > 0
+                    ? 0x79050A14 : 0x9A050A14;
+        };
         graphics.fill(0, 0, width, height, tint);
         ApexLiquidGlass.captureBackdrop();
     }
@@ -251,9 +258,11 @@ public final class ApexClientScreen extends Screen {
                 false, false, false);
         int separator = withAlpha(theme.specularColor(),
                 Math.max(18, Math.min(78, theme.specularAlpha() / 3)));
-        g.fill(panelX + 24, panelY + 57, panelX + panelW - 24, panelY + 58, separator);
-        g.fill(panelX + 24, panelY + 57, panelX + 150, panelY + 58,
-                withAlpha(VisualSettings.accentColor, theme.index() == 5 ? 210 : 160));
+        if (theme.index() != 8) {
+            g.fill(panelX + 24, panelY + 57, panelX + panelW - 24, panelY + 58, separator);
+            g.fill(panelX + 24, panelY + 57, panelX + 150, panelY + 58,
+                    withAlpha(VisualSettings.accentColor, theme.index() == 5 ? 210 : 160));
+        }
         if (theme.index() == 0 || theme.index() == 8 || theme.index() == 9) {
             boolean animated = VisualSettings.animationsEnabled && !VisualSettings.reducedMotion;
             float pulse = animated
@@ -273,10 +282,10 @@ public final class ApexClientScreen extends Screen {
 
     private void drawHeader(GuiGraphics g, long now) {
         ApexTheme theme = ApexTheme.current();
-        ApexEditorComponents.drawText(g, font, "APEX", panelX + 24, panelY + 18,
-                theme.textPrimary(), theme);
-        ApexEditorComponents.drawText(g, font, "VISUAL CLIENT", panelX + 80, panelY + 20,
-                theme.textPrimary(), theme);
+        ApexEditorComponents.drawTextScaled(g, font, "APEX", panelX + 24, panelY + 15,
+                1.24f, theme.textPrimary(), theme);
+        ApexEditorComponents.drawTextScaled(g, font, "VISUAL CLIENT", panelX + 80, panelY + 18,
+                1.14f, theme.textPrimary(), theme);
         ApexEditorComponents.drawText(g, font, "1.21.11  /  PERSONALIZATION STUDIO",
                 panelX + 24, panelY + 39, theme.textSecondary(), theme);
         String state = (VisualSettings.gtaInterface ? "GTA RADIAL  ·  " : "STUDIO TABS  ·  ")
@@ -308,8 +317,8 @@ public final class ApexClientScreen extends Screen {
             }
 
             double angle = Math.toRadians(-94 + i * 60);
-            int iconX = wheelX + (int) Math.round(Math.cos(angle) * 106);
-            int iconY = wheelY + (int) Math.round(Math.sin(angle) * 106);
+            int iconX = wheelX + (int) Math.round(Math.cos(angle) * 116);
+            int iconY = wheelY + (int) Math.round(Math.sin(angle) * 116);
             g.pose().pushMatrix();
             g.pose().translate(iconX - 8, iconY - 8);
             g.renderItem(PAGE_ICON_STACKS[i], 0, 0);
@@ -336,7 +345,7 @@ public final class ApexClientScreen extends Screen {
         ApexEditorComponents.drawText(g, font, hint, wheelX - font.width(hint) / 2,
                 wheelY + 15, theme.textMuted(), theme);
         ApexEditorComponents.drawText(g, font, "CLICK A SEGMENT TO OPEN",
-                wheelX - 85, wheelY + OUTER_RADIUS + 25, theme.textSecondary(), theme);
+                wheelX - 85, wheelY + OUTER_RADIUS + 19, theme.textSecondary(), theme);
     }
 
     private void drawStudioTabs(GuiGraphics g, int mouseX, int mouseY) {
@@ -1192,10 +1201,10 @@ public final class ApexClientScreen extends Screen {
 
     private void drawFooter(GuiGraphics g) {
         ApexTheme theme = ApexTheme.current();
-        ApexEditorComponents.drawText(g, font, "VISUALS ONLY  ·  SETTINGS SAVE AUTOMATICALLY",
-                panelX + 24, panelY + panelH - 19, theme.textSecondary(), theme);
-        ApexEditorComponents.drawText(g, font, "APEX", panelX + panelW - 54,
-                panelY + panelH - 19, theme.textSecondary(), theme);
+        ApexEditorComponents.drawTextScaled(g, font, "VISUALS ONLY  ·  SETTINGS SAVE AUTOMATICALLY",
+                panelX + 24, panelY + panelH - 22, 1.08f, theme.textSecondary(), theme);
+        ApexEditorComponents.drawTextScaled(g, font, "APEX", panelX + panelW - 54,
+                panelY + panelH - 22, 1.16f, theme.textSecondary(), theme);
     }
 
     private int hudContentBottom() {

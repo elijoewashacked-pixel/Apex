@@ -17,8 +17,8 @@ public final class ApexUiMetrics {
     public static final int SLIDER_KNOB_HALF = 4;
 
     public static final int SWATCH_SELECTION_PAD = 2;
-    public static final int RADIAL_OUTER_RADIUS = 142;
-    public static final int RADIAL_INNER_RADIUS = 66;
+    public static final int RADIAL_OUTER_RADIUS = 154;
+    public static final int RADIAL_INNER_RADIUS = 72;
 
     private ApexUiMetrics() {}
 }

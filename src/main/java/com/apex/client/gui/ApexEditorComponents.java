@@ -19,6 +19,16 @@ public final class ApexEditorComponents {
     public static int secondaryText() { return ApexTheme.current().textSecondary(); }
     public static int mutedText() { return ApexTheme.current().textMuted(); }
 
+    public static void drawTextScaled(GuiGraphics g, Font font, String text,
+                                       int x, int y, float scale, int color, ApexTheme theme) {
+        float safeScale = Math.max(0.75f, Math.min(1.8f, scale));
+        g.pose().pushMatrix();
+        g.pose().translate(x, y);
+        g.pose().scale(safeScale, safeScale);
+        drawText(g, font, text, 0, 0, color, theme);
+        g.pose().popMatrix();
+    }
+
     public static void drawText(GuiGraphics g, Font font, String text, int x, int y,
                                 int color, ApexTheme theme) {
         if (text == null || text.isEmpty()) return;
