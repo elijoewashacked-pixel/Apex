@@ -79,6 +79,12 @@ public final class VisualSettings {
     /** False keeps the Studio tab navigation; true switches to the GTA-style radial wheel. */
     public static boolean gtaInterface = false;
     public static float animationSpeed = 1.0f;
+    /** APEX interface surface opacity, applied by the shared GUI primitives. */
+    public static float uiSurfaceOpacity = 0.88f;
+    /** Multiplier for rounded GUI corners; 1.0 preserves each material default. */
+    public static float uiCornerScale = 1.0f;
+    /** Skips decorative shadows and reduces costly animated surface details. */
+    public static boolean lightweightUi = false;
 
     /** Opt-in, read-only Sodium/VulkanMod compatibility diagnostics. */
     public static boolean connectionEnabled = false;
@@ -170,6 +176,8 @@ public final class VisualSettings {
         selfAuraIntensity = clamp(selfAuraIntensity, 0.0f, 1.0f);
         selfAuraStyle = Math.max(0, Math.min(ApexAuraStyle.count() - 1, selfAuraStyle));
         animationSpeed = clamp(animationSpeed, 0.15f, 2.5f);
+        uiSurfaceOpacity = clamp(uiSurfaceOpacity, 0.35f, 1.0f);
+        uiCornerScale = clamp(uiCornerScale, 0.50f, 1.50f);
         adaptiveTargetFps = Math.max(30, Math.min(360, adaptiveTargetFps));
         adaptiveMinRenderDistance = Math.max(2, Math.min(32, adaptiveMinRenderDistance));
         adaptiveMaxRenderDistance = Math.max(adaptiveMinRenderDistance,
