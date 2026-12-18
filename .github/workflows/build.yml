@@ -1,4 +1,5 @@
 name: Build Apex Visual Client
+# Vulkan-safe mode and armor HUD are built on their dedicated feature branch.
 
 on:
   workflow_dispatch:
