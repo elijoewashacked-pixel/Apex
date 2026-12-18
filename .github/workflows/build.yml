@@ -4,7 +4,7 @@ name: Build Apex Visual Client
 on:
   workflow_dispatch:
   push:
-    branches: [main, master, visual-client-redesign, aura-smoothness-fix, glass-form-3d-halos, glass-form-visibility-fix, vulkan-safe-mode-armor-hud, freelook-remappable-controls]
+    branches: [main, master, visual-client-redesign, aura-smoothness-fix, glass-form-3d-halos, glass-form-visibility-fix, vulkan-safe-mode-armor-hud, freelook-remappable-controls, third-person-freelook-fullbright]
 
 permissions:
   contents: read
