@@ -73,6 +73,7 @@ final class ApexAuraSkinTexture {
             case DARK_CELESTIA -> darkPixel(u, v, time);
             case SOUNDPHILE_HEAVEN -> soundPixel(u, v, time);
             case RINGS -> ringPixel(u, v, time, accent, secondary);
+            case GLASS_FORM -> glassPixel(u, v, time);
         };
     }
 
@@ -160,6 +161,37 @@ final class ApexAuraSkinTexture {
         int color = mix(accent, secondary, clamp01(0.22f + glow * 0.60f));
         color = mix(color, rgb(236, 249, 255), clamp01(line * 0.74f));
         int alpha = clamp8(Math.round(60.0f + glow * 39.0f + line * 145.0f));
+        return packAbgr(color, alpha);
+    }
+
+    /**
+     * Clear liquid-glass coating: a cool transparent body tint, broad curved reflections,
+     * razor-thin specular streaks and faint prismatic refraction. No ring motifs are used.
+     */
+    private static int glassPixel(float u, float v, double time) {
+        float flowA = (float) Math.sin(v * 8.5f + Math.sin(u * 7.0f + time * 0.34) * 1.25f);
+        float flowB = (float) Math.sin(v * 13.0f - u * 5.5f - time * 0.48
+                + Math.sin(u * 11.0f + time * 0.22) * 0.55f);
+        float curveA = u - (0.26f + v * 0.25f + 0.075f * flowA);
+        float curveB = u - (0.73f - v * 0.17f + 0.055f * flowB);
+        float broadReflection = (float) Math.exp(-curveA * curveA * 210.0f);
+        float sharpHighlight = (float) Math.exp(-curveA * curveA * 1500.0f);
+        float secondaryHighlight = (float) Math.exp(-curveB * curveB * 620.0f);
+        float caustic = (float) Math.pow(
+                Math.max(0.0f, 0.5f + 0.5f * Math.sin(u * 21.0f + v * 15.0f - time * 1.15)),
+                7.0f);
+        float iridescence = 0.5f + 0.5f * (float) Math.sin(u * 10.0f - v * 12.0f + time * 0.42);
+
+        int deepGlass = rgb(26, 63, 82);
+        int blueGlass = rgb(83, 153, 177);
+        int aquaGlass = rgb(145, 220, 232);
+        int pearl = rgb(235, 252, 255);
+        int color = mix(deepGlass, blueGlass, clamp01(0.30f + iridescence * 0.34f));
+        color = mix(color, aquaGlass, clamp01(broadReflection * 0.58f + secondaryHighlight * 0.18f));
+        color = mix(color, pearl, clamp01(sharpHighlight * 0.94f + caustic * 0.30f));
+
+        int alpha = clamp8(Math.round(25.0f + broadReflection * 44.0f
+                + secondaryHighlight * 29.0f + sharpHighlight * 116.0f + caustic * 24.0f));
         return packAbgr(color, alpha);
     }
 
