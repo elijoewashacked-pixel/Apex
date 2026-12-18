@@ -16,7 +16,7 @@
 - HUD FPS, coordinates, and ping text sampling is throttled to 10 updates per second rather than formatting values every rendered frame; text shadows follow the HUD's fade transition.
 - Settings controls are cached until the selected page or a setting changes; preset-file existence and FPS history statistics are cached instead of recalculated on every GUI frame.
 - Radial icons, center-disc spans, and rounded-corner insets are precomputed to reduce repeated menu rendering math.
-- Draggable settings sliders and a live HUD canvas that lets users drag the HUD element into position with edge/center snapping; preferences are written when the interaction finishes rather than on every drag event.
+- Draggable settings sliders and a live HUD canvas that lets users drag the HUD element into position with edge/center snapping; the HUD settings list scrolls independently on shorter displays, and preferences are written when the interaction finishes rather than on every drag event.
 - First-person viewmodel position/rotation/scale transforms and configurable forward/back swing animation.
 - Live 3D player/held-item reference preview on the viewmodel page.
 - Performance panel detects Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling, ModernFix, Dynamic FPS, and VulkanMod when installed; it also plots a rolling 30-second in-world FPS history and reports current, average, and low samples. History is reset on disconnect to avoid carrying stale readings into a new world. The monitor pauses sampling while menus are open so the dashboard does not measure its own UI cost.

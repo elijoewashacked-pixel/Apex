@@ -750,6 +750,7 @@ public final class ApexClientScreen extends Screen {
                 null, () -> {
                     cycle.run();
                     controlsDirty = true;
+                    ClientConfig.save();
                 }));
     }
 
