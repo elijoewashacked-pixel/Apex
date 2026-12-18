@@ -51,7 +51,7 @@ public final class ApexPlayerAuraLayer extends RenderLayer<AvatarRenderState, Pl
     @Override
     public void submit(PoseStack poseStack, SubmitNodeCollector collector, int packedLight,
                        AvatarRenderState state, float yRot, float xRot) {
-        if (!VisualSettings.selfAuraEnabled || state == null || state.invisible || state.isSpectator) {
+        if (!VisualSettings.selfAuraEnabled || state == null || state.isInvisibleToPlayer || state.isSpectator) {
             return;
         }
 
