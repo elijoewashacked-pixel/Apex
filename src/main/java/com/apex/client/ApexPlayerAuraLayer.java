@@ -45,7 +45,8 @@ public final class ApexPlayerAuraLayer extends RenderLayer<AvatarRenderState, Pl
         }
 
         Minecraft client = Minecraft.getInstance();
-        if (client.player == null || state.id != client.player.getId()) return;
+        if (client.player == null || client.options.getCameraType().isFirstPerson()
+                || state.id != client.player.getId()) return;
 
         ApexAuraStyle style = ApexAuraStyle.fromIndex(VisualSettings.selfAuraStyle);
         // Rings, ribbons, smoke and sparks are drawn around the player in world space.

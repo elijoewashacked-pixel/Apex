@@ -90,6 +90,8 @@ public final class ApexSelfAura {
     }
 
     private static void renderAura(WorldRenderContext context, Minecraft client, Player player) {
+        // Keep every cosmetic effect out of the first-person view. F5 renders the full aura.
+        if (client.options.getCameraType().isFirstPerson()) return;
         if (context == null || context.matrices() == null || context.consumers() == null) return;
 
         float intensity = VisualSettings.clamp(VisualSettings.selfAuraIntensity, 0.0f, 1.0f);
