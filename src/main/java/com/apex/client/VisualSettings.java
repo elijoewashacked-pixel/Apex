@@ -75,6 +75,8 @@ public final class VisualSettings {
     public static boolean gtaInterface = false;
     public static float animationSpeed = 1.0f;
 
+    /** Opt-in, read-only Sodium/VulkanMod compatibility diagnostics. */
+    public static boolean connectionEnabled = false;
     public static boolean adaptiveRenderDistance = false;
     public static int adaptiveTargetFps = 120;
     public static int adaptiveMinRenderDistance = 4;
