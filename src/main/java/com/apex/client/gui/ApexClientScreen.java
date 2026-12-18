@@ -158,7 +158,8 @@ public final class ApexClientScreen extends Screen {
                 ? 20.0f : 9.0f * VisualSettings.animationSpeed;
         transition = Math.min(1.0f, transition + frameDelta * speed);
 
-        int hovered = pageAt(mouseX, mouseY);
+        int hovered = draggingControl == null && !draggingHudPreview
+                ? pageAt(mouseX, mouseY) : -1;
         if (hovered >= 0 && hovered != selectedPage) {
             selectedPage = hovered;
             draggingControl = null;
@@ -784,37 +785,48 @@ public final class ApexClientScreen extends Screen {
                 g.fill(control.x() + 8, control.y() + 5, control.x() + control.w() - 8,
                         control.y() + 6, withAlpha(0xFFFFFFFF, 55));
             }
-            int textY = control.y() + Math.max(2, (control.h() - font.lineHeight) / 2);
             int labelColor = theme == 7 ? 0xFF302638 : 0xFFE0E9F4;
-            g.drawString(font, control.label(), control.x() + 10, textY,
-                    labelColor, false);
+            int labelX = control.x() + 10;
+            int textY = control.y() + Math.max(2, (control.h() - font.lineHeight) / 2);
 
             if (control.slider() == null) {
                 int chipW = Math.max(42, font.width(control.value()) + 12);
                 int chipX = control.x() + control.w() - chipW - 9;
+                int labelMaxWidth = Math.max(28, chipX - labelX - 12);
+                String label = font.width(control.label()) > labelMaxWidth
+                        ? font.plainSubstrByWidth(control.label(), labelMaxWidth) : control.label();
                 int chipColor = control.value().equals("ON")
                         ? withAlpha(VisualSettings.accentColor, 95) : 0x803B4B60;
                 round(g, chipX, control.y() + 5, chipX + chipW, control.y() + control.h() - 5,
                         7, chipColor);
                 int chipTextColor = control.value().equals("ON")
                         ? (theme == 7 ? 0xFF302638 : 0xFFFFFFFF) : 0xFF9AA9BC;
+                g.drawString(font, label, labelX, textY, labelColor, false);
                 g.drawString(font, control.value(), chipX + (chipW - font.width(control.value())) / 2,
                         textY, chipTextColor, false);
             } else {
-                int trackX = control.x() + 147;
-                int trackRight = control.x() + control.w() - 47;
+                String value = control.value();
+                int valueWidth = font.width(value);
+                int valueX = control.x() + control.w() - valueWidth - 10;
+                int labelMaxWidth = Math.max(28, valueX - labelX - 12);
+                String label = font.width(control.label()) > labelMaxWidth
+                        ? font.plainSubstrByWidth(control.label(), labelMaxWidth) : control.label();
+                g.drawString(font, label, labelX, control.y() + 2, labelColor, false);
+                g.drawString(font, value, valueX, control.y() + 2,
+                        VisualSettings.accentColor, false);
+
+                int trackX = control.x() + 10;
+                int trackRight = control.x() + control.w() - 10;
                 int trackY = control.y() + control.h() - 7;
-                int trackW = Math.max(16, trackRight - trackX);
-                float amount = (float) ((control.current() - control.min()) / (control.max() - control.min()));
+                int trackW = Math.max(1, trackRight - trackX);
+                float amount = (float) ((control.current() - control.min())
+                        / Math.max(0.000001, control.max() - control.min()));
                 amount = Math.max(0.0f, Math.min(1.0f, amount));
                 g.fill(trackX, trackY, trackRight, trackY + 3, 0xFF394A60);
                 g.fill(trackX, trackY, trackX + Math.round(trackW * amount), trackY + 3,
                         VisualSettings.accentColor);
                 int knobX = trackX + Math.round(trackW * amount);
                 round(g, knobX - 3, trackY - 3, knobX + 4, trackY + 6, 4, 0xFFF3F8FF);
-                String value = control.value();
-                g.drawString(font, value, control.x() + control.w() - font.width(value) - 10,
-                        control.y() + 2, VisualSettings.accentColor, false);
             }
         }
     }

@@ -119,12 +119,13 @@ public final class ApexHud {
         }
 
         float phase = now / 5_000_000_000.0f;
-        drawHudLine(graphics, client, firstLine, 0, rowHeight, visibility, phase);
+        float textVisibility = visibility * VisualSettings.hudOpacity;
+        drawHudLine(graphics, client, firstLine, 0, rowHeight, textVisibility, phase);
         if (secondLine != null) {
-            drawHudLine(graphics, client, secondLine, 1, rowHeight, visibility, phase);
+            drawHudLine(graphics, client, secondLine, 1, rowHeight, textVisibility, phase);
         }
         if (thirdLine != null) {
-            drawHudLine(graphics, client, thirdLine, 2, rowHeight, visibility, phase);
+            drawHudLine(graphics, client, thirdLine, 2, rowHeight, textVisibility, phase);
         }
 
         graphics.pose().popMatrix();
