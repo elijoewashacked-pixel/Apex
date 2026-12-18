@@ -14,6 +14,7 @@
 - Shared GUI appearance controls for surface opacity and corner roundness.
 - Lightweight UI mode that skips decorative shadows, reduces selected animation work, and suppresses menu blur.
 - HUD editor with independently configurable FPS, coordinates, ping, world time, and biome widgets; drag placement, alignment snapping, scale, opacity, color, and per-widget background options.
+- Editable armor HUD with draggable placement, X/Y position, scale, slot spacing, optional durability bars, slot backgrounds, and background opacity; quick switches for the full APEX HUD and armor HUD remain available inside the editor.
 - Live viewmodel editor with main-hand/off-hand position and rotation settings, scale, and swing intensity.
 - Optional cosmetic aura; its vanilla render-pipeline accessor remains registered for the aura only, not for Liquid Glass.
 - Third-person Freelook and Fullbright source implementations.
