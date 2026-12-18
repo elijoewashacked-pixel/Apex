@@ -162,44 +162,16 @@ public final class ApexViewmodelEditorScreen extends Screen {
         if (rowY + ROW_HEIGHT < contentTop || rowY > viewportBottom) return;
         boolean hovered = mouseX >= panelX + 9 && mouseX <= panelX + panelW - 9
                 && mouseY >= rowY && mouseY <= rowY + ROW_HEIGHT - 2;
-        int rowRight = panelX + panelW - 10;
-        drawGlassSurface(g, panelX + 9, rowY + 1, rowRight, rowY + ROW_HEIGHT - 2,
-                6, hovered ? 0x86324D66 : 0x6C182A3C,
-                hovered ? 52 : 30, hovered ? 35 : 18);
-
-        String label = slider.label().toUpperCase(java.util.Locale.ROOT);
-        g.drawString(font, label, panelX + 17, rowY + 4, 0xFFDCE8F4, false);
-        String value = String.format(java.util.Locale.ROOT, "%.2f", slider.getter().getAsDouble());
-        g.drawString(font, value, rowRight - font.width(value) - 9, rowY + 4,
-                VisualSettings.accentColor, false);
-
-        int trackX = panelX + 18;
-        int trackRight = panelX + panelW - 19;
-        int trackY = rowY + 21;
-        int trackWidth = Math.max(1, trackRight - trackX);
-        double amount = (slider.getter().getAsDouble() - slider.min())
-                / Math.max(0.000001, slider.max() - slider.min());
-        amount = Math.max(0.0, Math.min(1.0, amount));
-        int knobX = trackX + (int) Math.round(trackWidth * amount);
-        round(g, trackX, trackY, trackRight, trackY + 3, 2, 0xB63D526A);
-        round(g, trackX, trackY, knobX, trackY + 3, 2,
-                withAlpha(VisualSettings.accentColor, 235));
-        round(g, knobX - 4, trackY - 4, knobX + 5, trackY + 5, 5, 0xD9B6CEE2);
-        round(g, knobX - 2, trackY - 2, knobX + 3, trackY + 3, 4, 0xFFF5FAFF);
+        ApexEditorComponents.drawSlider(g, font, slider.label(),
+                panelX + 9, rowY + 1, panelW - 19, ROW_HEIGHT - 3,
+                slider.getter().getAsDouble(), slider.min(), slider.max(),
+                VisualSettings.accentColor, true, hovered);
     }
 
     private void drawScrollbar(GuiGraphics g) {
-        int trackX = panelX + panelW - 5;
-        int trackY = contentTop + 2;
-        int trackBottom = viewportBottom - 2;
-        int trackHeight = Math.max(1, trackBottom - trackY);
-        int thumbHeight = Math.max(24, Math.min(trackHeight,
-                Math.round(trackHeight * (viewportHeight / (float) contentHeight))));
-        int travel = Math.max(0, trackHeight - thumbHeight);
-        int thumbY = trackY + Math.round(travel * (scroll / (float) maxScroll()));
-        g.fill(trackX, trackY, trackX + 2, trackBottom, 0x553D5065);
-        round(g, trackX - 1, thumbY, trackX + 3, thumbY + thumbHeight, 2,
-                withAlpha(VisualSettings.accentColor, 210));
+        ApexEditorComponents.drawScrollbar(g, panelX + panelW - 5,
+                contentTop + 2, viewportBottom - 2,
+                viewportHeight, contentHeight, scroll, VisualSettings.accentColor);
     }
 
     private int maxScroll() {
@@ -315,34 +287,17 @@ public final class ApexViewmodelEditorScreen extends Screen {
 
     private static void drawGlassSurface(GuiGraphics g, int x1, int y1, int x2, int y2,
                                           int radius, int fill, int rimAlpha, int highlightAlpha) {
-        if (x2 - x1 < 4 || y2 - y1 < 4) return;
-        round(g, x1, y1, x2, y2, radius, withAlpha(0xFFB9D9EF, rimAlpha));
-        round(g, x1 + 1, y1 + 1, x2 - 1, y2 - 1, Math.max(0, radius - 1), fill);
-        if (x2 - x1 > radius * 2 + 4) {
-            g.fill(x1 + radius + 2, y1 + 1, x2 - radius - 2, y1 + 2,
-                    withAlpha(0xFFFFFFFF, highlightAlpha));
-        }
+        ApexEditorComponents.drawGlassSurface(g, x1, y1, x2, y2, radius,
+                fill, rimAlpha, highlightAlpha, VisualSettings.accentColor);
     }
 
     private static void round(GuiGraphics g, int x1, int y1, int x2, int y2,
                               int radius, int color) {
-        if (x2 <= x1 || y2 <= y1) return;
-        int r = Math.max(0, Math.min(radius, Math.min((x2 - x1) / 2, (y2 - y1) / 2)));
-        if (r == 0) {
-            g.fill(x1, y1, x2, y2, color);
-            return;
-        }
-        g.fill(x1 + r, y1, x2 - r, y2, color);
-        g.fill(x1, y1 + r, x2, y2 - r, color);
-        for (int row = 0; row < r; row++) {
-            int inset = r - (int) Math.floor(Math.sqrt(r * r - (r - row - 0.5) * (r - row - 0.5)));
-            g.fill(x1 + inset, y1 + row, x2 - inset, y1 + row + 1, color);
-            g.fill(x1 + inset, y2 - row - 1, x2 - inset, y2 - row, color);
-        }
+        ApexEditorComponents.drawRounded(g, x1, y1, x2, y2, radius, color);
     }
 
     private static int withAlpha(int color, int alpha) {
-        return (Math.max(0, Math.min(255, alpha)) << 24) | (color & 0x00FFFFFF);
+        return ApexEditorComponents.withAlpha(color, alpha);
     }
 
     @Override

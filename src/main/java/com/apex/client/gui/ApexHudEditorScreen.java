@@ -1,5 +1,8 @@
 package com.apex.client.gui;
 
+import com.apex.client.ApexHud;
+import com.apex.client.HudElementId;
+import com.apex.client.HudElementSettings;
 import com.apex.client.VisualSettings;
 import com.apex.client.config.ClientConfig;
 import net.minecraft.client.Minecraft;
@@ -9,37 +12,33 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.function.BooleanSupplier;
-import java.util.function.Consumer;
-import java.util.function.DoubleConsumer;
-import java.util.function.DoubleSupplier;
-import java.util.function.IntConsumer;
-import java.util.function.IntSupplier;
-
-/** Live editor for individually positioned APEX telemetry elements. */
+/** Select-one-element editor for the real APEX telemetry HUD. */
 public final class ApexHudEditorScreen extends Screen {
-    private static final int PANEL_WIDTH = 420;
-    private static final int MAX_PANEL_HEIGHT = 700;
-    private static final int ENTRY_HEIGHT = 104;
-    private static final int CARD_HEIGHT = 98;
+    private static final int MAX_PANEL_WIDTH = 590;
+    private static final int MAX_PANEL_HEIGHT = 660;
+    private static final int LIST_WIDTH = 138;
+    private static final int SLIDER_HEIGHT = 36;
+    private static final int SLIDER_STEP = 44;
+    private static final int[] COLORS = {
+            0xFF8BE9FF, 0xFFB9A4FF, 0xFFFFA6C9, 0xFF7EE7A9,
+            0xFFFFC98B, 0xFF8CAEFF, 0xFF72E3D5, 0xFFFFFFFF
+    };
 
-    private enum Axis { X, Y, SCALE }
-
-    private record HudElement(String label, BooleanSupplier enabled, Consumer<Boolean> setEnabled,
-                              IntSupplier x, IntConsumer setX, IntSupplier y, IntConsumer setY,
-                              DoubleSupplier scale, DoubleConsumer setScale, int defaultY) {}
-
-    private record SliderRegion(Axis axis, int x, int y, int width, int height) {}
+    private enum Property { X, Y, SCALE, OPACITY, BACKGROUND_OPACITY }
+    private enum Toggle { ENABLED, BACKGROUND, THEME, DYNAMIC, FADE }
+    private record Rect(int x, int y, int w, int h) {}
 
     private final Screen parent;
-    private final List<HudElement> elements = new ArrayList<>();
+    private HudElementId selected = HudElementId.FPS;
     private int panelX, panelY, panelW, panelH;
-    private int contentTop, viewportBottom, viewportHeight, contentHeight;
+    private int listX, listY, listW, inspectorX, inspectorY, inspectorW;
+    private int contentTop, viewportBottom, viewportHeight, contentHeight = 430;
     private int scroll;
-    private HudElement draggingElement;
-    private SliderRegion draggingRegion;
+    private double lastMouseX, lastMouseY;
+    private Property draggingProperty;
+    private boolean draggingWorldElement;
+    private double dragOffsetX, dragOffsetY;
+    private int guideX = -1, guideY = -1;
 
     public ApexHudEditorScreen(Screen parent) {
         super(Component.literal("Apex HUD Studio"));
@@ -48,287 +47,528 @@ public final class ApexHudEditorScreen extends Screen {
 
     @Override
     protected void init() {
-        panelW = Math.max(1, Math.min(PANEL_WIDTH, width - 16));
+        panelW = Math.max(1, Math.min(MAX_PANEL_WIDTH, width - 16));
         panelH = Math.max(1, Math.min(MAX_PANEL_HEIGHT, height - 16));
         panelX = Math.max(8, width - panelW - 8);
         panelY = Math.max(8, (height - panelH) / 2);
-        contentTop = panelY + 76;
-        viewportBottom = panelY + panelH - 42;
+        listW = Math.min(LIST_WIDTH, Math.max(96, (panelW - 230) / 3));
+        listX = panelX + 14;
+        listY = panelY + 104;
+        inspectorX = listX + listW + 14;
+        inspectorY = panelY + 82;
+        inspectorW = Math.max(1, panelX + panelW - 14 - inspectorX);
+        contentTop = inspectorY + 61;
+        viewportBottom = panelY + panelH - 43;
         viewportHeight = Math.max(1, viewportBottom - contentTop);
-
-        elements.clear();
-        elements.add(new HudElement("FPS",
-                () -> VisualSettings.hudShowFps, value -> VisualSettings.hudShowFps = value,
-                () -> VisualSettings.hudFpsX, value -> VisualSettings.hudFpsX = value,
-                () -> VisualSettings.hudFpsY, value -> VisualSettings.hudFpsY = value,
-                () -> VisualSettings.hudFpsScale, value -> VisualSettings.hudFpsScale = (float) value,
-                14));
-        elements.add(new HudElement("COORDINATES",
-                () -> VisualSettings.hudShowCoordinates, value -> VisualSettings.hudShowCoordinates = value,
-                () -> VisualSettings.hudCoordinatesX, value -> VisualSettings.hudCoordinatesX = value,
-                () -> VisualSettings.hudCoordinatesY, value -> VisualSettings.hudCoordinatesY = value,
-                () -> VisualSettings.hudCoordinatesScale, value -> VisualSettings.hudCoordinatesScale = (float) value,
-                34));
-        elements.add(new HudElement("PING",
-                () -> VisualSettings.hudShowPing, value -> VisualSettings.hudShowPing = value,
-                () -> VisualSettings.hudPingX, value -> VisualSettings.hudPingX = value,
-                () -> VisualSettings.hudPingY, value -> VisualSettings.hudPingY = value,
-                () -> VisualSettings.hudPingScale, value -> VisualSettings.hudPingScale = (float) value,
-                54));
-        elements.add(new HudElement("WORLD TIME",
-                () -> VisualSettings.hudShowWorldTime, value -> VisualSettings.hudShowWorldTime = value,
-                () -> VisualSettings.hudWorldTimeX, value -> VisualSettings.hudWorldTimeX = value,
-                () -> VisualSettings.hudWorldTimeY, value -> VisualSettings.hudWorldTimeY = value,
-                () -> VisualSettings.hudWorldTimeScale, value -> VisualSettings.hudWorldTimeScale = (float) value,
-                74));
-        elements.add(new HudElement("BIOME",
-                () -> VisualSettings.hudShowBiome, value -> VisualSettings.hudShowBiome = value,
-                () -> VisualSettings.hudBiomeX, value -> VisualSettings.hudBiomeX = value,
-                () -> VisualSettings.hudBiomeY, value -> VisualSettings.hudBiomeY = value,
-                () -> VisualSettings.hudBiomeScale, value -> VisualSettings.hudBiomeScale = (float) value,
-                94));
-        contentHeight = elements.size() * ENTRY_HEIGHT;
         scroll = Math.max(0, Math.min(scroll, maxScroll()));
+        VisualSettings.hudEditorActive = true;
+    }
+
+    private HudElementSettings settings() {
+        return VisualSettings.hudElement(selected);
     }
 
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        // Leave the world and live HUD visible behind this transparent editor panel.
+        // Intentionally transparent: do not cover the game's real HUD preview.
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        drawGlassSurface(graphics, panelX, panelY, panelX + panelW, panelY + panelH,
-                15, 0xD50A1422, 66, 42);
-        graphics.drawString(font, "APEX  /  HUD STUDIO", panelX + 15, panelY + 12,
-                0xFFF1F7FF, false);
-        graphics.drawString(font, "LIVE HUD OVERLAY  ·  EACH ELEMENT MOVES INDEPENDENTLY",
-                panelX + 15, panelY + 29, 0xFF91A5BC, false);
+    public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+        lastMouseX = mouseX;
+        lastMouseY = mouseY;
+        drawWorldSelection(g);
 
-        int doneX = panelX + panelW - 75;
-        drawPill(graphics, doneX, panelY + 10, 61, 21, "DONE", false);
-        graphics.drawString(font, "MASTER HUD", panelX + 15, panelY + 51,
-                0xFFB7C8DA, false);
-        int masterX = panelX + 92;
-        drawPill(graphics, masterX, panelY + 46, 56, 20,
-                VisualSettings.hudEnabled ? "ON" : "OFF", VisualSettings.hudEnabled);
-        graphics.drawString(font, "Toggle, move, resize, or reset each item below.",
-                masterX + 65, panelY + 51, 0xFF8296AD, false);
-        graphics.fill(panelX + 12, panelY + 70, panelX + panelW - 12, panelY + 71,
-                withAlpha(0xFFFFFFFF, 28));
+        ApexEditorComponents.drawGlassSurface(g, panelX, panelY, panelX + panelW, panelY + panelH,
+                16, 0xD50A1422, 66, 42, VisualSettings.accentColor);
+        g.drawString(font, "APEX  /  HUD STUDIO", panelX + 16, panelY + 12,
+                0xFFF1F7FF, false);
+        g.drawString(font, "INDIVIDUAL ELEMENT EDITOR  ·  LIVE GAME PREVIEW",
+                panelX + 16, panelY + 29, 0xFF91A5BC, false);
+        ApexEditorComponents.drawPill(g, font, panelX + panelW - 77, panelY + 10,
+                63, 22, "DONE", false, VisualSettings.accentColor);
+
+        g.drawString(font, "MASTER HUD", panelX + 16, panelY + 55, 0xFFB7C8DA, false);
+        ApexEditorComponents.drawPill(g, font, panelX + 92, panelY + 49, 55, 21,
+                VisualSettings.hudEnabled ? "ON" : "OFF",
+                VisualSettings.hudEnabled, VisualSettings.accentColor);
+        g.drawString(font, "Select one item, then edit its own properties.",
+                panelX + 158, panelY + 55, 0xFF8296AD, false);
+        g.fill(panelX + 12, panelY + 77, panelX + panelW - 12, panelY + 78,
+                ApexEditorComponents.withAlpha(0xFFFFFFFF, 28));
+
+        drawElementList(g, mouseX, mouseY);
+        drawInspector(g, mouseX, mouseY);
+        if (maxScroll() > 0) {
+            ApexEditorComponents.drawScrollbar(g, inspectorX + inspectorW - 4,
+                    contentTop + 2, viewportBottom - 2, viewportHeight,
+                    contentHeight, scroll, VisualSettings.accentColor);
+        }
+
+        g.fill(panelX + 12, panelY + panelH - 33, panelX + panelW - 12,
+                panelY + panelH - 32, ApexEditorComponents.withAlpha(0xFFFFFFFF, 28));
+        g.drawString(font, "Drag a HUD item in the world to reposition it  ·  ESC to return",
+                panelX + 16, panelY + panelH - 22, 0xFF8296AD, false);
 
         Minecraft client = Minecraft.getInstance();
         if (client.player == null) {
-            graphics.drawString(font, "Join a world to see the live HUD behind this editor.",
-                    panelX + 15, contentTop - 13, 0xFFFFD58F, false);
+            g.drawString(font, "Join a world to see live HUD rendering.",
+                    panelX + 16, panelY + panelH - 50, 0xFFFFD58F, false);
         } else if (client.options.hideGui) {
-            graphics.drawString(font, "Turn off Hide GUI to see the live HUD preview.",
-                    panelX + 15, contentTop - 13, 0xFFFFD58F, false);
+            g.drawString(font, "Hide GUI is enabled; disable it to edit visible HUD elements.",
+                    panelX + 16, panelY + panelH - 50, 0xFFFFD58F, false);
+        } else if (!VisualSettings.hudEnabled) {
+            g.drawString(font, "Master HUD is off. Turn it on to use the live preview.",
+                    panelX + 16, panelY + panelH - 50, 0xFFFFD58F, false);
         }
-
-        graphics.enableScissor(panelX + 7, contentTop, panelX + panelW - 7, viewportBottom);
-        for (int i = 0; i < elements.size(); i++) {
-            drawElementCard(graphics, elements.get(i), i, mouseX, mouseY);
-        }
-        graphics.disableScissor();
-
-        if (maxScroll() > 0) drawScrollbar(graphics);
-        graphics.fill(panelX + 12, panelY + panelH - 33, panelX + panelW - 12,
-                panelY + panelH - 32, withAlpha(0xFFFFFFFF, 28));
-        graphics.drawString(font, "ESC / DONE to return  ·  changes save automatically",
-                panelX + 15, panelY + panelH - 22, 0xFF8296AD, false);
     }
 
-    private void drawElementCard(GuiGraphics g, HudElement element, int index,
-                                 int mouseX, int mouseY) {
-        int cardX = panelX + 10;
-        int cardY = contentTop + index * ENTRY_HEIGHT - scroll;
-        int cardW = panelW - 20;
-        if (cardY + CARD_HEIGHT < contentTop || cardY > viewportBottom) return;
-
-        boolean enabled = element.enabled().getAsBoolean();
-        drawGlassSurface(g, cardX, cardY, cardX + cardW, cardY + CARD_HEIGHT, 8,
-                enabled ? 0x84263C50 : 0x6F152333, enabled ? 56 : 30, 28);
-        g.drawString(font, element.label(), cardX + 10, cardY + 8,
-                enabled ? 0xFFF0F6FC : 0xFF8294A8, false);
-
-        int statusX = cardX + cardW - 104;
-        int resetX = cardX + cardW - 51;
-        drawPill(g, statusX, cardY + 4, 48, 20, enabled ? "ON" : "OFF", enabled);
-        drawPill(g, resetX, cardY + 4, 42, 20, "RESET", false);
-
-        SliderRegion[] regions = sliderRegions(index);
-        drawSlider(g, element, regions[0], "X", mouseX, mouseY);
-        drawSlider(g, element, regions[1], "Y", mouseX, mouseY);
-        drawSlider(g, element, regions[2], "SCALE", mouseX, mouseY);
+    private void drawElementList(GuiGraphics g, int mouseX, int mouseY) {
+        g.drawString(font, "ELEMENTS", listX + 1, panelY + 87, 0xFF8FA2BA, false);
+        for (HudElementId id : HudElementId.values()) {
+            int y = listY + id.ordinal() * 51;
+            boolean active = id == selected;
+            boolean hovered = ApexEditorComponents.contains(mouseX, mouseY, listX, y, listW, 44);
+            HudElementSettings config = VisualSettings.hudElement(id);
+            ApexEditorComponents.drawGlassSurface(g, listX, y, listX + listW, y + 44,
+                    8, active ? 0x9B2A526C : (hovered ? 0x762D4358 : 0x64172232),
+                    active ? 78 : (hovered ? 48 : 26), active ? 48 : 18,
+                    VisualSettings.accentColor);
+            if (active) g.fill(listX + 1, y + 9, listX + 3, y + 35, VisualSettings.accentColor);
+            g.drawString(font, id.label(), listX + 10, y + 9,
+                    active ? 0xFFF3FAFF : 0xFFD2DFED, false);
+            g.drawString(font, config.enabled ? "VISIBLE" : "HIDDEN",
+                    listX + 10, y + 25, config.enabled ? 0xFF9BE7BD : 0xFF7C8CA1, false);
+            if (active) g.drawString(font, "EDITING",
+                    listX + listW - font.width("EDITING") - 8, y + 25,
+                    VisualSettings.accentColor, false);
+        }
+        int liveY = listY + 5 * 51 + 2;
+        ApexEditorComponents.drawGlassSurface(g, listX, liveY, listX + listW,
+                liveY + 44, 8, 0x63131F2D, 24, 16, VisualSettings.accentColor);
+        g.drawString(font, "LIVE", listX + 10, liveY + 11, VisualSettings.accentColor, false);
+        g.drawString(font, "Changes apply", listX + 10, liveY + 25, 0xFF8296AD, false);
     }
 
-    private SliderRegion[] sliderRegions(int index) {
-        int cardX = panelX + 10;
-        int cardW = panelW - 20;
-        int cardY = contentTop + index * ENTRY_HEIGHT - scroll;
-        int halfWidth = Math.max(48, (cardW - 34) / 2);
-        int firstX = cardX + 10;
-        int secondX = firstX + halfWidth + 14;
-        return new SliderRegion[] {
-                new SliderRegion(Axis.X, firstX, cardY + 29, halfWidth, 27),
-                new SliderRegion(Axis.Y, secondX, cardY + 29, halfWidth, 27),
-                new SliderRegion(Axis.SCALE, firstX, cardY + 63, cardW - 20, 27)
+    private void drawInspector(GuiGraphics g, int mouseX, int mouseY) {
+        ApexEditorComponents.drawGlassSurface(g, inspectorX, inspectorY,
+                inspectorX + inspectorW, viewportBottom, 12,
+                0x86101D2C, 48, 28, VisualSettings.accentColor);
+        g.drawString(font, "SELECTED ELEMENT", inspectorX + 12, inspectorY + 9,
+                0xFF8FA2BA, false);
+        g.drawString(font, selected.label(), inspectorX + 12, inspectorY + 25,
+                0xFFF1F7FF, false);
+        Rect enabled = toggleRect(Toggle.ENABLED);
+        ApexEditorComponents.drawPill(g, font, enabled.x(), enabled.y(), enabled.w(), enabled.h(),
+                settings().enabled ? "VISIBLE" : "HIDDEN",
+                settings().enabled, VisualSettings.accentColor);
+        g.fill(inspectorX + 10, inspectorY + 49, inspectorX + inspectorW - 10,
+                inspectorY + 50, ApexEditorComponents.withAlpha(0xFFFFFFFF, 26));
+
+        g.enableScissor(inspectorX + 6, contentTop, inspectorX + inspectorW - 6, viewportBottom);
+        drawSlider(g, Property.X, "X POSITION", mouseX, mouseY);
+        drawSlider(g, Property.Y, "Y POSITION", mouseX, mouseY);
+        drawSlider(g, Property.SCALE, "TEXT SCALE", mouseX, mouseY);
+        drawSlider(g, Property.OPACITY, "TEXT OPACITY", mouseX, mouseY);
+        drawSlider(g, Property.BACKGROUND_OPACITY, "BACKGROUND OPACITY", mouseX, mouseY);
+
+        Rect bg = toggleRect(Toggle.BACKGROUND);
+        Rect theme = toggleRect(Toggle.THEME);
+        Rect dynamic = toggleRect(Toggle.DYNAMIC);
+        Rect fade = toggleRect(Toggle.FADE);
+        drawToggle(g, Toggle.BACKGROUND, "BACKGROUND", bg);
+        drawToggle(g, Toggle.THEME, "THEME COLOR", theme);
+        drawToggle(g, Toggle.DYNAMIC, "DYNAMIC COLOR", dynamic);
+        drawToggle(g, Toggle.FADE, "FADE ANIMATION", fade);
+
+        int alignY = alignmentY();
+        g.drawString(font, "TEXT ALIGNMENT", inspectorX + 12, alignY + 4,
+                0xFF9AAEC3, false);
+        String alignLabel = switch (settings().alignment) {
+            case 1 -> "CENTER";
+            case 2 -> "RIGHT";
+            default -> "LEFT";
+        };
+        Rect align = alignmentRect();
+        ApexEditorComponents.drawPill(g, font, align.x(), align.y(), align.w(), align.h(),
+                alignLabel, false, VisualSettings.accentColor);
+
+        int paletteTop = paletteY();
+        g.drawString(font, "TEXT COLOR", inspectorX + 12, paletteTop - 17,
+                0xFF9AAEC3, false);
+        String colorMode = settings().useThemeColor ? "USING THEME" : "CUSTOM COLOR";
+        g.drawString(font, colorMode,
+                inspectorX + inspectorW - font.width(colorMode) - 12, paletteTop - 17,
+                VisualSettings.accentColor, false);
+        drawColorPalette(g, paletteTop, mouseX, mouseY);
+
+        Rect reset = resetRect();
+        ApexEditorComponents.drawPill(g, font, reset.x(), reset.y(), reset.w(), reset.h(),
+                "RESET ELEMENT", false, VisualSettings.accentColor);
+        g.drawString(font, "Only " + selected.label() + " is modified.",
+                reset.x() + reset.w() + 10, reset.y() + 8, 0xFF8296AD, false);
+        g.disableScissor();
+    }
+
+    private void drawSlider(GuiGraphics g, Property property, String label, int mouseX, int mouseY) {
+        Rect rect = sliderRect(property);
+        double value = valueOf(property);
+        boolean hovered = ApexEditorComponents.contains(mouseX, mouseY,
+                rect.x(), rect.y(), rect.w(), rect.h());
+        ApexEditorComponents.drawSlider(g, font, label, rect.x(), rect.y(), rect.w(), rect.h(),
+                value, minOf(property), maxOf(property), VisualSettings.accentColor,
+                settings().enabled, hovered);
+    }
+
+    private void drawToggle(GuiGraphics g, Toggle toggle, String label, Rect rect) {
+        ApexEditorComponents.drawPill(g, font, rect.x(), rect.y(), rect.w(), rect.h(),
+                label, toggleValue(toggle), VisualSettings.accentColor);
+    }
+
+    private void drawColorPalette(GuiGraphics g, int y, int mouseX, int mouseY) {
+        int gap = 5;
+        int cellW = Math.max(12, (inspectorW - 24 - gap * 7) / 8);
+        int startX = inspectorX + 12;
+        for (int i = 0; i < COLORS.length; i++) {
+            int x = startX + i * (cellW + gap);
+            int color = COLORS[i];
+            boolean active = !settings().useThemeColor && settings().textColor == color;
+            boolean hovered = ApexEditorComponents.contains(mouseX, mouseY, x, y, cellW, 20);
+            if (active || hovered) {
+                ApexEditorComponents.drawGlassSurface(g, x - 2, y - 2, x + cellW + 2, y + 22,
+                        5, active ? 0xB5324E66 : 0x79314459,
+                        active ? 82 : 44, 30, VisualSettings.accentColor);
+            }
+            ApexEditorComponents.drawRounded(g, x + 1, y + 1, x + cellW - 1, y + 19, 4, color);
+            if (active) g.fill(x + cellW / 2 - 3, y + 8, x + cellW / 2 + 3, y + 12, 0xFFFFFFFF);
+        }
+    }
+
+    private int baseY() {
+        return contentTop + 8 - scroll;
+    }
+
+    private Rect sliderRect(Property property) {
+        int index = property.ordinal();
+        return new Rect(inspectorX + 12, baseY() + index * SLIDER_STEP,
+                Math.max(1, inspectorW - 24), SLIDER_HEIGHT);
+    }
+
+    private Rect toggleRect(Toggle toggle) {
+        int columnW = Math.max(1, (inspectorW - 34) / 2);
+        int firstRow = baseY() + 5 * SLIDER_STEP;
+        return switch (toggle) {
+            case ENABLED -> new Rect(inspectorX + inspectorW - 68, inspectorY + 17, 56, 21);
+            case BACKGROUND -> new Rect(inspectorX + 12, firstRow, columnW, 25);
+            case THEME -> new Rect(inspectorX + 22 + columnW, firstRow, columnW, 25);
+            case DYNAMIC -> new Rect(inspectorX + 12, firstRow + 33, columnW, 25);
+            case FADE -> new Rect(inspectorX + 22 + columnW, firstRow + 33, columnW, 25);
         };
     }
 
-    private void drawSlider(GuiGraphics g, HudElement element, SliderRegion region,
-                            String label, int mouseX, int mouseY) {
-        double value = valueOf(element, region.axis());
-        double min = minOf(region.axis());
-        double max = maxOf(region.axis());
-        boolean hovered = inside(mouseX, mouseY, region.x(), region.y(), region.width(), region.height());
-        int textColor = element.enabled().getAsBoolean() ? 0xFFDCE8F4 : 0xFF71839A;
-        String formatted = region.axis() == Axis.SCALE
-                ? String.format(java.util.Locale.ROOT, "%.2fx", value)
-                : Integer.toString((int) Math.round(value));
-        g.drawString(font, label, region.x() + 2, region.y() + 1, textColor, false);
-        g.drawString(font, formatted, region.x() + region.width() - font.width(formatted) - 2,
-                region.y() + 1, VisualSettings.accentColor, false);
-
-        int trackX = region.x() + 2;
-        int trackRight = region.x() + region.width() - 2;
-        int trackY = region.y() + 19;
-        int trackWidth = Math.max(1, trackRight - trackX);
-        double amount = Math.max(0.0, Math.min(1.0, (value - min) / Math.max(0.000001, max - min)));
-        int knobX = trackX + (int) Math.round(trackWidth * amount);
-        round(g, trackX, trackY, trackRight, trackY + 3, 2, 0xB63D526A);
-        round(g, trackX, trackY, knobX, trackY + 3, 2,
-                withAlpha(VisualSettings.accentColor, element.enabled().getAsBoolean() ? 235 : 90));
-        round(g, knobX - 4, trackY - 4, knobX + 5, trackY + 5, 5,
-                hovered ? 0xFFF7FBFF : 0xD9B6CEE2);
+    private int alignmentY() {
+        return baseY() + 5 * SLIDER_STEP + 38;
     }
 
-    private void drawPill(GuiGraphics g, int x, int y, int w, int h,
-                          String label, boolean active) {
-        drawGlassSurface(g, x, y, x + w, y + h, 6,
-                active ? 0x9B2A6375 : 0x79314459,
-                active ? 65 : 34, active ? 45 : 18);
-        g.drawString(font, label, x + (w - font.width(label)) / 2,
-                y + (h - font.lineHeight) / 2 + 1,
-                active ? 0xFFF1FAFF : 0xFF9AACC0, false);
+    private Rect alignmentRect() {
+        return new Rect(inspectorX + inspectorW - 100, alignmentY() - 2, 88, 24);
     }
 
-    private void drawScrollbar(GuiGraphics g) {
-        int trackX = panelX + panelW - 5;
-        int trackY = contentTop + 2;
-        int trackBottom = viewportBottom - 2;
-        int trackHeight = Math.max(1, trackBottom - trackY);
-        int thumbHeight = Math.max(24, Math.min(trackHeight,
-                Math.round(trackHeight * (viewportHeight / (float) contentHeight))));
-        int travel = Math.max(0, trackHeight - thumbHeight);
-        int thumbY = trackY + Math.round(travel * (scroll / (float) maxScroll()));
-        g.fill(trackX, trackY, trackX + 2, trackBottom, 0x553D5065);
-        round(g, trackX - 1, thumbY, trackX + 3, thumbY + thumbHeight, 2,
-                withAlpha(VisualSettings.accentColor, 210));
+    private int paletteY() {
+        return alignmentY() + 52;
+    }
+
+    private Rect resetRect() {
+        return new Rect(inspectorX + 12, paletteY() + 34 + 3,
+                Math.min(112, Math.max(1, inspectorW - 24)), 24);
+    }
+
+    private double valueOf(Property p) {
+        return switch (p) {
+            case X -> settings().x;
+            case Y -> settings().y;
+            case SCALE -> settings().scale;
+            case OPACITY -> settings().opacity;
+            case BACKGROUND_OPACITY -> settings().backgroundOpacity;
+        };
+    }
+
+    private double minOf(Property p) {
+        return switch (p) {
+            case SCALE -> 0.5;
+            default -> 0.0;
+        };
+    }
+
+    private double maxOf(Property p) {
+        Minecraft client = Minecraft.getInstance();
+        return switch (p) {
+            case X -> Math.max(1, client.getWindow().getGuiScaledWidth());
+            case Y -> Math.max(1, client.getWindow().getGuiScaledHeight());
+            case SCALE -> 2.5;
+            case OPACITY, BACKGROUND_OPACITY -> 1.0;
+        };
+    }
+
+    private void updateSlider(Property p, double mouseX) {
+        Rect rect = sliderRect(p);
+        double min = minOf(p);
+        double max = maxOf(p);
+        double amount = Math.max(0.0, Math.min(1.0,
+                (mouseX - rect.x() - 9) / Math.max(1, rect.w() - 18)));
+        double value = min + (max - min) * amount;
+        switch (p) {
+            case X -> settings().x = (int) Math.round(value);
+            case Y -> settings().y = (int) Math.round(value);
+            case SCALE -> settings().scale = (float) value;
+            case OPACITY -> settings().opacity = (float) value;
+            case BACKGROUND_OPACITY -> settings().backgroundOpacity = (float) value;
+        }
+        settings().sanitize();
+    }
+
+    private boolean toggleValue(Toggle t) {
+        return switch (t) {
+            case ENABLED -> settings().enabled;
+            case BACKGROUND -> settings().backgroundEnabled;
+            case THEME -> settings().useThemeColor;
+            case DYNAMIC -> settings().dynamicColor;
+            case FADE -> settings().fade;
+        };
+    }
+
+    private void toggle(Toggle t) {
+        switch (t) {
+            case ENABLED -> settings().enabled = !settings().enabled;
+            case BACKGROUND -> settings().backgroundEnabled = !settings().backgroundEnabled;
+            case THEME -> settings().useThemeColor = !settings().useThemeColor;
+            case DYNAMIC -> settings().dynamicColor = !settings().dynamicColor;
+            case FADE -> settings().fade = !settings().fade;
+        }
+        settings().sanitize();
+    }
+
+    private Rect resetRect() {
+        return new Rect(inspectorX + 12, paletteY() + 37,
+                Math.min(112, Math.max(1, inspectorW - 24)), 24);
     }
 
     private int maxScroll() {
         return Math.max(0, contentHeight - viewportHeight);
     }
 
-    private double valueOf(HudElement element, Axis axis) {
-        return switch (axis) {
-            case X -> element.x().getAsInt();
-            case Y -> element.y().getAsInt();
-            case SCALE -> element.scale().getAsDouble();
-        };
-    }
-
-    private double minOf(Axis axis) {
-        return axis == Axis.SCALE ? 0.5 : 0.0;
-    }
-
-    private double maxOf(Axis axis) {
+    private void drawWorldSelection(GuiGraphics g) {
         Minecraft client = Minecraft.getInstance();
-        return switch (axis) {
-            case X -> Math.max(1, client.getWindow().getGuiScaledWidth());
-            case Y -> Math.max(1, client.getWindow().getGuiScaledHeight());
-            case SCALE -> 2.5;
-        };
+        if (client.player == null || client.options.hideGui || !VisualSettings.hudEnabled
+                || !settings().enabled) {
+            drawAlignmentGuides(g);
+            return;
+        }
+        ApexHud.HudBounds bounds = ApexHud.getBounds(client, selected);
+        if (bounds == null) return;
+        int left = bounds.x() - 2;
+        int top = bounds.y() - 2;
+        int right = bounds.x() + bounds.width() + 2;
+        int bottom = bounds.y() + bounds.height() + 2;
+        int line = ApexEditorComponents.withAlpha(VisualSettings.accentColor, 220);
+        g.fill(left, top, right, top + 1, line);
+        g.fill(left, bottom - 1, right, bottom, line);
+        g.fill(left, top, left + 1, bottom, line);
+        g.fill(right - 1, top, right, bottom, line);
+        ApexEditorComponents.drawRounded(g, left - 1, top - 1, left + 3, top + 3, 1, 0xFFF2FAFF);
+        ApexEditorComponents.drawRounded(g, right - 3, top - 1, right + 1, top + 3, 1, 0xFFF2FAFF);
+        ApexEditorComponents.drawRounded(g, left - 1, bottom - 3, left + 3, bottom + 1, 1, 0xFFF2FAFF);
+        ApexEditorComponents.drawRounded(g, right - 3, bottom - 3, right + 1, bottom + 1, 1, 0xFFF2FAFF);
+        String label = selected.label() + "  ·  DRAG TO MOVE";
+        int labelY = Math.max(3, top - 13);
+        ApexEditorComponents.drawGlassSurface(g, left, labelY - 2,
+                left + font.width(label) + 10, labelY + 10, 4,
+                0xD50A1422, 70, 36, VisualSettings.accentColor);
+        g.drawString(font, label, left + 5, labelY, 0xFFF1F7FF, false);
+        drawAlignmentGuides(g);
     }
 
-    private void updateSlider(HudElement element, SliderRegion region, double mouseX) {
-        double min = minOf(region.axis());
-        double max = maxOf(region.axis());
-        int trackX = region.x() + 2;
-        int trackWidth = Math.max(1, region.width() - 4);
-        double amount = Math.max(0.0, Math.min(1.0, (mouseX - trackX) / trackWidth));
-        double value = min + (max - min) * amount;
-        switch (region.axis()) {
-            case X -> element.setX().accept((int) Math.round(value));
-            case Y -> element.setY().accept((int) Math.round(value));
-            case SCALE -> element.setScale().accept(value);
+    private void drawAlignmentGuides(GuiGraphics g) {
+        if (guideX >= 0) g.fill(guideX, 0, guideX + 1, height,
+                ApexEditorComponents.withAlpha(VisualSettings.accentColor, 120));
+        if (guideY >= 0) g.fill(0, guideY, width, guideY + 1,
+                ApexEditorComponents.withAlpha(VisualSettings.accentColor, 120));
+    }
+
+    private HudElementId hitTestHud(double mouseX, double mouseY) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null || client.options.hideGui || !VisualSettings.hudEnabled) return null;
+        HudElementId[] ids = HudElementId.values();
+        for (int i = ids.length - 1; i >= 0; i--) {
+            HudElementId id = ids[i];
+            HudElementSettings config = VisualSettings.hudElement(id);
+            if (!config.enabled || config.opacity <= 0.01f) continue;
+            ApexHud.HudBounds bounds = ApexHud.getBounds(client, id);
+            if (bounds != null && ApexEditorComponents.contains(mouseX, mouseY,
+                    bounds.x(), bounds.y(), bounds.width(), bounds.height())) return id;
         }
-        VisualSettings.sanitize();
+        return null;
+    }
+
+    private void beginHudDrag(double mouseX, double mouseY, HudElementId id) {
+        selected = id;
+        draggingWorldElement = true;
+        ApexHud.HudBounds bounds = ApexHud.getBounds(Minecraft.getInstance(), id);
+        if (bounds == null) return;
+        dragOffsetX = mouseX - bounds.anchorX();
+        dragOffsetY = mouseY - bounds.anchorY();
+        guideX = -1;
+        guideY = -1;
+    }
+
+    private void updateHudDrag(double mouseX, double mouseY) {
+        Minecraft client = Minecraft.getInstance();
+        ApexHud.HudBounds bounds = ApexHud.getBounds(client, selected);
+        if (bounds == null) return;
+        HudElementSettings config = settings();
+        int screenW = client.getWindow().getGuiScaledWidth();
+        int screenH = client.getWindow().getGuiScaledHeight();
+        int widthOnScreen = bounds.width();
+        int heightOnScreen = bounds.height();
+        int maxLeft = Math.max(0, screenW - widthOnScreen);
+
+        int desiredAnchor = (int) Math.round(mouseX - dragOffsetX);
+        int desiredLeft = switch (config.alignment) {
+            case 1 -> desiredAnchor - widthOnScreen / 2;
+            case 2 -> desiredAnchor - widthOnScreen;
+            default -> desiredAnchor;
+        };
+        desiredLeft = snap(desiredLeft, maxLeft, screenW / 2, true);
+        desiredLeft = Math.max(0, Math.min(maxLeft, desiredLeft));
+        config.x = switch (config.alignment) {
+            case 1 -> desiredLeft + widthOnScreen / 2;
+            case 2 -> desiredLeft + widthOnScreen;
+            default -> desiredLeft;
+        };
+
+        int maxTop = Math.max(0, screenH - heightOnScreen);
+        int desiredTop = (int) Math.round(mouseY - dragOffsetY);
+        desiredTop = snap(desiredTop, maxTop, screenH / 2, false);
+        config.y = Math.max(0, Math.min(maxTop, desiredTop));
+        config.sanitize();
+    }
+
+    private int snap(int position, int max, int screenCenter, boolean horizontal) {
+        guideX = -1;
+        guideY = -1;
+        int centerPos = max / 2;
+        if (Math.abs(position) <= 7) {
+            if (horizontal) guideX = 0; else guideY = 0;
+            return 0;
+        }
+        if (Math.abs(position - centerPos) <= 7) {
+            if (horizontal) guideX = screenCenter; else guideY = screenCenter;
+            return centerPos;
+        }
+        if (Math.abs(position - max) <= 7) {
+            if (horizontal) guideX = Math.max(0, screenCenter * 2 - 1);
+            else guideY = Math.max(0, screenCenter * 2 - 1);
+            return max;
+        }
+        return position;
     }
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() != GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-            return super.mouseClicked(event, doubleClick);
-        }
-        double mouseX = event.x();
-        double mouseY = event.y();
+        if (event.button() != GLFW.GLFW_MOUSE_BUTTON_LEFT) return super.mouseClicked(event, doubleClick);
+        double mx = event.x();
+        double my = event.y();
 
-        int doneX = panelX + panelW - 75;
-        if (inside(mouseX, mouseY, doneX, panelY + 10, 61, 21)) {
+        int doneX = panelX + panelW - 77;
+        if (ApexEditorComponents.contains(mx, my, doneX, panelY + 10, 63, 22)) {
             onClose();
             return true;
         }
-
-        int masterX = panelX + 92;
-        if (inside(mouseX, mouseY, masterX, panelY + 46, 56, 20)) {
+        if (ApexEditorComponents.contains(mx, my, panelX + 92, panelY + 49, 55, 21)) {
             VisualSettings.hudEnabled = !VisualSettings.hudEnabled;
             ClientConfig.save();
             return true;
         }
-
-        for (int i = 0; i < elements.size(); i++) {
-            HudElement element = elements.get(i);
-            int cardX = panelX + 10;
-            int cardY = contentTop + i * ENTRY_HEIGHT - scroll;
-            int cardW = panelW - 20;
-            if (cardY < contentTop || cardY + CARD_HEIGHT > viewportBottom) continue;
-
-            int statusX = cardX + cardW - 104;
-            int resetX = cardX + cardW - 51;
-            if (inside(mouseX, mouseY, statusX, cardY + 4, 48, 20)) {
-                element.setEnabled().accept(!element.enabled().getAsBoolean());
-                ClientConfig.save();
+        for (HudElementId id : HudElementId.values()) {
+            int y = listY + id.ordinal() * 51;
+            if (ApexEditorComponents.contains(mx, my, listX, y, listW, 44)) {
+                selected = id;
+                scroll = 0;
                 return true;
             }
-            if (inside(mouseX, mouseY, resetX, cardY + 4, 42, 20)) {
-                resetElement(element);
-                ClientConfig.save();
-                return true;
-            }
+        }
 
-            for (SliderRegion region : sliderRegions(i)) {
-                if (inside(mouseX, mouseY, region.x(), region.y(), region.width(), region.height())) {
-                    draggingElement = element;
-                    draggingRegion = region;
-                    updateSlider(element, region, mouseX);
+        if (ApexEditorComponents.contains(mx, my, inspectorX + 4, contentTop,
+                inspectorW - 8, viewportHeight)) {
+            Rect[] toggles = {toggleRect(Toggle.ENABLED), toggleRect(Toggle.BACKGROUND),
+                    toggleRect(Toggle.THEME), toggleRect(Toggle.DYNAMIC), toggleRect(Toggle.FADE)};
+            Toggle[] types = Toggle.values();
+            for (int i = 0; i < toggles.length; i++) {
+                Rect rect = toggles[i];
+                if (ApexEditorComponents.contains(mx, my, rect.x(), rect.y(), rect.w(), rect.h())) {
+                    toggle(types[i]);
+                    ClientConfig.save();
                     return true;
                 }
             }
-            if (inside(mouseX, mouseY, cardX, cardY, cardW, CARD_HEIGHT)) return true;
+
+            Rect alignment = alignmentRect();
+            if (ApexEditorComponents.contains(mx, my, alignment.x(), alignment.y(),
+                    alignment.w(), alignment.h())) {
+                settings().alignment = (settings().alignment + 1) % 3;
+                ClientConfig.save();
+                return true;
+            }
+
+            int paletteY = paletteY();
+            int gap = 5;
+            int cellW = Math.max(12, (inspectorW - 24 - gap * 7) / 8);
+            int startX = inspectorX + 12;
+            for (int i = 0; i < COLORS.length; i++) {
+                int x = startX + i * (cellW + gap);
+                if (ApexEditorComponents.contains(mx, my, x, paletteY, cellW, 20)) {
+                    settings().textColor = COLORS[i];
+                    settings().useThemeColor = false;
+                    ClientConfig.save();
+                    return true;
+                }
+            }
+
+            Rect reset = resetRect();
+            if (ApexEditorComponents.contains(mx, my, reset.x(), reset.y(), reset.w(), reset.h())) {
+                settings().reset(selected);
+                ClientConfig.save();
+                return true;
+            }
+
+            for (Property property : Property.values()) {
+                Rect rect = sliderRect(property);
+                if (ApexEditorComponents.contains(mx, my, rect.x(), rect.y(), rect.w(), rect.h())) {
+                    draggingProperty = property;
+                    updateSlider(property, mx);
+                    return true;
+                }
+            }
+            return true;
         }
 
-        return inside(mouseX, mouseY, panelX, panelY, panelW, panelH)
-                || super.mouseClicked(event, doubleClick);
+        if (ApexEditorComponents.contains(mx, my, panelX, panelY, panelW, panelH)) return true;
+        HudElementId hit = hitTestHud(mx, my);
+        if (hit != null) {
+            beginHudDrag(mx, my, hit);
+            return true;
+        }
+        return super.mouseClicked(event, doubleClick);
     }
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double offsetX, double offsetY) {
-        if (draggingElement != null && draggingRegion != null
-                && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-            updateSlider(draggingElement, draggingRegion, event.x());
+        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && draggingWorldElement) {
+            updateHudDrag(event.x(), event.y());
+            return true;
+        }
+        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && draggingProperty != null) {
+            updateSlider(draggingProperty, event.x());
             return true;
         }
         return super.mouseDragged(event, offsetX, offsetY);
@@ -336,9 +576,12 @@ public final class ApexHudEditorScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
-        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && draggingElement != null) {
-            draggingElement = null;
-            draggingRegion = null;
+        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT
+                && (draggingWorldElement || draggingProperty != null)) {
+            draggingWorldElement = false;
+            draggingProperty = null;
+            guideX = -1;
+            guideY = -1;
             ClientConfig.save();
             return true;
         }
@@ -348,65 +591,33 @@ public final class ApexHudEditorScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY,
                                  double horizontalAmount, double verticalAmount) {
-        if (inside(mouseX, mouseY, panelX + 7, contentTop, panelW - 14, viewportHeight)) {
+        if (ApexEditorComponents.contains(mouseX, mouseY,
+                inspectorX + 4, contentTop, inspectorW - 8, viewportHeight)) {
             scroll = Math.max(0, Math.min(maxScroll(),
-                    scroll - (int) Math.round(verticalAmount * 24.0)));
+                    scroll - (int) Math.round(verticalAmount * 26.0)));
             return true;
         }
-        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
-    }
-
-    private void resetElement(HudElement element) {
-        element.setX().accept(14);
-        element.setY().accept(element.defaultY());
-        element.setScale().accept(1.0);
-        VisualSettings.sanitize();
-    }
-
-    private static boolean inside(double mx, double my, int x, int y, int w, int h) {
-        return mx >= x && mx <= x + w && my >= y && my <= y + h;
-    }
-
-    private static void drawGlassSurface(GuiGraphics g, int x1, int y1, int x2, int y2,
-                                          int radius, int fill, int rimAlpha, int highlightAlpha) {
-        if (x2 - x1 < 4 || y2 - y1 < 4) return;
-        round(g, x1, y1, x2, y2, radius, withAlpha(0xFFB9D9EF, rimAlpha));
-        round(g, x1 + 1, y1 + 1, x2 - 1, y2 - 1, Math.max(0, radius - 1), fill);
-        if (x2 - x1 > radius * 2 + 4) {
-            g.fill(x1 + radius + 2, y1 + 1, x2 - radius - 2, y1 + 2,
-                    withAlpha(0xFFFFFFFF, highlightAlpha));
-        }
-        if (y2 - y1 > 10) {
-            g.fill(x1 + 1, y1 + radius + 2, x1 + 2, y2 - radius - 2,
-                    withAlpha(VisualSettings.accentColor, Math.max(8, rimAlpha / 3)));
-        }
-    }
-
-    private static void round(GuiGraphics g, int x1, int y1, int x2, int y2,
-                              int radius, int color) {
-        if (x2 <= x1 || y2 <= y1) return;
-        int r = Math.max(0, Math.min(radius, Math.min((x2 - x1) / 2, (y2 - y1) / 2)));
-        if (r == 0) {
-            g.fill(x1, y1, x2, y2, color);
-            return;
-        }
-        g.fill(x1 + r, y1, x2 - r, y2, color);
-        g.fill(x1, y1 + r, x2, y2 - r, color);
-        for (int row = 0; row < r; row++) {
-            int inset = r - (int) Math.floor(Math.sqrt(r * r - (r - row - 0.5) * (r - row - 0.5)));
-            g.fill(x1 + inset, y1 + row, x2 - inset, y1 + row + 1, color);
-            g.fill(x1 + inset, y2 - row - 1, x2 - inset, y2 - row, color);
-        }
-    }
-
-    private static int withAlpha(int color, int alpha) {
-        return (Math.max(0, Math.min(255, alpha)) << 24) | (color & 0x00FFFFFF);
+        return ApexEditorComponents.contains(mouseX, mouseY, panelX, panelY, panelW, panelH)
+                || super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
     @Override
     public void onClose() {
+        draggingWorldElement = false;
+        draggingProperty = null;
+        guideX = -1;
+        guideY = -1;
+        VisualSettings.hudEditorActive = false;
         ClientConfig.save();
         Minecraft.getInstance().setScreen(parent);
+    }
+
+    @Override
+    public void removed() {
+        draggingWorldElement = false;
+        draggingProperty = null;
+        VisualSettings.hudEditorActive = false;
+        super.removed();
     }
 
     @Override
