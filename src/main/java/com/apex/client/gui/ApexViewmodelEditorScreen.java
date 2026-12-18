@@ -28,6 +28,8 @@ public final class ApexViewmodelEditorScreen extends Screen {
                                  double min, double max, int contentY) {}
 
     private final List<SliderControl> sliders = new ArrayList<>();
+    private final boolean previousHideGui;
+    private boolean guiStateRestored;
     private int panelX, panelY, panelW, panelH;
     private int contentTop, viewportBottom, viewportHeight, contentHeight;
     private int mainHeaderY, offhandHeaderY;
@@ -36,10 +38,14 @@ public final class ApexViewmodelEditorScreen extends Screen {
 
     public ApexViewmodelEditorScreen() {
         super(Component.literal("Apex Live Viewmodel Editor"));
+        this.previousHideGui = Minecraft.getInstance().options.hideGui;
     }
 
     @Override
     protected void init() {
+        VisualSettings.viewmodelEditorActive = true;
+        // Hide vanilla HUD overlays while leaving the first-person hand/item world render intact.
+        Minecraft.getInstance().options.hideGui = true;
         panelW = Math.min(PANEL_WIDTH, Math.max(260, width - 16));
         panelH = Math.min(MAX_PANEL_HEIGHT, Math.max(180, height - 16));
         panelX = Math.max(8, width - panelW - 8);
@@ -303,6 +309,7 @@ public final class ApexViewmodelEditorScreen extends Screen {
     @Override
     public void onClose() {
         VisualSettings.viewmodelEditorActive = false;
+        restoreGuiState();
         ClientConfig.save();
         super.onClose();
     }
@@ -310,7 +317,16 @@ public final class ApexViewmodelEditorScreen extends Screen {
     @Override
     public void removed() {
         VisualSettings.viewmodelEditorActive = false;
+        restoreGuiState();
         super.removed();
+    }
+
+    private void restoreGuiState() {
+        if (guiStateRestored) return;
+        Minecraft client = Minecraft.getInstance();
+        client.options.hideGui = previousHideGui;
+        client.options.save();
+        guiStateRestored = true;
     }
 
     @Override

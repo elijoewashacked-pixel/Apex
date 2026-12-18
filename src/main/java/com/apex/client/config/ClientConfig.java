@@ -89,6 +89,8 @@ public final class ClientConfig {
             root.addProperty("animationsEnabled", VisualSettings.animationsEnabled);
             root.addProperty("reducedMotion", VisualSettings.reducedMotion);
             root.addProperty("glassBlur", VisualSettings.glassBlur);
+            root.addProperty("glassBlurStrength", VisualSettings.glassBlurStrength);
+            root.addProperty("gtaInterface", VisualSettings.gtaInterface);
             root.addProperty("animationSpeed", VisualSettings.animationSpeed);
             root.addProperty("adaptiveRenderDistance", VisualSettings.adaptiveRenderDistance);
             root.addProperty("adaptiveTargetFps", VisualSettings.adaptiveTargetFps);
@@ -273,6 +275,8 @@ public final class ClientConfig {
             VisualSettings.animationsEnabled = bool(root, "animationsEnabled", VisualSettings.animationsEnabled);
             VisualSettings.reducedMotion = bool(root, "reducedMotion", VisualSettings.reducedMotion);
             VisualSettings.glassBlur = bool(root, "glassBlur", VisualSettings.glassBlur);
+            VisualSettings.glassBlurStrength = integer(root, "glassBlurStrength", VisualSettings.glassBlurStrength);
+            VisualSettings.gtaInterface = bool(root, "gtaInterface", VisualSettings.gtaInterface);
             VisualSettings.animationSpeed = decimal(root, "animationSpeed", VisualSettings.animationSpeed);
             VisualSettings.adaptiveRenderDistance = bool(root, "adaptiveRenderDistance", VisualSettings.adaptiveRenderDistance);
             VisualSettings.adaptiveTargetFps = integer(root, "adaptiveTargetFps", VisualSettings.adaptiveTargetFps);

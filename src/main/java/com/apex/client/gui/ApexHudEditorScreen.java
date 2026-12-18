@@ -32,6 +32,8 @@ public final class ApexHudEditorScreen extends Screen {
     private record Rect(int x, int y, int w, int h) {}
 
     private final Screen parent;
+    private final boolean previousHideGui;
+    private boolean guiStateRestored;
     private HudElementId selected = HudElementId.FPS;
     private int panelX, panelY, panelW, panelH;
     private int inspectorX, inspectorW;
@@ -45,6 +47,7 @@ public final class ApexHudEditorScreen extends Screen {
     public ApexHudEditorScreen(Screen parent) {
         super(Component.literal("Apex HUD Studio"));
         this.parent = parent;
+        this.previousHideGui = Minecraft.getInstance().options.hideGui;
     }
 
     @Override
@@ -61,6 +64,8 @@ public final class ApexHudEditorScreen extends Screen {
         updateContentHeight();
         scroll = Math.max(0, Math.min(scroll, maxScroll()));
         VisualSettings.hudEditorActive = true;
+        // Hide Minecraft's hotbar/status UI, but ApexHud remains visible for direct selection.
+        Minecraft.getInstance().options.hideGui = true;
     }
 
     private HudElementSettings settings() {
@@ -349,8 +354,7 @@ public final class ApexHudEditorScreen extends Screen {
 
     private void drawWorldSelection(GuiGraphics g) {
         Minecraft client = Minecraft.getInstance();
-        if (client.player == null || client.options.hideGui || !VisualSettings.hudEnabled
-                || !settings().enabled) {
+        if (client.player == null || !VisualSettings.hudEnabled || !settings().enabled) {
             drawAlignmentGuides(g);
             return;
         }
@@ -390,7 +394,7 @@ public final class ApexHudEditorScreen extends Screen {
 
     private HudElementId hitTestHud(double mx, double my) {
         Minecraft client = Minecraft.getInstance();
-        if (client.player == null || client.options.hideGui || !VisualSettings.hudEnabled) return null;
+        if (client.player == null || !VisualSettings.hudEnabled) return null;
         HudElementId[] all = HudElementId.values();
         for (int i = all.length - 1; i >= 0; i--) {
             HudElementId id = all[i];
@@ -603,6 +607,7 @@ public final class ApexHudEditorScreen extends Screen {
         guideX = -1;
         guideY = -1;
         VisualSettings.hudEditorActive = false;
+        restoreGuiState();
         ClientConfig.save();
         Minecraft.getInstance().setScreen(parent);
     }
@@ -612,7 +617,16 @@ public final class ApexHudEditorScreen extends Screen {
         draggingWorldElement = false;
         draggingProperty = null;
         VisualSettings.hudEditorActive = false;
+        restoreGuiState();
         super.removed();
+    }
+
+    private void restoreGuiState() {
+        if (guiStateRestored) return;
+        Minecraft client = Minecraft.getInstance();
+        client.options.hideGui = previousHideGui;
+        client.options.save();
+        guiStateRestored = true;
     }
 
     @Override

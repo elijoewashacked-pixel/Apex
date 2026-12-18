@@ -62,6 +62,10 @@ public final class VisualSettings {
     public static boolean animationsEnabled = true;
     public static boolean reducedMotion = false;
     public static boolean glassBlur = true;
+    /** 0 = no blur, 100 = maximum vanilla menu background blur. */
+    public static int glassBlurStrength = 50;
+    /** False keeps the Studio tab navigation; true switches to the GTA-style radial wheel. */
+    public static boolean gtaInterface = false;
     public static float animationSpeed = 1.0f;
 
     public static boolean adaptiveRenderDistance = false;
@@ -147,6 +151,7 @@ public final class VisualSettings {
         crosshairGap = clamp(crosshairGap, 0.0f, 8.0f);
         crosshairThickness = clamp(crosshairThickness, 1.0f, 4.0f);
         crosshairOpacity = clamp(crosshairOpacity, 0.10f, 1.0f);
+        glassBlurStrength = Math.max(0, Math.min(100, glassBlurStrength));
         animationSpeed = clamp(animationSpeed, 0.15f, 2.5f);
         adaptiveTargetFps = Math.max(30, Math.min(360, adaptiveTargetFps));
         adaptiveMinRenderDistance = Math.max(2, Math.min(32, adaptiveMinRenderDistance));

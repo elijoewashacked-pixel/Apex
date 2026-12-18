@@ -102,6 +102,7 @@ public final class ApexClientScreen extends Screen {
     private int panelX, panelY, panelW, panelH;
     private int wheelX, wheelY;
     private int detailX, detailY, detailW, detailH;
+    private int studioTabsX, studioTabsY, studioTabsW, studioTabGap;
     private int themeGridY;
     private int themePaletteY;
     private long lastFrameNanos;
@@ -137,15 +138,26 @@ public final class ApexClientScreen extends Screen {
         panelH = Math.min(660, virtualHeight - 28);
         panelX = (virtualWidth - panelW) / 2;
         panelY = (virtualHeight - panelH) / 2;
-        wheelX = panelX + 238;
-        wheelY = panelY + panelH / 2 + 8;
-        detailX = panelX + 470;
-        detailY = panelY + 76;
-        detailW = panelW - 490;
-        detailH = panelH - 98;
-        if (detailW < 250) {
-            detailX = panelX + 450;
-            detailW = panelW - 470;
+        if (VisualSettings.gtaInterface) {
+            wheelX = panelX + 238;
+            wheelY = panelY + panelH / 2 + 8;
+            detailX = panelX + 470;
+            detailY = panelY + 76;
+            detailW = panelW - 490;
+            detailH = panelH - 98;
+            if (detailW < 250) {
+                detailX = panelX + 450;
+                detailW = panelW - 470;
+            }
+        } else {
+            studioTabsX = panelX + 24;
+            studioTabsY = panelY + 70;
+            studioTabsW = panelW - 48;
+            studioTabGap = 7;
+            detailX = panelX + 18;
+            detailY = panelY + 116;
+            detailW = panelW - 36;
+            detailH = panelH - 138;
         }
         performanceScroll = Math.min(performanceScroll, maxPerformanceScroll());
         hudScroll = Math.min(hudScroll, maxHudScroll());
@@ -159,10 +171,19 @@ public final class ApexClientScreen extends Screen {
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         // Blur is optional because it costs GPU time on lower-end systems.
         if (VisualSettings.glassBlur) {
-            super.renderBackground(graphics, mouseX, mouseY, delta);
+            Minecraft client = Minecraft.getInstance();
+            var blurOption = client.options.menuBackgroundBlurriness();
+            int previousBlur = blurOption.get();
+            try {
+                blurOption.set(VisualSettings.glassBlurStrength);
+                super.renderBackground(graphics, mouseX, mouseY, delta);
+            } finally {
+                blurOption.set(previousBlur);
+            }
         }
-        graphics.fill(0, 0, width, height,
-                VisualSettings.glassBlur ? 0x70050A14 : 0xA0050A14);
+        int tint = VisualSettings.glassBlur && VisualSettings.glassBlurStrength > 0
+                ? 0x70050A14 : 0xA0050A14;
+        graphics.fill(0, 0, width, height, tint);
     }
 
     @Override
@@ -193,7 +214,11 @@ public final class ApexClientScreen extends Screen {
 
         drawBackdrop(graphics, now);
         drawHeader(graphics, now);
-        drawWheel(graphics, virtualMouseX, virtualMouseY, frameDelta, now);
+        if (VisualSettings.gtaInterface) {
+            drawWheel(graphics, virtualMouseX, virtualMouseY, frameDelta, now);
+        } else {
+            drawStudioTabs(graphics, virtualMouseX, virtualMouseY);
+        }
         drawDetailPanel(graphics, virtualMouseX, virtualMouseY, now);
         if (pageTransition < 1.0f) {
             int coverAlpha = Math.round((1.0f - pageTransition) * (1.0f - pageTransition) * 125.0f);
@@ -253,7 +278,8 @@ public final class ApexClientScreen extends Screen {
         g.drawString(font, "1.21.11  /  PERSONALIZATION STUDIO",
                 panelX + 24, panelY + 39, 0xFF8392A8, false);
 
-        String state = THEME_LABELS[VisualSettings.themeIndex];
+        String state = (VisualSettings.gtaInterface ? "GTA RADIAL  ·  " : "STUDIO TABS  ·  ")
+                + THEME_LABELS[VisualSettings.themeIndex];
         int stateX = panelX + panelW - font.width(state) - 26;
         g.drawString(font, state, stateX, panelY + 20, 0xFFD7E3F0, false);
         g.drawString(font, "RIGHT SHIFT  ·  CLOSE", panelX + panelW - 150,
@@ -309,6 +335,29 @@ public final class ApexClientScreen extends Screen {
 
         g.drawString(font, "CLICK A SEGMENT TO OPEN",
                 wheelX - 85, wheelY + OUTER_RADIUS + 25, 0xFF718198, false);
+    }
+
+    private void drawStudioTabs(GuiGraphics g, int mouseX, int mouseY) {
+        int gap = studioTabGap;
+        int tabWidth = Math.max(1, (studioTabsW - gap * (PAGES.length - 1)) / PAGES.length);
+        for (int i = 0; i < PAGES.length; i++) {
+            int x = studioTabsX + i * (tabWidth + gap);
+            boolean active = i == selectedPage;
+            boolean hovered = inside(mouseX, mouseY, x, studioTabsY, tabWidth, 32);
+            drawGlassSurface(g, x, studioTabsY, x + tabWidth, studioTabsY + 32, 8,
+                    active ? 0xA52D5D70 : (hovered ? 0x85273A4D : 0x65121F2D),
+                    active ? 76 : (hovered ? 50 : 30), active ? 44 : 20);
+            if (active) {
+                g.fill(x + 10, studioTabsY + 1, x + tabWidth - 10, studioTabsY + 2,
+                        withAlpha(VisualSettings.accentColor, 225));
+                g.fill(x + 10, studioTabsY + 30, x + tabWidth - 10, studioTabsY + 31,
+                        withAlpha(VisualSettings.accentColor, 175));
+            }
+            String label = PAGES[i].title();
+            int labelX = x + (tabWidth - font.width(label)) / 2;
+            g.drawString(font, label, labelX, studioTabsY + 12,
+                    active ? 0xFFF4FAFF : 0xFFADBDCF, false);
+        }
     }
 
     private void drawDetailPanel(GuiGraphics g, int mouseX, int mouseY, long now) {
@@ -544,6 +593,13 @@ public final class ApexClientScreen extends Screen {
                         value -> VisualSettings.viewmodelScale = (float) value);
             }
             case 3 -> {
+                addCycleControl(x, y, w, h, "Interface layout",
+                        VisualSettings.gtaInterface ? "GTA RADIAL" : "STUDIO TABS", () -> {
+                            VisualSettings.gtaInterface = !VisualSettings.gtaInterface;
+                            ClientConfig.save();
+                            init();
+                        });
+                y += h + gap;
                 addToggle(x, y, w, h, "Interface animations", VisualSettings.animationsEnabled,
                         value -> VisualSettings.animationsEnabled = value);
                 y += h + gap;
@@ -552,6 +608,9 @@ public final class ApexClientScreen extends Screen {
                 y += h + gap;
                 addToggle(x, y, w, h, "Liquid Glass background blur", VisualSettings.glassBlur,
                         value -> VisualSettings.glassBlur = value);
+                y += h + gap;
+                addSlider(x, y, w, h, "Background blur strength", VisualSettings.glassBlurStrength, 0, 100,
+                        value -> VisualSettings.glassBlurStrength = (int) Math.round(value));
                 y += h + gap;
                 addSlider(x, y, w, h, "Animation speed", VisualSettings.animationSpeed, 0.15, 2.5,
                         value -> VisualSettings.animationSpeed = (float) value);
@@ -1405,6 +1464,7 @@ public final class ApexClientScreen extends Screen {
             VisualSettings.animationsEnabled = true;
             VisualSettings.reducedMotion = false;
             VisualSettings.glassBlur = true;
+            VisualSettings.glassBlurStrength = 50;
             VisualSettings.animationSpeed = 1.0f;
             VisualSettings.adaptiveRenderDistance = false;
             VisualSettings.adaptiveTargetFps = 120;
@@ -1435,6 +1495,15 @@ public final class ApexClientScreen extends Screen {
     }
 
     private int pageAt(double mouseX, double mouseY) {
+        if (!VisualSettings.gtaInterface) {
+            int gap = studioTabGap;
+            int tabWidth = Math.max(1, (studioTabsW - gap * (PAGES.length - 1)) / PAGES.length);
+            for (int i = 0; i < PAGES.length; i++) {
+                int x = studioTabsX + i * (tabWidth + gap);
+                if (inside(mouseX, mouseY, x, studioTabsY, tabWidth, 32)) return i;
+            }
+            return -1;
+        }
         double dx = mouseX - wheelX;
         double dy = mouseY - wheelY;
         double radius = Math.sqrt(dx * dx + dy * dy);

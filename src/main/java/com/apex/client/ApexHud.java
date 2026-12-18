@@ -44,7 +44,9 @@ public final class ApexHud {
         lastFrameNanos = now;
         updateTelemetry(client, now);
 
-        boolean masterVisible = VisualSettings.hudEnabled && !client.options.hideGui;
+        // addLast HUD layers are not gated by vanilla hideGui; retain Apex elements only in its editor.
+        boolean masterVisible = VisualSettings.hudEnabled
+                && (!client.options.hideGui || VisualSettings.hudEditorActive);
         float phase = now / 5_000_000_000.0f;
 
         for (HudElementId id : HudElementId.values()) {
