@@ -179,8 +179,7 @@ public final class ApexClientScreen extends Screen {
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         // Blur is optional because it costs GPU time on lower-end systems.
-        // Liquid Glass and Glassmorphism blur inside their own shaders, so the extra full-screen
-        // vanilla blur pass is skipped for them. Frosted keeps it, capped to a moderate radius.
+        // Acrylic and translucent panels are shader-free; Frosted can use Minecraft's menu blur.
         int themeIndex = ApexTheme.current().index();
         boolean vanillaBlur = VisualSettings.glassBlur && themeIndex != 0 && themeIndex != 2;
         if (vanillaBlur) {
@@ -197,7 +196,7 @@ public final class ApexClientScreen extends Screen {
         // Keep the sampled world visible through transparent materials; dense themes get a darker base.
         int tint = switch (ApexTheme.current().index()) {
             case 1 -> 0x26050A14; // Frosted haze remains the material's primary backing.
-            case 2 -> 0x20050A14; // Glassmorphism deliberately exposes most of the scene.
+            case 2 -> 0x20050A14; // Translucent Glass deliberately exposes most of the scene.
             case 8 -> 0x4D050A14; // Aurora has a darker, but still visible, world base.
             case 9 -> 0x52050A14;
             case 5 -> 0x8C050A14;
