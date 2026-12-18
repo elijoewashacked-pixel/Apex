@@ -15,6 +15,8 @@ import net.minecraft.client.CloudStatus;
 import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import com.apex.client.ApexFreeLook;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -127,6 +129,7 @@ public final class ApexClientScreen extends Screen {
     private String hudPreviewBiomeText = "BIOME  --";
     private int performanceScroll;
     private int hudScroll;
+    private boolean waitingForFreelookKey;
 
     public ApexClientScreen() {
         super(Component.literal("Apex Visual Client"));
@@ -794,6 +797,16 @@ public final class ApexClientScreen extends Screen {
                 y += h + gap;
                 addSlider(x, y, w, h, "Front/back swing", VisualSettings.swingIntensity, 0.0, 1.5,
                         value -> VisualSettings.swingIntensity = (float) value);
+                y += h + gap;
+                addToggle(x, y, w, h, "Freelook", VisualSettings.freelookEnabled,
+                        value -> {
+                            VisualSettings.freelookEnabled = value;
+                            ApexFreeLook.stop();
+                        });
+                y += h + gap;
+                addCycleControl(x, y, w, h, "Freelook key",
+                        waitingForFreelookKey ? "PRESS KEY" : ApexFreeLook.keyLabel(),
+                        () -> waitingForFreelookKey = true);
             }
             case 5 -> {
                 Minecraft client = Minecraft.getInstance();
@@ -1391,6 +1404,24 @@ public final class ApexClientScreen extends Screen {
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+    }
+
+    @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (waitingForFreelookKey) {
+            if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
+                waitingForFreelookKey = false;
+                controlsDirty = true;
+                return true;
+            }
+            if (event.key() == GLFW.GLFW_KEY_UNKNOWN || event.key() < 0) return true;
+            ApexFreeLook.setKeyCode(event.key());
+            waitingForFreelookKey = false;
+            ClientConfig.save();
+            controlsDirty = true;
+            return true;
+        }
+        return super.keyPressed(event);
     }
 
     @Override
