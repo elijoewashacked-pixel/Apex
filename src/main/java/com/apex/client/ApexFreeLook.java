@@ -31,7 +31,7 @@ public final class ApexFreeLook {
         if (key == null || keyCode < 0) return;
         VisualSettings.freelookKeyCode = keyCode;
         key.setKey(InputConstants.Type.KEYSYM.getOrCreate(keyCode));
-        KeyMapping.updateKeysByCode();
+        KeyMapping.resetMapping();
         stop();
     }
 
