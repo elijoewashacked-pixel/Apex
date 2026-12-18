@@ -91,9 +91,19 @@ public record ApexTheme(
         return 0;
     }
 
-    /** Muted but still readable; disabled controls never become invisible. */
+    /** Disabled foreground is muted in hue/value, not made transparent or unreadable. */
     public int textDisabled() {
-        return withAlpha(blendRgb(textPrimary, textMuted, 0.58f), 218);
+        return blendRgb(textPrimary, textMuted(), 0.68f) | 0xFF000000;
+    }
+
+    /** Correct the two light-material secondary colors that need additional contrast. */
+    @Override
+    public int textMuted() {
+        return switch (index()) {
+            case 3 -> 0xFF4E5D70;
+            case 7 -> 0xFF6F5A79;
+            default -> textMuted;
+        };
     }
 
     /** Foreground selected against the active accent swatch. */

@@ -29,14 +29,14 @@ import java.util.List;
 import java.util.function.DoubleConsumer;
 
 public final class ApexClientScreen extends Screen {
-    private static final int OUTER_RADIUS = 142;
-    private static final int INNER_RADIUS = 66;
+    private static final int OUTER_RADIUS = ApexUiMetrics.RADIAL_OUTER_RADIUS;
+    private static final int INNER_RADIUS = ApexUiMetrics.RADIAL_INNER_RADIUS;
     private static final int PERFORMANCE_BODY_TOP = 55;
     private static final int PERFORMANCE_CONTENT_TOP = 61;
     private static final int PERFORMANCE_PROFILE_TOP = 228;
     private static final int PERFORMANCE_CONTROLS_TOP = 280;
     private static final int PERFORMANCE_ROW_HEIGHT = 23;
-    private static final int PERFORMANCE_ROW_GAP = 2;
+    private static final int PERFORMANCE_ROW_GAP = ApexUiMetrics.DENSE_CONTROL_GAP;
     private static final int PERFORMANCE_CONTROL_COUNT = 13;
     private static final int HUD_CONTROL_TOP = 205;
     private static final int HUD_CONTROL_VIEW_TOP = 197;

@@ -25,7 +25,9 @@ public final class ApexEditorComponents {
         int width = font.width(text);
         int backingAlpha = theme.textBackingAlpha();
         if (backingAlpha > 0) {
-            drawRounded(g, x - 3, y - 2, x + width + 3, y + font.lineHeight + 2,
+            drawRounded(g, x - ApexUiMetrics.TEXT_BACKING_PAD_X, y - ApexUiMetrics.TEXT_BACKING_PAD_Y,
+                    x + width + ApexUiMetrics.TEXT_BACKING_PAD_X,
+                    y + font.lineHeight + ApexUiMetrics.TEXT_BACKING_PAD_Y,
                     Math.min(4, theme.cornerRadius()),
                     withAlpha(theme.textBackingColor(), backingAlpha));
         }
@@ -55,8 +57,11 @@ public final class ApexEditorComponents {
         int backing = theme.textBackingColor();
         int overBlack = composite(backing, 0xFF000000, alpha);
         int overWhite = composite(backing, 0xFFFFFFFF, alpha);
-        float contrast = Math.min(contrastRatio(foreground, overBlack),
-                contrastRatio(foreground, overWhite));
+        int foregroundAlpha = (foreground >>> 24) & 255;
+        int foregroundOverBlack = composite(foreground, overBlack, foregroundAlpha);
+        int foregroundOverWhite = composite(foreground, overWhite, foregroundAlpha);
+        float contrast = Math.min(contrastRatio(foregroundOverBlack, overBlack),
+                contrastRatio(foregroundOverWhite, overWhite));
         String key = theme.index() + "|" + text;
         if (contrast < 4.5f && CONTRAST_WARNED.add(key)) {
             System.err.println("[Apex][contrast] Theme " + theme.index()
@@ -408,9 +413,9 @@ public final class ApexEditorComponents {
         drawText(g, font, formatted, x + w - valueWidth - 8, y + 3,
                 theme.textSecondary(), theme);
 
-        int trackX = x + 10;
-        int trackRight = x + w - 10;
-        int trackY = y + h - 7;
+        int trackX = x + ApexUiMetrics.SLIDER_TRACK_INSET;
+        int trackRight = x + w - ApexUiMetrics.SLIDER_TRACK_INSET;
+        int trackY = y + h - ApexUiMetrics.SLIDER_TRACK_BOTTOM;
         int trackW = Math.max(1, trackRight - trackX);
         double amount = Math.max(0.0, Math.min(1.0,
                 (value - min) / Math.max(0.000001, max - min)));
@@ -419,9 +424,11 @@ public final class ApexEditorComponents {
         drawRounded(g, trackX, trackY, trackRight, trackY + 3, 2, theme.sliderTrack());
         drawRounded(g, trackX, trackY, Math.max(trackX + 1, knobX), trackY + 3, 2,
                 withAlpha(blendRgb(theme.sliderFill(), accent, 0.22f), enabled ? 255 : 100));
-        drawRounded(g, knobLeft, trackY - 3, knobLeft + 8, trackY + 5, 4,
+        drawRounded(g, knobLeft, trackY - ApexUiMetrics.SLIDER_KNOB_HALF + 1,
+                knobLeft + ApexUiMetrics.SLIDER_KNOB_SIZE, trackY + ApexUiMetrics.SLIDER_KNOB_HALF + 1, 4,
                 withAlpha(theme.outerShadowColor(), 90));
-        drawRounded(g, knobLeft, trackY - 4, knobLeft + 8, trackY + 4, 4,
+        drawRounded(g, knobLeft, trackY - ApexUiMetrics.SLIDER_KNOB_HALF,
+                knobLeft + ApexUiMetrics.SLIDER_KNOB_SIZE, trackY + ApexUiMetrics.SLIDER_KNOB_HALF, 4,
                 hovered ? theme.textPrimary() : theme.sliderKnob());
     }
 
@@ -487,7 +494,10 @@ public final class ApexEditorComponents {
                     withAlpha(theme.specularColor(), theme.specularAlpha() / 2));
         }
         if (selected || hovered) {
-            drawRounded(g, x - 2, y - 2, x + w + 2, y + h + 2, radius + 2,
+            drawRounded(g, x - ApexUiMetrics.SWATCH_SELECTION_PAD,
+                    y - ApexUiMetrics.SWATCH_SELECTION_PAD,
+                    x + w + ApexUiMetrics.SWATCH_SELECTION_PAD,
+                    y + h + ApexUiMetrics.SWATCH_SELECTION_PAD, radius + 2,
                     withAlpha(outline, outlineAlpha));
         }
         drawRounded(g, x, y, x + w, y + h, radius, color);
