@@ -75,7 +75,7 @@ public final class ApexClientScreen extends Screen {
             new Page("HUD", "Shape every on-screen detail", Items.COMPASS),
             new Page("THEMES", "Choose the client's material language", Items.AMETHYST_SHARD),
             new Page("VIEWMODEL", "Tune the first-person hand and item", Items.SPYGLASS),
-            new Page("MOTION", "Control movement, easing and swing feel", Items.CLOCK),
+            new Page("MOTION & UI", "Tune interface styling, movement and effects", Items.CLOCK),
             new Page("PRESETS", "Save or restore your visual setup", Items.BOOK),
             new Page("PERFORMANCE", "Tune render load and inspect optimization support", Items.REDSTONE)
     };
@@ -181,7 +181,7 @@ public final class ApexClientScreen extends Screen {
         // Blur is optional because it costs GPU time on lower-end systems.
         // Acrylic and translucent panels are shader-free; Frosted can use Minecraft's menu blur.
         int themeIndex = ApexTheme.current().index();
-        boolean vanillaBlur = VisualSettings.glassBlur && themeIndex != 0 && themeIndex != 2;
+        boolean vanillaBlur = VisualSettings.glassBlur && !VisualSettings.lightweightUi;
         if (vanillaBlur) {
             Minecraft client = Minecraft.getInstance();
             var blurOption = client.options.menuBackgroundBlurriness();
@@ -429,7 +429,8 @@ public final class ApexClientScreen extends Screen {
                 x + 10, y + 7, theme.textPrimary(), theme);
         int cx = x + w - 58;
         int cy = y + 37;
-        float phase = (now % 3000L) / 3000.0f;
+        float phase = VisualSettings.animationsEnabled && !VisualSettings.reducedMotion
+                && !VisualSettings.lightweightUi ? (now % 3000L) / 3000.0f : 0.5f;
         int accent = style == ApexAuraStyle.GOLD_REDEMPTION ? 0xFFFFD36B
                 : style == ApexAuraStyle.DARK_CELESTIA ? 0xFF9A79D8
                 : style == ApexAuraStyle.GLASS_FORM ? 0xFFBFEFFF
@@ -913,6 +914,13 @@ public final class ApexClientScreen extends Screen {
         return installed;
     }
 
+    private static String formatMilliseconds(float value) {
+        int hundredths = Math.max(0, Math.round(value * 100.0f));
+        int whole = hundredths / 100;
+        int fraction = hundredths % 100;
+        return whole + "." + (fraction < 10 ? "0" : "") + fraction;
+    }
+
     private static String formatSliderValue(double value) {
         long hundredths = Math.round(value * 100.0);
         boolean negative = hundredths < 0;
@@ -1225,10 +1233,10 @@ public final class ApexClientScreen extends Screen {
         int current = PerformanceMonitor.latestFps();
         int average = PerformanceMonitor.averageFps();
         int low = PerformanceMonitor.minimumFps();
-        String stats = String.format(java.util.Locale.ROOT,
-                "FPS %d   AVG %d   LOW %d   FRAME %.2f ms   AVG FRAME %.2f ms   PEAK %.2f ms",
-                current, average, low, PerformanceMonitor.latestFrameTimeMs(),
-                PerformanceMonitor.averageFrameTimeMs(), PerformanceMonitor.worstFrameTimeMs());
+        String stats = "FPS " + current + "   AVG " + average + "   LOW " + low
+                + "   FRAME " + formatMilliseconds(PerformanceMonitor.latestFrameTimeMs()) + " ms"
+                + "   AVG FRAME " + formatMilliseconds(PerformanceMonitor.averageFrameTimeMs()) + " ms"
+                + "   PEAK " + formatMilliseconds(PerformanceMonitor.worstFrameTimeMs()) + " ms";
         ApexEditorComponents.drawText(g, font, stats, x + 1, y + 76, ApexTheme.current().textSecondary(), ApexTheme.current());
         drawFpsHistory(g, x, y + 92, detailW - 28, 58);
 
