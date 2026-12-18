@@ -167,6 +167,10 @@ public final class ApexHudEditorScreen extends Screen {
         ApexEditorComponents.drawGlassSurface(g, inspectorX, contentTop - 2,
                 inspectorX + inspectorW, viewportBottom, 12,
                 0x86101D2C, 48, 28, VisualSettings.accentColor);
+        if (editingArmorHud) {
+            drawArmorInspector(g, mouseX, mouseY);
+            return;
+        }
 
         Property[] properties = activeProperties();
         for (int i = 0; i < properties.length; i++) {
@@ -211,7 +215,37 @@ public final class ApexHudEditorScreen extends Screen {
         ApexEditorComponents.drawText(g, font, "Only " + selected.label() + " is modified.", reset.x() + reset.w() + 9, reset.y() + 8, ApexTheme.current().textSecondary(), ApexTheme.current());
     }
 
+    private void drawArmorInspector(GuiGraphics g, int mouseX, int mouseY) {
+        for (Property property : activeProperties()) {
+            Rect rect = sliderRect(property);
+            boolean hovered = ApexEditorComponents.contains(mouseX, mouseY,
+                    rect.x(), rect.y(), rect.w(), rect.h());
+            ApexEditorComponents.drawSlider(g, font, propertyLabel(property),
+                    rect.x(), rect.y(), rect.w(), rect.h(), valueOf(property),
+                    minOf(property), maxOf(property), VisualSettings.accentColor,
+                    VisualSettings.armorHudEnabled, hovered);
+        }
+
+        Rect durability = armorDurabilityRect();
+        Rect background = armorBackgroundRect();
+        drawQuickToggle(g, durability, "DURABILITY", VisualSettings.armorHudDurability);
+        drawQuickToggle(g, background, "SLOT BACKGROUNDS", VisualSettings.armorHudBackground);
+
+        Rect reset = resetRect();
+        ApexEditorComponents.drawPill(g, font, reset.x(), reset.y(),
+                reset.w(), reset.h(), "RESET ARMOR HUD", false, VisualSettings.accentColor);
+        ApexEditorComponents.drawText(g, font, "Drag the armor row anywhere on screen.",
+                reset.x() + reset.w() + 9, reset.y() + 8,
+                ApexTheme.current().textSecondary(), ApexTheme.current());
+    }
+
     private Property[] activeProperties() {
+        if (editingArmorHud) {
+            return VisualSettings.armorHudBackground
+                    ? new Property[]{Property.X, Property.Y, Property.SCALE,
+                        Property.ARMOR_SPACING, Property.BACKGROUND_OPACITY}
+                    : new Property[]{Property.X, Property.Y, Property.SCALE, Property.ARMOR_SPACING};
+        }
         return settings().backgroundEnabled
                 ? new Property[]{Property.X, Property.Y, Property.SCALE,
                     Property.OPACITY, Property.BACKGROUND_OPACITY}
@@ -225,6 +259,7 @@ public final class ApexHudEditorScreen extends Screen {
             case SCALE -> "TEXT SIZE / SCALE";
             case OPACITY -> "TEXT OPACITY";
             case BACKGROUND_OPACITY -> "BACKGROUND OPACITY";
+            case ARMOR_SPACING -> "SLOT SPACING";
         };
     }
 
@@ -242,6 +277,44 @@ public final class ApexHudEditorScreen extends Screen {
 
     private int toggleBaseY() {
         return baseY() + activeProperties().length * SLIDER_STEP + 6;
+    }
+
+    private int armorTogglesY() {
+        return baseY() + activeProperties().length * SLIDER_STEP + 8;
+    }
+
+    private Rect armorDurabilityRect() {
+        int columnW = Math.max(1, (inspectorW - 31) / 2);
+        return new Rect(inspectorX + 10, armorTogglesY(), columnW, 24);
+    }
+
+    private Rect armorBackgroundRect() {
+        int columnW = Math.max(1, (inspectorW - 31) / 2);
+        return new Rect(inspectorX + 21 + columnW, armorTogglesY(), columnW, 24);
+    }
+
+    private Rect modeRect() {
+        return new Rect(panelX + 183, panelY + 51, 104, 22);
+    }
+
+    private Rect masterHudRect() {
+        return new Rect(panelX + 14, panelY + 87, 88, 21);
+    }
+
+    private Rect armorHudRect() {
+        return new Rect(panelX + 108, panelY + 87, 98, 21);
+    }
+
+    private void drawQuickToggle(GuiGraphics g, Rect rect, String label, boolean enabled) {
+        ApexEditorComponents.drawGlassSurface(g, rect.x(), rect.y(),
+                rect.x() + rect.w(), rect.y() + rect.h(), 6,
+                enabled ? 0xD5233449 : 0xA51B2735, enabled ? 50 : 28, 18,
+                VisualSettings.accentColor);
+        ApexEditorComponents.drawText(g, font, label, rect.x() + 7, rect.y() + 7,
+                ApexTheme.current().textPrimary(), ApexTheme.current());
+        int switchW = 26;
+        ApexEditorComponents.drawSwitch(g, rect.x() + rect.w() - switchW - 5,
+                rect.y() + 3, switchW, 15, enabled ? 1.0f : 0.0f);
     }
 
     private Rect toggleRect(Toggle toggle) {
@@ -280,8 +353,9 @@ public final class ApexHudEditorScreen extends Screen {
     }
 
     private Rect resetRect() {
-        int y = paletteY() + 29;
-        return new Rect(inspectorX + 10, y, Math.min(112, Math.max(1, inspectorW - 20)), 24);
+        int y = editingArmorHud ? armorTogglesY() + 35 : paletteY() + 29;
+        int width = editingArmorHud ? 124 : Math.min(112, Math.max(1, inspectorW - 20));
+        return new Rect(inspectorX + 10, y, Math.min(width, Math.max(1, inspectorW - 20)), 24);
     }
 
     private void updateContentHeight() {
@@ -290,12 +364,26 @@ public final class ApexHudEditorScreen extends Screen {
     }
 
     private double valueOf(Property property) {
+        if (editingArmorHud) {
+            return switch (property) {
+                case X -> Math.max(0, VisualSettings.armorHudX < 0
+                        ? (Minecraft.getInstance().getWindow().getGuiScaledWidth()
+                        - ApexArmorHud.getBounds(Minecraft.getInstance()).renderWidth()) / 2
+                        : VisualSettings.armorHudX);
+                case Y -> VisualSettings.armorHudY;
+                case SCALE -> VisualSettings.armorHudScale;
+                case ARMOR_SPACING -> VisualSettings.armorHudSpacing;
+                case BACKGROUND_OPACITY -> VisualSettings.armorHudBackgroundOpacity;
+                default -> 0.0;
+            };
+        }
         return switch (property) {
             case X -> settings().x;
             case Y -> settings().y;
             case SCALE -> settings().scale;
             case OPACITY -> settings().opacity;
             case BACKGROUND_OPACITY -> settings().backgroundOpacity;
+            case ARMOR_SPACING -> 0.0;
         };
     }
 
@@ -308,8 +396,9 @@ public final class ApexHudEditorScreen extends Screen {
         return switch (property) {
             case X -> Math.max(1, client.getWindow().getGuiScaledWidth());
             case Y -> Math.max(1, client.getWindow().getGuiScaledHeight());
-            case SCALE -> 2.5;
+            case SCALE -> editingArmorHud ? 2.0 : 2.5;
             case OPACITY, BACKGROUND_OPACITY -> 1.0;
+            case ARMOR_SPACING -> 12.0;
         };
     }
 
@@ -320,12 +409,25 @@ public final class ApexHudEditorScreen extends Screen {
         double amount = Math.max(0.0, Math.min(1.0,
                 (mouseX - rect.x() - 9) / Math.max(1, rect.w() - 18)));
         double value = min + (max - min) * amount;
+        if (editingArmorHud) {
+            switch (property) {
+                case X -> VisualSettings.armorHudX = (int) Math.round(value);
+                case Y -> VisualSettings.armorHudY = (int) Math.round(value);
+                case SCALE -> VisualSettings.armorHudScale = (float) value;
+                case ARMOR_SPACING -> VisualSettings.armorHudSpacing = (int) Math.round(value);
+                case BACKGROUND_OPACITY -> VisualSettings.armorHudBackgroundOpacity = (float) value;
+                default -> { }
+            }
+            VisualSettings.sanitize();
+            return;
+        }
         switch (property) {
             case X -> settings().x = (int) Math.round(value);
             case Y -> settings().y = (int) Math.round(value);
             case SCALE -> settings().scale = (float) value;
             case OPACITY -> settings().opacity = (float) value;
             case BACKGROUND_OPACITY -> settings().backgroundOpacity = (float) value;
+            case ARMOR_SPACING -> { }
         }
         settings().sanitize();
     }
@@ -379,15 +481,26 @@ public final class ApexHudEditorScreen extends Screen {
             drawAlignmentGuides(g);
             return;
         }
-        ApexHud.HudBounds bounds = ApexHud.getBounds(client, selected);
-        if (bounds == null) {
-            drawAlignmentGuides(g);
-            return;
+        int boundsX, boundsY, boundsWidth, boundsHeight;
+        if (editingArmorHud) {
+            ApexArmorHud.Bounds bounds = ApexArmorHud.getBounds(client);
+            if (bounds == null) { drawAlignmentGuides(g); return; }
+            boundsX = bounds.x();
+            boundsY = bounds.y();
+            boundsWidth = bounds.renderWidth();
+            boundsHeight = bounds.renderHeight();
+        } else {
+            ApexHud.HudBounds bounds = ApexHud.getBounds(client, selected);
+            if (bounds == null) { drawAlignmentGuides(g); return; }
+            boundsX = bounds.x();
+            boundsY = bounds.y();
+            boundsWidth = bounds.renderWidth();
+            boundsHeight = bounds.renderHeight();
         }
-        int left = bounds.x() - 2;
-        int top = bounds.y() - 2;
-        int right = bounds.x() + bounds.renderWidth() + 2;
-        int bottom = bounds.y() + bounds.renderHeight() + 2;
+        int left = boundsX - 2;
+        int top = boundsY - 2;
+        int right = boundsX + boundsWidth + 2;
+        int bottom = boundsY + boundsHeight + 2;
         int line = ApexEditorComponents.withAlpha(VisualSettings.accentColor, 220);
         g.fill(left, top, right, top + 1, line);
         g.fill(left, bottom - 1, right, bottom, line);
