@@ -76,6 +76,27 @@ public final class PerformanceMonitor {
         return maximumFps;
     }
 
+    /** Instantaneous frame-time derived from the client's current FPS reading. */
+    public static float latestFrameTimeMs() {
+        return latestFps > 0 ? 1000.0f / latestFps : 0.0f;
+    }
+
+    /** Mean of the sampled frame-times, rather than the inverse of mean FPS. */
+    public static float averageFrameTimeMs() {
+        if (count == 0) return 0.0f;
+        double total = 0.0;
+        for (int i = 0; i < count; i++) {
+            int fps = sampleAt(i);
+            if (fps > 0) total += 1000.0 / fps;
+        }
+        return (float) (total / count);
+    }
+
+    /** Slowest sampled frame-time, derived from the lowest positive FPS sample. */
+    public static float worstFrameTimeMs() {
+        return minimumFps > 0 ? 1000.0f / minimumFps : 0.0f;
+    }
+
     private static void updateStatistics() {
         if (count == 0) {
             averageFps = 0;
