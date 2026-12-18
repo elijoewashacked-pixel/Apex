@@ -175,20 +175,28 @@ public final class ApexEditorComponents {
                             withAlpha(accent, 142), withAlpha(secondary, 35));
                 }
             }
-            case 1 -> { // Frosted Glass: actual blurred framebuffer + a restrained translucent fallback.
+            case 1 -> { // Frosted Glass: broad blurred scene, soft milk haze and mineral-blue tint.
                 boolean blurred = VisualSettings.glassBlur
                         && ApexLiquidGlass.drawFrosted(g, x1, y1, x2, y2,
                         VisualSettings.glassBlurStrength);
                 if (!blurred) {
-                    drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, 88));
+                    drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, 112));
                     drawRounded(g, x1 + 1, y1 + 1, x2 - 1, y2 - 1,
-                            Math.max(0, radius - 1), withAlpha(theme.hazeColor(), 68));
+                            Math.max(0, radius - 1), withAlpha(theme.hazeColor(), 108));
+                } else {
+                    // A restrained second veil gives smaller controls the same cloudy finish
+                    // as large panels without replacing the sampled world with a flat fill.
+                    drawRounded(g, x1 + 1, y1 + 1, x2 - 1, y2 - 1,
+                            Math.max(0, radius - 1), withAlpha(theme.hazeColor(), 22));
                 }
                 drawBorder(g, x1, y1, x2, y2, radius, theme, 1,
-                        selected ? 118 : 72);
+                        selected ? 158 : 104);
                 if (w > radius * 2 + 8 && h > 7) {
-                    g.fillGradient(x1 + radius + 2, y1 + 1, x2 - radius - 2, y1 + 2,
-                            withAlpha(theme.specularColor(), 38), 0x00FFFFFF);
+                    g.fillGradient(x1 + radius + 2, y1 + 1, x2 - radius - 2,
+                            y1 + Math.max(2, h / 5),
+                            withAlpha(theme.specularColor(), 55), 0x00FFFFFF);
+                    g.fillGradient(x1 + radius + 3, y2 - 2, x2 - radius - 3, y2 - 1,
+                            withAlpha(theme.innerShadowColor(), 24), 0x00000000);
                 }
             }
             case 2 -> { // Glassmorphism: medium blur, low haze, 1px rim and no bevel.
