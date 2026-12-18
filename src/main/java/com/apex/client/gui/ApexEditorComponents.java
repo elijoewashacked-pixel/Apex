@@ -136,8 +136,10 @@ public final class ApexEditorComponents {
                 }
             }
             case 4 -> { // Skeuomorphism
-                drawRounded(g, x1 + 1, y1 + 3, x2 + 1, y2 + 3, radius,
-                        withAlpha(theme.outerShadowColor(), theme.outerShadowAlpha()));
+                if (allowShadow) {
+                    drawRounded(g, x1 + 1, y1 + 3, x2 + 1, y2 + 3, radius,
+                            withAlpha(theme.outerShadowColor(), theme.outerShadowAlpha()));
+                }
                 drawRounded(g, x1, y1, x2, y2, radius, withAlpha(theme.gradientStart(), 255));
                 if (w > radius * 2 + 6) {
                     g.fillGradient(x1 + radius + 1, y1 + 1, x2 - radius - 1, y2 - 1,
@@ -394,7 +396,7 @@ public final class ApexEditorComponents {
             float vertical = Math.max(0.0f, Math.min(1.0f, (span[1] + 142.0f) / 284.0f));
             int material = blendRgb(theme.radialIdle(), theme.radialSelected(), emphasis);
             int spectral = blendRgb(accent, secondary, vertical);
-            int blend = index == 5 ? 0.0f : selected ? 0.65f : 0.18f + hover * 0.24f;
+            float blend = index == 5 ? 0.0f : selected ? 0.65f : 0.18f + hover * 0.24f;
             int color = blendRgb(material, spectral, blend);
             int alpha = selected ? 230 : Math.round(150 + hover * 52);
             g.fill(cx + span[0], cy + span[1], cx + span[2], cy + span[1] + 1,

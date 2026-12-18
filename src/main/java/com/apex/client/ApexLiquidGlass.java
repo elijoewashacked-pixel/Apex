@@ -68,7 +68,8 @@ public final class ApexLiquidGlass {
 
     /** Captures once per screen frame; both material previews sample the same scene snapshot. */
     public static void captureBackdrop() {
-        if (pipeline == null && frostedPipeline == null) return;
+        if ((pipeline == null && frostedPipeline == null)
+                || (!VisualSettings.liquidGlassEnabled && !VisualSettings.glassBlur)) return;
         if (!RenderSystem.isOnRenderThread()) return;
 
         Minecraft client = Minecraft.getInstance();

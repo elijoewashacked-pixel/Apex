@@ -351,18 +351,6 @@ public final class ApexClientScreen extends Screen {
         }
     }
 
-    private void drawStudioTabs(GuiGraphics g, int mouseX, int mouseY) {
-        int gap = studioTabGap;
-        int tabWidth = Math.max(1, (studioTabsW - gap * (PAGES.length - 1)) / PAGES.length);
-        for (int i = 0; i < PAGES.length; i++) {
-            int x = studioTabsX + i * (tabWidth + gap);
-            boolean active = i == selectedPage;
-            boolean hovered = inside(mouseX, mouseY, x, studioTabsY, tabWidth, 32);
-            ApexEditorComponents.drawTab(g, font, x, studioTabsY, tabWidth, 32,
-                    PAGES[i].title(), active, hovered);
-        }
-    }
-
     private void drawDetailPanel(GuiGraphics g, int mouseX, int mouseY, long now) {
         int right = detailX + detailW;
         drawGlassSurface(g, detailX, detailY, right, detailY + detailH,
