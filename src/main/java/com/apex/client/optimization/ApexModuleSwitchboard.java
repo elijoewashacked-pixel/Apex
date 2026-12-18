@@ -50,6 +50,13 @@ public final class ApexModuleSwitchboard {
         }
     }
 
+    /** Enables or disables every optional APEX-owned visual module in one action. */
+    public static void setAllEnabled(boolean enabled) {
+        for (Module module : Module.values()) {
+            module.setEnabled(enabled);
+        }
+    }
+
     private ApexModuleSwitchboard() {
         throw new UnsupportedOperationException("Utility class");
     }
