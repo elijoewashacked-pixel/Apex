@@ -40,17 +40,17 @@ public final class ConnectionDiagnostics {
         String status;
         String note;
         if (sodium && vulkan) {
-            status = "BOTH DETECTED · NOT BRIDGED";
-            note = "Detection only — APEX does not hand off rendering yet.";
+            status = "BOTH FOUND · BRIDGE NOT ACTIVE";
+            note = "Detection only. This APEX build has no Sodium/Vulkan renderer bridge.";
         } else if (sodium) {
             status = "SODIUM ONLY";
-            note = "Sodium found; VulkanMod was not detected.";
+            note = "Sodium found. VulkanMod is absent; no renderer hand-off is active.";
         } else if (vulkan) {
             status = "VULKANMOD ONLY";
-            note = "VulkanMod found; Sodium was not detected.";
+            note = "VulkanMod found. Sodium is absent; no renderer hand-off is active.";
         } else {
             status = "NEITHER FOUND";
-            note = "Neither Sodium nor VulkanMod is loaded.";
+            note = "Neither renderer was found in this Fabric session.";
         }
 
         return new Snapshot(true, status, sodiumVersion, vulkanVersion, note);
