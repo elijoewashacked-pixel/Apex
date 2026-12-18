@@ -106,7 +106,7 @@ public final class ApexLiquidGlass {
         Matrix3x2f pose = new Matrix3x2f(graphics.pose());
         ScreenRectangle bounds = new ScreenRectangle(x1, y1, x2 - x1, y2 - y1)
                 .transformAxisAligned(pose);
-        TexturedQuadGuiElementRenderState state = new BlitRenderState(
+        BlitRenderState state = new BlitRenderState(
                 pipeline, TextureSetup.singleTexture(backdropView, backdropSampler), pose,
                 x1, y1, x2, y2, 0.0f, 1.0f, 0.0f, 1.0f,
                 (alpha << 24) | 0x00FFFFFF, null, bounds
