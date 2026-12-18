@@ -499,10 +499,10 @@ public final class ApexSelfAura {
                 0.10f, 2.16f, 0xFF2BA9D8, 0xFF8760E8, 0xFFB8F5FF);
         if (!firstPerson) {
             drawHaloTorus3D(glow, pose, time, 0.49f, 0.026f, 2.17f,
-                    0.60f, 0.54f, 0.58f, time * 0.06f,
+                    0.60f, 0.54f, 0.58f, (float) (time * 0.06),
                     0xFF7555D9, clamp8(Math.round(alpha * 180.0f)));
             drawHaloTorus3D(glow, pose, time, 0.43f, 0.009f, 2.12f,
-                    -0.34f, 0.80f, 0.49f, -time * 0.09f,
+                    -0.34f, 0.80f, 0.49f, (float) (-time * 0.09),
                     0xFF6AD9FF, clamp8(Math.round(alpha * 224.0f)));
             drawOrbitSparks(radial, star, pose, time, alpha,
                     0xFF5A6FFF, 0xFFB7EDFF, 18, lx, ly, lz, ux, uy, uz);
@@ -820,7 +820,7 @@ public final class ApexSelfAura {
         drawHaloTorus3D(glow, pose, time, radius, 0.026f, y,
                 nx, ny, nz, -0.24f, edge, clamp8(Math.round(190 * alpha)));
         drawHaloTorus3D(glow, pose, time, radius * 0.88f, 0.009f, y + 0.035f,
-                0.58f, 0.54f, 0.61f, time * 0.12f, gold, clamp8(Math.round(142 * alpha)));
+                0.58f, 0.54f, 0.61f, (float) (time * 0.12), gold, clamp8(Math.round(142 * alpha)));
     }
 
     private static void drawSmokeShell(VertexConsumer smoke, PoseStack.Pose pose,

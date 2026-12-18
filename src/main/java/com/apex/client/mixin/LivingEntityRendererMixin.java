@@ -18,13 +18,13 @@ public abstract class LivingEntityRendererMixin {
                                                 CallbackInfoReturnable<Integer> cir) {
         if (!VisualSettings.selfAuraEnabled
                 || ApexAuraStyle.fromIndex(VisualSettings.selfAuraStyle) != ApexAuraStyle.GLASS_FORM
-                || !(state instanceof AvatarRenderState)
+                || !(state instanceof AvatarRenderState avatarState)
                 || state.isInvisibleToPlayer) {
             return;
         }
 
         Minecraft client = Minecraft.getInstance();
-        if (client.player == null || state.id != client.player.getId()) return;
+        if (client.player == null || avatarState.id != client.player.getId()) return;
 
         // PlayerModel already uses the translucent entity material; this alpha makes
         // the actual skin/clothing beneath the animated glass surface visible.
