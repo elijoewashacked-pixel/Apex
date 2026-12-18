@@ -32,6 +32,7 @@ public final class ClientConfig {
             root.addProperty("secondaryColor", VisualSettings.secondaryColor);
 
             root.addProperty("hudEnabled", VisualSettings.hudEnabled);
+            root.addProperty("armorHudEnabled", VisualSettings.armorHudEnabled);
             root.addProperty("hudBackground", VisualSettings.hudBackground);
             root.addProperty("hudDynamicColor", VisualSettings.hudDynamicColor);
             root.addProperty("hudFade", VisualSettings.hudFade);
@@ -174,6 +175,7 @@ public final class ClientConfig {
             VisualSettings.secondaryColor = integer(root, "secondaryColor", VisualSettings.secondaryColor);
 
             VisualSettings.hudEnabled = bool(root, "hudEnabled", VisualSettings.hudEnabled);
+            VisualSettings.armorHudEnabled = bool(root, "armorHudEnabled", VisualSettings.armorHudEnabled);
             VisualSettings.hudBackground = bool(root, "hudBackground", VisualSettings.hudBackground);
             VisualSettings.hudDynamicColor = bool(root, "hudDynamicColor", VisualSettings.hudDynamicColor);
             VisualSettings.hudFade = bool(root, "hudFade", VisualSettings.hudFade);
