@@ -1,0 +1,83 @@
+package com.apex.client.gui;
+
+import com.apex.client.VisualSettings;
+
+/**
+ * Single source of truth for APEX material styling.
+ * Colors are ARGB; blur and alpha values are normalized 0..100 values.
+ */
+public record ApexTheme(
+        int surfaceColor, int surfaceAlpha, int blur,
+        int hazeColor, int hazeAlpha,
+        int borderColor, int borderWidth, int cornerRadius,
+        int specularColor, int specularAlpha,
+        int innerShadowColor, int innerShadowAlpha,
+        int outerShadowColor, int outerShadowAlpha,
+        int textPrimary, int textSecondary, int textMuted,
+        int hoverFill, int pressedFill, int selectedFill,
+        int toggleOn, int toggleOff,
+        int sliderTrack, int sliderFill, int sliderKnob,
+        int elevation, int gradientStart, int gradientEnd,
+        int radialIdle, int radialSelected
+) {
+    private static final ApexTheme[] THEMES = {
+        new ApexTheme(0xFF0A1828, 204, 22, 0xFFB9E5FF, 22, 0xFFB9EFFF, 1, 18,
+                0xFFFFFFFF, 178, 0xFF03101E, 72, 0xFF000000, 112,
+                0xFFF5FAFF, 0xFFD0E0ED, 0xFF9EB2C9, 0xFF2C536F, 0xFF18344A, 0xFF285A73,
+                0xFF32C77A, 0xFF677688, 0xFF344A60, 0xFF78DDF7, 0xFFFFFFFF,
+                6, 0xFF0B1E31, 0xFF163D56, 0xFF9FCBE7, 0xFF4BCBEA),
+        new ApexTheme(0xFFBFCFE0, 246, 78, 0xFFF8FCFF, 112, 0xFFEAF4FF, 1, 20,
+                0xFFFFFFFF, 70, 0xFF71869D, 26, 0xFF0B1B2B, 58,
+                0xFF18283A, 0xFF354A60, 0xFF5A6C80, 0xFFDCE8F3, 0xFFAABBCD, 0xFFC5D9EA,
+                0xFF29B979, 0xFF8996A7, 0xFF8C9FB4, 0xFF3D91BA, 0xFFFFFFFF,
+                4, 0xFFE7F0F8, 0xFFBACBDD, 0xFF9FB7CE, 0xFF4B92BD),
+        new ApexTheme(0xFF1E3852, 214, 44, 0xFF9CCCF0, 52, 0xFFD6EEFF, 1, 13,
+                0xFFFFFFFF, 112, 0xFF061321, 55, 0xFF000000, 88,
+                0xFFF2F8FF, 0xFFD4E2EF, 0xFFA5B8CC, 0xFF345A78, 0xFF183149, 0xFF2E6385,
+                0xFF31C985, 0xFF65758A, 0xFF2D435A, 0xFF78CFF0, 0xFFFFFFFF,
+                5, 0xFF365A78, 0xFF203A55, 0xFF9ACDEB, 0xFF5ABCE6),
+        new ApexTheme(0xFFD0D8E3, 255, 0, 0xFFFFFFFF, 12, 0xFFD0D8E3, 0, 17,
+                0xFFFFFFFF, 150, 0xFF8090A4, 95, 0xFF66758A, 130,
+                0xFF263448, 0xFF405269, 0xFF637287, 0xFFE1E8F0, 0xFFB6C3D1, 0xFFC3CFDC,
+                0xFF2FBF7B, 0xFF8C98A8, 0xFF9BA9B9, 0xFF537EA8, 0xFFFFFFFF,
+                7, 0xFFE4EAF1, 0xFFC6D0DC, 0xFFADBAC9, 0xFF5D7FA6),
+        new ApexTheme(0xFF534034, 255, 0, 0xFFFFDDB8, 18, 0xFFFFD39B, 2, 9,
+                0xFFFFE5C8, 192, 0xFF211711, 112, 0xFF000000, 150,
+                0xFFFFF2E2, 0xFFE5CFB8, 0xFFC7AE93, 0xFF765B45, 0xFF39291F, 0xFF80624B,
+                0xFF43C987, 0xFF766458, 0xFF30251D, 0xFFD2A16C, 0xFFFFEBD4,
+                5, 0xFF80634C, 0xFF3E2D23, 0xFFB58A62, 0xFFFFCB8B),
+        new ApexTheme(0xFF172B3D, 255, 0, 0xFF172B3D, 0, 0xFF172B3D, 0, 3,
+                0xFF172B3D, 0, 0xFF172B3D, 0, 0xFF172B3D, 0,
+                0xFFFFFFFF, 0xFFD5E0EA, 0xFFAAB9C8, 0xFF24475D, 0xFF0F2030, 0xFF24566A,
+                0xFF2CCB7E, 0xFF69798A, 0xFF4E6173, 0xFF66D9C4, 0xFFFFFFFF,
+                0, 0xFF172B3D, 0xFF172B3D, 0xFF9AB3C7, 0xFF54D2C0),
+        new ApexTheme(0xFF203F60, 255, 0, 0xFFFFFFFF, 12, 0xFF6EA8E8, 1, 6,
+                0xFFFFFFFF, 86, 0xFF10263D, 65, 0xFF000000, 125,
+                0xFFF6FAFF, 0xFFD5E3F2, 0xFF9FB4CB, 0xFF315B83, 0xFF172F49, 0xFF2E6091,
+                0xFF2FC77D, 0xFF66778B, 0xFF344B63, 0xFF5E9FE8, 0xFFFFFFFF,
+                8, 0xFF2D547B, 0xFF1B3857, 0xFF9ABFEA, 0xFF5D9FE9),
+        new ApexTheme(0xFFE1C9DD, 255, 0, 0xFFFFF6FF, 112, 0xFFFFF4FF, 1, 20,
+                0xFFFFFFFF, 155, 0xFF9A7F9B, 58, 0xFF5C4665, 88,
+                0xFF3D2942, 0xFF604B68, 0xFF806C88, 0xFFF1D9EE, 0xFFCDB3D0, 0xFFD6BBD9,
+                0xFF35BE83, 0xFF9B8AA0, 0xFFB9A7C0, 0xFF9F75C4, 0xFFFFFFFF,
+                9, 0xFFF0D9EE, 0xFFD5BBD7, 0xFFC6A8CC, 0xFFB27BCF),
+        new ApexTheme(0xFF111B35, 246, 36, 0xFF82FFE6, 62, 0xFF7DE7E2, 1, 16,
+                0xFFB4FFF4, 145, 0xFF06101F, 75, 0xFF000000, 120,
+                0xFFF0FFFD, 0xFFC5E5E4, 0xFF91B9C0, 0xFF27345F, 0xFF0A1429, 0xFF254E60,
+                0xFF32CC89, 0xFF65758C, 0xFF263B55, 0xFF67E6D8, 0xFFFFFFFF,
+                7, 0xFF1E4160, 0xFF382754, 0xFF8CEBDD, 0xFFB29BFA),
+        new ApexTheme(0xFF122943, 246, 25, 0xFFFF8DE7, 44, 0xFF7FE7F2, 1, 14,
+                0xFFFFFFFF, 168, 0xFF050D1C, 82, 0xFF000000, 132,
+                0xFFF7F8FF, 0xFFD7DCF2, 0xFFA5B2D1, 0xFF314A6C, 0xFF0B1B30, 0xFF285477,
+                0xFF32C987, 0xFF68768F, 0xFF263B58, 0xFF68E5F2, 0xFFFFFFFF,
+                8, 0xFF703EA1, 0xFF267C9B, 0xFFB7A0F6, 0xFF72E8F1)
+    };
+
+    public static ApexTheme current() {
+        return at(VisualSettings.themeIndex);
+    }
+
+    public static ApexTheme at(int index) {
+        return THEMES[Math.floorMod(index, THEMES.length)];
+    }
+}
