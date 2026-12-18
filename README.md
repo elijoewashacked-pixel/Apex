@@ -60,3 +60,10 @@ The interface takes UX inspiration from open-source Minecraft projects such as [
 - The radial selector is a navigation interface for visual settings, not a gameplay inventory.
 - Apex does not bundle optional optimizer mods; it only detects compatible mods already loaded by Fabric.
 - In-game rendering, the first-person mixin, and actual performance gains still need manual testing in a Minecraft instance before release.
+
+
+## Third-person Freelook and Fullbright
+
+- **Third-person Freelook** holds an independent camera yaw and pitch while the player entity keeps its actual facing direction. The independent angles are supplied during vanilla camera setup so the third-person camera orbits around the player rather than rotating in place.
+- **Fullbright** is an APEX-owned client-side lightmap override. While enabled, the world lightmap receives a white ambient contribution. It does not grant a potion effect, modify the server, overwrite the user's saved gamma setting, or turn off when chat and other screens open.
+- Both features are client-side and can be disabled in APEX settings. Fullbright also has a default G keybind that can be changed in Minecraft's Controls menu.
