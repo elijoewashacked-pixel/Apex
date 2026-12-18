@@ -176,12 +176,16 @@ public final class ApexClientScreen extends Screen {
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         // Blur is optional because it costs GPU time on lower-end systems.
-        if (VisualSettings.glassBlur) {
+        // Liquid Glass and Glassmorphism blur inside their own shaders, so the extra full-screen
+        // vanilla blur pass is skipped for them. Frosted keeps it, capped to a moderate radius.
+        int themeIndex = ApexTheme.current().index();
+        boolean vanillaBlur = VisualSettings.glassBlur && themeIndex != 0 && themeIndex != 2;
+        if (vanillaBlur) {
             Minecraft client = Minecraft.getInstance();
             var blurOption = client.options.menuBackgroundBlurriness();
             int previousBlur = blurOption.get();
             try {
-                blurOption.set(VisualSettings.glassBlurStrength);
+                blurOption.set(Math.min(6, Math.round(VisualSettings.glassBlurStrength / 10.0f)));
                 super.renderBackground(graphics, mouseX, mouseY, delta);
             } finally {
                 blurOption.set(previousBlur);

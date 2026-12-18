@@ -30,7 +30,7 @@ public record ApexTheme(
         // With the backdrop pipeline available, the same theme samples a broad blurred world frame.
         new ApexTheme(0xFF607A95, 82, 90, 0xFFF8FCFF, 70, 0xFFD8E5F1, 1, 20,
                 0xFFFFFFFF, 42, 0xFF526B84, 20, 0xFF0B1B2B, 48,
-                0xFF172B40, 0xFF2B4158, 0xFF50667C, 0xFFB8CCDE, 0xFF9CB3C8, 0xFFB7D2E8,
+                0xFF000000, 0xFF080C10, 0xFF1A232C, 0xFFB8CCDE, 0xFF9CB3C8, 0xFFB7D2E8,
                 0xFF29B979, 0xFF8996A7, 0xFF879BAF, 0xFF3D91BA, 0xFFFFFFFF,
                 4, 0xFFE7F0F8, 0xFFBACBDD, 0xFF9FB7CE, 0xFF4B92BD),
         new ApexTheme(0xFF0E1D32, 162, 36, 0xFF9CCCF0, 32, 0xFFD6EEFF, 1, 13,
@@ -125,7 +125,8 @@ public record ApexTheme(
     /** Small material-specific text shadow or glow. */
     public int textShadowColor() {
         return switch (index()) {
-            case 1, 3, 7 -> 0x350B1724;
+            case 1 -> 0x00000000;
+            case 3, 7 -> 0x350B1724;
             case 4 -> 0xD51B1009;
             case 9 -> 0xA51C8DCC;
             default -> 0xC9000712;
@@ -135,7 +136,7 @@ public record ApexTheme(
     /** Outline tint for light-surface materials; transparent on dark materials. */
     public int textOutlineColor() {
         return switch (index()) {
-            case 1 -> 0x9EFFFFFF;
+            case 1 -> 0x00000000; // Frosted: plain black text, no light halo
             case 3 -> 0x55FFFFFF;
             case 7 -> 0x8FFFFFFF;
             case 9 -> 0x6659DDF4;

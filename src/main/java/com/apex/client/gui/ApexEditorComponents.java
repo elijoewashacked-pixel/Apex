@@ -324,6 +324,29 @@ public final class ApexEditorComponents {
             }
             default -> drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, 255));
         }
+        // Glass materials are translucent, so selection and hover need an explicit accent state.
+        if ((index == 0 || index == 1 || index == 2) && (selected || hovered) && radius > 0) {
+            drawGlassStateAccent(g, x1, y1, x2, y2, radius, accent, selected);
+        }
+    }
+
+    /** Accent tint plus a 2px ring that follows the rounded corners; hover is tint only. */
+    private static void drawGlassStateAccent(GuiGraphics g, int x1, int y1, int x2, int y2,
+                                             int radius, int accent, boolean selected) {
+        drawRounded(g, x1, y1, x2, y2, radius, withAlpha(accent, selected ? 62 : 26));
+        if (!selected) return;
+        int ring = withAlpha(accent, 240);
+        int inset = Math.min(Math.max(1, radius / 2), Math.min(x2 - x1, y2 - y1) / 2);
+        g.fill(x1 + inset, y1, x2 - inset, y1 + 2, ring);
+        g.fill(x1 + inset, y2 - 2, x2 - inset, y2, ring);
+        g.fill(x1, y1 + inset, x1 + 2, y2 - inset, ring);
+        g.fill(x2 - 2, y1 + inset, x2, y2 - inset, ring);
+        // Corner joins keep the ring continuous instead of leaving gaps at the rounded corners.
+        int step = Math.max(1, inset / 2);
+        g.fill(x1 + step, y1 + step, x1 + inset, y1 + step + 2, ring);
+        g.fill(x2 - inset, y1 + step, x2 - step, y1 + step + 2, ring);
+        g.fill(x1 + step, y2 - step - 2, x1 + inset, y2 - step, ring);
+        g.fill(x2 - inset, y2 - step - 2, x2 - step, y2 - step, ring);
     }
 
     private static void drawBorder(GuiGraphics g, int x1, int y1, int x2, int y2,
@@ -341,9 +364,12 @@ public final class ApexEditorComponents {
     private static void drawSpecularRim(GuiGraphics g, int x1, int y1, int x2, int y2,
                                         int radius, ApexTheme theme) {
         if (x2 - x1 <= radius * 2 + 4 || theme.specularAlpha() <= 0 || y2 - y1 < 6) return;
+        // Short, dim rim light: capped at 10 px so large panels never get a tall white band.
+        int rimHeight = Math.min(10, Math.max(2, (y2 - y1) / 5));
+        int rimAlpha = Math.round(theme.specularAlpha() * 0.45f);
         g.fillGradient(x1 + radius + 2, y1 + 1, x2 - radius - 2,
-                Math.min(y2 - 1, y1 + Math.max(2, (y2 - y1) / 5)),
-                withAlpha(theme.specularColor(), theme.specularAlpha()),
+                Math.min(y2 - 1, y1 + 1 + rimHeight),
+                withAlpha(theme.specularColor(), rimAlpha),
                 withAlpha(theme.specularColor(), 0));
     }
 
