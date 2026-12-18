@@ -1,6 +1,8 @@
 package com.apex.client.gui;
 
 import com.apex.client.VisualSettings;
+import com.apex.client.HudElementId;
+import com.apex.client.HudElementSettings;
 import com.apex.client.ApexCrosshair;
 import com.apex.client.config.ClientConfig;
 import com.apex.client.optimization.PerformanceMonitor;
@@ -36,7 +38,7 @@ public final class ApexClientScreen extends Screen {
     private static final int HUD_CONTROL_VIEW_TOP = 197;
     private static final int HUD_CONTROL_ROW_HEIGHT = 21;
     private static final int HUD_CONTROL_ROW_GAP = 1;
-    private static final int HUD_CONTROL_COUNT = 17;
+    private static final int HUD_CONTROL_COUNT = 14;
     private static final int MAX_CACHED_CORNER_RADIUS = 24;
     private static final int[][] ROUND_CORNER_INSETS = buildRoundCornerInsets();
     private static final int[][] CENTER_DISC_OUTER = buildDiscSpans(INNER_RADIUS - 5);
@@ -108,11 +110,7 @@ public final class ApexClientScreen extends Screen {
     private int lastSelectedPage = -1;
     private Control draggingControl;
     private double draggingMouseX;
-    private boolean draggingHudPreview;
     private int hudPreviewCanvasX, hudPreviewCanvasY, hudPreviewCanvasW, hudPreviewCanvasH;
-    private int hudPreviewElementX, hudPreviewElementY, hudPreviewElementW, hudPreviewElementH;
-    private double hudPreviewGrabX, hudPreviewGrabY;
-    private int hudSnapGuideX = -1, hudSnapGuideY = -1;
     private long nextHudPreviewUpdateNanos;
     private String hudPreviewFpsText = "FPS  --";
     private String hudPreviewCoordinatesText = "XYZ  --";
@@ -364,60 +362,46 @@ public final class ApexClientScreen extends Screen {
         drawGlassSurface(g, hudPreviewCanvasX, hudPreviewCanvasY,
                 hudPreviewCanvasX + hudPreviewCanvasW, hudPreviewCanvasY + hudPreviewCanvasH,
                 9, 0x83071321, 46, 24);
-        g.drawString(font, "INDIVIDUAL HUD ELEMENTS  ·  LIVE IN-WORLD",
+        g.drawString(font, "LIVE HUD ELEMENTS",
                 hudPreviewCanvasX + 9, hudPreviewCanvasY + 7, 0xFFB6C8DC, false);
-        g.drawString(font, "CLICK TO OPEN THE HUD STUDIO",
+        g.drawString(font, "CLICK TO OPEN INDIVIDUAL EDITOR",
                 hudPreviewCanvasX + 9, hudPreviewCanvasY + 20, VisualSettings.accentColor, false);
 
+        String[] values = {hudPreviewFpsText, hudPreviewCoordinatesText, hudPreviewPingText,
+                hudPreviewTimeText, hudPreviewBiomeText};
+        HudElementId[] ids = HudElementId.values();
         int rowY = hudPreviewCanvasY + 42;
-        int alpha = Math.round(VisualSettings.hudOpacity * 255.0f);
         int maxWidth = Math.max(36, hudPreviewCanvasW - 24);
-        if (VisualSettings.hudShowFps) {
-            drawMiniHudItem(g, "FPS", hudPreviewFpsText, rowY, maxWidth, alpha);
+        for (int i = 0; i < ids.length; i++) {
+            HudElementSettings element = VisualSettings.hudElement(ids[i]);
+            if (!element.enabled) continue;
+            drawMiniHudItem(g, ids[i].label(), values[i], rowY, maxWidth, element);
             rowY += 16;
         }
-        if (VisualSettings.hudShowCoordinates) {
-            drawMiniHudItem(g, "COORDINATES", hudPreviewCoordinatesText, rowY, maxWidth, alpha);
-            rowY += 16;
-        }
-        if (VisualSettings.hudShowPing) {
-            drawMiniHudItem(g, "PING", hudPreviewPingText, rowY, maxWidth, alpha);
-            rowY += 16;
-        }
-        if (VisualSettings.hudShowWorldTime) {
-            drawMiniHudItem(g, "WORLD TIME", hudPreviewTimeText, rowY, maxWidth, alpha);
-            rowY += 16;
-        }
-        if (VisualSettings.hudShowBiome) {
-            drawMiniHudItem(g, "BIOME", hudPreviewBiomeText, rowY, maxWidth, alpha);
-            rowY += 16;
-        }
-        if (!VisualSettings.hudShowFps && !VisualSettings.hudShowCoordinates
-                && !VisualSettings.hudShowPing && !VisualSettings.hudShowWorldTime
-                && !VisualSettings.hudShowBiome) {
+        if (rowY == hudPreviewCanvasY + 42) {
             g.drawString(font, "No HUD elements enabled.",
                     hudPreviewCanvasX + 9, hudPreviewCanvasY + 52, 0xFF8294AA, false);
         }
     }
 
     private void drawMiniHudItem(GuiGraphics g, String label, String value,
-                                 int rowY, int maxWidth, int alpha) {
+                                 int rowY, int maxWidth, HudElementSettings element) {
         int x = hudPreviewCanvasX + 9;
         String text = font.width(value) > maxWidth
                 ? font.plainSubstrByWidth(value, maxWidth - 4) : value;
         int labelWidth = font.width(label);
-        int availableTextWidth = Math.max(1, maxWidth - labelWidth - 20);
-        if (font.width(text) > availableTextWidth) {
-            text = font.plainSubstrByWidth(text, availableTextWidth);
-        }
+        int available = Math.max(1, maxWidth - labelWidth - 20);
+        if (font.width(text) > available) text = font.plainSubstrByWidth(text, available);
         int width = Math.min(maxWidth, labelWidth + font.width(text) + 18);
-        if (VisualSettings.hudBackground) {
+        if (element.backgroundEnabled) {
             drawGlassSurface(g, x, rowY - 2, x + width, rowY + 12,
-                    4, 0x88101D2C, 38, 22);
+                    4, withAlpha(0xFF0A1422, Math.round(element.backgroundOpacity * 188)),
+                    38, 22);
         }
+        int color = element.useThemeColor ? VisualSettings.accentColor : element.textColor;
         g.drawString(font, label, x + 5, rowY, 0xFF8095AC, false);
         g.drawString(font, text, x + width - font.width(text) - 5, rowY,
-                withAlpha(VisualSettings.accentColor, alpha), false);
+                withAlpha(color, Math.round(element.opacity * 255.0f)), false);
     }
 
     private void updateHudPreviewTelemetry(Minecraft client) {
@@ -461,71 +445,11 @@ public final class ApexClientScreen extends Screen {
         }
     }
 
-    private static int snapPosition(double position, int range) {
-        double[] anchors = {0.0, range / 2.0, range};
-        for (int i = 0; i < anchors.length; i++) {
-            if (Math.abs(position - anchors[i]) <= 7.0) return i;
-        }
-        return -1;
-    }
-
     private static String formatPreviewCoord(double value) {
         long tenths = Math.round(value * 10.0);
         long whole = tenths / 10L;
         int decimal = (int) Math.abs(tenths % 10L);
         return (tenths < 0 ? "-" : "") + Math.abs(whole) + "." + decimal;
-    }
-
-    private boolean beginHudPreviewDrag(double mouseX, double mouseY) {
-        if (selectedPage != 0 || !inside(mouseX, mouseY,
-                hudPreviewCanvasX, hudPreviewCanvasY, hudPreviewCanvasW, hudPreviewCanvasH)) {
-            return false;
-        }
-        draggingHudPreview = true;
-        boolean onElement = inside(mouseX, mouseY, hudPreviewElementX, hudPreviewElementY,
-                hudPreviewElementW, hudPreviewElementH);
-        hudPreviewGrabX = onElement ? mouseX - hudPreviewElementX : hudPreviewElementW / 2.0;
-        hudPreviewGrabY = onElement ? mouseY - hudPreviewElementY : hudPreviewElementH / 2.0;
-        updateHudPreviewPosition(mouseX, mouseY);
-        return true;
-    }
-
-    private void updateHudPreviewPosition(double mouseX, double mouseY) {
-        Minecraft client = Minecraft.getInstance();
-        int guiWidth = Math.max(1, client.getWindow().getGuiScaledWidth());
-        int guiHeight = Math.max(1, client.getWindow().getGuiScaledHeight());
-        int safeWidth = Math.max(1, hudPreviewCanvasW - 18);
-        int safeHeight = Math.max(1, hudPreviewCanvasH - 32);
-        int usableX = Math.max(1, safeWidth - hudPreviewElementW);
-        int usableY = Math.max(1, safeHeight - hudPreviewElementH);
-        double localX = mouseX - hudPreviewCanvasX - 9 - hudPreviewGrabX;
-        double localY = mouseY - hudPreviewCanvasY - 28 - hudPreviewGrabY;
-
-        hudSnapGuideX = snapPosition(localX, usableX);
-        hudSnapGuideY = snapPosition(localY, usableY);
-        if (hudSnapGuideX >= 0) {
-            localX = switch (hudSnapGuideX) {
-                case 0 -> 0.0;
-                case 1 -> usableX / 2.0;
-                default -> usableX;
-            };
-            hudSnapGuideX = hudPreviewCanvasX + 9 + (int) Math.round(localX);
-        }
-        if (hudSnapGuideY >= 0) {
-            localY = switch (hudSnapGuideY) {
-                case 0 -> 0.0;
-                case 1 -> usableY / 2.0;
-                default -> usableY;
-            };
-            hudSnapGuideY = hudPreviewCanvasY + 28 + (int) Math.round(localY);
-        }
-
-        double amountX = Math.max(0.0, Math.min(1.0, localX / usableX));
-        double amountY = Math.max(0.0, Math.min(1.0, localY / usableY));
-        VisualSettings.hudX = Math.round((float) (amountX * guiWidth));
-        VisualSettings.hudY = Math.round((float) (amountY * guiHeight));
-        VisualSettings.sanitize();
-        controlsDirty = true;
     }
 
     private void ensureControlsBuilt() {
@@ -552,29 +476,23 @@ public final class ApexClientScreen extends Screen {
                 addToggle(x, y, w, h, "HUD visibility", VisualSettings.hudEnabled,
                         value -> VisualSettings.hudEnabled = value);
                 y += h + gap;
-                addToggle(x, y, w, h, "Background panel", VisualSettings.hudBackground,
-                        value -> VisualSettings.hudBackground = value);
-                y += h + gap;
-                addToggle(x, y, w, h, "Dynamic color fade", VisualSettings.hudDynamicColor,
-                        value -> VisualSettings.hudDynamicColor = value);
-                y += h + gap;
-                addToggle(x, y, w, h, "Fade in / fade out", VisualSettings.hudFade,
+                addToggle(x, y, w, h, "HUD fade animations", VisualSettings.hudFade,
                         value -> VisualSettings.hudFade = value);
                 y += h + gap;
-                addToggle(x, y, w, h, "Show FPS", VisualSettings.hudShowFps,
-                        value -> VisualSettings.hudShowFps = value);
+                addToggle(x, y, w, h, "Show FPS", VisualSettings.hudElement(HudElementId.FPS).enabled,
+                        value -> VisualSettings.hudElement(HudElementId.FPS).enabled = value);
                 y += h + gap;
-                addToggle(x, y, w, h, "Show coordinates", VisualSettings.hudShowCoordinates,
-                        value -> VisualSettings.hudShowCoordinates = value);
+                addToggle(x, y, w, h, "Show coordinates", VisualSettings.hudElement(HudElementId.COORDINATES).enabled,
+                        value -> VisualSettings.hudElement(HudElementId.COORDINATES).enabled = value);
                 y += h + gap;
-                addToggle(x, y, w, h, "Show ping", VisualSettings.hudShowPing,
-                        value -> VisualSettings.hudShowPing = value);
+                addToggle(x, y, w, h, "Show ping", VisualSettings.hudElement(HudElementId.PING).enabled,
+                        value -> VisualSettings.hudElement(HudElementId.PING).enabled = value);
                 y += h + gap;
-                addToggle(x, y, w, h, "Show world time", VisualSettings.hudShowWorldTime,
-                        value -> VisualSettings.hudShowWorldTime = value);
+                addToggle(x, y, w, h, "Show world time", VisualSettings.hudElement(HudElementId.WORLD_TIME).enabled,
+                        value -> VisualSettings.hudElement(HudElementId.WORLD_TIME).enabled = value);
                 y += h + gap;
-                addToggle(x, y, w, h, "Show biome", VisualSettings.hudShowBiome,
-                        value -> VisualSettings.hudShowBiome = value);
+                addToggle(x, y, w, h, "Show biome", VisualSettings.hudElement(HudElementId.BIOME).enabled,
+                        value -> VisualSettings.hudElement(HudElementId.BIOME).enabled = value);
                 y += h + gap;
                 addToggle(x, y, w, h, "Custom crosshair", VisualSettings.customCrosshairEnabled,
                         value -> VisualSettings.customCrosshairEnabled = value);
@@ -600,10 +518,7 @@ public final class ApexClientScreen extends Screen {
                 addSlider(x, y, w, h, "Reticle opacity", VisualSettings.crosshairOpacity, 0.1, 1.0,
                         value -> VisualSettings.crosshairOpacity = (float) value);
                 y += h + gap;
-                addSlider(x, y, w, h, "HUD opacity", VisualSettings.hudOpacity, 0.0, 1.0,
-                        value -> VisualSettings.hudOpacity = (float) value);
-                y += h + gap;
-                addActionControl(x, y, w, h, "Edit individual HUD elements",
+                addActionControl(x, y, w, h, "EDIT HUD ELEMENTS",
                         () -> Minecraft.getInstance().setScreen(new ApexHudEditorScreen(this)));
             }
             case 2 -> {
@@ -1304,10 +1219,6 @@ public final class ApexClientScreen extends Screen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double offsetX, double offsetY) {
-        if (draggingHudPreview && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-            updateHudPreviewPosition(event.x() / uiScale, event.y() / uiScale);
-            return true;
-        }
         if (draggingControl != null && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             draggingMouseX += offsetX / uiScale;
             updateDraggedSlider(draggingControl, draggingMouseX);
@@ -1318,13 +1229,6 @@ public final class ApexClientScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
-        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && draggingHudPreview) {
-            draggingHudPreview = false;
-            hudSnapGuideX = -1;
-            hudSnapGuideY = -1;
-            ClientConfig.save();
-            return true;
-        }
         if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && draggingControl != null) {
             draggingControl = null;
             controlsDirty = true;
@@ -1497,6 +1401,7 @@ public final class ApexClientScreen extends Screen {
             VisualSettings.hudBiomeX = 14;
             VisualSettings.hudBiomeY = 94;
             VisualSettings.hudBiomeScale = 1.0f;
+            VisualSettings.resetHudElements();
             VisualSettings.animationsEnabled = true;
             VisualSettings.reducedMotion = false;
             VisualSettings.glassBlur = true;

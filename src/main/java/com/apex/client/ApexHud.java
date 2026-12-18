@@ -130,26 +130,31 @@ public final class ApexHud {
         int maxLeft = Math.max(0, screenWidth - (int) Math.ceil(width * scale));
         int maxTop = Math.max(0, screenHeight - (int) Math.ceil(height * scale));
 
+        int renderWidth = Math.max(1, (int) Math.ceil(width * scale));
+        int renderHeight = Math.max(1, (int) Math.ceil(height * scale));
+        int maxLeft = Math.max(0, screenWidth - renderWidth);
+        int maxTop = Math.max(0, screenHeight - renderHeight);
         int desiredLeft = switch (settings.alignment) {
-            case 1 -> settings.x - width / 2;
-            case 2 -> settings.x - width;
+            case 1 -> settings.x - renderWidth / 2;
+            case 2 -> settings.x - renderWidth;
             default -> settings.x;
         };
         int left = Math.max(0, Math.min(desiredLeft, maxLeft));
         int top = Math.max(0, Math.min(settings.y, maxTop));
         int anchorX = switch (settings.alignment) {
-            case 1 -> left + width / 2;
-            case 2 -> left + width;
+            case 1 -> left + renderWidth / 2;
+            case 2 -> left + renderWidth;
             default -> left;
         };
-        return new HudBounds(left, top, width, height, anchorX, top);
+        return new HudBounds(left, top, width, height, renderWidth, renderHeight, anchorX, top);
     }
 
     private static String visibleText(Minecraft client, HudElementId id, HudElementSettings settings) {
         String line = textFor(id);
         float scale = VisualSettings.clamp(settings.scale, 0.5f, 2.5f);
         int padding = settings.backgroundEnabled ? 12 : 2;
-        int availableWidth = Math.max(1, client.getWindow().getGuiScaledWidth() / Math.max(0.5f, scale) - padding);
+        int availableWidth = Math.max(1,
+                (int) Math.floor(client.getWindow().getGuiScaledWidth() / (double) Math.max(0.5f, scale)) - padding);
         if (client.font.width(line) > availableWidth) {
             line = client.font.plainSubstrByWidth(line, availableWidth);
         }
@@ -205,7 +210,9 @@ public final class ApexHud {
         graphics.pose().popMatrix();
     }
 
-    public record HudBounds(int x, int y, int width, int height, int anchorX, int anchorY) {}
+    public record HudBounds(int x, int y, int width, int height,
+                            int renderWidth, int renderHeight,
+                            int anchorX, int anchorY) {}
 
     private static String twoDigits(int value) {
         return value < 10 ? "0" + value : Integer.toString(value);
