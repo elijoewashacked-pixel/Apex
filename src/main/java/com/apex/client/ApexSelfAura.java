@@ -27,6 +27,8 @@ public final class ApexSelfAura {
     private static final int MAX_PARTICLES = 240;
     private static final int SOUND_BARS = 48;
     private static final float TAU = (float) (Math.PI * 2.0);
+    private static final float[] RIM_PROFILE_Y = {0.08f, 0.48f, 0.92f, 1.35f, 1.55f, 1.80f, 2.04f};
+    private static final float[] RIM_PROFILE_RADIUS = {0.18f, 0.22f, 0.29f, 0.34f, 0.45f, 0.25f, 0.19f};
 
     private static final float[][][] TRAILS = new float[RIBBON_COUNT][TRAIL_SAMPLES][3];
     private static final int[] TRAIL_HEAD = new int[RIBBON_COUNT];
@@ -211,7 +213,8 @@ public final class ApexSelfAura {
         if (firstPerson) return;
 
         for (int i = 0; i < RIBBON_COUNT; i++) {
-            drawRibbonTrail(ribbon, glow, pose, i, alpha * flicker, gold, orange, white);
+            drawRibbonTrail(ribbon, glow, pose, i, alpha * flicker, gold, orange, white,
+                    lx, ly, lz, ux, uy, uz);
         }
         drawCylinderRing(glow, pose, 0.47f, 0.026f, 2.14f,
                 gold, Math.round(230 * alpha), Math.round(80 * alpha));
@@ -303,7 +306,9 @@ public final class ApexSelfAura {
     }
 
     private static void drawRibbonTrail(VertexConsumer edge, VertexConsumer core, PoseStack.Pose pose,
-                                        int ribbonIndex, float alpha, int gold, int orange, int white) {
+                                        int ribbonIndex, float alpha, int gold, int orange, int white,
+                                        float lx, float ly, float lz,
+                                        float ux, float uy, float uz) {
         int count = TRAIL_COUNT[ribbonIndex];
         if (count < 2) return;
         int head = TRAIL_HEAD[ribbonIndex];
@@ -316,11 +321,18 @@ public final class ApexSelfAura {
             float tLen = (float) Math.sqrt(tx * tx + ty * ty + tz * tz);
             if (tLen < 1.0e-4f) continue;
             tx /= tLen; ty /= tLen; tz /= tLen;
-            float vx = 0.0f, vy = 0.12f, vz = 1.0f;
-            float sx = ty * vz - tz * vy;
-            float sy = tz * vx - tx * vz;
-            float sz = tx * vy - ty * vx;
+            float projection = lx * tx + ly * ty + lz * tz;
+            float sx = lx - tx * projection;
+            float sy = ly - ty * projection;
+            float sz = lz - tz * projection;
             float sl = (float) Math.sqrt(sx * sx + sy * sy + sz * sz);
+            if (sl < 1.0e-4f) {
+                projection = ux * tx + uy * ty + uz * tz;
+                sx = ux - tx * projection;
+                sy = uy - ty * projection;
+                sz = uz - tz * projection;
+                sl = (float) Math.sqrt(sx * sx + sy * sy + sz * sz);
+            }
             if (sl < 1.0e-4f) { sx = 1.0f; sy = 0.0f; sz = 0.0f; sl = 1.0f; }
             sx /= sl; sy /= sl; sz /= sl;
             float tail = step / (float) (count - 1);
@@ -330,12 +342,21 @@ public final class ApexSelfAura {
             int color = mix(white, orange, Math.min(1.0f, tail * 1.6f));
             int red = (color >>> 16) & 255, green = (color >>> 8) & 255, blue = color & 255;
             int a = clamp8(Math.round(alpha * (0.84f * fade + 0.10f)));
-            ApexAuraPipelines.addTexturedQuad(edge, pose,
-                    x0 - sx * w0, y0 - sy * w0, z0 - sz * w0, 0, tail,
-                    x0 + sx * w0, y0 + sy * w0, z0 + sz * w0, 1, tail,
-                    x1 + sx * w1, y1 + sy * w1, z1 + sz * w1, 1, tail + 1.0f / count,
-                    x1 - sx * w1, y1 - sy * w1, z1 - sz * w1, 0, tail + 1.0f / count,
-                    red, green, blue, a);
+            if (ApexAuraPipelines.texturesAvailable()) {
+                ApexAuraPipelines.addTexturedQuad(edge, pose,
+                        x0 - sx * w0, y0 - sy * w0, z0 - sz * w0, 0, tail,
+                        x0 + sx * w0, y0 + sy * w0, z0 + sz * w0, 1, tail,
+                        x1 + sx * w1, y1 + sy * w1, z1 + sz * w1, 1, tail + 1.0f / count,
+                        x1 - sx * w1, y1 - sy * w1, z1 - sz * w1, 0, tail + 1.0f / count,
+                        red, green, blue, a);
+            } else {
+                addColorQuad(edge, pose,
+                        x0 - sx * w0, y0 - sy * w0, z0 - sz * w0,
+                        x0 + sx * w0, y0 + sy * w0, z0 + sz * w0,
+                        x1 + sx * w1, y1 + sy * w1, z1 + sz * w1,
+                        x1 - sx * w1, y1 - sy * w1, z1 - sz * w1,
+                        color, a);
+            }
             float coreW0 = w0 * 0.18f, coreW1 = w1 * 0.18f;
             addColorQuad(core, pose,
                     x0 - sx * coreW0, y0 - sy * coreW0, z0 - sz * coreW0,
@@ -483,22 +504,29 @@ public final class ApexSelfAura {
 
     private static void drawBodyRim(VertexConsumer glow, PoseStack.Pose pose,
                                     double time, float alpha, int rim, int white) {
+        // Layer a humanoid radial profile: narrow legs, torso, shoulders and head rather than a cylinder.
         for (int band = 0; band < 3; band++) {
-            float radius = 0.43f + band * 0.045f;
-            int a = clamp8(Math.round(alpha * (118 - band * 25)));
-            for (int i = 0; i < RING_SEGMENTS; i++) {
-                double t0 = TAU * i / RING_SEGMENTS + time * (0.05 + band * 0.02);
-                double t1 = TAU * (i + 1) / RING_SEGMENTS + time * (0.05 + band * 0.02);
-                float y0 = 0.08f + i / (float) RING_SEGMENTS * 1.79f;
-                float y1 = 0.08f + (i + 1) / (float) RING_SEGMENTS * 1.79f;
-                float r0 = radius + 0.022f * (float) Math.sin(time * 2.1 + i * 0.5);
-                float r1 = radius + 0.022f * (float) Math.sin(time * 2.1 + i * 0.5 + 0.5f);
-                addColorQuad(glow, pose,
-                        r0 * (float) Math.cos(t0), y0, r0 * (float) Math.sin(t0),
-                        r1 * (float) Math.cos(t1), y0, r1 * (float) Math.sin(t1),
-                        r1 * (float) Math.cos(t1), y1, r1 * (float) Math.sin(t1),
-                        r0 * (float) Math.cos(t0), y1, r0 * (float) Math.sin(t0),
-                        band == 0 ? white : rim, a);
+            int a = clamp8(Math.round(alpha * (band == 0 ? 178 : 112 - band * 24)));
+            float expansion = band * 0.026f;
+            for (int profile = 0; profile < RIM_PROFILE_Y.length - 1; profile++) {
+                float y0 = RIM_PROFILE_Y[profile];
+                float y1 = RIM_PROFILE_Y[profile + 1];
+                float baseR0 = RIM_PROFILE_RADIUS[profile] + expansion;
+                float baseR1 = RIM_PROFILE_RADIUS[profile + 1] + expansion;
+                for (int i = 0; i < RING_SEGMENTS; i++) {
+                    double a0 = TAU * i / RING_SEGMENTS + time * (0.045 + band * 0.018);
+                    double a1 = TAU * (i + 1) / RING_SEGMENTS + time * (0.045 + band * 0.018);
+                    float wobble0 = 0.008f * (float) Math.sin(time * 2.1 + i * 0.5 + profile);
+                    float wobble1 = 0.008f * (float) Math.sin(time * 2.1 + i * 0.5 + profile + 0.5f);
+                    float r0 = baseR0 + wobble0;
+                    float r1 = baseR1 + wobble1;
+                    addColorQuad(glow, pose,
+                            r0 * (float) Math.cos(a0), y0, r0 * (float) Math.sin(a0),
+                            r0 * (float) Math.cos(a1), y0, r0 * (float) Math.sin(a1),
+                            r1 * (float) Math.cos(a1), y1, r1 * (float) Math.sin(a1),
+                            r1 * (float) Math.cos(a0), y1, r1 * (float) Math.sin(a0),
+                            band == 0 ? white : rim, a);
+                }
             }
         }
     }
@@ -678,13 +706,19 @@ public final class ApexSelfAura {
         float bottomX = x - lx * halfW + ux * halfH;
         float bottomY = y - ly * halfW + uy * halfH;
         float bottomZ = z - lz * halfW + uz * halfH;
-        int r = red(color), g = green(color), b = blue(color);
-        ApexAuraPipelines.addTexturedQuad(sprite, pose,
-                leftX, leftY, leftZ, 0, 0,
-                rightX, rightY, rightZ, 1, 0,
-                topX, topY, topZ, 1, 1,
-                bottomX, bottomY, bottomZ, 0, 1,
-                r, g, b, alpha);
+        if (ApexAuraPipelines.texturesAvailable()) {
+            int r = red(color), g = green(color), b = blue(color);
+            ApexAuraPipelines.addTexturedQuad(sprite, pose,
+                    leftX, leftY, leftZ, 0, 0,
+                    rightX, rightY, rightZ, 1, 0,
+                    topX, topY, topZ, 1, 1,
+                    bottomX, bottomY, bottomZ, 0, 1,
+                    r, g, b, alpha);
+        } else {
+            addColorQuad(sprite, pose, leftX, leftY, leftZ,
+                    rightX, rightY, rightZ, topX, topY, topZ,
+                    bottomX, bottomY, bottomZ, color, alpha);
+        }
     }
 
     // -------------------------------------------------------------------------

@@ -64,8 +64,12 @@ public final class ApexEditorComponents {
     /** Logs each theme/text pair once when worst-case backing contrast falls below WCAG AA. */
     private static void warnIfLowContrast(String text, int foreground, ApexTheme theme) {
         int backingAlpha = theme.textBackingAlpha();
-        int backing = backingAlpha > 0 ? theme.textBackingColor() : theme.surfaceColor();
-        int alpha = backingAlpha > 0 ? backingAlpha : theme.surfaceAlpha();
+        // Frosted Glass uses a panel-wide 32% milky haze over a nearly opaque blurred snapshot;
+        // model that material in the diagnostic without drawing per-label chips.
+        int backing = backingAlpha > 0 ? theme.textBackingColor()
+                : theme.index() == 1 ? 0xFFF4F8FC : theme.surfaceColor();
+        int alpha = backingAlpha > 0 ? backingAlpha
+                : theme.index() == 1 ? 235 : theme.surfaceAlpha();
         int overBlack = composite(backing, 0xFF000000, alpha);
         int overWhite = composite(backing, 0xFFFFFFFF, alpha);
         int foregroundAlpha = (foreground >>> 24) & 255;

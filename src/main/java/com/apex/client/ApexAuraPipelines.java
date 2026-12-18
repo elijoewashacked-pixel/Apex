@@ -34,12 +34,14 @@ public final class ApexAuraPipelines {
     private static RenderType additiveRibbon;
     private static RenderType additiveStar;
     private static RenderType normalRadial;
+    private static boolean initializationAttempted;
     private static final AtomicBoolean WARNING_LOGGED = new AtomicBoolean();
 
     private ApexAuraPipelines() {}
 
     public static void initialize() {
-        if (additiveQuads != null && additiveRadial != null && additiveRibbon != null) return;
+        if (initializationAttempted) return;
+        initializationAttempted = true;
         try {
             RenderPipeline additiveColor = RenderPipelinesAccessor.apex$register(
                     RenderPipeline.builder(RenderPipelinesAccessor.apex$getDebugFilledSnippet())
@@ -162,7 +164,11 @@ public final class ApexAuraPipelines {
     public static RenderType normalRadial() { return normalRadial; }
 
     public static boolean available() {
-        return additiveQuads != null && additiveRadial != null && additiveRibbon != null;
+        return additiveQuads != null && texturesAvailable() && normalRadial != null;
+    }
+
+    public static boolean texturesAvailable() {
+        return additiveRadial != null && additiveRibbon != null && additiveStar != null;
     }
 
     public static void addTexturedQuad(VertexConsumer consumer, com.mojang.blaze3d.vertex.PoseStack.Pose pose,
