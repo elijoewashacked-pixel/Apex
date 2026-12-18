@@ -66,6 +66,7 @@ public final class ApexSelfAura {
             errorLogged = false;
             wasEnabled = true;
             previousSeconds = 0.0;
+            particleUpdateAccumulator = 0.0f;
             clearParticles();
             }
         if (failed) return;
@@ -97,8 +98,7 @@ public final class ApexSelfAura {
         if (intensity <= 0.001f) return;
 
         ApexAuraStyle style = ApexAuraStyle.fromIndex(VisualSettings.selfAuraStyle);
-        // Glass Form is a skin-following model shell only: deliberately no world rings or particles.
-        if (style == ApexAuraStyle.GLASS_FORM) return;
+        boolean glassForm = style == ApexAuraStyle.GLASS_FORM;
 
         if (!ApexAuraPipelines.available()) ApexAuraPipelines.initialize();
 
@@ -140,7 +140,11 @@ public final class ApexSelfAura {
             VertexConsumer smoke = additive && ApexAuraPipelines.smokeAvailable()
                     ? context.consumers().getBuffer(ApexAuraPipelines.normalSmoke()) : normal;
 
-            updateParticles(seconds, dt, intensity, style);
+            int particleBudget = adaptiveParticleBudget(client.getFps());
+            tickParticles(seconds, dt, intensity, style, particleBudget);
+            drawPaletteFootGlow(glow, radial, pose, seconds, drawIntensity, firstPerson,
+                    lx, ly, lz, ux, uy, uz);
+            if (glassForm) return;
 
             switch (style) {
                 case RINGS -> renderRings(glow, radial, star, pose, seconds,
@@ -159,7 +163,8 @@ public final class ApexSelfAura {
                 case NEBULA_DRIFT -> renderNebulaDrift(glow, radial, star, smoke, pose, seconds,
                         drawIntensity, lx, ly, lz, ux, uy, uz, firstPerson);
             }
-            drawParticles(radial, star, pose, seconds, drawIntensity, lx, ly, lz, ux, uy, uz, firstPerson, style);
+            drawParticles(radial, star, pose, seconds, drawIntensity, lx, ly, lz, ux, uy, uz,
+                    firstPerson, particleBudget, style);
         } finally {
             matrices.popPose();
         }
@@ -710,6 +715,77 @@ public final class ApexSelfAura {
                 color, alpha);
     }
 
+    private static float particleUpdateAccumulator;
+    private static final float PARTICLE_UPDATE_INTERVAL_SECONDS = 1.0f / 120.0f;
+
+    private static void tickParticles(double time, double dt, float intensity,
+                                      ApexAuraStyle style, int particleBudget) {
+        if (style == ApexAuraStyle.GOLD_REDEMPTION || style == ApexAuraStyle.GLASS_FORM) {
+            clearParticles();
+            particleUpdateAccumulator = 0.0f;
+            return;
+        }
+        particleUpdateAccumulator = Math.min(0.05f, particleUpdateAccumulator + (float) dt);
+        if (particleUpdateAccumulator < PARTICLE_UPDATE_INTERVAL_SECONDS) return;
+
+        float simulationDelta = particleUpdateAccumulator;
+        particleUpdateAccumulator = 0.0f;
+        updateParticles(time, simulationDelta, intensity, style, particleBudget);
+    }
+
+    private static int adaptiveParticleBudget(int fps) {
+        if (fps < 30) return 12;
+        if (fps < 45) return 20;
+        if (fps < 60) return 32;
+        if (fps < 90) return 48;
+        if (fps < 120) return 64;
+        if (fps < 165) return 80;
+        return MAX_PARTICLES;
+    }
+
+    /**
+     * Palette-matched ground glow: a soft core, two thin energy rings and a few
+     * orbiting sparks. It is intentionally cheaper than the body ribbons.
+     */
+    private static void drawPaletteFootGlow(VertexConsumer glow, VertexConsumer radial,
+                                            PoseStack.Pose pose, double time, float alpha,
+                                            boolean firstPerson,
+                                            float lx, float ly, float lz,
+                                            float ux, float uy, float uz) {
+        int primary = VisualSettings.accentColor | 0xFF000000;
+        int secondary = VisualSettings.secondaryColor | 0xFF000000;
+        float pulse = 1.0f + 0.045f * (float) Math.sin(time * 1.65);
+        float shimmer = 0.5f + 0.5f * (float) Math.sin(time * 0.92 + 0.7);
+        float viewScale = firstPerson ? 0.46f : 1.0f;
+        int coreColor = mix(primary, secondary, 0.24f + shimmer * 0.34f);
+
+        if (ApexAuraPipelines.available()) {
+            drawSpriteFromBasis(radial, pose, 0.0f, 0.022f, 0.0f,
+                    0.98f * pulse, 0.74f * pulse, coreColor,
+                    clamp8(Math.round(alpha * 72.0f * viewScale)),
+                    1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f);
+        }
+
+        drawHorizontalAnnulus(glow, pose, 0.43f * pulse, 0.58f * pulse,
+                0.028f, secondary, clamp8(Math.round(alpha * 78.0f * viewScale)));
+        drawHorizontalAnnulus(glow, pose, 0.70f * pulse, 0.86f * pulse,
+                0.018f, primary, clamp8(Math.round(alpha * 54.0f * viewScale)));
+
+        if (!firstPerson && ApexAuraPipelines.available()) {
+            for (int i = 0; i < 6; i++) {
+                float angle = (float) (time * 0.24 + i * TAU / 6.0);
+                float radius = 0.66f + 0.09f * (float) Math.sin(time * 0.78 + i * 1.4);
+                float x = (float) Math.cos(angle) * radius;
+                float z = (float) Math.sin(angle) * radius;
+                float y = 0.045f + 0.025f * (float) Math.sin(time * 1.9 + i * 1.1);
+                int color = mix(primary, secondary, i / 5.0f);
+                drawSprite(radial, pose, x, y, z, 0.046f, 0.046f,
+                        color, clamp8(Math.round(alpha * 142.0f)),
+                        lx, ly, lz, ux, uy, uz);
+            }
+        }
+    }
+
     private static void drawFloorBloom(VertexConsumer radial, PoseStack.Pose pose,
                                        float radius, float width, float y, int color, int alpha,
                                        float lx, float ly, float lz, float ux, float uy, float uz) {
@@ -932,11 +1008,13 @@ public final class ApexSelfAura {
     // Reusable client particle pool and emissive billboard sprites.
     // -------------------------------------------------------------------------
 
-    private static void updateParticles(double time, double dt, float intensity, ApexAuraStyle style) {
+    private static void updateParticles(double time, double dt, float intensity,
+                                         ApexAuraStyle style, int particleBudget) {
         if (style == ApexAuraStyle.GOLD_REDEMPTION || style == ApexAuraStyle.GLASS_FORM) {
-            for (Particle particle : PARTICLES) particle.active = false;
+            clearParticles();
             return;
         }
+        int budget = Math.max(0, Math.min(MAX_PARTICLES, particleBudget));
         int base = switch (style) {
             case GOLD_REDEMPTION -> 10;
             case DARK_CELESTIA -> 6;
@@ -949,9 +1027,14 @@ public final class ApexSelfAura {
             case SOUNDPHILE_HEAVEN -> 34;
             default -> 26;
         };
-        int desired = Math.min(MAX_PARTICLES, base + Math.round(intensity * scale));
+        int desired = Math.min(budget, base + Math.round(intensity * scale));
         int active = 0;
-        for (Particle particle : PARTICLES) {
+        for (int i = 0; i < PARTICLES.length; i++) {
+            Particle particle = PARTICLES[i];
+            if (i >= budget) {
+                particle.active = false;
+                continue;
+            }
             if (!particle.active) continue;
             particle.age += (float) dt;
             if (particle.age >= particle.lifetime) {
@@ -964,7 +1047,8 @@ public final class ApexSelfAura {
             particle.z += particle.vz * (float) dt;
             active++;
         }
-        if (active >= desired || RANDOM.nextFloat() > Math.min(0.88f, dt * (36.0f + intensity * 112.0f))) return;
+        if (active >= desired || budget == 0
+                || RANDOM.nextFloat() > Math.min(0.88f, dt * (36.0f + intensity * 112.0f))) return;
         int color = switch (style) {
             case GOLD_REDEMPTION, SOLAR_BLOOM -> RANDOM.nextBoolean() ? 0xFFFFC968 : 0xFFFFF0C8;
             case DARK_CELESTIA, NEBULA_DRIFT -> RANDOM.nextBoolean() ? 0xFF514568 : 0xFFB9B2D0;
@@ -972,7 +1056,8 @@ public final class ApexSelfAura {
             case PRISM_SERAPH -> RANDOM.nextBoolean() ? 0xFF64DFFF : 0xFFFF84E5;
             default -> RANDOM.nextBoolean() ? VisualSettings.accentColor : VisualSettings.secondaryColor;
         };
-        for (Particle particle : PARTICLES) {
+        for (int i = 0; i < budget; i++) {
+            Particle particle = PARTICLES[i];
             if (particle.active) continue;
             float angle = RANDOM.nextFloat() * TAU;
             float radius = 0.24f + RANDOM.nextFloat() * 0.52f;
@@ -996,10 +1081,11 @@ public final class ApexSelfAura {
     private static void drawParticles(VertexConsumer radial, VertexConsumer star, PoseStack.Pose pose,
                                       double time, float alpha,
                                       float lx, float ly, float lz, float ux, float uy, float uz,
-                                      boolean firstPerson, ApexAuraStyle style) {
+                                      boolean firstPerson, int particleBudget, ApexAuraStyle style) {
         if (style == ApexAuraStyle.GOLD_REDEMPTION || style == ApexAuraStyle.GLASS_FORM
                 || !ApexAuraPipelines.available()) return;
-        int limit = firstPerson ? 12 : MAX_PARTICLES;
+        int limit = firstPerson ? Math.min(12, particleBudget)
+                : Math.max(0, Math.min(MAX_PARTICLES, particleBudget));
         for (int i = 0; i < limit; i++) {
             Particle p = PARTICLES[i];
             if (!p.active) continue;
