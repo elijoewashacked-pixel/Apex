@@ -28,6 +28,7 @@ public final class ApexClient implements ClientModInitializer {
 
         ClientConfig.load();
         ApexFreeLook.register(category);
+        ApexFullbright.register(category);
         ApexLiquidGlass.initialize();
         ApexHud.register();
         ApexArmorHud.register();
@@ -38,6 +39,7 @@ public final class ApexClient implements ClientModInitializer {
 
     private static void onClientTick(Minecraft client) {
         ApexFreeLook.tick(client);
+        ApexFullbright.tick(client);
         PerformanceMonitor.tick(client);
         AdaptiveOptimizer.tick(client);
         while (openMenu.consumeClick()) {
