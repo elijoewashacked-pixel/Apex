@@ -747,6 +747,8 @@ public final class ApexEditorComponents {
         if (x2 <= x1 || y2 <= y1) return;
         int adjustedRadius = Math.round(radius * VisualSettings.uiCornerScale);
         int r = Math.max(0, Math.min(adjustedRadius, Math.min((x2 - x1) / 2, (y2 - y1) / 2)));
+        int alpha = Math.round((color >>> 24) * VisualSettings.uiSurfaceOpacity);
+        color = (alpha << 24) | (color & 0x00FFFFFF);
         if (r == 0) {
             g.fill(x1, y1, x2, y2, color);
             return;
@@ -754,7 +756,7 @@ public final class ApexEditorComponents {
         g.fill(x1 + r, y1, x2 - r, y2, color);
         g.fill(x1, y1 + r, x2, y2 - r, color);
         int rgb = color & 0x00FFFFFF;
-        int baseAlpha = Math.round((color >>> 24) * VisualSettings.uiSurfaceOpacity);
+        int baseAlpha = color >>> 24;
         for (int row = 0; row < r; row++) {
             double dy = r - row - 0.5;
             double exact = r - Math.sqrt(Math.max(0.0, r * r - dy * dy));
