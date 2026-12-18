@@ -26,13 +26,14 @@ public record ApexTheme(
                 0xFFF5FAFF, 0xFFD0E0ED, 0xFF9EB2C9, 0xFF2C536F, 0xFF18344A, 0xFF285A73,
                 0xFF32C77A, 0xFF677688, 0xFF344A60, 0xFF78DDF7, 0xFFFFFFFF,
                 6, 0xFF0B1E31, 0xFF163D56, 0xFF9FCBE7, 0xFF4BCBEA),
-        // Frosted Glass deliberately uses a translucent blue-gray fallback and a 27% haze.
-        // With the backdrop pipeline available, the same theme samples a broad blurred world frame.
-        new ApexTheme(0xFF607A95, 82, 90, 0xFFF8FCFF, 70, 0xFFD8E5F1, 1, 20,
-                0xFFFFFFFF, 42, 0xFF526B84, 20, 0xFF0B1B2B, 48,
-                0xFF000000, 0xFF080C10, 0xFF1A232C, 0xFFB8CCDE, 0xFF9CB3C8, 0xFFB7D2E8,
-                0xFF29B979, 0xFF8996A7, 0xFF879BAF, 0xFF3D91BA, 0xFFFFFFFF,
-                4, 0xFFE7F0F8, 0xFFBACBDD, 0xFF9FB7CE, 0xFF4B92BD),
+        // Frosted Glass: cool translucent mineral-blue surface, high haze and a soft bright rim.
+        // The shader supplies the broad scene blur; these values keep the material recognizable
+        // when the shader is unavailable or the user disables background blur.
+        new ApexTheme(0xFF91A9C1, 118, 96, 0xFFF4F8FD, 108, 0xFFE5EFF8, 1, 20,
+                0xFFFFFFFF, 86, 0xFF607B98, 34, 0xFF172A3E, 58,
+                0xFF17283A, 0xFF30475F, 0xFF52687F, 0xFFD3E0EC, 0xFFB5C7D9, 0xFFC4D7E8,
+                0xFF329AC8, 0xFF7F91A4, 0xFF91A6BB, 0xFF4E9BC5, 0xFFFFFFFF,
+                5, 0xFFF3F7FB, 0xFFD3E0EC, 0xFFB7C9DA, 0xFF4C9BC7),
         new ApexTheme(0xFF0E1D32, 162, 36, 0xFF9CCCF0, 32, 0xFFD6EEFF, 1, 13,
                 0xFFFFFFFF, 112, 0xFF061321, 55, 0xFF000000, 88,
                 0xFFF2F8FF, 0xFFD4E2EF, 0xFFA5B8CC, 0xFF345A78, 0xFF183149, 0xFF2E6385,
