@@ -45,7 +45,7 @@ public final class ApexFreeLook {
                 && client.player != null
                 && client.level != null
                 && client.screen == null
-                && client.options.getCameraType().isFirstPerson()
+                && !client.options.getCameraType().isFirstPerson()
                 && client.isWindowActive();
 
         if (shouldBeActive && !active) {
