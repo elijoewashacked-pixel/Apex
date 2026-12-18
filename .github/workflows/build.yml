@@ -3,7 +3,7 @@ name: Build Apex Visual Client
 on:
   workflow_dispatch:
   push:
-    branches: [main, master, visual-client-redesign]
+    branches: [main, master, visual-client-redesign, aura-smoothness-fix]
 
 permissions:
   contents: read
