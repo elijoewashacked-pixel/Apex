@@ -28,8 +28,6 @@ public final class VisualSettings {
     /** GLFW key code; Left Alt by default. */
     public static int freelookKeyCode = 342;
     public static boolean fullbrightEnabled = false;
-    /** Shader gamma multiplier used only by APEX's world lightmap; vanilla settings remain untouched. */
-    public static float fullbrightStrength = 1000.0f;
     public static boolean hudBackground = false;
     public static boolean hudDynamicColor = true;
     public static boolean hudFade = true;
@@ -170,7 +168,6 @@ public final class VisualSettings {
         glassBlurStrength = Math.max(0, Math.min(100, glassBlurStrength));
         liquidGlassStrength = clamp(liquidGlassStrength, 0.25f, 1.35f);
         selfAuraIntensity = clamp(selfAuraIntensity, 0.0f, 1.0f);
-        fullbrightStrength = clamp(fullbrightStrength, 1.0f, 1000.0f);
         selfAuraStyle = Math.max(0, Math.min(ApexAuraStyle.count() - 1, selfAuraStyle));
         animationSpeed = clamp(animationSpeed, 0.15f, 2.5f);
         adaptiveTargetFps = Math.max(30, Math.min(360, adaptiveTargetFps));
