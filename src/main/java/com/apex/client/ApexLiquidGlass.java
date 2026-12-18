@@ -111,7 +111,7 @@ public final class ApexLiquidGlass {
                 x1, y1, x2, y2, 0.0f, 1.0f, 0.0f, 1.0f,
                 (alpha << 24) | 0x00FFFFFF, null, bounds
         );
-        ((GuiGraphicsAccessor) graphics).apex$getGuiRenderState().addSimpleElement(state);
+        ((GuiGraphicsAccessor) graphics).apex$getGuiRenderState().submitBlitToCurrentLayer(state);
         return true;
     }
 
