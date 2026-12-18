@@ -9,6 +9,7 @@ import com.apex.client.ApexCrosshair;
 import com.apex.client.config.ClientConfig;
 import com.apex.client.optimization.PerformanceMonitor;
 import com.apex.client.optimization.ConnectionDiagnostics;
+import com.apex.client.optimization.ApexModuleSwitchboard;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.CloudStatus;
@@ -38,7 +39,7 @@ public final class ApexClientScreen extends Screen {
     private static final int PERFORMANCE_CONTROLS_TOP = 280;
     private static final int PERFORMANCE_ROW_HEIGHT = 23;
     private static final int PERFORMANCE_ROW_GAP = ApexUiMetrics.DENSE_CONTROL_GAP;
-    private static final int PERFORMANCE_CONTROL_COUNT = 14;
+    private static final int PERFORMANCE_CONTROL_COUNT = 20;
     private static final int HUD_CONTROL_TOP = 205;
     private static final int HUD_CONTROL_VIEW_TOP = 197;
     private static final int HUD_CONTROL_ROW_HEIGHT = 21;
@@ -878,6 +879,14 @@ public final class ApexClientScreen extends Screen {
                 addSlider(x, y, w, h, "Maximum render distance",
                         VisualSettings.adaptiveMaxRenderDistance, 2, 32,
                         value -> VisualSettings.adaptiveMaxRenderDistance = (int) Math.round(value));
+                y += h + gap;
+
+                // Original APEX-owned live switchboard: only controls systems implemented
+                // by APEX. It never unloads, rewrites, or hot-swaps third-party Fabric mods.
+                for (ApexModuleSwitchboard.Module module : ApexModuleSwitchboard.Module.values()) {
+                    addToggle(x, y, w, h, module.label(), module.isEnabled(), module::setEnabled);
+                    y += h + gap;
+                }
                 VisualSettings.sanitize();
             }
             default -> { }
