@@ -91,10 +91,15 @@ public final class ApexSelfAura {
 
     private static void renderAura(WorldRenderContext context, Minecraft client, Player player) {
         if (context == null || context.matrices() == null || context.consumers() == null) return;
-        if (!ApexAuraPipelines.available()) ApexAuraPipelines.initialize();
 
         float intensity = VisualSettings.clamp(VisualSettings.selfAuraIntensity, 0.0f, 1.0f);
         if (intensity <= 0.001f) return;
+
+        ApexAuraStyle style = ApexAuraStyle.fromIndex(VisualSettings.selfAuraStyle);
+        // Glass Form is a skin-following model shell only: deliberately no world rings or particles.
+        if (style == ApexAuraStyle.GLASS_FORM) return;
+
+        if (!ApexAuraPipelines.available()) ApexAuraPipelines.initialize();
 
         float partial = client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
         Vec3 world = player.getPosition(partial);
@@ -109,7 +114,7 @@ public final class ApexSelfAura {
         float nearFade = smoothstep(0.45f, 0.95f, (float) distance);
         float drawIntensity = intensity * (firstPerson ? 0.58f : nearFade);
         if (drawIntensity <= 0.002f) {
-            if (!firstPerson) updateParticles(seconds, dt, intensity, ApexAuraStyle.fromIndex(VisualSettings.selfAuraStyle));
+            if (!firstPerson) updateParticles(seconds, dt, intensity, style);
             return;
         }
 
@@ -135,7 +140,6 @@ public final class ApexSelfAura {
             VertexConsumer smoke = additive && ApexAuraPipelines.smokeAvailable()
                     ? context.consumers().getBuffer(ApexAuraPipelines.normalSmoke()) : normal;
 
-            ApexAuraStyle style = ApexAuraStyle.fromIndex(VisualSettings.selfAuraStyle);
             updateParticles(seconds, dt, intensity, style);
 
             switch (style) {
@@ -147,6 +151,7 @@ public final class ApexSelfAura {
                         drawIntensity, intensity, lx, ly, lz, ux, uy, uz, firstPerson);
                 case SOUNDPHILE_HEAVEN -> renderSound(glow, radial, star, pose, seconds,
                         drawIntensity, intensity, lx, ly, lz, ux, uy, uz, firstPerson);
+                case GLASS_FORM -> { /* handled by ApexPlayerAuraLayer */ }
             }
             drawParticles(radial, star, pose, seconds, drawIntensity, lx, ly, lz, ux, uy, uz, firstPerson, style);
         } finally {
@@ -187,30 +192,214 @@ public final class ApexSelfAura {
     private static void renderGold(VertexConsumer glow, PoseStack.Pose pose, double time, float alpha,
                                    float lx, float ly, float lz, float ux, float uy, float uz,
                                    boolean firstPerson) {
-        int gold = 0xFFFFC24D;
-        int orange = 0xFFFF7E25;
-        int warmWhite = 0xFFFFEBC1;
-        float pulse = 1.0f + 0.035f * (float) Math.sin(time * 2.1);
+        int gold = 0xFFFFC947;
+        int orangeGold = 0xFFFF8B21;
+        int neonGold = 0xFFFFE36A;
+        int ivoryGold = 0xFFFFF7D0;
+        float pulse = 1.0f + 0.045f * (float) Math.sin(time * 1.8);
 
-        // A clean ground seal made only from geometry: no billboard texture can turn into squares.
-        for (int band = 0; band < 4; band++) {
-            float inner = (0.49f + band * 0.075f) * pulse;
-            float outer = inner + 0.018f;
-            int color = (band & 1) == 0 ? gold : orange;
-            int bandAlpha = Math.round(alpha * (band == 0 ? 72 : band == 1 ? 43 : band == 2 ? 25 : 13));
-            drawHorizontalAnnulus(glow, pose, inner, outer, 0.026f + band * 0.001f,
-                    color, bandAlpha);
+        // Larger concentric aurora bands: their height and radius ripple like a gold northern-light curtain.
+        drawGoldAuroraGroundBand(glow, pose, 0.86f * pulse, 0.092f, 0.032f,
+                time, 0.0f, orangeGold, gold, Math.round(alpha * 132.0f));
+        drawGoldAuroraGroundBand(glow, pose, 1.17f * pulse, 0.078f, 0.038f,
+                time, 1.7f, gold, neonGold, Math.round(alpha * 104.0f));
+        drawGoldAuroraGroundBand(glow, pose, 1.48f * pulse, 0.064f, 0.044f,
+                time, 3.1f, orangeGold, neonGold, Math.round(alpha * 78.0f));
+
+        // A low-intensity waist trace visually ties the ground aurora to the body.
+        drawCylinderRing(glow, pose, 0.46f, 0.026f, 1.03f,
+                gold, Math.round(96 * alpha), Math.round(30 * alpha));
+
+        // Thick, high-energy gold neon halo above the head.
+        if (!firstPerson) {
+            drawGoldNeonHalo(glow, pose, time, 0.51f, 2.18f, alpha, neonGold, ivoryGold);
+            drawGoldAuroraTrails(glow, pose, time, alpha,
+                    gold, orangeGold, neonGold, ivoryGold,
+                    lx, ly, lz, ux, uy, uz);
         }
+    }
 
-        // A subtle waist orbit anchors the effect to the player instead of floating above the head.
-        drawCylinderRing(glow, pose, 0.405f, 0.018f, 1.02f,
-                gold, Math.round(78 * alpha), Math.round(22 * alpha));
+    private static void drawGoldAuroraGroundBand(VertexConsumer glow, PoseStack.Pose pose,
+                                                    float radius, float width, float baseY,
+                                                    double time, float phase, int lowColor,
+                                                    int highColor, int alpha) {
+        final int segments = 96;
+        for (int i = 0; i < segments; i++) {
+            float a0 = TAU * i / segments;
+            float a1 = TAU * (i + 1) / segments;
+            float wave0 = (float) Math.sin(a0 * 3.0f + time * 1.25 + phase)
+                    + 0.34f * (float) Math.sin(a0 * 7.0f - time * 0.72 + phase * 1.7f);
+            float wave1 = (float) Math.sin(a1 * 3.0f + time * 1.25 + phase)
+                    + 0.34f * (float) Math.sin(a1 * 7.0f - time * 0.72 + phase * 1.7f);
+            float r0 = radius + wave0 * 0.027f;
+            float r1 = radius + wave1 * 0.027f;
+            float y0 = baseY + 0.024f * (float) Math.sin(a0 * 4.0f - time * 1.05 + phase);
+            float y1 = baseY + 0.024f * (float) Math.sin(a1 * 4.0f - time * 1.05 + phase);
+            float inner0 = r0 - width * 0.5f, outer0 = r0 + width * 0.5f;
+            float inner1 = r1 - width * 0.5f, outer1 = r1 + width * 0.5f;
 
-        if (firstPerson) return;
+            int color = mix(lowColor, highColor,
+                    0.50f + 0.50f * (float) Math.sin(a0 * 2.0f + time * 0.95 + phase));
+            int segmentAlpha = clamp8(Math.round(alpha * (0.58f
+                    + 0.42f * (0.5f + 0.5f * (float) Math.sin(a0 * 5.0f - time * 1.4 + phase)))));
+            addColorQuad(glow, pose,
+                    inner0 * (float) Math.cos(a0), y0, inner0 * (float) Math.sin(a0),
+                    outer0 * (float) Math.cos(a0), y0 + 0.010f, outer0 * (float) Math.sin(a0),
+                    outer1 * (float) Math.cos(a1), y1 + 0.010f, outer1 * (float) Math.sin(a1),
+                    inner1 * (float) Math.cos(a1), y1, inner1 * (float) Math.sin(a1),
+                    color, segmentAlpha);
+        }
+    }
 
-        // Continuous, tapered mesh ribbons replace the old rising billboard sparks and particles.
-        drawGoldBodyRibbons(glow, pose, time, alpha, gold, orange, warmWhite,
-                lx, ly, lz, ux, uy, uz);
+    private static void drawGoldNeonHalo(VertexConsumer glow, PoseStack.Pose pose,
+                                            double time, float radius, float y, float alpha,
+                                            int gold, int ivoryGold) {
+        drawGoldHaloBand(glow, pose, time, radius, y, 0.085f, 0xFFFF8A16,
+                clamp8(Math.round(alpha * 96.0f)));
+        drawGoldHaloBand(glow, pose, time, radius, y, 0.058f, gold,
+                clamp8(Math.round(alpha * 205.0f)));
+        drawGoldHaloBand(glow, pose, time, radius, y, 0.027f, ivoryGold,
+                clamp8(Math.round(alpha * 245.0f)));
+        drawGoldHaloBand(glow, pose, time, radius * 1.075f, y + 0.018f, 0.010f, gold,
+                clamp8(Math.round(alpha * 155.0f)));
+    }
+
+    private static void drawGoldHaloBand(VertexConsumer glow, PoseStack.Pose pose,
+                                         double time, float radius, float y, float halfWidth,
+                                         int color, int alpha) {
+        final int segments = 72;
+        final float tilt = 0.30f;
+        for (int i = 0; i < segments; i++) {
+            float a0 = (float) (time * 0.24 + TAU * i / segments);
+            float a1 = (float) (time * 0.24 + TAU * (i + 1) / segments);
+            float x0 = (float) Math.cos(a0) * radius;
+            float z0 = (float) Math.sin(a0) * radius;
+            float y0 = y + (float) Math.sin(a0) * radius * tilt;
+            float x1 = (float) Math.cos(a1) * radius;
+            float z1 = (float) Math.sin(a1) * radius;
+            float y1 = y + (float) Math.sin(a1) * radius * tilt;
+
+            float nx0 = (float) Math.cos(a0);
+            float ny0 = (float) Math.sin(a0) * tilt;
+            float nz0 = (float) Math.sin(a0);
+            float nl0 = (float) Math.sqrt(nx0 * nx0 + ny0 * ny0 + nz0 * nz0);
+            nx0 /= nl0; ny0 /= nl0; nz0 /= nl0;
+            float nx1 = (float) Math.cos(a1);
+            float ny1 = (float) Math.sin(a1) * tilt;
+            float nz1 = (float) Math.sin(a1);
+            float nl1 = (float) Math.sqrt(nx1 * nx1 + ny1 * ny1 + nz1 * nz1);
+            nx1 /= nl1; ny1 /= nl1; nz1 /= nl1;
+
+            addColorQuad(glow, pose,
+                    x0 - nx0 * halfWidth, y0 - ny0 * halfWidth, z0 - nz0 * halfWidth,
+                    x0 + nx0 * halfWidth, y0 + ny0 * halfWidth, z0 + nz0 * halfWidth,
+                    x1 + nx1 * halfWidth, y1 + ny1 * halfWidth, z1 + nz1 * halfWidth,
+                    x1 - nx1 * halfWidth, y1 - ny1 * halfWidth, z1 - nz1 * halfWidth,
+                    color, alpha);
+        }
+    }
+
+    private static void drawGoldAuroraTrails(VertexConsumer glow, PoseStack.Pose pose,
+                                                double time, float alpha,
+                                                int gold, int orangeGold, int neonGold, int ivoryGold,
+                                                float lx, float ly, float lz,
+                                                float ux, float uy, float uz) {
+        final int ribbonCount = 3;
+        final int samples = 72;
+
+        for (int ribbon = 0; ribbon < ribbonCount; ribbon++) {
+            float phase = ribbon * TAU / ribbonCount;
+            for (int segment = 0; segment < samples - 1; segment++) {
+                float along0 = segment / (float) (samples - 1);
+                float along1 = (segment + 1.0f) / (samples - 1);
+                float angle0 = (float) (time * 0.52 + phase + along0 * TAU * 1.62);
+                float angle1 = (float) (time * 0.52 + phase + along1 * TAU * 1.62);
+
+                float wave0 = (float) Math.sin(time * 1.1 + along0 * 8.0 + phase);
+                float wave1 = (float) Math.sin(time * 1.1 + along1 * 8.0 + phase);
+                float y0 = 0.06f + along0 * 2.28f + wave0 * 0.055f;
+                float y1 = 0.06f + along1 * 2.28f + wave1 * 0.055f;
+                float radius0 = 0.62f + 0.065f * (float) Math.sin(time * 0.72 + phase + along0 * 6.0f);
+                float radius1 = 0.62f + 0.065f * (float) Math.sin(time * 0.72 + phase + along1 * 6.0f);
+                float x0 = (float) Math.cos(angle0) * radius0;
+                float z0 = (float) Math.sin(angle0) * radius0;
+                float x1 = (float) Math.cos(angle1) * radius1;
+                float z1 = (float) Math.sin(angle1) * radius1;
+
+                float tx = x1 - x0, ty = y1 - y0, tz = z1 - z0;
+                float tl = (float) Math.sqrt(tx * tx + ty * ty + tz * tz);
+                if (tl < 1.0e-5f) continue;
+                tx /= tl; ty /= tl; tz /= tl;
+
+                float projection = lx * tx + ly * ty + lz * tz;
+                float sx = lx - tx * projection;
+                float sy = ly - ty * projection;
+                float sz = lz - tz * projection;
+                float sl = (float) Math.sqrt(sx * sx + sy * sy + sz * sz);
+                if (sl < 1.0e-4f) {
+                    projection = ux * tx + uy * ty + uz * tz;
+                    sx = ux - tx * projection;
+                    sy = uy - ty * projection;
+                    sz = uz - tz * projection;
+                    sl = (float) Math.sqrt(sx * sx + sy * sy + sz * sz);
+                }
+                if (sl < 1.0e-4f) continue;
+                sx /= sl; sy /= sl; sz /= sl;
+
+                float taper0 = (float) Math.pow(Math.max(0.0f, Math.sin(Math.PI * along0)), 0.42);
+                float taper1 = (float) Math.pow(Math.max(0.0f, Math.sin(Math.PI * along1)), 0.42);
+                float shimmer0 = 0.84f + 0.16f * (float) Math.sin(time * 2.4 + phase + along0 * 11.0f);
+                float shimmer1 = 0.84f + 0.16f * (float) Math.sin(time * 2.4 + phase + along1 * 11.0f);
+                float width0 = (0.018f + 0.092f * taper0) * shimmer0;
+                float width1 = (0.018f + 0.092f * taper1) * shimmer1;
+
+                float outer0 = width0;
+                float outer1 = width1;
+                float middle0 = width0 * 0.57f;
+                float middle1 = width1 * 0.57f;
+                float core0 = width0 * 0.16f;
+                float core1 = width1 * 0.16f;
+
+                float fade0 = 0.35f + 0.65f * taper0;
+                float fade1 = 0.35f + 0.65f * taper1;
+                int sheetColor = mix(orangeGold, gold,
+                        0.50f + 0.50f * (float) Math.sin(time * 0.55 + phase + along0 * 5.0f));
+                int sheetAlpha = clamp8(Math.round(alpha * 56.0f * fade0));
+                int bodyAlpha = clamp8(Math.round(alpha * 135.0f * fade0));
+                int coreAlpha = clamp8(Math.round(alpha * 232.0f * fade0));
+
+                addColorQuad(glow, pose,
+                        x0 - sx * outer0, y0 - sy * outer0, z0 - sz * outer0,
+                        x0 + sx * outer0, y0 + sy * outer0, z0 + sz * outer0,
+                        x1 + sx * outer1, y1 + sy * outer1, z1 + sz * outer1,
+                        x1 - sx * outer1, y1 - sy * outer1, z1 - sz * outer1,
+                        sheetColor, sheetAlpha);
+                addColorQuad(glow, pose,
+                        x0 - sx * middle0, y0 - sy * middle0, z0 - sz * middle0,
+                        x0 + sx * middle0, y0 + sy * middle0, z0 + sz * middle0,
+                        x1 + sx * middle1, y1 + sy * middle1, z1 + sz * middle1,
+                        x1 - sx * middle1, y1 - sy * middle1, z1 - sz * middle1,
+                        neonGold, bodyAlpha);
+                addColorQuad(glow, pose,
+                        x0 - sx * core0, y0 - sy * core0, z0 - sz * core0,
+                        x0 + sx * core0, y0 + sy * core0, z0 + sz * core0,
+                        x1 + sx * core1, y1 + sy * core1, z1 + sz * core1,
+                        x1 - sx * core1, y1 - sy * core1, z1 - sz * core1,
+                        ivoryGold, coreAlpha);
+
+                // Two hairline aurora filaments give each translucent sheet its northern-light shimmer.
+                if ((segment & 1) == 0) {
+                    float offset0 = width0 * 0.27f;
+                    float offset1 = width1 * 0.27f;
+                    addColorQuad(glow, pose,
+                            x0 - sx * offset0 - sx * 0.006f, y0 - sy * offset0 - sy * 0.006f, z0 - sz * offset0 - sz * 0.006f,
+                            x0 - sx * offset0 + sx * 0.006f, y0 - sy * offset0 + sy * 0.006f, z0 - sz * offset0 + sz * 0.006f,
+                            x1 - sx * offset1 + sx * 0.006f, y1 - sy * offset1 + sy * 0.006f, z1 - sz * offset1 + sz * 0.006f,
+                            x1 - sx * offset1 - sx * 0.006f, y1 - sy * offset1 - sy * 0.006f, z1 - sz * offset1 - sz * 0.006f,
+                            ivoryGold, clamp8(Math.round(alpha * 125.0f * fade0)));
+                }
+            }
+        }
     }
 
     private static void drawGoldBodyRibbons(VertexConsumer glow, PoseStack.Pose pose, double time,
@@ -619,7 +808,7 @@ public final class ApexSelfAura {
     // -------------------------------------------------------------------------
 
     private static void updateParticles(double time, double dt, float intensity, ApexAuraStyle style) {
-        if (style == ApexAuraStyle.GOLD_REDEMPTION) {
+        if (style == ApexAuraStyle.GOLD_REDEMPTION || style == ApexAuraStyle.GLASS_FORM) {
             for (Particle particle : PARTICLES) particle.active = false;
             return;
         }
@@ -682,7 +871,8 @@ public final class ApexSelfAura {
                                       double time, float alpha,
                                       float lx, float ly, float lz, float ux, float uy, float uz,
                                       boolean firstPerson, ApexAuraStyle style) {
-        if (style == ApexAuraStyle.GOLD_REDEMPTION || !ApexAuraPipelines.available()) return;
+        if (style == ApexAuraStyle.GOLD_REDEMPTION || style == ApexAuraStyle.GLASS_FORM
+                || !ApexAuraPipelines.available()) return;
         int limit = firstPerson ? 12 : MAX_PARTICLES;
         for (int i = 0; i < limit; i++) {
             Particle p = PARTICLES[i];
