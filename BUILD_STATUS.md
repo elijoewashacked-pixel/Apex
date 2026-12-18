@@ -1,46 +1,35 @@
-# Apex Visual Client — Build Status
+# APEX Visual Client — Build Status
 
 - Target Minecraft: 1.21.11
 - Java: 21
 - Current version: 0.7.0-alpha
-- Gradle/Loom versions: pinned in the root build files
-- Working branch: `visual-client-redesign` (the `main` branch is untouched)
+- Working branch: `third-person-freelook-fullbright`
+- The `main` branch is not modified by this work.
 
-## Implemented
+## Implemented source features
 
-- Converted the branch to a visual-only client and removed the old gameplay/anti-cheat implementation from this build branch.
-- Six-section circular navigation with precomputed scanline and border geometry, click-only page selection, non-shifting hover feedback, animated page transitions, cached icon ItemStacks, and proportional full-screen scaling with matching mouse hit-testing for high GUI scales.
-- Ten material themes, independent accent/secondary color palettes, smoked translucent glass surfaces with layered rims and highlights, frosted styling across controls/theme/preset/performance cards, and an optional Minecraft background-blur pass.
-- Customizable FPS/coordinate/ping/world-time/biome HUD with text-only default, optional per-element background panel, dynamic two-color fade, visibility fade, shared opacity, and independent per-element X/Y/scale settings; each element is clamped to the visible screen.
-- Optional theme-colored custom crosshair with dot, plus, ring, and square styles, adjustable size/gap/thickness/opacity, cached ring geometry, and HUD-editor preview; vanilla crosshair is replaced only while this option is enabled.
-- HUD FPS, coordinates, ping, world-time, and biome text sampling is throttled to 10 updates per second rather than formatting values every rendered frame; text shadows follow the HUD's fade transition.
-- Settings controls are cached until the selected page or a setting changes; preset-file existence and FPS history statistics are cached instead of recalculated on every GUI frame.
-- Radial icons, center-disc spans, and rounded-corner insets are precomputed to reduce repeated menu rendering math.
-- Draggable settings sliders and a live HUD canvas that lets users drag the HUD element into position with edge/center snapping; the HUD settings list scrolls independently on shorter displays, and preferences are written when the interaction finishes rather than on every drag event.
-- Independent main-hand and off-hand first-person position/rotation/scale transforms, configurable forward/back swing animation, and a dedicated transparent live editor overlay with immediate controls and temporary Apex HUD/crosshair suppression.
-- Live 3D player/held-item reference preview on the viewmodel page.
-- Performance panel detects Sodium, Lithium, FerriteCore, ImmediatelyFast, EntityCulling, ModernFix, Dynamic FPS, and VulkanMod when installed; it also plots a rolling 30-second in-world FPS history and reports current, average, and low samples. History is reset on disconnect to avoid carrying stale readings into a new world. The monitor pauses sampling while menus are open so the dashboard does not measure its own UI cost.
-- Performance controls adjust vanilla render distance, simulation distance, entity distance scaling, FPS cap, VSync, cloud quality, particle density, entity shadows, and ambient occlusion; the performance panel scrolls within a clipped viewport.
-- One-click Max FPS, Balanced, and Visuals profiles also set FPS cap, VSync, cloud quality, particle density, entity shadows, and ambient occlusion.
-- Three persistent visual preset slots with save/load controls.
-- Optional adaptive render-distance controller with target FPS, minimum/maximum bounds, sustained-load thresholds, and cooldown. Off by default.
-- All old gameplay-module registries, combat/movement logic, ESP renderers, and anti-cheat/server-plugin source removed from this branch.
+- Six-section visual studio with GTA-style radial navigation or Studio tabs.
+- Ten backend-neutral material themes, independent accent and secondary palettes, plus optional Minecraft menu background blur.
+- Shader-backed Liquid Glass was removed: its renderer class, three fragment shaders, and panel capture path are no longer used. The former first theme is now Satin Acrylic; the other translucent themes use ordinary Minecraft GUI drawing.
+- Shared GUI appearance controls for surface opacity and corner roundness.
+- Lightweight UI mode that skips decorative shadows, reduces selected animation work, and suppresses menu blur.
+- HUD editor with independently configurable FPS, coordinates, ping, world time, and biome widgets; drag placement, alignment snapping, scale, opacity, color, and per-widget background options.
+- Live viewmodel editor with main-hand/off-hand position and rotation settings, scale, and swing intensity.
+- Optional cosmetic aura; its vanilla render-pipeline accessor remains registered for the aura only, not for Liquid Glass.
+- Third-person Freelook and Fullbright source implementations.
+- Performance page with Competitive, Balanced, and Visuals graphics profiles; adaptive render distance; optimization-mod detection; 30-second FPS history; and current/average/low FPS plus derived frame-time readings.
+- Contrast diagnostic caching, precomputed rounded-corner masks, and Lightweight UI rendering reductions.
 
-## CI verification
+## CI and release verification
 
-- GitHub Actions run `#148` passed for commit `1755c97f69d24dae8a5c52152cb09582f0e22af3`; Java 21 Gradle compilation, runtime JAR packaging, and artifact upload succeeded.
-- Verified artifact: `ApexClient-0.7.0-alpha`, 71,448 bytes, SHA-256 `8d7df33eb41767f10bd20bedc7affc51ca3e6c849f6787355bf0a9b9806e5c0f`.
+Always check the GitHub Actions run for the exact latest branch commit before using an artifact. A successful compile/JAR packaging run does not replace in-game smoke tests or measured performance comparisons.
 
-- GitHub Actions run `#146` passed for commit `82d919311725e0d90fc02884094528859fb3ce32`; Gradle compilation, runtime JAR packaging, and artifact upload all succeeded.
-- Verified artifact: `ApexClient-0.7.0-alpha`, 60,482 bytes, SHA-256 `1e6de3803a100187c1e7f7dddaa6a14c69a7972ed247fab0cbc93689385fca18`.
-- Run `#145` also passed for the proportional full-screen scaling and pointer hit-testing update. Runs `#137`–`#146` passed for the recent HUD, crosshair, and responsive UI work.
-- CI validates compilation and JAR packaging; it does not replace in-game smoke testing or measured performance comparisons.
+## Still requires manual Minecraft testing
 
-## Still pending before release
+- Third-person camera orbit and independent player-body direction.
+- Fullbright lightmap behavior across worlds, menus, and different lighting conditions.
+- UI appearance, mouse hit-testing, and HUD/viewmodel editor interaction at multiple GUI scales.
+- VulkanMod compatibility and FPS/frame-time comparisons on a representative mod set.
+- Confirmation that visual profiles behave sensibly across different display refresh rates and hardware.
 
-- In-game check of screen layout at multiple GUI scales and aspect ratios.
-- In-game verification of the viewmodel mixin and 3D player preview.
-- Manual performance comparison on target hardware and a representative mod set.
-- Localized per-panel refraction is not implemented; the UI uses Minecraft's built-in scene blur plus translucent layered glass surfaces. In-game interaction/rendering smoke tests remain required.
-
-Do not treat this alpha as release-ready until CI and in-game testing pass.
+APEX does not promise a specific FPS increase. Results depend on the GPU, CPU, driver, display cap, resource packs, shaders, world, and other installed mods.
