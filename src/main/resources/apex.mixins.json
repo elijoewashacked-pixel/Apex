@@ -3,7 +3,8 @@
   "package": "com.apex.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "ItemInHandRendererMixin"
+    "ItemInHandRendererMixin",
+    "GuiMixin"
   ],
   "injectors": {
     "defaultRequire": 1

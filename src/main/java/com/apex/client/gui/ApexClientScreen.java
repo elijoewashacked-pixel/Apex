@@ -1,6 +1,7 @@
 package com.apex.client.gui;
 
 import com.apex.client.VisualSettings;
+import com.apex.client.ApexCrosshair;
 import com.apex.client.config.ClientConfig;
 import com.apex.client.optimization.PerformanceMonitor;
 import net.fabricmc.loader.api.FabricLoader;
@@ -406,6 +407,11 @@ public final class ApexClientScreen extends Screen {
             g.drawString(font, hudPreviewPingText, hudPreviewElementX + 5,
                     hudPreviewElementY + previewLineY, VisualSettings.secondaryColor, false);
         }
+        if (VisualSettings.customCrosshairEnabled) {
+            ApexCrosshair.drawPreview(g,
+                    hudPreviewCanvasX + hudPreviewCanvasW / 2,
+                    hudPreviewCanvasY + hudPreviewCanvasH / 2);
+        }
         if (hovered || draggingHudPreview) {
             round(g, hudPreviewElementX - 2, hudPreviewElementY - 2,
                     hudPreviewElementX + hudPreviewElementW + 2,
@@ -519,8 +525,8 @@ public final class ApexClientScreen extends Screen {
         int y = selectedPage == 0 ? detailY + 178
                 : selectedPage == 2 ? detailY + 211
                 : selectedPage == 5 ? detailY + PERFORMANCE_CONTROLS_TOP - performanceScroll : detailY + 63;
-        int h = selectedPage == 5 ? PERFORMANCE_ROW_HEIGHT : 27;
-        int gap = selectedPage == 5 ? PERFORMANCE_ROW_GAP : 4;
+        int h = selectedPage == 5 ? PERFORMANCE_ROW_HEIGHT : selectedPage == 0 ? 22 : 27;
+        int gap = selectedPage == 5 || selectedPage == 0 ? 2 : 4;
 
         switch (selectedPage) {
             case 0 -> {
@@ -545,6 +551,21 @@ public final class ApexClientScreen extends Screen {
                 y += h + gap;
                 addToggle(x, y, w, h, "Show ping", VisualSettings.hudShowPing,
                         value -> VisualSettings.hudShowPing = value);
+                y += h + gap;
+                addToggle(x, y, w, h, "Custom crosshair", VisualSettings.customCrosshairEnabled,
+                        value -> VisualSettings.customCrosshairEnabled = value);
+                y += h + gap;
+                addCycleControl(x, y, w, h, "Reticle style",
+                        switch (VisualSettings.crosshairStyle) {
+                            case 0 -> "DOT";
+                            case 1 -> "PLUS";
+                            case 2 -> "RING";
+                            default -> "SQUARE";
+                        },
+                        () -> VisualSettings.crosshairStyle = (VisualSettings.crosshairStyle + 1) % 4);
+                y += h + gap;
+                addSlider(x, y, w, h, "Reticle size", VisualSettings.crosshairSize, 3, 14,
+                        value -> VisualSettings.crosshairSize = (float) value);
                 y += h + gap;
                 addSlider(x, y, w, h, "HUD opacity", VisualSettings.hudOpacity, 0.0, 1.0,
                         value -> VisualSettings.hudOpacity = (float) value);
@@ -1335,6 +1356,9 @@ public final class ApexClientScreen extends Screen {
             VisualSettings.hudShowFps = true;
             VisualSettings.hudShowCoordinates = true;
             VisualSettings.hudShowPing = true;
+            VisualSettings.customCrosshairEnabled = false;
+            VisualSettings.crosshairStyle = 1;
+            VisualSettings.crosshairSize = 7.0f;
             VisualSettings.hudOpacity = 0.72f;
             VisualSettings.hudScale = 1.0f;
             VisualSettings.hudX = 14;

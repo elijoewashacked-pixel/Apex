@@ -22,6 +22,11 @@ public final class PerformanceMonitor {
         long now = System.nanoTime();
         if (client.player == null || client.level == null) {
             latestFps = 0;
+            nextIndex = 0;
+            count = 0;
+            averageFps = 0;
+            minimumFps = 0;
+            maximumFps = 0;
             nextSampleNanos = now + SAMPLE_INTERVAL_NANOS;
             return;
         }
