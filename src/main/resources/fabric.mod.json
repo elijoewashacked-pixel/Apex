@@ -22,8 +22,5 @@
   "recommends": {
     "polydium": "*",
     "sodium": "*"
-  },
-  "suggests": {
-    "hotwire": "*"
   }
 }
