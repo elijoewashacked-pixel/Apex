@@ -37,48 +37,57 @@ public final class ApexCrosshair {
     /** Shared by the in-game renderer and the HUD editor preview. */
     public static void drawPreview(GuiGraphics graphics, int centerX, int centerY) {
         int size = Math.round(VisualSettings.crosshairSize);
+        int gap = Math.round(VisualSettings.crosshairGap);
+        int thickness = Math.max(1, Math.round(VisualSettings.crosshairThickness));
         int color = VisualSettings.accentColor;
+        int alpha = Math.round(VisualSettings.crosshairOpacity * 255.0f);
         switch (VisualSettings.crosshairStyle) {
             case 0 -> {
-                drawOutlinedRect(graphics, centerX - 1, centerY - 1,
-                        centerX + 2, centerY + 2, color);
+                drawOutlinedRect(graphics, centerX - thickness, centerY - thickness,
+                        centerX + thickness + 1, centerY + thickness + 1, color, alpha);
             }
             case 1 -> {
-                int gap = 2;
-                drawOutlinedRect(graphics, centerX - gap - size, centerY - 1,
-                        centerX - gap, centerY + 1, color);
-                drawOutlinedRect(graphics, centerX + gap, centerY - 1,
-                        centerX + gap + size, centerY + 1, color);
-                drawOutlinedRect(graphics, centerX - 1, centerY - gap - size,
-                        centerX + 1, centerY - gap, color);
-                drawOutlinedRect(graphics, centerX - 1, centerY + gap,
-                        centerX + 1, centerY + gap + size, color);
+                drawOutlinedRect(graphics, centerX - gap - size, centerY - thickness / 2,
+                        centerX - gap, centerY + (thickness + 1) / 2, color, alpha);
+                drawOutlinedRect(graphics, centerX + gap, centerY - thickness / 2,
+                        centerX + gap + size, centerY + (thickness + 1) / 2, color, alpha);
+                drawOutlinedRect(graphics, centerX - thickness / 2, centerY - gap - size,
+                        centerX + (thickness + 1) / 2, centerY - gap, color, alpha);
+                drawOutlinedRect(graphics, centerX - thickness / 2, centerY + gap,
+                        centerX + (thickness + 1) / 2, centerY + gap + size, color, alpha);
             }
             case 2 -> {
                 for (int[] point : RING_POINTS) {
                     int offsetX = Math.round(point[0] * size / 10.0f);
                     int offsetY = Math.round(point[1] * size / 10.0f);
-                    drawOutlinedRect(graphics, centerX + offsetX - 1, centerY + offsetY - 1,
-                            centerX + offsetX + 1, centerY + offsetY + 1, color);
+                    drawOutlinedRect(graphics, centerX + offsetX - thickness / 2,
+                            centerY + offsetY - thickness / 2,
+                            centerX + offsetX + (thickness + 1) / 2,
+                            centerY + offsetY + (thickness + 1) / 2, color, alpha);
                 }
             }
             default -> {
-                int thickness = 2;
-                drawOutlinedRect(graphics, centerX - size, centerY - size,
-                        centerX + size + 1, centerY - size + thickness, color);
-                drawOutlinedRect(graphics, centerX - size, centerY + size - thickness + 1,
-                        centerX + size + 1, centerY + size + 1, color);
-                drawOutlinedRect(graphics, centerX - size, centerY - size,
-                        centerX - size + thickness, centerY + size + 1, color);
-                drawOutlinedRect(graphics, centerX + size - thickness + 1, centerY - size,
-                        centerX + size + 1, centerY + size + 1, color);
+                int half = size;
+                int inner = Math.max(1, thickness);
+                drawOutlinedRect(graphics, centerX - half, centerY - half,
+                        centerX + half + 1, centerY - half + inner, color, alpha);
+                drawOutlinedRect(graphics, centerX - half, centerY + half - inner + 1,
+                        centerX + half + 1, centerY + half + 1, color, alpha);
+                drawOutlinedRect(graphics, centerX - half, centerY - half,
+                        centerX - half + inner, centerY + half + 1, color, alpha);
+                drawOutlinedRect(graphics, centerX + half - inner + 1, centerY - half,
+                        centerX + half + 1, centerY + half + 1, color, alpha);
             }
         }
     }
 
     private static void drawOutlinedRect(GuiGraphics graphics,
-                                         int x1, int y1, int x2, int y2, int color) {
-        graphics.fill(x1 - 1, y1 - 1, x2 + 1, y2 + 1, 0xD9000000);
-        graphics.fill(x1, y1, x2, y2, color);
+                                         int x1, int y1, int x2, int y2,
+                                         int color, int alpha) {
+        int outlineAlpha = Math.round(alpha * 0.72f);
+        graphics.fill(x1 - 1, y1 - 1, x2 + 1, y2 + 1,
+                (outlineAlpha << 24) | 0x000000);
+        graphics.fill(x1, y1, x2, y2,
+                (alpha << 24) | (color & 0x00FFFFFF));
     }
 }

@@ -32,6 +32,9 @@ public final class VisualSettings {
     public static boolean customCrosshairEnabled = false;
     public static int crosshairStyle = 1;
     public static float crosshairSize = 7.0f;
+    public static float crosshairGap = 2.0f;
+    public static float crosshairThickness = 2.0f;
+    public static float crosshairOpacity = 1.0f;
     public static float hudOpacity = 0.72f;
     public static float hudScale = 1.0f;
     public static int hudX = 14;
@@ -74,6 +77,9 @@ public final class VisualSettings {
         hudY = Math.max(0, Math.min(10000, hudY));
         crosshairStyle = Math.max(0, Math.min(3, crosshairStyle));
         crosshairSize = clamp(crosshairSize, 3.0f, 14.0f);
+        crosshairGap = clamp(crosshairGap, 0.0f, 8.0f);
+        crosshairThickness = clamp(crosshairThickness, 1.0f, 4.0f);
+        crosshairOpacity = clamp(crosshairOpacity, 0.10f, 1.0f);
         animationSpeed = clamp(animationSpeed, 0.15f, 2.5f);
         adaptiveTargetFps = Math.max(30, Math.min(360, adaptiveTargetFps));
         adaptiveMinRenderDistance = Math.max(2, Math.min(32, adaptiveMinRenderDistance));

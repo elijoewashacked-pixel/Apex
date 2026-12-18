@@ -36,7 +36,7 @@ public final class ApexClientScreen extends Screen {
     private static final int HUD_CONTROL_VIEW_TOP = 197;
     private static final int HUD_CONTROL_ROW_HEIGHT = 21;
     private static final int HUD_CONTROL_ROW_GAP = 1;
-    private static final int HUD_CONTROL_COUNT = 16;
+    private static final int HUD_CONTROL_COUNT = 19;
     private static final int MAX_CACHED_CORNER_RADIUS = 24;
     private static final int[][] ROUND_CORNER_INSETS = buildRoundCornerInsets();
     private static final int[][] CENTER_DISC_OUTER = buildDiscSpans(INNER_RADIUS - 5);
@@ -648,6 +648,15 @@ public final class ApexClientScreen extends Screen {
                 addSlider(x, y, w, h, "Reticle size", VisualSettings.crosshairSize, 3, 14,
                         value -> VisualSettings.crosshairSize = (float) value);
                 y += h + gap;
+                addSlider(x, y, w, h, "Reticle gap", VisualSettings.crosshairGap, 0, 8,
+                        value -> VisualSettings.crosshairGap = (float) value);
+                y += h + gap;
+                addSlider(x, y, w, h, "Reticle thickness", VisualSettings.crosshairThickness, 1, 4,
+                        value -> VisualSettings.crosshairThickness = (float) value);
+                y += h + gap;
+                addSlider(x, y, w, h, "Reticle opacity", VisualSettings.crosshairOpacity, 0.1, 1.0,
+                        value -> VisualSettings.crosshairOpacity = (float) value);
+                y += h + gap;
                 addSlider(x, y, w, h, "HUD opacity", VisualSettings.hudOpacity, 0.0, 1.0,
                         value -> VisualSettings.hudOpacity = (float) value);
                 y += h + gap;
@@ -834,7 +843,8 @@ public final class ApexClientScreen extends Screen {
                 || label.equals("Simulation distance (chunks)")
                 || label.equals("FPS limit") || label.equals("Adaptive target FPS")
                 || label.equals("Minimum render distance")
-                || label.equals("Maximum render distance") || label.equals("Reticle size");
+                || label.equals("Maximum render distance") || label.equals("Reticle size")
+                || label.equals("Reticle gap") || label.equals("Reticle thickness");
         String displayValue = label.equals("FPS limit") && value >= 260.0
                 ? "UNLIMITED"
                 : wholeNumber ? Integer.toString((int) Math.round(value))
@@ -1484,6 +1494,9 @@ public final class ApexClientScreen extends Screen {
             VisualSettings.customCrosshairEnabled = false;
             VisualSettings.crosshairStyle = 1;
             VisualSettings.crosshairSize = 7.0f;
+            VisualSettings.crosshairGap = 2.0f;
+            VisualSettings.crosshairThickness = 2.0f;
+            VisualSettings.crosshairOpacity = 1.0f;
             VisualSettings.hudOpacity = 0.72f;
             VisualSettings.hudScale = 1.0f;
             VisualSettings.hudX = 14;

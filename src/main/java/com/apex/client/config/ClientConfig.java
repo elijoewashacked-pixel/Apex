@@ -41,6 +41,9 @@ public final class ClientConfig {
             root.addProperty("customCrosshairEnabled", VisualSettings.customCrosshairEnabled);
             root.addProperty("crosshairStyle", VisualSettings.crosshairStyle);
             root.addProperty("crosshairSize", VisualSettings.crosshairSize);
+            root.addProperty("crosshairGap", VisualSettings.crosshairGap);
+            root.addProperty("crosshairThickness", VisualSettings.crosshairThickness);
+            root.addProperty("crosshairOpacity", VisualSettings.crosshairOpacity);
             root.addProperty("hudOpacity", VisualSettings.hudOpacity);
             root.addProperty("hudScale", VisualSettings.hudScale);
             root.addProperty("hudX", VisualSettings.hudX);
@@ -130,6 +133,9 @@ public final class ClientConfig {
             VisualSettings.customCrosshairEnabled = bool(root, "customCrosshairEnabled", VisualSettings.customCrosshairEnabled);
             VisualSettings.crosshairStyle = integer(root, "crosshairStyle", VisualSettings.crosshairStyle);
             VisualSettings.crosshairSize = decimal(root, "crosshairSize", VisualSettings.crosshairSize);
+            VisualSettings.crosshairGap = decimal(root, "crosshairGap", VisualSettings.crosshairGap);
+            VisualSettings.crosshairThickness = decimal(root, "crosshairThickness", VisualSettings.crosshairThickness);
+            VisualSettings.crosshairOpacity = decimal(root, "crosshairOpacity", VisualSettings.crosshairOpacity);
             VisualSettings.hudOpacity = decimal(root, "hudOpacity", VisualSettings.hudOpacity);
             VisualSettings.hudScale = decimal(root, "hudScale", VisualSettings.hudScale);
             VisualSettings.hudX = integer(root, "hudX", VisualSettings.hudX);
