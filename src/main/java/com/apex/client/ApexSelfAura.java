@@ -51,6 +51,7 @@ public final class ApexSelfAura {
 
     public static void register() {
         ApexAuraPipelines.initialize();
+        ApexPlayerAuraLayer.register();
         WorldRenderEvents.AFTER_ENTITIES.register(ApexSelfAura::render);
     }
 
