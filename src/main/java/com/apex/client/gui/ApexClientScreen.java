@@ -437,7 +437,7 @@ public final class ApexClientScreen extends Screen {
                     38, 22);
         }
         int color = element.useThemeColor ? VisualSettings.accentColor : element.textColor;
-        g.drawString(font, label, x + 5, rowY, 0xFF8095AC, true);
+        g.drawString(font, label, x + 5, rowY, ApexTheme.current().textMuted(), true);
         g.drawString(font, text, x + width - font.width(text) - 5, rowY,
                 withAlpha(color, Math.round(element.opacity * 255.0f)), true);
     }
@@ -1101,7 +1101,7 @@ public final class ApexClientScreen extends Screen {
         g.fill(x + 1, y + 1, x + w - 1, y + 2,
                 withAlpha(active ? VisualSettings.accentColor : 0xFFFFFFFF, 100));
         g.drawString(font, title, x + 10, y + 8,
-                active ? 0xFFF5FAFF : 0xFFFFD2D2, true);
+                active ? ApexTheme.current().textPrimary() : ApexTheme.current().textPrimary(), true);
         String clipped = font.width(subtitle) > w - 20
                 ? font.plainSubstrByWidth(subtitle, w - 24) : subtitle;
         g.drawString(font, clipped, x + 10, y + 27, ApexTheme.current().textSecondary(), true);

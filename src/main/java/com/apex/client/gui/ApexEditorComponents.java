@@ -55,7 +55,7 @@ public final class ApexEditorComponents {
                 if (w > 2 * r + 4) g.fillGradient(x1 + r + 2, y1 + 1, x2 - r - 2,
                         y1 + Math.max(2, h / 2), withAlpha(theme.specularColor(), theme.specularAlpha()),
                         withAlpha(theme.hazeColor(), 0));
-                drawBorder(g, x1, y1, x2, y2, r, theme, Math.max(16, theme.borderWidth()));
+                drawBorder(g, x1, y1, x2, y2, r, theme, theme.borderWidth());
             }
             case 2 -> {
                 drawRounded(g, x1, y1, x2, y2, r, withAlpha(face, theme.surfaceAlpha()));

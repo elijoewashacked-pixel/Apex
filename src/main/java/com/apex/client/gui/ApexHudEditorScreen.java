@@ -97,18 +97,18 @@ public final class ApexHudEditorScreen extends Screen {
         ApexEditorComponents.drawGlassSurface(g, panelX, panelY, panelX + panelW,
                 panelY + panelH, 16, 0xD50A1422, 66, 42, VisualSettings.accentColor);
         g.drawString(font, "APEX  /  HUD STUDIO", panelX + 15, panelY + 12,
-                0xFFF1F7FF, true);
+                ApexTheme.current().textPrimary(), true);
         g.drawString(font, "LIVE ELEMENT EDITOR  ·  GTA-STYLE RADIAL NAVIGATION",
                 panelX + 15, panelY + 29, ApexTheme.current().textSecondary(), true);
         ApexEditorComponents.drawPill(g, font, panelX + panelW - 76,
                 panelY + 10, 62, 22, "DONE", false, VisualSettings.accentColor);
 
         g.fill(panelX + 12, panelY + 43, panelX + panelW - 12,
-                panelY + 44, ApexEditorComponents.withAlpha(0xFFFFFFFF, 28));
+                panelY + 44, ApexEditorComponents.withAlpha(ApexTheme.current().specularColor(), Math.max(14, ApexTheme.current().specularAlpha() / 4)));
         g.drawString(font, "SELECTED HUD ELEMENT", inspectorX + 2, panelY + 54,
                 ApexTheme.current().textSecondary(), true);
         g.drawString(font, selected.label(), inspectorX + 2, panelY + 70,
-                0xFFF1F7FF, true);
+                ApexTheme.current().textPrimary(), true);
         Rect enabled = toggleRect(Toggle.ENABLED);
         g.drawString(font, "VIS", enabled.x(), enabled.y() + 7, ApexTheme.current().textPrimary(), true);
         ApexEditorComponents.drawSwitch(g, enabled.x() + enabled.w() - 38,
@@ -123,7 +123,7 @@ public final class ApexHudEditorScreen extends Screen {
         g.drawString(font, "TAB cycles hidden items  ·  changes apply immediately",
                 panelX + 79, panelY + 107, ApexTheme.current().textSecondary(), true);
         g.fill(panelX + 12, panelY + 113, panelX + panelW - 12,
-                panelY + 114, ApexEditorComponents.withAlpha(0xFFFFFFFF, 26));
+                panelY + 114, ApexEditorComponents.withAlpha(ApexTheme.current().specularColor(), Math.max(12, ApexTheme.current().specularAlpha() / 5)));
 
         updateContentHeight();
         g.enableScissor(inspectorX + 2, contentTop,
@@ -137,7 +137,7 @@ public final class ApexHudEditorScreen extends Screen {
                     contentHeight, scroll, VisualSettings.accentColor);
         }
         g.fill(panelX + 12, panelY + panelH - 33, panelX + panelW - 12,
-                panelY + panelH - 32, ApexEditorComponents.withAlpha(0xFFFFFFFF, 28));
+                panelY + panelH - 32, ApexEditorComponents.withAlpha(ApexTheme.current().specularColor(), Math.max(14, ApexTheme.current().specularAlpha() / 4)));
         g.drawString(font, "ESC / DONE to return  ·  each HUD item saves independently",
                 panelX + 15, panelY + panelH - 22, ApexTheme.current().textSecondary(), true);
 
@@ -179,7 +179,7 @@ public final class ApexHudEditorScreen extends Screen {
 
         int alignY = alignmentY();
         g.drawString(font, "TEXT ALIGNMENT", inspectorX + 10, alignY + 5,
-                0xFF9AAEC3, true);
+                ApexTheme.current().textSecondary(), true);
         String alignLabel = switch (settings().alignment) {
             case 1 -> "CENTER";
             case 2 -> "RIGHT";
@@ -191,7 +191,7 @@ public final class ApexHudEditorScreen extends Screen {
 
         int colorY = paletteY();
         g.drawString(font, "TEXT COLOR", inspectorX + 10, colorY - 16,
-                0xFF9AAEC3, true);
+                ApexTheme.current().textSecondary(), true);
         String mode = settings().useThemeColor ? "USING THEME" : "CUSTOM COLOR";
         g.drawString(font, mode, inspectorX + inspectorW - font.width(mode) - 10,
                 colorY - 16, VisualSettings.accentColor, true);
@@ -353,14 +353,8 @@ public final class ApexHudEditorScreen extends Screen {
             int color = COLORS[i];
             boolean active = !settings().useThemeColor && settings().textColor == color;
             boolean hovered = ApexEditorComponents.contains(mouseX, mouseY, x, y, cellW, 20);
-            if (active || hovered) {
-                ApexEditorComponents.drawGlassSurface(g, x - 2, y - 2,
-                        x + cellW + 2, y + 22, 5,
-                        active ? 0xB5324E66 : 0x79314459,
-                        active ? 82 : 44, 30, VisualSettings.accentColor);
-            }
-            ApexEditorComponents.drawRounded(g, x + 1, y + 1, x + cellW - 1, y + 19, 4, color);
-            if (active) g.fill(x + cellW / 2 - 3, y + 8, x + cellW / 2 + 3, y + 12, 0xFFFFFFFF);
+            ApexEditorComponents.drawSwatch(g, x + 1, y + 1, cellW - 2, 18,
+                    color, active, hovered);
         }
     }
 
@@ -388,16 +382,16 @@ public final class ApexHudEditorScreen extends Screen {
         g.fill(left, bottom - 1, right, bottom, line);
         g.fill(left, top, left + 1, bottom, line);
         g.fill(right - 1, top, right, bottom, line);
-        ApexEditorComponents.drawRounded(g, left - 1, top - 1, left + 3, top + 3, 1, 0xFFF2FAFF);
-        ApexEditorComponents.drawRounded(g, right - 3, top - 1, right + 1, top + 3, 1, 0xFFF2FAFF);
-        ApexEditorComponents.drawRounded(g, left - 1, bottom - 3, left + 3, bottom + 1, 1, 0xFFF2FAFF);
-        ApexEditorComponents.drawRounded(g, right - 3, bottom - 3, right + 1, bottom + 1, 1, 0xFFF2FAFF);
+        ApexEditorComponents.drawRounded(g, left - 1, top - 1, left + 3, top + 3, 1, ApexTheme.current().sliderKnob());
+        ApexEditorComponents.drawRounded(g, right - 3, top - 1, right + 1, top + 3, 1, ApexTheme.current().sliderKnob());
+        ApexEditorComponents.drawRounded(g, left - 1, bottom - 3, left + 3, bottom + 1, 1, ApexTheme.current().sliderKnob());
+        ApexEditorComponents.drawRounded(g, right - 3, bottom - 3, right + 1, bottom + 1, 1, ApexTheme.current().sliderKnob());
         String label = selected.label() + "  ·  DRAG TO MOVE";
         int labelY = Math.max(3, top - 13);
         ApexEditorComponents.drawGlassSurface(g, left, labelY - 2,
                 left + font.width(label) + 10, labelY + 10, 4,
                 0xD50A1422, 70, 36, VisualSettings.accentColor);
-        g.drawString(font, label, left + 5, labelY, 0xFFF1F7FF, true);
+        g.drawString(font, label, left + 5, labelY, ApexTheme.current().textPrimary(), true);
         drawAlignmentGuides(g);
     }
 
