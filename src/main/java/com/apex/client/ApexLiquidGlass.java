@@ -21,16 +21,15 @@ import net.minecraft.client.gui.render.state.BlitRenderState;
 import net.minecraft.resources.Identifier;
 import org.joml.Matrix3x2f;
 
-/**
- * Shader-backed liquid glass using a per-frame GPU copy of the live scene.
- * Each large panel applies rounded masking, lens refraction, local frost blur,
- * restrained chromatic separation and specular edge lighting. No CPU pixel readback.
- */
+/** Shared GPU backdrop capture for Liquid Glass and true blurred Frosted Glass panels. */
 public final class ApexLiquidGlass {
     private static final Identifier PIPELINE_ID = Identifier.fromNamespaceAndPath("apex", "liquid_glass");
+    private static final Identifier FROSTED_PIPELINE_ID = Identifier.fromNamespaceAndPath("apex", "frosted_glass");
     private static final Identifier FRAGMENT_SHADER = Identifier.fromNamespaceAndPath("apex", "core/liquid_glass");
+    private static final Identifier FROSTED_FRAGMENT_SHADER = Identifier.fromNamespaceAndPath("apex", "core/frosted_glass");
 
     private static RenderPipeline pipeline;
+    private static RenderPipeline frostedPipeline;
     private static GpuTexture backdropTexture;
     private static GpuTextureView backdropView;
     private static GpuSampler backdropSampler;
@@ -41,22 +40,36 @@ public final class ApexLiquidGlass {
     private ApexLiquidGlass() {}
 
     public static void initialize() {
-        if (pipeline != null) return;
-        pipeline = RenderPipelinesAccessor.apex$register(
-                RenderPipeline.builder(RenderPipelinesAccessor.apex$getGuiTexturedSnippet())
-                        .withLocation(PIPELINE_ID)
-                        .withFragmentShader(FRAGMENT_SHADER)
-                        .withBlend(BlendFunction.TRANSLUCENT)
-                        .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
-                        .withDepthWrite(false)
-                        .withCull(false)
-                        .build()
-        );
+        if (pipeline == null) {
+            pipeline = RenderPipelinesAccessor.apex$register(
+                    RenderPipeline.builder(RenderPipelinesAccessor.apex$getGuiTexturedSnippet())
+                            .withLocation(PIPELINE_ID)
+                            .withFragmentShader(FRAGMENT_SHADER)
+                            .withBlend(BlendFunction.TRANSLUCENT)
+                            .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+                            .withDepthWrite(false)
+                            .withCull(false)
+                            .build()
+            );
+        }
+        if (frostedPipeline == null) {
+            frostedPipeline = RenderPipelinesAccessor.apex$register(
+                    RenderPipeline.builder(RenderPipelinesAccessor.apex$getGuiTexturedSnippet())
+                            .withLocation(FROSTED_PIPELINE_ID)
+                            .withFragmentShader(FROSTED_FRAGMENT_SHADER)
+                            .withBlend(BlendFunction.TRANSLUCENT)
+                            .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+                            .withDepthWrite(false)
+                            .withCull(false)
+                            .build()
+            );
+        }
     }
 
-    /** Capture the world framebuffer before any glass surfaces are submitted. */
+    /** Captures once per screen frame; both material previews sample the same scene snapshot. */
     public static void captureBackdrop() {
-        if (!VisualSettings.liquidGlassEnabled || pipeline == null || !RenderSystem.isOnRenderThread()) return;
+        if (pipeline == null && frostedPipeline == null) return;
+        if (!RenderSystem.isOnRenderThread()) return;
 
         Minecraft client = Minecraft.getInstance();
         RenderTarget target = client.getMainRenderTarget();
@@ -71,7 +84,7 @@ public final class ApexLiquidGlass {
                 releaseBackdrop();
                 var device = RenderSystem.getDevice();
                 backdropTexture = device.createTexture(
-                        "APEX liquid glass scene snapshot",
+                        "APEX liquid and frosted glass scene snapshot",
                         GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING,
                         source.getFormat(), width, height, 1, 1
                 );
@@ -88,28 +101,42 @@ public final class ApexLiquidGlass {
         } catch (RuntimeException exception) {
             if (!warningLogged) {
                 warningLogged = true;
-                System.err.println("[Apex] Liquid Glass capture unavailable; using regular glass fallback: "
+                System.err.println("[Apex] Glass backdrop capture unavailable; using translucent fallback: "
                         + exception.getMessage());
             }
             releaseBackdrop();
         }
     }
 
-    /** Queues a custom textured GUI quad; false tells the caller to use its fallback surface. */
+    /** Liquid Glass: refracted edge, compact blur, and bright specular highlights. */
     public static boolean draw(GuiGraphics graphics, int x1, int y1, int x2, int y2,
                                float strength) {
-        if (pipeline == null || backdropView == null || backdropSampler == null
+        float level = VisualSettings.clamp(strength, 0.25f, 1.35f);
+        int alpha = Math.max(1, Math.min(255,
+                Math.round((0.70f + 0.22f * level) * 255.0f)));
+        return drawSnapshot(graphics, pipeline, x1, y1, x2, y2, alpha);
+    }
+
+    /** Frosted Glass: broad multi-tap blur with restrained 27% milky haze and no lensing. */
+    public static boolean drawFrosted(GuiGraphics graphics, int x1, int y1, int x2, int y2,
+                                      float blurStrength) {
+        float amount = VisualSettings.clamp(blurStrength / 100.0f, 0.0f, 1.0f);
+        int encodedStrength = Math.round((0.28f + amount * 0.72f) * 255.0f);
+        return drawSnapshot(graphics, frostedPipeline, x1, y1, x2, y2, encodedStrength);
+    }
+
+    private static boolean drawSnapshot(GuiGraphics graphics, RenderPipeline selectedPipeline,
+                                        int x1, int y1, int x2, int y2, int encodedStrength) {
+        if (selectedPipeline == null || backdropView == null || backdropSampler == null
                 || backdropView.isClosed() || x2 - x1 < 8 || y2 - y1 < 8) return false;
 
-        float level = VisualSettings.clamp(strength, 0.25f, 1.35f);
-        int alpha = Math.max(1, Math.min(255, Math.round((0.70f + 0.22f * level) * 255.0f)));
         Matrix3x2f pose = new Matrix3x2f(graphics.pose());
         ScreenRectangle bounds = new ScreenRectangle(x1, y1, x2 - x1, y2 - y1)
                 .transformAxisAligned(pose);
         BlitRenderState state = new BlitRenderState(
-                pipeline, TextureSetup.singleTexture(backdropView, backdropSampler), pose,
+                selectedPipeline, TextureSetup.singleTexture(backdropView, backdropSampler), pose,
                 x1, y1, x2, y2, 0.0f, 1.0f, 0.0f, 1.0f,
-                (alpha << 24) | 0x00FFFFFF, null, bounds
+                (encodedStrength << 24) | 0x00FFFFFF, null, bounds
         );
         ((GuiGraphicsAccessor) graphics).apex$getGuiRenderState().submitBlitToCurrentLayer(state);
         return true;
