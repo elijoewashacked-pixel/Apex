@@ -1,6 +1,5 @@
 package com.apex.client.gui;
 
-import com.apex.client.ApexLiquidGlass;
 import com.apex.client.ApexAuraStyle;
 import com.apex.client.VisualSettings;
 import com.apex.client.HudElementId;
@@ -62,7 +61,7 @@ public final class ApexClientScreen extends Screen {
     };
     private static final boolean[] PERFORMANCE_MODS_INSTALLED = detectPerformanceMods();
     private static final String[] THEME_LABELS = {
-            "LIQUID GLASS", "FROSTED GLASS", "GLASSMORPHISM", "NEUMORPHISM",
+            "SATIN ACRYLIC", "FROSTED GLASS", "TRANSLUCENT GLASS", "NEUMORPHISM",
             "SKEUOMORPHIC", "FLAT DESIGN", "MATERIAL DESIGN", "CLAYMORPHISM",
             "AURORA UI", "HOLOGRAPHIC UI"
     };
@@ -206,7 +205,6 @@ public final class ApexClientScreen extends Screen {
                     ? 0x79050A14 : 0x9A050A14;
         };
         graphics.fill(0, 0, width, height, tint);
-        ApexLiquidGlass.captureBackdrop();
     }
 
     @Override
@@ -676,9 +674,11 @@ public final class ApexClientScreen extends Screen {
                 : selectedPage == 3 ? detailY + 124
                 : selectedPage == 5 ? detailY + PERFORMANCE_CONTROLS_TOP - performanceScroll : detailY + 63;
         int h = selectedPage == 5 ? PERFORMANCE_ROW_HEIGHT
-                : selectedPage == 0 ? HUD_CONTROL_ROW_HEIGHT : 27;
+                : selectedPage == 0 ? HUD_CONTROL_ROW_HEIGHT
+                : selectedPage == 3 ? 23 : 27;
         int gap = selectedPage == 5 ? PERFORMANCE_ROW_GAP
-                : selectedPage == 0 ? HUD_CONTROL_ROW_GAP : 4;
+                : selectedPage == 0 ? HUD_CONTROL_ROW_GAP
+                : selectedPage == 3 ? 2 : 4;
 
         switch (selectedPage) {
             case 0 -> {
@@ -772,14 +772,17 @@ public final class ApexClientScreen extends Screen {
                 addToggle(x, y, w, h, "Reduced motion", VisualSettings.reducedMotion,
                         value -> VisualSettings.reducedMotion = value);
                 y += h + gap;
-                addToggle(x, y, w, h, "Liquid Glass background blur", VisualSettings.glassBlur,
+                addToggle(x, y, w, h, "Menu background blur", VisualSettings.glassBlur,
                         value -> VisualSettings.glassBlur = value);
                 y += h + gap;
-                addToggle(x, y, w, h, "Liquid Glass shader panels", VisualSettings.liquidGlassEnabled,
-                        value -> VisualSettings.liquidGlassEnabled = value);
+                addSlider(x, y, w, h, "UI surface opacity", VisualSettings.uiSurfaceOpacity, 0.35, 1.0,
+                        value -> VisualSettings.uiSurfaceOpacity = (float) value);
                 y += h + gap;
-                addSlider(x, y, w, h, "Liquid Glass lens strength", VisualSettings.liquidGlassStrength, 0.25, 1.35,
-                        value -> VisualSettings.liquidGlassStrength = (float) value);
+                addSlider(x, y, w, h, "UI corner roundness", VisualSettings.uiCornerScale, 0.5, 1.5,
+                        value -> VisualSettings.uiCornerScale = (float) value);
+                y += h + gap;
+                addToggle(x, y, w, h, "Lightweight UI effects", VisualSettings.lightweightUi,
+                        value -> VisualSettings.lightweightUi = value);
                 y += h + gap;
                 addToggle(x, y, w, h, "Self cosmetic aura", VisualSettings.selfAuraEnabled,
                         value -> VisualSettings.selfAuraEnabled = value);
@@ -1223,7 +1226,10 @@ public final class ApexClientScreen extends Screen {
         int current = PerformanceMonitor.latestFps();
         int average = PerformanceMonitor.averageFps();
         int low = PerformanceMonitor.minimumFps();
-        String stats = "FPS  " + current + "     AVG  " + average + "     LOW  " + low;
+        String stats = String.format(java.util.Locale.ROOT,
+                "FPS %d   AVG %d   LOW %d   FRAME %.2f ms   AVG FRAME %.2f ms   PEAK %.2f ms",
+                current, average, low, PerformanceMonitor.latestFrameTimeMs(),
+                PerformanceMonitor.averageFrameTimeMs(), PerformanceMonitor.worstFrameTimeMs());
         ApexEditorComponents.drawText(g, font, stats, x + 1, y + 76, ApexTheme.current().textSecondary(), ApexTheme.current());
         drawFpsHistory(g, x, y + 92, detailW - 28, 58);
 
@@ -1231,7 +1237,7 @@ public final class ApexClientScreen extends Screen {
                 ? "ADAPTIVE DISTANCE: ON" : "ADAPTIVE DISTANCE: OFF";
         ApexEditorComponents.drawText(g, font, adaptiveState, x + 1, y + 155,
                 ApexTheme.current().textPrimary(), ApexTheme.current());
-        ApexEditorComponents.drawText(g, font, "Profiles adjust Minecraft graphics options; actual FPS gains vary by system.", x + 1, y + 168, ApexTheme.current().textSecondary(), ApexTheme.current());
+        ApexEditorComponents.drawText(g, font, "Profiles adjust game options and APEX UI effects; gains vary by hardware.", x + 1, y + 168, ApexTheme.current().textSecondary(), ApexTheme.current());
 
         ConnectionDiagnostics.Snapshot connection = ConnectionDiagnostics.snapshot();
         int connectionY = y + 184;
@@ -1262,7 +1268,7 @@ public final class ApexClientScreen extends Screen {
         int profileY = detailY + PERFORMANCE_PROFILE_TOP - performanceScroll;
         int profileGap = 7;
         int profileW = (detailW - 28 - profileGap * 2) / 3;
-        drawProfileCard(g, mouseX, mouseY, x, profileY, profileW, "MAX FPS", "6 / 4 chunks");
+        drawProfileCard(g, mouseX, mouseY, x, profileY, profileW, "COMPETITIVE", "6 / 4 chunks");
         drawProfileCard(g, mouseX, mouseY, x + profileW + profileGap, profileY, profileW,
                 "BALANCED", "10 / 6 chunks");
         drawProfileCard(g, mouseX, mouseY, x + (profileW + profileGap) * 2, profileY, profileW,
@@ -1518,6 +1524,7 @@ public final class ApexClientScreen extends Screen {
 
         Minecraft client = Minecraft.getInstance();
         VisualSettings.adaptiveRenderDistance = false;
+        VisualSettings.lightweightUi = profile == 0;
         switch (profile) {
             case 0 -> {
                 client.options.renderDistance().set(6);
@@ -1660,8 +1667,9 @@ public final class ApexClientScreen extends Screen {
             VisualSettings.reducedMotion = false;
             VisualSettings.glassBlur = true;
             VisualSettings.glassBlurStrength = 50;
-            VisualSettings.liquidGlassEnabled = true;
-            VisualSettings.liquidGlassStrength = 0.88f;
+            VisualSettings.uiSurfaceOpacity = 0.88f;
+            VisualSettings.uiCornerScale = 1.0f;
+            VisualSettings.lightweightUi = false;
             VisualSettings.selfAuraEnabled = false;
             VisualSettings.selfAuraIntensity = 0.65f;
             VisualSettings.animationSpeed = 1.0f;
