@@ -1,6 +1,5 @@
 package com.apex.client.gui;
 
-import com.apex.client.ApexLiquidGlass;
 import com.apex.client.ApexHud;
 import com.apex.client.HudElementId;
 import com.apex.client.HudElementSettings;
@@ -86,7 +85,6 @@ public final class ApexHudEditorScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
-        ApexLiquidGlass.captureBackdrop();
         long toggleNow = System.nanoTime();
         toggleFrameDelta = lastToggleFrameNanos == 0L ? 0.05f
                 : Math.max(0.0f, Math.min(0.05f, (toggleNow - lastToggleFrameNanos) / 1_000_000_000.0f));
