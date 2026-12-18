@@ -193,7 +193,6 @@ public final class ApexHud {
         float textVisibility = visibility * previewOpacity;
         float backgroundVisibility = visibility * previewBackgroundOpacity;
         int textAlpha = Math.round(textVisibility * 255.0f);
-        int backgroundAlpha = Math.round(backgroundVisibility * 188.0f);
         int paddingX = settings.backgroundEnabled ? 6 : 0;
         int paddingY = settings.backgroundEnabled ? 4 : 0;
 
@@ -212,15 +211,10 @@ public final class ApexHud {
         graphics.pose().translate(bounds.x(), bounds.y());
         graphics.pose().scale(scale, scale);
 
-        if (settings.backgroundEnabled && backgroundAlpha > 0) {
-            graphics.fill(0, 0, bounds.width(), bounds.height(),
-                    withAlpha(0xFF0A1422, backgroundAlpha));
-            graphics.fill(0, 0, bounds.width(), 1,
-                    withAlpha(0xFFFFFFFF, Math.round(backgroundVisibility * 46.0f)));
-            graphics.fill(0, 1, 2, bounds.height(),
-                    withAlpha(baseColor, Math.round(backgroundVisibility * 128.0f)));
-            graphics.fill(0, bounds.height() - 1, bounds.width(), bounds.height(),
-                    withAlpha(0xFFFFFFFF, Math.round(backgroundVisibility * 26.0f)));
+        if (settings.backgroundEnabled && backgroundVisibility > 0.005f) {
+            com.apex.client.gui.ApexEditorComponents.drawFrostedOverlay(
+                    graphics, 0, 0, bounds.width(), bounds.height(),
+                    backgroundVisibility, baseColor);
         }
 
         if (textAlpha > 0) {

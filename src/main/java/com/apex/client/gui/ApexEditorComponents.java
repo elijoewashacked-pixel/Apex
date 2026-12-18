@@ -35,6 +35,35 @@ public final class ApexEditorComponents {
         }
     }
 
+    /**
+     * Compact frosted overlay surface adapted from the supplied glass-overlay HUD.
+     * The opacity parameter remains tied to each widget's own background-opacity setting.
+     */
+    public static void drawFrostedOverlay(GuiGraphics g, int x1, int y1, int x2, int y2,
+                                          float opacity, int accentColor) {
+        float k = Math.max(0.0f, Math.min(1.0f, opacity));
+        if (x2 <= x1 || y2 <= y1 || k <= 0.001f) return;
+
+        int width = x2 - x1;
+        int height = y2 - y1;
+        int radius = Math.min(3, Math.min(width / 2, height / 2));
+        drawRounded(g, x1, y1, x2, y2, radius,
+                withAlpha(0xFF0C1626, Math.round(120.0f * k)));
+        int sheenBottom = Math.min(y2 - 1, y1 + Math.max(2, height / 2));
+        if (x2 - x1 > 2 && sheenBottom > y1 + 1) {
+            g.fillGradient(x1 + 1, y1 + 1, x2 - 1, sheenBottom,
+                    withAlpha(0xFFFFFFFF, Math.round(40.0f * k)), 0x00FFFFFF);
+        }
+        g.fill(x1, y1, x2, Math.min(y2, y1 + 1),
+                withAlpha(0xFFFFFFFF, Math.round(100.0f * k)));
+        g.fill(x1, Math.max(y1, y2 - 1), x2, y2,
+                withAlpha(0xFFFFFFFF, Math.round(26.0f * k)));
+        if (height > 3) {
+            g.fill(x1, y1 + 2, Math.min(x2, x1 + 2), y2 - 1,
+                    withAlpha(accentColor, Math.round(82.0f * k)));
+        }
+    }
+
     public static void drawPill(GuiGraphics g, Font font, int x, int y, int w, int h,
                                 String label, boolean active, int accentColor) {
         drawGlassSurface(g, x, y, x + w, y + h, 6,
