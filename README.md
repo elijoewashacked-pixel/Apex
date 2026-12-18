@@ -8,7 +8,8 @@ The project focuses on interface design, HUD personalization, material themes, f
 
 - **Selectable navigation layouts:** switch between a horizontal Studio tab bar and the six-section GTA-style radial wheel from Motion settings. The radial wheel has click-locked selection, independent hover feedback, cached item icons and geometry; both layouts use the same HUD/theme/viewmodel/performance pages.
 - **Material presets:** Liquid Glass-inspired, Frosted Glass, Glassmorphism, Neumorphism, Skeuomorphic, Flat, Material, Clay, Aurora, and Holographic treatments, with independent accent and secondary color palettes. Frosted surfaces use softened fill alpha, a translucent top sheen, and thin rim highlights based on the supplied reference screen's visual treatment.
-- **Adjustable glass blur:** toggle the Minecraft scene blur and set its intensity from 0–100 without permanently changing the player's global Minecraft blur option.
+- **Shader-backed Liquid Glass:** large panels use live-scene refraction, local frost blur, restrained chromatic separation and specular edge highlights. Toggle the shader and adjust lens strength independently from Minecraft's scene blur.
+- **Self cosmetic aura:** optional, depth-tested dual rings and orbit sparks around the local player only; disabled by default.
 - **HUD editor:** toggle the HUD, remove its background entirely, enable animated two-color transitions, configure fade in/out, show FPS, coordinates, network ping, world time, and biome, and adjust scale and full-screen position with sliders or a live drag-and-drop preview with edge/center snapping. During editing, enabled widgets appear at their actual game positions and the selected disabled widget gets a dim editor-only preview. The HUD clamps its scaled bounds to the screen, and its settings list scrolls on shorter displays. The dedicated editor hides vanilla HUD overlays while retaining Apex's draggable telemetry elements, then restores the previous Hide GUI state on exit.
 
 - **Frosted HUD overlays:** each telemetry widget can use its own translucent overlay with a soft top sheen, bright upper rim, faint lower rim, and theme-colored side accent. The widget's individual background-opacity control drives the effect; no legacy active-module list is imported.
@@ -21,7 +22,7 @@ The project focuses on interface design, HUD personalization, material themes, f
 - **One-click profiles:** Max FPS, Balanced, and Visuals profiles adjust vanilla graphics options including FPS cap, VSync, clouds, and particles. They are starting points, not guaranteed FPS results; actual gains depend on hardware, drivers, shaders, resource packs, and the rest of the mod set.
 - **Persistent preferences:** Apex visuals save to `config/apex-visuals.json`; three reusable visual presets are stored under `config/apex-presets/`; vanilla graphics options save to Minecraft's `options.txt`.
 
-The glass themes use Minecraft's built-in menu background-blur pass with smoked translucent surfaces, layered rims, inset highlights, and restrained accent reflections. The built-in blur is a scene-level pass; localized per-panel refraction and physically simulated glass are not implemented.
+The glass themes use a shader-backed GUI pipeline: APEX captures a GPU copy of the live scene, then each large panel applies a rounded signed-distance mask, edge-normal refraction, compact frost blur, restrained chromatic separation, inner depth shading, and specular rim lighting. Minecraft's built-in scene blur remains an optional additional effect. The optional self aura draws two depth-tested cosmetic rings and orbit sparks around only the local player.
 
 ## Open the studio
 

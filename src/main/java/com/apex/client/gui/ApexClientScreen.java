@@ -1,5 +1,6 @@
 package com.apex.client.gui;
 
+import com.apex.client.ApexLiquidGlass;
 import com.apex.client.VisualSettings;
 import com.apex.client.HudElementId;
 import com.apex.client.HudElementSettings;
@@ -184,6 +185,7 @@ public final class ApexClientScreen extends Screen {
         int tint = VisualSettings.glassBlur && VisualSettings.glassBlurStrength > 0
                 ? 0x70050A14 : 0xA0050A14;
         graphics.fill(0, 0, width, height, tint);
+        ApexLiquidGlass.captureBackdrop();
     }
 
     @Override
@@ -608,6 +610,18 @@ public final class ApexClientScreen extends Screen {
                 y += h + gap;
                 addToggle(x, y, w, h, "Liquid Glass background blur", VisualSettings.glassBlur,
                         value -> VisualSettings.glassBlur = value);
+                y += h + gap;
+                addToggle(x, y, w, h, "Liquid Glass shader panels", VisualSettings.liquidGlassEnabled,
+                        value -> VisualSettings.liquidGlassEnabled = value);
+                y += h + gap;
+                addSlider(x, y, w, h, "Liquid Glass lens strength", VisualSettings.liquidGlassStrength, 0.25, 1.35,
+                        value -> VisualSettings.liquidGlassStrength = (float) value);
+                y += h + gap;
+                addToggle(x, y, w, h, "Self cosmetic aura", VisualSettings.selfAuraEnabled,
+                        value -> VisualSettings.selfAuraEnabled = value);
+                y += h + gap;
+                addSlider(x, y, w, h, "Aura intensity", VisualSettings.selfAuraIntensity, 0.0, 1.0,
+                        value -> VisualSettings.selfAuraIntensity = (float) value);
                 y += h + gap;
                 addSlider(x, y, w, h, "Background blur strength", VisualSettings.glassBlurStrength, 0, 100,
                         value -> VisualSettings.glassBlurStrength = (int) Math.round(value));
@@ -1482,6 +1496,10 @@ public final class ApexClientScreen extends Screen {
             VisualSettings.reducedMotion = false;
             VisualSettings.glassBlur = true;
             VisualSettings.glassBlurStrength = 50;
+            VisualSettings.liquidGlassEnabled = true;
+            VisualSettings.liquidGlassStrength = 0.88f;
+            VisualSettings.selfAuraEnabled = false;
+            VisualSettings.selfAuraIntensity = 0.65f;
             VisualSettings.animationSpeed = 1.0f;
             VisualSettings.adaptiveRenderDistance = false;
             VisualSettings.adaptiveTargetFps = 120;
@@ -1698,6 +1716,10 @@ public final class ApexClientScreen extends Screen {
     private static void drawGlassSurface(GuiGraphics g, int x1, int y1, int x2, int y2,
                                           int radius, int fill, int rimAlpha, int highlightAlpha) {
         if (x2 - x1 < 4 || y2 - y1 < 4) return;
+        if (VisualSettings.liquidGlassEnabled && x2 - x1 >= 150 && y2 - y1 >= 34
+                && ApexLiquidGlass.draw(g, x1, y1, x2, y2, VisualSettings.liquidGlassStrength)) {
+            return;
+        }
         round(g, x1, y1, x2, y2, radius, withAlpha(0xFFB9D9EF, rimAlpha));
         round(g, x1 + 1, y1 + 1, x2 - 1, y2 - 1, Math.max(0, radius - 1), fill);
         if (x2 - x1 > radius * 2 + 4) {

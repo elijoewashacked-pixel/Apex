@@ -79,6 +79,7 @@ public final class ApexHudEditorScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+        ApexLiquidGlass.captureBackdrop();
         ApexHud.renderEditorPreview(g, selected);
         drawWorldSelection(g);
 

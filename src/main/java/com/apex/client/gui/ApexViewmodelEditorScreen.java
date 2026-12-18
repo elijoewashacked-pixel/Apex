@@ -118,6 +118,7 @@ public final class ApexViewmodelEditorScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        ApexLiquidGlass.captureBackdrop();
         drawGlassSurface(graphics, panelX, panelY, panelX + panelW, panelY + panelH,
                 15, 0xD50A1422, 66, 42);
         graphics.drawString(font, "APEX  /  VIEWMODEL STUDIO", panelX + 15, panelY + 13,
