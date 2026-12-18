@@ -5,7 +5,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.Identifier;
 
-
 public final class ApexHud {
     private static float visibility;
     private static long lastFrameNanos;
@@ -54,28 +53,23 @@ public final class ApexHud {
         if (visibility <= 0.005f) return;
 
         if (now - lastTextUpdateNanos >= 100_000_000L || lastTextUpdateNanos == 0L) {
-            if (VisualSettings.hudShowFps) {
-                cachedFpsLine = "FPS  " + client.getFps();
-            }
-            if (VisualSettings.hudShowCoordinates) {
-                cachedCoordinatesLine = "XYZ  " + formatCoordinate(client.player.getX())
-                        + "  /  " + formatCoordinate(client.player.getY())
-                        + "  /  " + formatCoordinate(client.player.getZ());
-            }
-            if (VisualSettings.hudShowPing) {
-                var connection = client.getConnection();
-                var playerInfo = connection == null ? null
-                        : connection.getPlayerInfo(client.player.getUUID());
-                cachedPingLine = playerInfo == null ? "PING  --"
-                        : "PING  " + playerInfo.getLatency() + " ms";
-            }
-            if (VisualSettings.hudShowWorldTime && client.level != null) {
+            cachedFpsLine = "FPS  " + client.getFps();
+            cachedCoordinatesLine = "XYZ  " + formatCoordinate(client.player.getX())
+                    + "  /  " + formatCoordinate(client.player.getY())
+                    + "  /  " + formatCoordinate(client.player.getZ());
+
+            var connection = client.getConnection();
+            var playerInfo = connection == null ? null
+                    : connection.getPlayerInfo(client.player.getUUID());
+            cachedPingLine = playerInfo == null ? "PING  --"
+                    : "PING  " + playerInfo.getLatency() + " ms";
+
+            if (client.level != null) {
                 long ticks = Math.floorMod(client.level.getDayTime(), 24_000L);
                 int hours = (int) ((ticks / 1_000L + 6L) % 24L);
                 int minutes = (int) ((ticks % 1_000L) * 60L / 1_000L);
                 cachedWorldTimeLine = "TIME  " + twoDigits(hours) + ":" + twoDigits(minutes);
-            }
-            if (VisualSettings.hudShowBiome && client.level != null) {
+
                 String registeredName = client.level.getBiome(client.player.blockPosition()).getRegisteredName();
                 int separator = registeredName.indexOf(':');
                 String biomeName = separator >= 0 ? registeredName.substring(separator + 1) : registeredName;
@@ -84,112 +78,79 @@ public final class ApexHud {
             lastTextUpdateNanos = now;
         }
 
-        String firstLine = null;
-        String secondLine = null;
-        String thirdLine = null;
-        String fourthLine = null;
-        String fifthLine = null;
-        if (VisualSettings.hudShowFps) firstLine = cachedFpsLine;
+        float phase = now / 5_000_000_000.0f;
+        if (VisualSettings.hudShowFps) {
+            drawHudElement(graphics, client, cachedFpsLine,
+                    VisualSettings.hudFpsX, VisualSettings.hudFpsY, VisualSettings.hudFpsScale,
+                    visibility, phase, 0);
+        }
         if (VisualSettings.hudShowCoordinates) {
-            if (firstLine == null) firstLine = cachedCoordinatesLine;
-            else if (secondLine == null) secondLine = cachedCoordinatesLine;
-            else if (thirdLine == null) thirdLine = cachedCoordinatesLine;
-            else if (fourthLine == null) fourthLine = cachedCoordinatesLine;
-            else fifthLine = cachedCoordinatesLine;
+            drawHudElement(graphics, client, cachedCoordinatesLine,
+                    VisualSettings.hudCoordinatesX, VisualSettings.hudCoordinatesY, VisualSettings.hudCoordinatesScale,
+                    visibility, phase, 1);
         }
         if (VisualSettings.hudShowPing) {
-            if (firstLine == null) firstLine = cachedPingLine;
-            else if (secondLine == null) secondLine = cachedPingLine;
-            else if (thirdLine == null) thirdLine = cachedPingLine;
-            else if (fourthLine == null) fourthLine = cachedPingLine;
-            else fifthLine = cachedPingLine;
+            drawHudElement(graphics, client, cachedPingLine,
+                    VisualSettings.hudPingX, VisualSettings.hudPingY, VisualSettings.hudPingScale,
+                    visibility, phase, 2);
         }
         if (VisualSettings.hudShowWorldTime) {
-            if (firstLine == null) firstLine = cachedWorldTimeLine;
-            else if (secondLine == null) secondLine = cachedWorldTimeLine;
-            else if (thirdLine == null) thirdLine = cachedWorldTimeLine;
-            else if (fourthLine == null) fourthLine = cachedWorldTimeLine;
-            else fifthLine = cachedWorldTimeLine;
+            drawHudElement(graphics, client, cachedWorldTimeLine,
+                    VisualSettings.hudWorldTimeX, VisualSettings.hudWorldTimeY, VisualSettings.hudWorldTimeScale,
+                    visibility, phase, 3);
         }
         if (VisualSettings.hudShowBiome) {
-            if (firstLine == null) firstLine = cachedBiomeLine;
-            else if (secondLine == null) secondLine = cachedBiomeLine;
-            else if (thirdLine == null) thirdLine = cachedBiomeLine;
-            else if (fourthLine == null) fourthLine = cachedBiomeLine;
-            else fifthLine = cachedBiomeLine;
+            drawHudElement(graphics, client, cachedBiomeLine,
+                    VisualSettings.hudBiomeX, VisualSettings.hudBiomeY, VisualSettings.hudBiomeScale,
+                    visibility, phase, 4);
         }
-        if (firstLine == null) return;
+    }
 
-        int lineCount = fifthLine != null ? 5 : fourthLine != null ? 4
-                : thirdLine != null ? 3 : secondLine != null ? 2 : 1;
-        int maxWidth = Math.max(client.font.width(firstLine),
-                Math.max(secondLine == null ? 0 : client.font.width(secondLine),
-                Math.max(thirdLine == null ? 0 : client.font.width(thirdLine),
-                Math.max(fourthLine == null ? 0 : client.font.width(fourthLine),
-                        fifthLine == null ? 0 : client.font.width(fifthLine)))));
-        int rowHeight = client.font.lineHeight + 5;
-        int totalHeight = lineCount * rowHeight + 8;
+    private static void drawHudElement(GuiGraphics graphics, Minecraft client, String line,
+                                       int configuredX, int configuredY, float configuredScale,
+                                       float fadeVisibility, float phase, int colorIndex) {
+        if (line == null || line.isEmpty()) return;
 
-        int guiWidth = client.getWindow().getGuiScaledWidth();
-        int guiHeight = client.getWindow().getGuiScaledHeight();
+        float scale = VisualSettings.clamp(configuredScale, 0.5f, 2.5f);
         boolean background = VisualSettings.hudBackground;
-        float scale = VisualSettings.hudScale;
-        int leftExtent = background ? -7 : 0;
-        int topExtent = background ? -5 : 0;
-        int rightExtent = background ? maxWidth + 22 : maxWidth + 2;
-        int bottomExtent = background ? totalHeight
-                : (lineCount - 1) * rowHeight + client.font.lineHeight;
-        int minX = (int) Math.ceil(-leftExtent * scale);
-        int minY = (int) Math.ceil(-topExtent * scale);
-        int maxX = Math.max(minX, guiWidth - (int) Math.ceil(rightExtent * scale));
-        int maxY = Math.max(minY, guiHeight - (int) Math.ceil(bottomExtent * scale));
-        int drawX = Math.max(minX, Math.min(VisualSettings.hudX, maxX));
-        int drawY = Math.max(minY, Math.min(VisualSettings.hudY, maxY));
+        int paddingX = background ? 6 : 0;
+        int paddingY = background ? 4 : 0;
+        int width = client.font.width(line) + paddingX * 2 + (background ? 1 : 2);
+        int height = client.font.lineHeight + paddingY * 2 + (background ? 1 : 2);
+
+        int screenWidth = client.getWindow().getGuiScaledWidth();
+        int screenHeight = client.getWindow().getGuiScaledHeight();
+        int maxX = Math.max(0, screenWidth - (int) Math.ceil(width * scale));
+        int maxY = Math.max(0, screenHeight - (int) Math.ceil(height * scale));
+        int drawX = Math.max(0, Math.min(configuredX, maxX));
+        int drawY = Math.max(0, Math.min(configuredY, maxY));
+
+        float textVisibility = fadeVisibility * VisualSettings.hudOpacity;
+        int textAlpha = Math.round(textVisibility * 255.0f);
+        if (textAlpha <= 0) return;
+        int textColor = VisualSettings.hudDynamicColor
+                ? blend(VisualSettings.accentColor, VisualSettings.secondaryColor,
+                        0.5f + 0.5f * (float) Math.sin(phase + colorIndex * 0.65f))
+                : VisualSettings.accentColor;
 
         graphics.pose().pushMatrix();
         graphics.pose().translate(drawX, drawY);
         graphics.pose().scale(scale, scale);
 
-        if (VisualSettings.hudBackground) {
-            int backgroundAlpha = Math.round(VisualSettings.hudOpacity * visibility * 210.0f);
-            int surface = withAlpha(0xFF0A1422, backgroundAlpha);
-            int rim = withAlpha(VisualSettings.accentColor, Math.round(visibility * 120.0f));
-            graphics.fill(-7, -5, maxWidth + 22, totalHeight, surface);
-            graphics.fill(-7, -5, maxWidth + 22, -3, withAlpha(0xFFFFFFFF, Math.round(visibility * 54.0f)));
-            graphics.fill(-7, -5, -5, totalHeight, rim);
-            graphics.fill(-7, totalHeight - 1, maxWidth + 22, totalHeight, withAlpha(0xFFFFFFFF, Math.round(visibility * 24.0f)));
+        if (background) {
+            int surfaceAlpha = Math.round(textVisibility * 188.0f);
+            int rimAlpha = Math.round(fadeVisibility * 128.0f);
+            graphics.fill(0, 0, width, height, withAlpha(0xFF0A1422, surfaceAlpha));
+            graphics.fill(0, 0, width, 1, withAlpha(0xFFFFFFFF, Math.round(fadeVisibility * 48.0f)));
+            graphics.fill(0, 1, 2, height, withAlpha(VisualSettings.accentColor, rimAlpha));
         }
 
-        float phase = now / 5_000_000_000.0f;
-        float textVisibility = visibility * VisualSettings.hudOpacity;
-        drawHudLine(graphics, client, firstLine, 0, rowHeight, textVisibility, phase);
-        if (secondLine != null) {
-            drawHudLine(graphics, client, secondLine, 1, rowHeight, textVisibility, phase);
-        }
-        if (thirdLine != null) {
-            drawHudLine(graphics, client, thirdLine, 2, rowHeight, textVisibility, phase);
-        }
-        if (fourthLine != null) {
-            drawHudLine(graphics, client, fourthLine, 3, rowHeight, textVisibility, phase);
-        }
-        if (fifthLine != null) {
-            drawHudLine(graphics, client, fifthLine, 4, rowHeight, textVisibility, phase);
-        }
-
+        int shadowAlpha = Math.round(textVisibility * 145.0f);
+        graphics.drawString(client.font, line, paddingX + 1, paddingY + 1,
+                withAlpha(0xFF000000, shadowAlpha), false);
+        graphics.drawString(client.font, line, paddingX, paddingY,
+                withAlpha(textColor, textAlpha), false);
         graphics.pose().popMatrix();
-    }
-
-    private static void drawHudLine(GuiGraphics graphics, Minecraft client, String line,
-                                    int index, int rowHeight, float visibility, float phase) {
-        int color = VisualSettings.hudDynamicColor
-                ? blend(VisualSettings.accentColor, VisualSettings.secondaryColor,
-                        0.5f + 0.5f * (float) Math.sin(phase + index * 0.65f))
-                : VisualSettings.accentColor;
-        color = withAlpha(color, Math.round(visibility * 255.0f));
-        int y = index * rowHeight;
-        int shadow = withAlpha(0xFF000000, Math.round(visibility * 145.0f));
-        graphics.drawString(client.font, line, 2, y + 1, shadow, false);
-        graphics.drawString(client.font, line, 1, y, color, false);
     }
 
     private static String twoDigits(int value) {

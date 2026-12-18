@@ -48,6 +48,21 @@ public final class ClientConfig {
             root.addProperty("hudScale", VisualSettings.hudScale);
             root.addProperty("hudX", VisualSettings.hudX);
             root.addProperty("hudY", VisualSettings.hudY);
+            root.addProperty("hudFpsX", VisualSettings.hudFpsX);
+            root.addProperty("hudFpsY", VisualSettings.hudFpsY);
+            root.addProperty("hudFpsScale", VisualSettings.hudFpsScale);
+            root.addProperty("hudCoordinatesX", VisualSettings.hudCoordinatesX);
+            root.addProperty("hudCoordinatesY", VisualSettings.hudCoordinatesY);
+            root.addProperty("hudCoordinatesScale", VisualSettings.hudCoordinatesScale);
+            root.addProperty("hudPingX", VisualSettings.hudPingX);
+            root.addProperty("hudPingY", VisualSettings.hudPingY);
+            root.addProperty("hudPingScale", VisualSettings.hudPingScale);
+            root.addProperty("hudWorldTimeX", VisualSettings.hudWorldTimeX);
+            root.addProperty("hudWorldTimeY", VisualSettings.hudWorldTimeY);
+            root.addProperty("hudWorldTimeScale", VisualSettings.hudWorldTimeScale);
+            root.addProperty("hudBiomeX", VisualSettings.hudBiomeX);
+            root.addProperty("hudBiomeY", VisualSettings.hudBiomeY);
+            root.addProperty("hudBiomeScale", VisualSettings.hudBiomeScale);
 
             root.addProperty("animationsEnabled", VisualSettings.animationsEnabled);
             root.addProperty("reducedMotion", VisualSettings.reducedMotion);
@@ -147,6 +162,27 @@ public final class ClientConfig {
             VisualSettings.hudScale = decimal(root, "hudScale", VisualSettings.hudScale);
             VisualSettings.hudX = integer(root, "hudX", VisualSettings.hudX);
             VisualSettings.hudY = integer(root, "hudY", VisualSettings.hudY);
+
+            // Old configs stored one shared origin and scale. Reuse them as migration
+            // defaults while spacing the previous stacked lines into separate elements.
+            int legacyHudX = VisualSettings.hudX;
+            int legacyHudY = VisualSettings.hudY;
+            float legacyHudScale = VisualSettings.hudScale;
+            VisualSettings.hudFpsX = integer(root, "hudFpsX", legacyHudX);
+            VisualSettings.hudFpsY = integer(root, "hudFpsY", legacyHudY);
+            VisualSettings.hudFpsScale = decimal(root, "hudFpsScale", legacyHudScale);
+            VisualSettings.hudCoordinatesX = integer(root, "hudCoordinatesX", legacyHudX);
+            VisualSettings.hudCoordinatesY = integer(root, "hudCoordinatesY", legacyHudY + 16);
+            VisualSettings.hudCoordinatesScale = decimal(root, "hudCoordinatesScale", legacyHudScale);
+            VisualSettings.hudPingX = integer(root, "hudPingX", legacyHudX);
+            VisualSettings.hudPingY = integer(root, "hudPingY", legacyHudY + 32);
+            VisualSettings.hudPingScale = decimal(root, "hudPingScale", legacyHudScale);
+            VisualSettings.hudWorldTimeX = integer(root, "hudWorldTimeX", legacyHudX);
+            VisualSettings.hudWorldTimeY = integer(root, "hudWorldTimeY", legacyHudY + 48);
+            VisualSettings.hudWorldTimeScale = decimal(root, "hudWorldTimeScale", legacyHudScale);
+            VisualSettings.hudBiomeX = integer(root, "hudBiomeX", legacyHudX);
+            VisualSettings.hudBiomeY = integer(root, "hudBiomeY", legacyHudY + 64);
+            VisualSettings.hudBiomeScale = decimal(root, "hudBiomeScale", legacyHudScale);
 
             VisualSettings.animationsEnabled = bool(root, "animationsEnabled", VisualSettings.animationsEnabled);
             VisualSettings.reducedMotion = bool(root, "reducedMotion", VisualSettings.reducedMotion);

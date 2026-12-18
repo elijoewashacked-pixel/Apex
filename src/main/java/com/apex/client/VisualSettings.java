@@ -36,9 +36,26 @@ public final class VisualSettings {
     public static float crosshairThickness = 2.0f;
     public static float crosshairOpacity = 1.0f;
     public static float hudOpacity = 0.72f;
+    /** Legacy aggregate coordinates retained for migration of older configurations. */
     public static float hudScale = 1.0f;
     public static int hudX = 14;
     public static int hudY = 14;
+
+    public static int hudFpsX = 14;
+    public static int hudFpsY = 14;
+    public static float hudFpsScale = 1.0f;
+    public static int hudCoordinatesX = 14;
+    public static int hudCoordinatesY = 30;
+    public static float hudCoordinatesScale = 1.0f;
+    public static int hudPingX = 14;
+    public static int hudPingY = 46;
+    public static float hudPingScale = 1.0f;
+    public static int hudWorldTimeX = 14;
+    public static int hudWorldTimeY = 62;
+    public static float hudWorldTimeScale = 1.0f;
+    public static int hudBiomeX = 14;
+    public static int hudBiomeY = 78;
+    public static float hudBiomeScale = 1.0f;
 
     public static boolean animationsEnabled = true;
     public static boolean reducedMotion = false;
@@ -85,6 +102,21 @@ public final class VisualSettings {
         hudScale = clamp(hudScale, 0.5f, 2.5f);
         hudX = Math.max(0, Math.min(10000, hudX));
         hudY = Math.max(0, Math.min(10000, hudY));
+        hudFpsX = Math.max(0, Math.min(10000, hudFpsX));
+        hudFpsY = Math.max(0, Math.min(10000, hudFpsY));
+        hudFpsScale = clamp(hudFpsScale, 0.5f, 2.5f);
+        hudCoordinatesX = Math.max(0, Math.min(10000, hudCoordinatesX));
+        hudCoordinatesY = Math.max(0, Math.min(10000, hudCoordinatesY));
+        hudCoordinatesScale = clamp(hudCoordinatesScale, 0.5f, 2.5f);
+        hudPingX = Math.max(0, Math.min(10000, hudPingX));
+        hudPingY = Math.max(0, Math.min(10000, hudPingY));
+        hudPingScale = clamp(hudPingScale, 0.5f, 2.5f);
+        hudWorldTimeX = Math.max(0, Math.min(10000, hudWorldTimeX));
+        hudWorldTimeY = Math.max(0, Math.min(10000, hudWorldTimeY));
+        hudWorldTimeScale = clamp(hudWorldTimeScale, 0.5f, 2.5f);
+        hudBiomeX = Math.max(0, Math.min(10000, hudBiomeX));
+        hudBiomeY = Math.max(0, Math.min(10000, hudBiomeY));
+        hudBiomeScale = clamp(hudBiomeScale, 0.5f, 2.5f);
         crosshairStyle = Math.max(0, Math.min(3, crosshairStyle));
         crosshairSize = clamp(crosshairSize, 3.0f, 14.0f);
         crosshairGap = clamp(crosshairGap, 0.0f, 8.0f);
