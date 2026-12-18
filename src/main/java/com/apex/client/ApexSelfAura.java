@@ -504,8 +504,8 @@ public final class ApexSelfAura {
             float tx = -sa, tz = ca;
             float beat = (float) Math.sin(time * Math.PI * 4.0 + bar * 0.57);
             float overtone = (float) Math.sin(time * Math.PI * 2.0 + bar * 1.19 + 0.7);
-            float transient = (float) Math.sin(time * Math.PI * 6.0 + bar * 0.23);
-            float level = Math.max(0.05f, 0.5f + 0.23f * beat + 0.18f * overtone + 0.09f * transient);
+            float transientWave = (float) Math.sin(time * Math.PI * 6.0 + bar * 0.23);
+            float level = Math.max(0.05f, 0.5f + 0.23f * beat + 0.18f * overtone + 0.09f * transientWave);
             float height = 0.10f + level * 0.56f;
             float inner = 0.60f, outer = 0.72f;
             float halfWidth = 0.025f;
