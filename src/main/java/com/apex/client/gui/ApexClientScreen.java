@@ -32,6 +32,11 @@ public final class ApexClientScreen extends Screen {
     private static final int PERFORMANCE_ROW_HEIGHT = 23;
     private static final int PERFORMANCE_ROW_GAP = 2;
     private static final int PERFORMANCE_CONTROL_COUNT = 13;
+    private static final int HUD_CONTROL_TOP = 178;
+    private static final int HUD_CONTROL_VIEW_TOP = 170;
+    private static final int HUD_CONTROL_ROW_HEIGHT = 22;
+    private static final int HUD_CONTROL_ROW_GAP = 2;
+    private static final int HUD_CONTROL_COUNT = 14;
     private static final int MAX_CACHED_CORNER_RADIUS = 24;
     private static final int[][] ROUND_CORNER_INSETS = buildRoundCornerInsets();
     private static final int[][] CENTER_DISC_OUTER = buildDiscSpans(INNER_RADIUS - 5);
@@ -112,6 +117,7 @@ public final class ApexClientScreen extends Screen {
     private String hudPreviewCoordinatesText = "XYZ  --";
     private String hudPreviewPingText = "PING  --";
     private int performanceScroll;
+    private int hudScroll;
 
     public ApexClientScreen() {
         super(Component.literal("Apex Visual Client"));
@@ -134,6 +140,7 @@ public final class ApexClientScreen extends Screen {
             detailW = panelW - 470;
         }
         performanceScroll = Math.min(performanceScroll, maxPerformanceScroll());
+        hudScroll = Math.min(hudScroll, maxHudScroll());
         controlsDirty = true;
         controlsPage = -1;
         lastFrameNanos = System.nanoTime();
@@ -325,8 +332,15 @@ public final class ApexClientScreen extends Screen {
             drawControls(g, mouseX, mouseY);
             g.disableScissor();
             drawPerformanceScrollbar(g);
+        } else if (selectedPage == 0) {
+            drawHudEditorPreview(g, mouseX, mouseY);
+            g.enableScissor(detailX + 2, detailY + HUD_CONTROL_VIEW_TOP,
+                    detailX + detailW - 2, detailY + detailH - 9);
+            ensureControlsBuilt();
+            drawControls(g, mouseX, mouseY);
+            g.disableScissor();
+            drawHudScrollbar(g);
         } else {
-            if (selectedPage == 0) drawHudEditorPreview(g, mouseX, mouseY);
             if (selectedPage == 2) drawViewmodelPreview(g, mouseX, mouseY, now);
             ensureControlsBuilt();
             drawControls(g, mouseX, mouseY);
@@ -525,11 +539,13 @@ public final class ApexClientScreen extends Screen {
     private void buildControls() {
         int x = detailX + 14;
         int w = detailW - 28;
-        int y = selectedPage == 0 ? detailY + 178
+        int y = selectedPage == 0 ? detailY + HUD_CONTROL_TOP - hudScroll
                 : selectedPage == 2 ? detailY + 211
                 : selectedPage == 5 ? detailY + PERFORMANCE_CONTROLS_TOP - performanceScroll : detailY + 63;
-        int h = selectedPage == 5 ? PERFORMANCE_ROW_HEIGHT : selectedPage == 0 ? 22 : 27;
-        int gap = selectedPage == 5 || selectedPage == 0 ? 2 : 4;
+        int h = selectedPage == 5 ? PERFORMANCE_ROW_HEIGHT
+                : selectedPage == 0 ? HUD_CONTROL_ROW_HEIGHT : 27;
+        int gap = selectedPage == 5 ? PERFORMANCE_ROW_GAP
+                : selectedPage == 0 ? HUD_CONTROL_ROW_GAP : 4;
 
         switch (selectedPage) {
             case 0 -> {
@@ -1109,6 +1125,33 @@ public final class ApexClientScreen extends Screen {
                 panelY + panelH - 19, VisualSettings.accentColor, false);
     }
 
+    private int hudContentBottom() {
+        return HUD_CONTROL_TOP
+                + (HUD_CONTROL_COUNT - 1) * (HUD_CONTROL_ROW_HEIGHT + HUD_CONTROL_ROW_GAP)
+                + HUD_CONTROL_ROW_HEIGHT;
+    }
+
+    private int maxHudScroll() {
+        return Math.max(0, hudContentBottom() - (detailH - 9));
+    }
+
+    private void drawHudScrollbar(GuiGraphics g) {
+        int maxScroll = maxHudScroll();
+        if (maxScroll <= 0) return;
+        int trackX = detailX + detailW - 4;
+        int trackY = detailY + HUD_CONTROL_VIEW_TOP + 2;
+        int trackBottom = detailY + detailH - 12;
+        int trackHeight = Math.max(1, trackBottom - trackY);
+        int contentHeight = hudContentBottom() - HUD_CONTROL_VIEW_TOP;
+        int thumbHeight = Math.max(22,
+                Math.min(trackHeight, Math.round(trackHeight * (trackHeight / (float) contentHeight))));
+        int travel = trackHeight - thumbHeight;
+        int thumbY = trackY + Math.round(travel * (hudScroll / (float) maxScroll));
+        g.fill(trackX, trackY, trackX + 2, trackBottom, 0x553D5065);
+        round(g, trackX - 1, thumbY, trackX + 3, thumbY + thumbHeight,
+                2, withAlpha(VisualSettings.accentColor, 210));
+    }
+
     private int performanceContentBottom() {
         return PERFORMANCE_CONTROLS_TOP
                 + (PERFORMANCE_CONTROL_COUNT - 1) * (PERFORMANCE_ROW_HEIGHT + PERFORMANCE_ROW_GAP)
@@ -1143,6 +1186,13 @@ public final class ApexClientScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY,
                                  double horizontalAmount, double verticalAmount) {
+        if (selectedPage == 0 && inside(mouseX, mouseY,
+                detailX, detailY + HUD_CONTROL_VIEW_TOP, detailW, detailH - (HUD_CONTROL_VIEW_TOP + 9))) {
+            hudScroll = Math.max(0, Math.min(maxHudScroll(),
+                    hudScroll - (int) Math.round(verticalAmount * 24.0)));
+            controlsDirty = true;
+            return true;
+        }
         if (selectedPage == 5 && inside(mouseX, mouseY,
                 detailX, detailY + PERFORMANCE_BODY_TOP, detailW, detailH - (PERFORMANCE_BODY_TOP + 9))) {
             performanceScroll = Math.max(0, Math.min(maxPerformanceScroll(),
@@ -1172,6 +1222,11 @@ public final class ApexClientScreen extends Screen {
             return super.mouseClicked(event, doubleClick);
         }
         if (beginHudPreviewDrag(mouseX, mouseY)) return true;
+        if (selectedPage == 0 && !inside(mouseX, mouseY,
+                detailX, detailY + HUD_CONTROL_VIEW_TOP, detailW,
+                detailH - (HUD_CONTROL_VIEW_TOP + 9))) {
+            return super.mouseClicked(event, doubleClick);
+        }
         if (selectedPage == 1 && clickTheme(mouseX, mouseY)) return true;
         if (selectedPage == 4 && clickPreset(mouseX, mouseY)) return true;
         if (selectedPage == 5 && clickPerformanceProfile(mouseX, mouseY)) return true;
