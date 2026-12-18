@@ -144,18 +144,21 @@ public final class ApexAuraPipelines {
     }
 
     private static NativeImage makeSmokeImage() {
-        int size = 64;
+        int size = 128;
         NativeImage image = new NativeImage(NativeImage.Format.RGBA, size, size, false);
         for (int y = 0; y < size; y++) {
             for (int x = 0; x < size; x++) {
-                float broad = (float) Math.sin(x * 0.19 + y * 0.12)
-                        * (float) Math.cos(y * 0.16 - x * 0.07);
-                float curl = (float) Math.sin(x * 0.47 + Math.sin(y * 0.21) * 2.0)
-                        * (float) Math.cos(y * 0.33 + Math.sin(x * 0.18));
-                float wisps = (float) Math.sin(x * 0.91 + y * 0.37 + Math.sin(x * 0.31 + y * 0.13));
-                float noise = Math.max(0.0f, Math.min(1.0f,
-                        0.50f + broad * 0.23f + curl * 0.19f + wisps * 0.08f));
-                int alpha = clamp8(Math.round((float) Math.pow(noise, 1.15) * 230.0f));
+                float fx = x / (float) size;
+                float fy = y / (float) size;
+                float broad = (float) Math.sin(fx * 8.5f + Math.sin(fy * 5.0f) * 1.7f)
+                        * (float) Math.cos(fy * 7.0f - fx * 3.8f);
+                float curl = (float) Math.sin(fx * 18.0f + Math.sin(fy * 11.0f + broad) * 2.2f)
+                        * (float) Math.cos(fy * 16.0f - fx * 9.0f);
+                float fine = (float) Math.sin(fx * 31.0f + fy * 19.0f + curl * 1.1f);
+                float field = 0.50f + broad * 0.27f + curl * 0.16f + fine * 0.07f;
+                float mask = Math.max(0.0f, Math.min(1.0f, (field - 0.38f) / 0.42f));
+                mask = mask * mask * (3.0f - 2.0f * mask);
+                int alpha = clamp8(Math.round((float) Math.pow(mask, 1.32f) * 92.0f));
                 image.setPixelABGR(x, y, (alpha << 24) | 0x00FFFFFF);
             }
         }
