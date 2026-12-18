@@ -255,7 +255,7 @@ public final class ApexClientScreen extends Screen {
         int surface = theme.surfaceColor();
         ApexEditorComponents.drawSurface(g, panelX, panelY, panelX + panelW, panelY + panelH,
                 theme, VisualSettings.accentColor, VisualSettings.secondaryColor,
-                false, false, false);
+                false, false, false, false);
         int separator = withAlpha(theme.specularColor(),
                 Math.max(18, Math.min(78, theme.specularAlpha() / 3)));
         if (theme.index() != 8) {

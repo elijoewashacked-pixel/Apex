@@ -143,7 +143,8 @@ public final class ApexSelfAura {
             VertexConsumer radial = additive ? context.consumers().getBuffer(ApexAuraPipelines.additiveRadial()) : glow;
             VertexConsumer ribbon = additive ? context.consumers().getBuffer(ApexAuraPipelines.additiveRibbon()) : glow;
             VertexConsumer star = additive ? context.consumers().getBuffer(ApexAuraPipelines.additiveStar()) : radial;
-            VertexConsumer smoke = additive ? context.consumers().getBuffer(ApexAuraPipelines.normalRadial()) : normal;
+            VertexConsumer smoke = additive && ApexAuraPipelines.smokeAvailable()
+                    ? context.consumers().getBuffer(ApexAuraPipelines.normalSmoke()) : normal;
 
             ApexAuraStyle style = ApexAuraStyle.fromIndex(VisualSettings.selfAuraStyle);
             if (!firstPerson && distance > 0.7) {
@@ -537,17 +538,29 @@ public final class ApexSelfAura {
             float y0 = 0.06f + yBand * 0.15f;
             float y1 = y0 + 0.17f;
             float pulse = 0.92f + 0.08f * (float) Math.sin(time * 1.7 + yBand);
+            float v0 = yBand / 12.0f * 0.55f + fract((float) (time * 0.035)) * 0.35f;
+            float v1 = v0 + 0.045f;
             for (int segment = 0; segment < 32; segment++) {
                 float a0 = (float) (TAU * segment / 32.0 + time * 0.09 + yBand * 0.05);
                 float a1 = (float) (TAU * (segment + 1) / 32.0 + time * 0.09 + yBand * 0.05);
                 float r0 = (0.46f + 0.035f * (float) Math.sin(time * 2.0 + segment * 0.8 + yBand)) * pulse;
                 float r1 = (0.46f + 0.035f * (float) Math.sin(time * 2.0 + (segment + 1) * 0.8 + yBand)) * pulse;
                 int c = mix(black, violet, 0.09f + 0.05f * (float) Math.sin(time + segment));
-                int a = clamp8(Math.round(alpha * 100 * (float) Math.sin(Math.PI * (yBand + 0.5f) / 12.0f)));
-                addColorQuad(smoke, pose, r0 * (float) Math.cos(a0), y0, r0 * (float) Math.sin(a0),
-                        r1 * (float) Math.cos(a1), y0, r1 * (float) Math.sin(a1),
-                        r1 * (float) Math.cos(a1), y1, r1 * (float) Math.sin(a1),
-                        r0 * (float) Math.cos(a0), y1, r0 * (float) Math.sin(a0), c, a);
+                int a = clamp8(Math.round(alpha * 104 * (float) Math.sin(Math.PI * (yBand + 0.5f) / 12.0f)));
+                float x00 = r0 * (float) Math.cos(a0), z00 = r0 * (float) Math.sin(a0);
+                float x01 = r1 * (float) Math.cos(a1), z01 = r1 * (float) Math.sin(a1);
+                float u0 = segment / 32.0f, u1 = (segment + 1) / 32.0f;
+                if (ApexAuraPipelines.smokeAvailable()) {
+                    ApexAuraPipelines.addTexturedQuad(smoke, pose,
+                            x00, y0, z00, u0, v0,
+                            x01, y0, z01, u1, v0,
+                            x01, y1, z01, u1, v1,
+                            x00, y1, z00, u0, v1,
+                            red(c), green(c), blue(c), a);
+                } else {
+                    addColorQuad(smoke, pose, x00, y0, z00, x01, y0, z01,
+                            x01, y1, z01, x00, y1, z00, c, a);
+                }
             }
         }
     }

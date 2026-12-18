@@ -28,12 +28,14 @@ public final class ApexAuraPipelines {
     private static final Identifier RADIAL_ID = Identifier.fromNamespaceAndPath("apex", "textures/aura/radial_glow");
     private static final Identifier RIBBON_ID = Identifier.fromNamespaceAndPath("apex", "textures/aura/ribbon_energy");
     private static final Identifier STAR_ID = Identifier.fromNamespaceAndPath("apex", "textures/aura/star_sparkle");
+    private static final Identifier SMOKE_ID = Identifier.fromNamespaceAndPath("apex", "textures/aura/smoke_noise");
 
     private static RenderType additiveQuads;
     private static RenderType additiveRadial;
     private static RenderType additiveRibbon;
     private static RenderType additiveStar;
     private static RenderType normalRadial;
+    private static RenderType normalSmoke;
     private static boolean initializationAttempted;
     private static final AtomicBoolean WARNING_LOGGED = new AtomicBoolean();
 
@@ -74,6 +76,7 @@ public final class ApexAuraPipelines {
             createTexture(RADIAL_ID, makeRadialImage());
             createTexture(RIBBON_ID, makeRibbonImage());
             createTexture(STAR_ID, makeStarImage());
+            createTexture(SMOKE_ID, makeSmokeImage());
 
             additiveQuads = RenderType.create("apex_aura_additive_color",
                     RenderSetup.builder(additiveColor).createRenderSetup());
@@ -81,6 +84,7 @@ public final class ApexAuraPipelines {
             additiveRibbon = textured("apex_aura_additive_ribbon", additiveTexture, RIBBON_ID);
             additiveStar = textured("apex_aura_additive_star", additiveTexture, STAR_ID);
             normalRadial = textured("apex_aura_smoke_radial", alphaTexture, RADIAL_ID);
+            normalSmoke = textured("apex_aura_smoke_noise", alphaTexture, SMOKE_ID);
         } catch (Throwable throwable) {
             if (WARNING_LOGGED.compareAndSet(false, true)) {
                 System.err.println("[Apex] Additive aura pipeline initialization failed; using vanilla translucent geometry: "
@@ -139,6 +143,25 @@ public final class ApexAuraPipelines {
         return image;
     }
 
+    private static NativeImage makeSmokeImage() {
+        int size = 64;
+        NativeImage image = new NativeImage(NativeImage.Format.RGBA, size, size, false);
+        for (int y = 0; y < size; y++) {
+            for (int x = 0; x < size; x++) {
+                float broad = (float) Math.sin(x * 0.19 + y * 0.12)
+                        * (float) Math.cos(y * 0.16 - x * 0.07);
+                float curl = (float) Math.sin(x * 0.47 + Math.sin(y * 0.21) * 2.0)
+                        * (float) Math.cos(y * 0.33 + Math.sin(x * 0.18));
+                float wisps = (float) Math.sin(x * 0.91 + y * 0.37 + Math.sin(x * 0.31 + y * 0.13));
+                float noise = Math.max(0.0f, Math.min(1.0f,
+                        0.50f + broad * 0.23f + curl * 0.19f + wisps * 0.08f));
+                int alpha = clamp8(Math.round((float) Math.pow(noise, 1.15) * 230.0f));
+                image.setPixelABGR(x, y, (alpha << 24) | 0x00FFFFFF);
+            }
+        }
+        return image;
+    }
+
     private static NativeImage makeStarImage() {
         int size = 32;
         NativeImage image = new NativeImage(NativeImage.Format.RGBA, size, size, false);
@@ -162,13 +185,19 @@ public final class ApexAuraPipelines {
     public static RenderType additiveRibbon() { return additiveRibbon; }
     public static RenderType additiveStar() { return additiveStar; }
     public static RenderType normalRadial() { return normalRadial; }
+    public static RenderType normalSmoke() { return normalSmoke; }
 
     public static boolean available() {
-        return additiveQuads != null && texturesAvailable() && normalRadial != null;
+        // Smoke is optional; the three additive texture consumers are required for the glow path.
+        return additiveQuads != null && texturesAvailable();
     }
 
     public static boolean texturesAvailable() {
         return additiveRadial != null && additiveRibbon != null && additiveStar != null;
+    }
+
+    public static boolean smokeAvailable() {
+        return normalSmoke != null;
     }
 
     public static void addTexturedQuad(VertexConsumer consumer, com.mojang.blaze3d.vertex.PoseStack.Pose pose,

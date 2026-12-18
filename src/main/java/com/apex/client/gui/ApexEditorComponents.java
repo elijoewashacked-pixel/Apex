@@ -137,10 +137,10 @@ public final class ApexEditorComponents {
                 hovered, pressed, selected, true);
     }
 
-    private static void drawSurface(GuiGraphics g, int x1, int y1, int x2, int y2,
-                                    ApexTheme theme, int accent, int secondary,
-                                    boolean hovered, boolean pressed, boolean selected,
-                                    boolean allowShadow) {
+    public static void drawSurface(GuiGraphics g, int x1, int y1, int x2, int y2,
+                                   ApexTheme theme, int accent, int secondary,
+                                   boolean hovered, boolean pressed, boolean selected,
+                                   boolean allowShadow) {
         if (x2 - x1 < 3 || y2 - y1 < 3) return;
         int index = theme.index();
         int w = x2 - x1;
