@@ -867,11 +867,13 @@ public final class ApexClientScreen extends Screen {
         int x = detailX + 14;
         int y = detailY + 63;
         int w = detailW - 28;
-        drawGlassSurface(g, x, y, x + w, y + 137, 11, 0x840B1725, 50, 28);
-        g.drawString(font, "PLAYER MODEL REFERENCE",
+        int h = 137;
+        drawGlassSurface(g, x, y, x + w, y + h, 11, 0x840B1725, 50, 28);
+        g.drawString(font, "PLAYER SKIN REFERENCE",
                 x + 10, y + 9, 0xFFB9C8D9, false);
-        boolean canEditLive = Minecraft.getInstance().player != null
-                && Minecraft.getInstance().options.getCameraType().isFirstPerson();
+
+        Minecraft client = Minecraft.getInstance();
+        boolean canEditLive = client.player != null && client.options.getCameraType().isFirstPerson();
         int editX = x + w - 92;
         drawGlassSurface(g, editX, y + 5, editX + 82, y + 23, 6,
                 canEditLive ? 0xA52A5267 : 0x71304050,
@@ -880,32 +882,47 @@ public final class ApexClientScreen extends Screen {
         g.drawString(font, editLabel, editX + (82 - font.width(editLabel)) / 2,
                 y + 10, canEditLive ? 0xFFF2FAFF : 0xFF91A0B2, false);
 
-        Minecraft client = Minecraft.getInstance();
+        int previewWidth = Math.min(112, Math.max(84, w / 3));
+        int previewX = x + w - previewWidth - 8;
+        int previewTop = y + 27;
+        int previewBottom = y + h - 8;
+        drawGlassSurface(g, previewX, previewTop, previewX + previewWidth, previewBottom,
+                7, 0x66101D2C, 38, 24);
+
         if (client.player != null) {
-            float previewMouseX = inside(mouseX, mouseY, x, y, w, 137) ? mouseX : x + w / 2.0f;
-            float previewMouseY = inside(mouseX, mouseY, x, y, w, 137) ? mouseY : y + 78.0f;
+            // Keep the player model inside a dedicated clipped preview viewport, separated
+            // from the viewmodel settings below so the skin can never overlap slider rows.
+            g.enableScissor(previewX + 3, previewTop + 2,
+                    previewX + previewWidth - 3, previewBottom - 2);
+            boolean hoveringPreview = inside(mouseX, mouseY, previewX, previewTop,
+                    previewWidth, previewBottom - previewTop);
+            float previewMouseX = hoveringPreview ? mouseX : previewX + previewWidth / 2.0f;
+            float previewMouseY = hoveringPreview ? mouseY : previewTop + (previewBottom - previewTop) * 0.55f;
             InventoryScreen.renderEntityInInventoryFollowsMouse(
-                    g, x + 10, y + 28, x + w - 10, y + 132,
-                    52, 0.0f, previewMouseX, previewMouseY, client.player
+                    g, previewX + 3, previewTop + 2,
+                    previewX + previewWidth - 3, previewBottom - 2,
+                    28, 0.0f, previewMouseX, previewMouseY, client.player
             );
+            g.disableScissor();
+
             ItemStack held = client.player.getMainHandItem();
             String heldName = held.isEmpty() ? "Empty hand" : held.getHoverName().getString();
-            g.drawString(font, heldName, x + 10, y + 116, 0xFFF0F5FC, false);
+            g.drawString(font, "CURRENT HELD ITEM", x + 12, y + 43, 0xFF8FA2BA, false);
+            if (!held.isEmpty()) g.renderItem(held, x + 13, y + 57);
+            int itemTextX = held.isEmpty() ? x + 13 : x + 34;
+            int itemTextWidth = Math.max(24, previewX - itemTextX - 16);
+            if (font.width(heldName) > itemTextWidth) {
+                heldName = font.plainSubstrByWidth(heldName, Math.max(1, itemTextWidth - 4)) + "…";
+            }
+            g.drawString(font, heldName, itemTextX, y + 63, 0xFFF0F5FC, false);
+            g.drawString(font, "SKIN REFERENCE ONLY",
+                    x + 12, y + 91, 0xFF7E91A8, false);
+            g.drawString(font, "EDIT LIVE changes the actual first-person hand/item.",
+                    x + 12, y + 105, 0xFF7E91A8, false);
         } else {
-            ItemStack reference = new ItemStack(Items.SPYGLASS);
-            g.pose().pushMatrix();
-            g.pose().translate(x + w / 2 - 20, y + 43);
-            g.pose().scale(2.5f, 2.5f);
-            g.renderItem(reference, 0, 0);
-            g.pose().popMatrix();
-            g.drawString(font, "Join a world to preview your player model.",
-                    x + 10, y + 112, 0xFF8294AA, false);
+            g.drawString(font, "Join a world to preview your skin.",
+                    x + 12, y + 57, 0xFF8294AA, false);
         }
-
-        String state = "VIEWMODEL SLIDERS APPLY TO YOUR FIRST-PERSON HAND";
-        if (font.width(state) > w - 16) state = font.plainSubstrByWidth(state, w - 20);
-        g.drawString(font, state, x + (w - font.width(state)) / 2,
-                y + 123, 0xFF7E91A8, false);
     }
 
     private boolean clickHudEditorPreview(double mouseX, double mouseY) {

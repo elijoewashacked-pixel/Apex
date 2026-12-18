@@ -11,12 +11,23 @@ public final class ApexEditorComponents {
                                         int radius, int fill, int rimAlpha, int highlightAlpha,
                                         int accentColor) {
         if (x2 - x1 < 4 || y2 - y1 < 4) return;
+        // Match the supplied frosted reference: dense fills are softened so the world
+        // remains visible through the panel instead of becoming a solid color block.
+        int fillAlpha = (fill >>> 24) & 255;
+        if (fillAlpha >= 0xA0) {
+            fill = (Math.round(fillAlpha * 0.46f) << 24) | (fill & 0x00FFFFFF);
+        }
         drawRounded(g, x1, y1, x2, y2, radius, withAlpha(0xFFB9D9EF, rimAlpha));
         drawRounded(g, x1 + 1, y1 + 1, x2 - 1, y2 - 1,
                 Math.max(0, radius - 1), fill);
         if (x2 - x1 > radius * 2 + 4) {
+            int sheenHeight = Math.min(Math.max(3, (y2 - y1) / 3), 26);
+            g.fillGradient(x1 + radius + 2, y1 + 1, x2 - radius - 2, y1 + sheenHeight,
+                    withAlpha(0xFFFFFFFF, Math.min(58, highlightAlpha + 12)), 0x00FFFFFF);
             g.fill(x1 + radius + 2, y1 + 1, x2 - radius - 2, y1 + 2,
                     withAlpha(0xFFFFFFFF, highlightAlpha));
+            g.fill(x1 + radius + 2, y2 - 1, x2 - radius - 2, y2,
+                    withAlpha(0xFFFFFFFF, Math.max(8, highlightAlpha / 3)));
         }
         if (y2 - y1 > 10) {
             g.fill(x1 + 1, y1 + radius + 2, x1 + 2, y2 - radius - 2,

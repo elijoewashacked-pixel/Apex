@@ -33,7 +33,8 @@ public final class ApexHud {
     private static void render(GuiGraphics graphics, net.minecraft.client.DeltaTracker tickCounter) {
         Minecraft client = Minecraft.getInstance();
         long now = System.nanoTime();
-        if (VisualSettings.viewmodelEditorActive || client.player == null) {
+        if (VisualSettings.viewmodelEditorActive || VisualSettings.hudEditorActive
+                || client.player == null) {
             resetVisibility();
             lastFrameNanos = now;
             return;
@@ -64,7 +65,7 @@ public final class ApexHud {
                 value = targetVisible ? Math.min(1.0f, value + step) : Math.max(0.0f, value - step);
             }
             VISIBILITY.put(id, value);
-            if (value > 0.005f) drawHudElement(graphics, client, id, settings, value, phase);
+            if (value > 0.005f) drawHudElement(graphics, client, id, settings, value, phase, false);
         }
     }
 
@@ -160,14 +161,37 @@ public final class ApexHud {
         return line;
     }
 
+    /**
+     * Draw the real widgets at their configured screen coordinates during HUD editing.
+     * This intentionally ignores Minecraft's hideGui flag: vanilla HUD elements are hidden,
+     * while the editor still needs the actual Apex elements visible and draggable.
+     */
+    public static void renderEditorPreview(GuiGraphics graphics, HudElementId selected) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null) return;
+        long now = System.nanoTime();
+        updateTelemetry(client, now);
+        float phase = now / 5_000_000_000.0f;
+        for (HudElementId id : HudElementId.values()) {
+            HudElementSettings settings = VisualSettings.hudElement(id);
+            boolean enabledInGame = VisualSettings.hudEnabled && settings.enabled;
+            if (!enabledInGame && id != selected) continue;
+            drawHudElement(graphics, client, id, settings, 1.0f, phase, true);
+        }
+    }
+
     private static void drawHudElement(GuiGraphics graphics, Minecraft client, HudElementId id,
-                                       HudElementSettings settings, float visibility, float phase) {
+                                       HudElementSettings settings, float visibility, float phase,
+                                       boolean editorPreview) {
         HudBounds bounds = getBounds(client, id);
         if (bounds == null) return;
 
         float scale = VisualSettings.clamp(settings.scale, 0.5f, 2.5f);
-        float textVisibility = visibility * settings.opacity;
-        float backgroundVisibility = visibility * settings.backgroundOpacity;
+        float previewOpacity = editorPreview ? Math.max(settings.opacity, 0.62f) : settings.opacity;
+        float previewBackgroundOpacity = editorPreview
+                ? Math.max(settings.backgroundOpacity, 0.42f) : settings.backgroundOpacity;
+        float textVisibility = visibility * previewOpacity;
+        float backgroundVisibility = visibility * previewBackgroundOpacity;
         int textAlpha = Math.round(textVisibility * 255.0f);
         int backgroundAlpha = Math.round(backgroundVisibility * 188.0f);
         int paddingX = settings.backgroundEnabled ? 6 : 0;

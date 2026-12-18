@@ -79,6 +79,7 @@ public final class ApexHudEditorScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+        ApexHud.renderEditorPreview(g, selected);
         drawWorldSelection(g);
 
         ApexEditorComponents.drawGlassSurface(g, panelX, panelY, panelX + panelW,
@@ -131,14 +132,11 @@ public final class ApexHudEditorScreen extends Screen {
         if (client.player == null) {
             g.drawString(font, "Join a world to see the live HUD.",
                     panelX + 15, panelY + panelH - 50, 0xFFFFD58F, false);
-        } else if (client.options.hideGui) {
-            g.drawString(font, "Hide GUI is enabled. Disable it to edit visible HUD elements.",
-                    panelX + 15, panelY + panelH - 50, 0xFFFFD58F, false);
         } else if (!VisualSettings.hudEnabled) {
-            g.drawString(font, "Master HUD is off. Turn it on to preview the selected element.",
+            g.drawString(font, "Master HUD is off. The selected widget is shown as an editor preview.",
                     panelX + 15, panelY + panelH - 50, 0xFFFFD58F, false);
         } else if (!settings().enabled) {
-            g.drawString(font, "This element is hidden. Turn on VISIBLE to edit it in-world.",
+            g.drawString(font, "This widget is hidden in-game. A dim preview is shown while editing.",
                     panelX + 15, panelY + panelH - 50, 0xFFFFD58F, false);
         }
     }
@@ -354,7 +352,7 @@ public final class ApexHudEditorScreen extends Screen {
 
     private void drawWorldSelection(GuiGraphics g) {
         Minecraft client = Minecraft.getInstance();
-        if (client.player == null || !VisualSettings.hudEnabled || !settings().enabled) {
+        if (client.player == null) {
             drawAlignmentGuides(g);
             return;
         }
@@ -394,12 +392,13 @@ public final class ApexHudEditorScreen extends Screen {
 
     private HudElementId hitTestHud(double mx, double my) {
         Minecraft client = Minecraft.getInstance();
-        if (client.player == null || !VisualSettings.hudEnabled) return null;
+        if (client.player == null) return null;
         HudElementId[] all = HudElementId.values();
         for (int i = all.length - 1; i >= 0; i--) {
             HudElementId id = all[i];
             HudElementSettings config = VisualSettings.hudElement(id);
-            if (!config.enabled || config.opacity <= 0.01f) continue;
+            if (id != selected && (!VisualSettings.hudEnabled || !config.enabled)) continue;
+            if (id != selected && config.opacity <= 0.01f) continue;
             ApexHud.HudBounds b = ApexHud.getBounds(client, id);
             if (b != null && ApexEditorComponents.contains(mx, my,
                     b.x(), b.y(), b.renderWidth(), b.renderHeight())) return id;
