@@ -54,7 +54,8 @@ public final class ApexHud {
             HudElementSettings settings = VisualSettings.hudElement(id);
             boolean targetVisible = masterVisible && settings.enabled;
             boolean animate = settings.fade && VisualSettings.hudFade
-                    && VisualSettings.animationsEnabled && !VisualSettings.reducedMotion;
+                    && VisualSettings.animationsEnabled && !VisualSettings.reducedMotion
+                    && !VisualSettings.lightweightUi;
             float value = VISIBILITY.getOrDefault(id, 0.0f);
 
             if (!animate) {
