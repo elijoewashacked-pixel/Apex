@@ -70,7 +70,7 @@ void main() {
 
     float luminance = dot(color, vec3(0.2126, 0.7152, 0.0722));
     color = mix(vec3(luminance), color, 1.08);
-    color = mix(color, vec3(0.075, 0.125, 0.19), 0.14 * strength);
+    color = mix(color, vec3(0.018, 0.032, 0.052), 0.42 * strength);
 
     float innerBand = smoothstep(rimBand * 0.22, rimBand * 0.42, insideDepth)
                     * (1.0 - smoothstep(rimBand * 0.58, rimBand * 0.92, insideDepth));
@@ -90,5 +90,5 @@ void main() {
     color += vec3(1.0) * topSheen * 0.028 * strength;
 
     fragColor = vec4(clamp(color * vertexColor.rgb, 0.0, 1.0),
-                     mask * (0.70 + 0.22 * strength));
+                     mask * min(0.985, 0.86 + 0.10 * strength));
 }

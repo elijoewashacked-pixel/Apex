@@ -12,33 +12,120 @@ public final class ApexEditorComponents {
     public static void drawGlassSurface(GuiGraphics g, int x1, int y1, int x2, int y2,
                                         int radius, int fill, int rimAlpha, int highlightAlpha,
                                         int accentColor) {
+        drawGlassSurfaceForTheme(g, x1, y1, x2, y2, radius, fill,
+                rimAlpha, highlightAlpha, accentColor, VisualSettings.themeIndex);
+    }
+
+    /** Draws a surface using an explicit material; used for live theme previews. */
+    public static void drawGlassSurfaceForTheme(GuiGraphics g, int x1, int y1, int x2, int y2,
+                                                int radius, int fill, int rimAlpha,
+                                                int highlightAlpha, int accentColor, int theme) {
         if (x2 - x1 < 4 || y2 - y1 < 4) return;
-        if (VisualSettings.liquidGlassEnabled && x2 - x1 >= 150 && y2 - y1 >= 34
-                && ApexLiquidGlass.draw(g, x1, y1, x2, y2, VisualSettings.liquidGlassStrength)) {
-            return;
+        int w = x2 - x1;
+        int h = y2 - y1;
+        int r = Math.max(0, Math.min(radius, Math.min(w / 2, h / 2)));
+        switch (Math.floorMod(theme, 10)) {
+            case 0 -> {
+                if (VisualSettings.liquidGlassEnabled && w >= 150 && h >= 34
+                        && ApexLiquidGlass.draw(g, x1, y1, x2, y2,
+                        VisualSettings.liquidGlassStrength)) return;
+                drawRounded(g, x1 + 1, y1 + 3, x2 + 1, y2 + 3, r, 0x80000000);
+                drawRounded(g, x1, y1, x2, y2, r, 0xE90B1828);
+                drawTopRim(g, x1, y1, x2, y2, r, 70, accentColor);
+                drawRounded(g, x1 + 1, y1 + 1, x2 - 1, y2 - 1, Math.max(0, r - 1), 0x280E2033);
+            }
+            case 1 -> {
+                drawRounded(g, x1 + 1, y1 + 2, x2 + 1, y2 + 2, r, 0x78040B16);
+                drawRounded(g, x1, y1, x2, y2, r, 0xE5233449);
+                if (w > 2 * r + 4) g.fillGradient(x1 + r + 2, y1 + 1,
+                        x2 - r - 2, y1 + Math.max(2, h / 2), 0x36FFFFFF, 0x00101B2C);
+                drawTopRim(g, x1, y1, x2, y2, r, 46, accentColor);
+            }
+            case 2 -> {
+                drawRounded(g, x1 + 2, y1 + 3, x2 + 2, y2 + 3, r, 0x62030A14);
+                drawRounded(g, x1, y1, x2, y2, r, 0xD42A4964);
+                if (w > 2 * r + 4) g.fillGradient(x1 + r + 1, y1 + 1,
+                        x2 - r - 1, y1 + Math.max(2, h / 2), 0x42C8E9FF, 0x0013233A);
+                drawRounded(g, x1 + 1, y1 + 1, x2 - 1, y2 - 1, Math.max(0, r - 1), 0x1BFFFFFF);
+                drawTopRim(g, x1, y1, x2, y2, r, 76, accentColor);
+            }
+            case 3 -> {
+                drawRounded(g, x1 + 3, y1 + 4, x2 + 3, y2 + 4, r, 0x90000610);
+                drawRounded(g, x1 - 1, y1 - 1, x2 - 1, y2 - 1, r, 0x38DCEBFF);
+                drawRounded(g, x1, y1, x2, y2, r, 0xFF29394F);
+                drawRounded(g, x1 + 2, y1 + 2, x2 - 2, y2 - 2, Math.max(0, r - 2), 0x18202C40);
+                if (w > 18) g.fill(x1 + r, y1 + 2, x2 - r, y1 + 3, 0x35FFFFFF);
+            }
+            case 4 -> {
+                drawRounded(g, x1 + 1, y1 + 3, x2 + 1, y2 + 3, r, 0x95000000);
+                drawRounded(g, x1, y1, x2, y2, r, 0xFF302A27);
+                if (w > 2 * r + 4) g.fillGradient(x1 + r + 1, y1 + 1,
+                        x2 - r - 1, y2 - 1, 0xFF665447, 0xFF302925);
+                drawRounded(g, x1 + 1, y1 + 1, x2 - 1, y1 + 2, Math.min(r, 2), 0xA9FFE4C5);
+                drawRounded(g, x1 + 2, y2 - 3, x2 - 2, y2 - 1, Math.min(r, 2), 0x880A0908);
+            }
+            case 5 -> {
+                drawRounded(g, x1, y1, x2, y2, Math.min(2, r), 0xFF172B3D);
+                drawRounded(g, x1, y1, x1 + Math.min(3, w), y2, 1, withAlpha(accentColor, 225));
+                if (h > 3) g.fill(x1 + 3, y1, x2 - 2, y1 + 1, 0xFF3C5065);
+            }
+            case 6 -> {
+                drawRounded(g, x1 + 1, y1 + 3, x2 + 1, y2 + 3, r, 0x88000612);
+                drawRounded(g, x1, y1, x2, y2, r, 0xFF213B59);
+                drawRounded(g, x1 + 1, y1 + 1, x2 - 1, y1 + 2, Math.min(r, 2), 0x5BFFFFFF);
+                drawRounded(g, x1 + 1, y1 + 1, x1 + Math.min(3, w - 1), y2 - 1, 1,
+                        withAlpha(accentColor, 230));
+            }
+            case 7 -> {
+                drawRounded(g, x1 + 3, y1 + 5, x2 + 3, y2 + 5, r + 2, 0x78060A16);
+                drawRounded(g, x1 + 1, y1 + 2, x2 + 1, y2 + 2, r + 1, 0x5EFFFFFF);
+                drawRounded(g, x1, y1, x2, y2, r + 1, 0xFF514259);
+                if (w > 2 * r + 4) g.fillGradient(x1 + r + 2, y1 + 1,
+                        x2 - r - 2, y1 + Math.max(2, h / 2), 0x48FFD9ED, 0x002D2438);
+                drawTopRim(g, x1, y1, x2, y2, r, 62, accentColor);
+            }
+            case 8 -> {
+                drawRounded(g, x1 + 1, y1 + 3, x2 + 1, y2 + 3, r, 0x80030A19);
+                drawRounded(g, x1, y1, x2, y2, r, 0xF0131D39);
+                int strip = Math.max(2, Math.min(8, h / 5));
+                g.fillGradient(x1 + r, y1 + 1, x2 - r, y1 + strip,
+                        withAlpha(VisualSettings.secondaryColor, 92),
+                        withAlpha(VisualSettings.accentColor, 42));
+                if (h > 8) g.fill(x1 + 2, y1 + h / 2, x2 - 2, y1 + h / 2 + 1, 0x28A7F5E8);
+                drawTopRim(g, x1, y1, x2, y2, r, 64, accentColor);
+            }
+            case 9 -> {
+                drawRounded(g, x1 + 1, y1 + 3, x2 + 1, y2 + 3, r, 0x85020A17);
+                drawRounded(g, x1, y1, x2, y2, r, 0xF0122A43);
+                int bandY = y1 + Math.max(2, h / 4);
+                g.fillGradient(x1 + r, bandY, x2 - r, Math.min(y2 - 1, bandY + Math.max(3, h / 5)),
+                        0x5DFF7DDC, 0x4D69DFFF);
+                if (h > 5) g.fill(x1 + r, y2 - 3, x2 - r, y2 - 2, 0x8B63E9FA);
+                drawTopRim(g, x1, y1, x2, y2, r, 72, accentColor);
+            }
+            default -> drawRounded(g, x1, y1, x2, y2, r, withAlpha(fill, Math.max(220, (fill >>> 24) & 255)));
         }
-        // Match the supplied frosted reference: dense fills are softened so the world
-        // remains visible through the panel instead of becoming a solid color block.
-        int fillAlpha = (fill >>> 24) & 255;
-        if (fillAlpha >= 0xA0) {
-            fill = (Math.round(fillAlpha * 0.46f) << 24) | (fill & 0x00FFFFFF);
+    }
+
+    private static void drawTopRim(GuiGraphics g, int x1, int y1, int x2, int y2,
+                                   int radius, int alpha, int accentColor) {
+        if (x2 - x1 > radius * 2 + 4 && y2 - y1 > 4) {
+            g.fillGradient(x1 + radius + 2, y1 + 1, x2 - radius - 2,
+                    Math.min(y2 - 1, y1 + Math.max(2, (y2 - y1) / 3)),
+                    withAlpha(0xFFFFFFFF, Math.min(66, alpha)), 0x00FFFFFF);
+            g.fill(x1 + radius + 2, y1, x2 - radius - 2, y1 + 1,
+                    withAlpha(0xFFFFFFFF, alpha));
         }
-        drawRounded(g, x1, y1, x2, y2, radius, withAlpha(0xFFB9D9EF, rimAlpha));
-        drawRounded(g, x1 + 1, y1 + 1, x2 - 1, y2 - 1,
-                Math.max(0, radius - 1), fill);
-        if (x2 - x1 > radius * 2 + 4) {
-            int sheenHeight = Math.min(Math.max(3, (y2 - y1) / 3), 26);
-            g.fillGradient(x1 + radius + 2, y1 + 1, x2 - radius - 2, y1 + sheenHeight,
-                    withAlpha(0xFFFFFFFF, Math.min(58, highlightAlpha + 12)), 0x00FFFFFF);
-            g.fill(x1 + radius + 2, y1 + 1, x2 - radius - 2, y1 + 2,
-                    withAlpha(0xFFFFFFFF, highlightAlpha));
-            g.fill(x1 + radius + 2, y2 - 1, x2 - radius - 2, y2,
-                    withAlpha(0xFFFFFFFF, Math.max(8, highlightAlpha / 3)));
-        }
-        if (y2 - y1 > 10) {
-            g.fill(x1 + 1, y1 + radius + 2, x1 + 2, y2 - radius - 2,
-                    withAlpha(accentColor, Math.max(8, rimAlpha / 3)));
-        }
+        if (y2 - y1 > 10) g.fill(x1, y1 + radius + 2, Math.min(x2, x1 + 1),
+                y2 - radius - 2, withAlpha(accentColor, Math.max(18, alpha / 3)));
+    }
+
+    private static int blendRgb(int from, int to, float amount) {
+        float t = Math.max(0.0f, Math.min(1.0f, amount));
+        int red = Math.round(((from >>> 16) & 255) * (1.0f - t) + ((to >>> 16) & 255) * t);
+        int green = Math.round(((from >>> 8) & 255) * (1.0f - t) + ((to >>> 8) & 255) * t);
+        int blue = Math.round((from & 255) * (1.0f - t) + (to & 255) * t);
+        return 0xFF000000 | (red << 16) | (green << 8) | blue;
     }
 
     /**
@@ -70,6 +157,21 @@ public final class ApexEditorComponents {
         }
     }
 
+    public static void drawSwitch(GuiGraphics g, int x, int y, int w, int h,
+                                  float progress) {
+        float t = Math.max(0.0f, Math.min(1.0f, progress));
+        int track = blendRgb(0xFF606E80, 0xFF32C77A, t);
+        drawRounded(g, x, y + 1, x + w, y + h + 1, h / 2, 0x65000000);
+        drawRounded(g, x, y, x + w, y + h, h / 2, track);
+        drawRounded(g, x + 1, y + 1, x + w - 1, y + h - 1, h / 2,
+                withAlpha(0xFFFFFFFF, Math.round(22 + 18 * t)));
+        int knob = Math.max(8, h - 6);
+        int knobX = x + 3 + Math.round((w - knob - 6) * t);
+        drawRounded(g, knobX, y + 3, knobX + knob, y + 3 + knob, knob / 2, 0x66000000);
+        drawRounded(g, knobX, y + 2, knobX + knob, y + 2 + knob, knob / 2, 0xFFF7FAFF);
+        drawRounded(g, knobX + 2, y + 3, knobX + knob - 2, y + 5, 1, 0xFFE8F1F8);
+    }
+
     public static void drawPill(GuiGraphics g, Font font, int x, int y, int w, int h,
                                 String label, boolean active, int accentColor) {
         drawGlassSurface(g, x, y, x + w, y + h, 6,
@@ -77,7 +179,7 @@ public final class ApexEditorComponents {
                 active ? 65 : 34, active ? 45 : 18, accentColor);
         g.drawString(font, label, x + (w - font.width(label)) / 2,
                 y + (h - font.lineHeight) / 2 + 1,
-                active ? 0xFFF1FAFF : 0xFF9AACC0, false);
+                active ? 0xFFF1FAFF : 0xFFCAD6E4, true);
     }
 
     public static void drawSlider(GuiGraphics g, Font font, String label,
@@ -91,9 +193,9 @@ public final class ApexEditorComponents {
         String formatted = String.format(java.util.Locale.ROOT,
                 max - min <= 2.5 ? "%.2f" : "%.0f", value);
         g.drawString(font, label.toUpperCase(java.util.Locale.ROOT),
-                x + 8, y + 4, enabled ? 0xFFDCE8F4 : 0xFF71839A, false);
+                x + 8, y + 4, enabled ? 0xFFDCE8F4 : 0xFFB7C7D8, true);
         g.drawString(font, formatted, x + w - font.width(formatted) - 8,
-                y + 4, accentColor, false);
+                y + 4, accentColor, true);
 
         int trackX = x + 9;
         int trackRight = x + w - 9;

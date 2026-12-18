@@ -123,21 +123,21 @@ public final class ApexViewmodelEditorScreen extends Screen {
         drawGlassSurface(graphics, panelX, panelY, panelX + panelW, panelY + panelH,
                 15, 0xD50A1422, 66, 42);
         graphics.drawString(font, "APEX  /  VIEWMODEL STUDIO", panelX + 15, panelY + 13,
-                0xFFF1F7FF, false);
+                0xFFF1F7FF, true);
         graphics.drawString(font, "LIVE FIRST-PERSON RENDER  ·  HUD HIDDEN  ·  INSTANT APPLY",
-                panelX + 15, panelY + 30, 0xFF91A5BC, false);
+                panelX + 15, panelY + 30, 0xFFC3D1E0, true);
 
         int doneX = panelX + panelW - 75;
         drawGlassSurface(graphics, doneX, panelY + 10, doneX + 61, panelY + 31,
                 7, 0xB83C6680, 70, 50);
-        graphics.drawString(font, "DONE", doneX + 18, panelY + 17, 0xFFFFFFFF, false);
+        graphics.drawString(font, "DONE", doneX + 18, panelY + 17, 0xFFFFFFFF, true);
 
         Minecraft client = Minecraft.getInstance();
         if (client.player == null || !client.options.getCameraType().isFirstPerson()) {
             String message = client.player == null
                     ? "Join a world to edit the live viewmodel."
                     : "Switch to first-person view to see the live hand.";
-            graphics.drawString(font, message, panelX + 15, panelY + 45, 0xFFFFD58F, false);
+            graphics.drawString(font, message, panelX + 15, panelY + 45, 0xFFFFD58F, true);
         }
         graphics.fill(panelX + 12, panelY + 39, panelX + panelW - 12, panelY + 40,
                 withAlpha(0xFFFFFFFF, 28));
@@ -154,17 +154,17 @@ public final class ApexViewmodelEditorScreen extends Screen {
         graphics.fill(panelX + 12, panelY + panelH - 33, panelX + panelW - 12,
                 panelY + panelH - 32, withAlpha(0xFFFFFFFF, 28));
         graphics.drawString(font, "Drag a track to adjust  ·  HAND REMAINS VISIBLE  ·  ESC TO EXIT",
-                panelX + 15, panelY + panelH - 22, 0xFF8296AD, false);
+                panelX + 15, panelY + panelH - 22, 0xFFB6C6D8, true);
     }
 
     private void drawSection(GuiGraphics g, String label, int offset) {
         int y = contentTop + offset - scroll;
         if (y + SECTION_HEIGHT < contentTop || y > viewportBottom) return;
-        g.drawString(font, label, panelX + 14, y + 5, VisualSettings.accentColor, false);
+        g.drawString(font, label, panelX + 14, y + 5, VisualSettings.accentColor, true);
         int buttonX = panelX + panelW - 70;
         drawGlassSurface(g, buttonX, y + 1, buttonX + 55, y + 19,
                 6, 0x8A243A50, 44, 25);
-        g.drawString(font, "RESET", buttonX + 10, y + 6, 0xFFE0EAF4, false);
+        g.drawString(font, "RESET", buttonX + 10, y + 6, 0xFFE0EAF4, true);
     }
 
     private void drawSlider(GuiGraphics g, SliderControl slider, int mouseX, int mouseY) {

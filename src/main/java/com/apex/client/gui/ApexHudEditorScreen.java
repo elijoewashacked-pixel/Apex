@@ -14,6 +14,9 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.EnumMap;
+import java.util.Map;
+
 /**
  * Minimal live HUD inspector. Elements are selected directly from the rendered game HUD;
  * no separate element list or static preview is used.
@@ -44,6 +47,9 @@ public final class ApexHudEditorScreen extends Screen {
     private boolean draggingWorldElement;
     private double dragOffsetX, dragOffsetY;
     private int guideX = -1, guideY = -1;
+    private final Map<Toggle, Float> toggleAnimations = new EnumMap<>(Toggle.class);
+    private long lastToggleFrameNanos;
+    private float toggleFrameDelta;
 
     public ApexHudEditorScreen(Screen parent) {
         super(Component.literal("Apex HUD Studio"));
@@ -81,36 +87,41 @@ public final class ApexHudEditorScreen extends Screen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
         ApexLiquidGlass.captureBackdrop();
+        long toggleNow = System.nanoTime();
+        toggleFrameDelta = lastToggleFrameNanos == 0L ? 0.05f
+                : Math.max(0.0f, Math.min(0.05f, (toggleNow - lastToggleFrameNanos) / 1_000_000_000.0f));
+        lastToggleFrameNanos = toggleNow;
         ApexHud.renderEditorPreview(g, selected);
         drawWorldSelection(g);
 
         ApexEditorComponents.drawGlassSurface(g, panelX, panelY, panelX + panelW,
                 panelY + panelH, 16, 0xD50A1422, 66, 42, VisualSettings.accentColor);
         g.drawString(font, "APEX  /  HUD STUDIO", panelX + 15, panelY + 12,
-                0xFFF1F7FF, false);
+                0xFFF1F7FF, true);
         g.drawString(font, "LIVE ELEMENT EDITOR  ·  GTA-STYLE RADIAL NAVIGATION",
-                panelX + 15, panelY + 29, 0xFF91A5BC, false);
+                panelX + 15, panelY + 29, 0xFFC1D0E0, true);
         ApexEditorComponents.drawPill(g, font, panelX + panelW - 76,
                 panelY + 10, 62, 22, "DONE", false, VisualSettings.accentColor);
 
         g.fill(panelX + 12, panelY + 43, panelX + panelW - 12,
                 panelY + 44, ApexEditorComponents.withAlpha(0xFFFFFFFF, 28));
         g.drawString(font, "SELECTED HUD ELEMENT", inspectorX + 2, panelY + 54,
-                0xFF8FA2BA, false);
+                0xFFC1D0E0, true);
         g.drawString(font, selected.label(), inspectorX + 2, panelY + 70,
-                0xFFF1F7FF, false);
+                0xFFF1F7FF, true);
         Rect enabled = toggleRect(Toggle.ENABLED);
-        ApexEditorComponents.drawPill(g, font, enabled.x(), enabled.y(), enabled.w(), enabled.h(),
-                settings().enabled ? "VISIBLE" : "HIDDEN",
-                settings().enabled, VisualSettings.accentColor);
-
-        ApexEditorComponents.drawPill(g, font, panelX + 14, panelY + 87,
-                55, 21, VisualSettings.hudEnabled ? "HUD ON" : "HUD OFF",
-                VisualSettings.hudEnabled, VisualSettings.accentColor);
+        g.drawString(font, "VIS", enabled.x(), enabled.y() + 7, 0xFFF1F6FC, true);
+        ApexEditorComponents.drawSwitch(g, enabled.x() + enabled.w() - 38,
+                enabled.y() + 2, 34, 18, settings().enabled ? 1.0f : 0.0f);
+        ApexEditorComponents.drawGlassSurface(g, panelX + 14, panelY + 87,
+                panelX + 69, panelY + 108, 7, 0xD5233449, 48, 28, VisualSettings.accentColor);
+        g.drawString(font, "HUD", panelX + 20, panelY + 94, 0xFFF1F6FC, true);
+        ApexEditorComponents.drawSwitch(g, panelX + 42, panelY + 89, 23, 17,
+                VisualSettings.hudEnabled ? 1.0f : 0.0f);
         g.drawString(font, "Click an actual HUD item to select + drag it.",
-                panelX + 79, panelY + 94, 0xFF91A5BC, false);
+                panelX + 79, panelY + 94, 0xFFC1D0E0, true);
         g.drawString(font, "TAB cycles hidden items  ·  changes apply immediately",
-                panelX + 79, panelY + 107, 0xFF70849C, false);
+                panelX + 79, panelY + 107, 0xFFB6C6D8, true);
         g.fill(panelX + 12, panelY + 113, panelX + panelW - 12,
                 panelY + 114, ApexEditorComponents.withAlpha(0xFFFFFFFF, 26));
 
@@ -128,18 +139,18 @@ public final class ApexHudEditorScreen extends Screen {
         g.fill(panelX + 12, panelY + panelH - 33, panelX + panelW - 12,
                 panelY + panelH - 32, ApexEditorComponents.withAlpha(0xFFFFFFFF, 28));
         g.drawString(font, "ESC / DONE to return  ·  each HUD item saves independently",
-                panelX + 15, panelY + panelH - 22, 0xFF8296AD, false);
+                panelX + 15, panelY + panelH - 22, 0xFFB6C6D8, true);
 
         Minecraft client = Minecraft.getInstance();
         if (client.player == null) {
             g.drawString(font, "Join a world to see the live HUD.",
-                    panelX + 15, panelY + panelH - 50, 0xFFFFD58F, false);
+                    panelX + 15, panelY + panelH - 50, 0xFFFFD58F, true);
         } else if (!VisualSettings.hudEnabled) {
             g.drawString(font, "Master HUD is off. The selected widget is shown as an editor preview.",
-                    panelX + 15, panelY + panelH - 50, 0xFFFFD58F, false);
+                    panelX + 15, panelY + panelH - 50, 0xFFFFD58F, true);
         } else if (!settings().enabled) {
             g.drawString(font, "This widget is hidden in-game. A dim preview is shown while editing.",
-                    panelX + 15, panelY + panelH - 50, 0xFFFFD58F, false);
+                    panelX + 15, panelY + panelH - 50, 0xFFFFD58F, true);
         }
     }
 
@@ -168,7 +179,7 @@ public final class ApexHudEditorScreen extends Screen {
 
         int alignY = alignmentY();
         g.drawString(font, "TEXT ALIGNMENT", inspectorX + 10, alignY + 5,
-                0xFF9AAEC3, false);
+                0xFF9AAEC3, true);
         String alignLabel = switch (settings().alignment) {
             case 1 -> "CENTER";
             case 2 -> "RIGHT";
@@ -180,17 +191,17 @@ public final class ApexHudEditorScreen extends Screen {
 
         int colorY = paletteY();
         g.drawString(font, "TEXT COLOR", inspectorX + 10, colorY - 16,
-                0xFF9AAEC3, false);
+                0xFF9AAEC3, true);
         String mode = settings().useThemeColor ? "USING THEME" : "CUSTOM COLOR";
         g.drawString(font, mode, inspectorX + inspectorW - font.width(mode) - 10,
-                colorY - 16, VisualSettings.accentColor, false);
+                colorY - 16, VisualSettings.accentColor, true);
         drawColorPalette(g, colorY, mouseX, mouseY);
 
         Rect reset = resetRect();
         ApexEditorComponents.drawPill(g, font, reset.x(), reset.y(),
                 reset.w(), reset.h(), "RESET ELEMENT", false, VisualSettings.accentColor);
         g.drawString(font, "Only " + selected.label() + " is modified.",
-                reset.x() + reset.w() + 9, reset.y() + 8, 0xFF8296AD, false);
+                reset.x() + reset.w() + 9, reset.y() + 8, 0xFFB6C6D8, true);
     }
 
     private Property[] activeProperties() {
@@ -239,8 +250,13 @@ public final class ApexHudEditorScreen extends Screen {
     }
 
     private void drawToggle(GuiGraphics g, Toggle toggle, String label, Rect rect) {
-        ApexEditorComponents.drawPill(g, font, rect.x(), rect.y(), rect.w(), rect.h(),
-                label, toggleValue(toggle), VisualSettings.accentColor);
+        g.drawString(font, label, rect.x() + 8, rect.y() + 7, 0xFFF1F6FC, true);
+        float target = toggleValue(toggle) ? 1.0f : 0.0f;
+        float visual = toggleAnimations.getOrDefault(toggle, target);
+        visual += (target - visual) * Math.min(1.0f, toggleFrameDelta * 16.0f);
+        if (Math.abs(target - visual) < 0.003f) visual = target;
+        toggleAnimations.put(toggle, visual);
+        ApexEditorComponents.drawSwitch(g, rect.x() + rect.w() - 46, rect.y() + 3, 38, 18, visual);
     }
 
     private int alignmentY() {
@@ -381,7 +397,7 @@ public final class ApexHudEditorScreen extends Screen {
         ApexEditorComponents.drawGlassSurface(g, left, labelY - 2,
                 left + font.width(label) + 10, labelY + 10, 4,
                 0xD50A1422, 70, 36, VisualSettings.accentColor);
-        g.drawString(font, label, left + 5, labelY, 0xFFF1F7FF, false);
+        g.drawString(font, label, left + 5, labelY, 0xFFF1F7FF, true);
         drawAlignmentGuides(g);
     }
 
