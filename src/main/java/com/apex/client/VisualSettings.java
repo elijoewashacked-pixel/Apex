@@ -1,5 +1,7 @@
 package com.apex.client;
 
+import java.util.EnumMap;
+
 public final class VisualSettings {
     public static final String[] MATERIAL_NAMES = {
             "Liquid Glass", "Frosted Glass", "Glassmorphism", "Neumorphism",
@@ -78,6 +80,26 @@ public final class VisualSettings {
 
     /** Transient editor state. This flag is not written to configuration. */
     public static boolean viewmodelEditorActive = false;
+    public static boolean hudEditorActive = false;
+
+    public static final EnumMap<HudElementId, HudElementSettings> HUD_ELEMENTS =
+            new EnumMap<>(HudElementId.class);
+
+    static {
+        for (HudElementId id : HudElementId.values()) {
+            HUD_ELEMENTS.put(id, new HudElementSettings(id));
+        }
+    }
+
+    public static HudElementSettings hudElement(HudElementId id) {
+        return HUD_ELEMENTS.get(id);
+    }
+
+    public static void resetHudElements() {
+        for (HudElementId id : HudElementId.values()) {
+            HUD_ELEMENTS.put(id, new HudElementSettings(id));
+        }
+    }
     public static float offhandViewmodelX = 0.0f;
     public static float offhandViewmodelY = 0.0f;
     public static float offhandViewmodelZ = 0.0f;
@@ -117,6 +139,9 @@ public final class VisualSettings {
         hudBiomeX = Math.max(0, Math.min(10000, hudBiomeX));
         hudBiomeY = Math.max(0, Math.min(10000, hudBiomeY));
         hudBiomeScale = clamp(hudBiomeScale, 0.5f, 2.5f);
+        for (HudElementSettings settings : HUD_ELEMENTS.values()) {
+            settings.sanitize();
+        }
         crosshairStyle = Math.max(0, Math.min(3, crosshairStyle));
         crosshairSize = clamp(crosshairSize, 3.0f, 14.0f);
         crosshairGap = clamp(crosshairGap, 0.0f, 8.0f);
