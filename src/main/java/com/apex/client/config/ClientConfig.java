@@ -38,6 +38,26 @@ public final class ClientConfig {
             root.addProperty("hudShowPing", VisualSettings.hudShowPing);
             root.addProperty("hudShowWorldTime", VisualSettings.hudShowWorldTime);
             root.addProperty("hudShowBiome", VisualSettings.hudShowBiome);
+            JsonObject hudElements = new JsonObject();
+            for (HudElementId id : HudElementId.values()) {
+                HudElementSettings settings = VisualSettings.hudElement(id);
+                JsonObject element = new JsonObject();
+                element.addProperty("enabled", settings.enabled);
+                element.addProperty("x", settings.x);
+                element.addProperty("y", settings.y);
+                element.addProperty("scale", settings.scale);
+                element.addProperty("opacity", settings.opacity);
+                element.addProperty("backgroundEnabled", settings.backgroundEnabled);
+                element.addProperty("backgroundOpacity", settings.backgroundOpacity);
+                element.addProperty("useThemeColor", settings.useThemeColor);
+                element.addProperty("dynamicColor", settings.dynamicColor);
+                element.addProperty("textColor", settings.textColor);
+                element.addProperty("fade", settings.fade);
+                element.addProperty("alignment", settings.alignment);
+                hudElements.add(id.configKey(), element);
+            }
+            root.add("hudElements", hudElements);
+
             root.addProperty("customCrosshairEnabled", VisualSettings.customCrosshairEnabled);
             root.addProperty("crosshairStyle", VisualSettings.crosshairStyle);
             root.addProperty("crosshairSize", VisualSettings.crosshairSize);
@@ -183,6 +203,70 @@ public final class ClientConfig {
             VisualSettings.hudBiomeX = integer(root, "hudBiomeX", legacyHudX);
             VisualSettings.hudBiomeY = integer(root, "hudBiomeY", legacyHudY + 80);
             VisualSettings.hudBiomeScale = decimal(root, "hudBiomeScale", legacyHudScale);
+
+            JsonObject savedHudElements = root.has("hudElements") && root.get("hudElements").isJsonObject()
+                    ? root.getAsJsonObject("hudElements") : null;
+            for (HudElementId id : HudElementId.values()) {
+                HudElementSettings settings = VisualSettings.hudElement(id);
+                if (savedHudElements != null && savedHudElements.has(id.configKey())
+                        && savedHudElements.get(id.configKey()).isJsonObject()) {
+                    JsonObject element = savedHudElements.getAsJsonObject(id.configKey());
+                    settings.enabled = bool(element, "enabled", settings.enabled);
+                    settings.x = integer(element, "x", settings.x);
+                    settings.y = integer(element, "y", settings.y);
+                    settings.scale = decimal(element, "scale", settings.scale);
+                    settings.opacity = decimal(element, "opacity", settings.opacity);
+                    settings.backgroundEnabled = bool(element, "backgroundEnabled", settings.backgroundEnabled);
+                    settings.backgroundOpacity = decimal(element, "backgroundOpacity", settings.backgroundOpacity);
+                    settings.useThemeColor = bool(element, "useThemeColor", settings.useThemeColor);
+                    settings.dynamicColor = bool(element, "dynamicColor", settings.dynamicColor);
+                    settings.textColor = integer(element, "textColor", settings.textColor);
+                    settings.fade = bool(element, "fade", settings.fade);
+                    settings.alignment = integer(element, "alignment", settings.alignment);
+                } else {
+                    // Migration from previous versions which stored HUD properties as flat keys.
+                    switch (id) {
+                        case FPS -> {
+                            settings.enabled = bool(root, "hudShowFps", settings.enabled);
+                            settings.x = integer(root, "hudFpsX", legacyHudX);
+                            settings.y = integer(root, "hudFpsY", legacyHudY);
+                            settings.scale = decimal(root, "hudFpsScale", legacyHudScale);
+                        }
+                        case COORDINATES -> {
+                            settings.enabled = bool(root, "hudShowCoordinates", settings.enabled);
+                            settings.x = integer(root, "hudCoordinatesX", legacyHudX);
+                            settings.y = integer(root, "hudCoordinatesY", legacyHudY + 20);
+                            settings.scale = decimal(root, "hudCoordinatesScale", legacyHudScale);
+                        }
+                        case PING -> {
+                            settings.enabled = bool(root, "hudShowPing", settings.enabled);
+                            settings.x = integer(root, "hudPingX", legacyHudX);
+                            settings.y = integer(root, "hudPingY", legacyHudY + 40);
+                            settings.scale = decimal(root, "hudPingScale", legacyHudScale);
+                        }
+                        case WORLD_TIME -> {
+                            settings.enabled = bool(root, "hudShowWorldTime", settings.enabled);
+                            settings.x = integer(root, "hudWorldTimeX", legacyHudX);
+                            settings.y = integer(root, "hudWorldTimeY", legacyHudY + 60);
+                            settings.scale = decimal(root, "hudWorldTimeScale", legacyHudScale);
+                        }
+                        case BIOME -> {
+                            settings.enabled = bool(root, "hudShowBiome", settings.enabled);
+                            settings.x = integer(root, "hudBiomeX", legacyHudX);
+                            settings.y = integer(root, "hudBiomeY", legacyHudY + 80);
+                            settings.scale = decimal(root, "hudBiomeScale", legacyHudScale);
+                        }
+                    }
+                    settings.opacity = VisualSettings.hudOpacity;
+                    settings.backgroundEnabled = VisualSettings.hudBackground;
+                    settings.backgroundOpacity = 0.72f;
+                    settings.useThemeColor = true;
+                    settings.dynamicColor = VisualSettings.hudDynamicColor;
+                    settings.textColor = VisualSettings.accentColor;
+                    settings.fade = VisualSettings.hudFade;
+                }
+                settings.sanitize();
+            }
 
             VisualSettings.animationsEnabled = bool(root, "animationsEnabled", VisualSettings.animationsEnabled);
             VisualSettings.reducedMotion = bool(root, "reducedMotion", VisualSettings.reducedMotion);
