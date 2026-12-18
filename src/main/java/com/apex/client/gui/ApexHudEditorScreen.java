@@ -669,6 +669,13 @@ public final class ApexHudEditorScreen extends Screen {
 
         if (inPanel(mx, my)) {
             if (editingArmorHud) {
+                Rect armorEnabled = toggleRect(Toggle.ENABLED);
+                if (ApexEditorComponents.contains(mx, my, armorEnabled.x(), armorEnabled.y(),
+                        armorEnabled.w(), armorEnabled.h())) {
+                    VisualSettings.armorHudEnabled = !VisualSettings.armorHudEnabled;
+                    ClientConfig.save();
+                    return true;
+                }
                 if (ApexEditorComponents.contains(mx, my, armorDurabilityRect().x(),
                         armorDurabilityRect().y(), armorDurabilityRect().w(), armorDurabilityRect().h())) {
                     VisualSettings.armorHudDurability = !VisualSettings.armorHudDurability;
