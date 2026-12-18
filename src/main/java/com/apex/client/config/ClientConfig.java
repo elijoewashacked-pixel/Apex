@@ -33,6 +33,13 @@ public final class ClientConfig {
 
             root.addProperty("hudEnabled", VisualSettings.hudEnabled);
             root.addProperty("armorHudEnabled", VisualSettings.armorHudEnabled);
+            root.addProperty("armorHudX", VisualSettings.armorHudX);
+            root.addProperty("armorHudY", VisualSettings.armorHudY);
+            root.addProperty("armorHudScale", VisualSettings.armorHudScale);
+            root.addProperty("armorHudSpacing", VisualSettings.armorHudSpacing);
+            root.addProperty("armorHudDurability", VisualSettings.armorHudDurability);
+            root.addProperty("armorHudBackground", VisualSettings.armorHudBackground);
+            root.addProperty("armorHudBackgroundOpacity", VisualSettings.armorHudBackgroundOpacity);
             root.addProperty("freelookEnabled", VisualSettings.freelookEnabled);
             root.addProperty("freelookKeyCode", VisualSettings.freelookKeyCode);
             root.addProperty("fullbrightEnabled", VisualSettings.fullbrightEnabled);
@@ -180,6 +187,13 @@ public final class ClientConfig {
 
             VisualSettings.hudEnabled = bool(root, "hudEnabled", VisualSettings.hudEnabled);
             VisualSettings.armorHudEnabled = bool(root, "armorHudEnabled", VisualSettings.armorHudEnabled);
+            VisualSettings.armorHudX = integer(root, "armorHudX", VisualSettings.armorHudX);
+            VisualSettings.armorHudY = integer(root, "armorHudY", VisualSettings.armorHudY);
+            VisualSettings.armorHudScale = decimal(root, "armorHudScale", VisualSettings.armorHudScale);
+            VisualSettings.armorHudSpacing = integer(root, "armorHudSpacing", VisualSettings.armorHudSpacing);
+            VisualSettings.armorHudDurability = bool(root, "armorHudDurability", VisualSettings.armorHudDurability);
+            VisualSettings.armorHudBackground = bool(root, "armorHudBackground", VisualSettings.armorHudBackground);
+            VisualSettings.armorHudBackgroundOpacity = decimal(root, "armorHudBackgroundOpacity", VisualSettings.armorHudBackgroundOpacity);
             VisualSettings.freelookEnabled = bool(root, "freelookEnabled", VisualSettings.freelookEnabled);
             VisualSettings.freelookKeyCode = integer(root, "freelookKeyCode", VisualSettings.freelookKeyCode);
             VisualSettings.fullbrightEnabled = bool(root, "fullbrightEnabled", VisualSettings.fullbrightEnabled);
