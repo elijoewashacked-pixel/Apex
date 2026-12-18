@@ -49,20 +49,22 @@ void main() {
     vec2 texel = 1.0 / max(screenSize, vec2(1.0));
     vec2 uv = clamp(gl_FragCoord.xy * texel, texel * 0.5, vec2(1.0) - texel * 0.5);
     float strength = clamp(vertexColor.a, 0.0, 1.0);
-    float radiusPx = mix(4.5, 15.0, strength);
+    float radiusPx = mix(5.5, 19.0, strength);
     vec3 blurred = broadFrostBlur(uv, texel, radiusPx);
 
-    // Preserve the blurred world: the milky veil is intentionally only 27% opaque.
-    vec3 haze = vec3(0.88, 0.92, 0.97);
-    vec3 color = mix(blurred, haze, 0.32);
+    // Stronger milk-glass diffusion: soften scene detail without washing the whole panel white.
+    vec3 haze = vec3(0.91, 0.94, 0.98);
+    vec3 color = mix(blurred, haze, 0.44);
 
     float rimWidth = clamp(min(halfSize.x, halfSize.y) * 0.18, 2.0, 9.0);
     float inside = max(-edgeDistance, 0.0);
     float rim = 1.0 - smoothstep(0.0, rimWidth, inside);
-    color = mix(color, vec3(1.0), rim * 0.10);
-    color = mix(color, vec3(0.58, 0.69, 0.81), rim * 0.045);
+    color = mix(color, vec3(1.0), rim * 0.15);
+    color = mix(color, vec3(0.58, 0.69, 0.81), rim * 0.065);
     float topSheen = 1.0 - smoothstep(-halfSize.y, halfSize.y, local.y);
-    color += vec3(1.0) * topSheen * 0.018;
+    color += vec3(1.0) * topSheen * 0.032;
+    float lowerShade = smoothstep(0.18, 1.0, local.y / max(halfSize.y, 1.0));
+    color = mix(color, vec3(0.69, 0.78, 0.88), lowerShade * 0.045);
 
     fragColor = vec4(clamp(color * vertexColor.rgb, 0.0, 1.0), mask * 0.94);
 }
