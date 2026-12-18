@@ -25,11 +25,14 @@ import org.joml.Matrix3x2f;
 public final class ApexLiquidGlass {
     private static final Identifier PIPELINE_ID = Identifier.fromNamespaceAndPath("apex", "liquid_glass");
     private static final Identifier FROSTED_PIPELINE_ID = Identifier.fromNamespaceAndPath("apex", "frosted_glass");
+    private static final Identifier GLASSMORPHISM_PIPELINE_ID = Identifier.fromNamespaceAndPath("apex", "glassmorphism");
     private static final Identifier FRAGMENT_SHADER = Identifier.fromNamespaceAndPath("apex", "core/liquid_glass");
     private static final Identifier FROSTED_FRAGMENT_SHADER = Identifier.fromNamespaceAndPath("apex", "core/frosted_glass");
+    private static final Identifier GLASSMORPHISM_FRAGMENT_SHADER = Identifier.fromNamespaceAndPath("apex", "core/glassmorphism");
 
     private static RenderPipeline pipeline;
     private static RenderPipeline frostedPipeline;
+    private static RenderPipeline glassmorphismPipeline;
     private static GpuTexture backdropTexture;
     private static GpuTextureView backdropView;
     private static GpuSampler backdropSampler;
@@ -64,11 +67,23 @@ public final class ApexLiquidGlass {
                             .build()
             );
         }
+        if (glassmorphismPipeline == null) {
+            glassmorphismPipeline = RenderPipelinesAccessor.apex$register(
+                    RenderPipeline.builder(RenderPipelinesAccessor.apex$getGuiTexturedSnippet())
+                            .withLocation(GLASSMORPHISM_PIPELINE_ID)
+                            .withFragmentShader(GLASSMORPHISM_FRAGMENT_SHADER)
+                            .withBlend(BlendFunction.TRANSLUCENT)
+                            .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+                            .withDepthWrite(false)
+                            .withCull(false)
+                            .build()
+            );
+        }
     }
 
     /** Captures once per screen frame; both material previews sample the same scene snapshot. */
     public static void captureBackdrop() {
-        if ((pipeline == null && frostedPipeline == null)
+        if ((pipeline == null && frostedPipeline == null && glassmorphismPipeline == null)
                 || (!VisualSettings.liquidGlassEnabled && !VisualSettings.glassBlur)) return;
         if (!RenderSystem.isOnRenderThread()) return;
 
@@ -124,6 +139,14 @@ public final class ApexLiquidGlass {
         float amount = VisualSettings.clamp(blurStrength / 100.0f, 0.0f, 1.0f);
         int encodedStrength = Math.round((0.28f + amount * 0.72f) * 255.0f);
         return drawSnapshot(graphics, frostedPipeline, x1, y1, x2, y2, encodedStrength);
+    }
+
+    /** Glassmorphism: medium scene blur, restrained dark tint, no refraction or frosted haze. */
+    public static boolean drawGlassmorphism(GuiGraphics graphics, int x1, int y1, int x2, int y2) {
+        // The shader uses this amount for a medium-radius kernel; alpha remains deliberately lower
+        // than Liquid Glass so the sharp world still contributes to the final translucent surface.
+        return drawSnapshot(graphics, glassmorphismPipeline, x1, y1, x2, y2,
+                Math.round(0.46f * 255.0f));
     }
 
     private static boolean drawSnapshot(GuiGraphics graphics, RenderPipeline selectedPipeline,

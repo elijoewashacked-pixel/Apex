@@ -191,12 +191,18 @@ public final class ApexEditorComponents {
                             withAlpha(theme.specularColor(), 38), 0x00FFFFFF);
                 }
             }
-            case 2 -> { // Glassmorphism: visible world tint, a single-pixel rim and no bevel.
-                drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, theme.surfaceAlpha()));
+            case 2 -> { // Glassmorphism: medium blur, low haze, 1px rim and no bevel.
+                // Tint is laid down first; the blurred snapshot overlays it with partial opacity.
+                drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, 24));
+                boolean blurred = VisualSettings.glassBlur
+                        && ApexLiquidGlass.drawGlassmorphism(g, x1, y1, x2, y2);
+                if (!blurred) {
+                    drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, theme.surfaceAlpha()));
+                }
                 if (w > radius * 2 + 6 && h > 5) {
                     g.fillGradient(x1 + radius + 2, y1 + 2, x2 - radius - 2,
                             y1 + Math.max(3, h / 3),
-                            withAlpha(blendRgb(theme.gradientStart(), accent, 0.18f), 34),
+                            withAlpha(blendRgb(theme.gradientStart(), accent, 0.18f), 28),
                             withAlpha(blendRgb(theme.gradientEnd(), secondary, 0.18f), 0));
                 }
                 drawBorder(g, x1, y1, x2, y2, radius, theme, 1,
