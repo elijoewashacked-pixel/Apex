@@ -136,7 +136,7 @@ public final class ApexViewmodelEditorScreen extends Screen {
             String message = client.player == null
                     ? "Join a world to edit the live viewmodel."
                     : "Switch to first-person view to see the live hand.";
-            graphics.drawString(font, message, panelX + 15, panelY + 45, 0xFFFFD58F, true);
+            ApexEditorComponents.drawText(graphics, font, message, panelX + 15, panelY + 45, 0xFFFFD58F, ApexTheme.current());
         }
         graphics.fill(panelX + 12, panelY + 39, panelX + panelW - 12, panelY + 40,
                 withAlpha(ApexTheme.current().specularColor(), Math.max(14, ApexTheme.current().specularAlpha() / 4)));

@@ -4,9 +4,15 @@ import com.apex.client.ApexLiquidGlass;
 import com.apex.client.VisualSettings;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /** Shared, theme-parameterized primitives for the main APEX UI and both live editors. */
 public final class ApexEditorComponents {
+    private static final Set<String> CONTRAST_WARNED = ConcurrentHashMap.newKeySet();
+
     private ApexEditorComponents() {}
 
     public static int primaryText() { return ApexTheme.current().textPrimary(); }
@@ -15,16 +21,74 @@ public final class ApexEditorComponents {
 
     public static void drawText(GuiGraphics g, Font font, String text, int x, int y,
                                 int color, ApexTheme theme) {
-        if (theme.needsLightTextOutline()) {
-            int outline = withAlpha(0xFFFFFFFF, 115);
+        if (text == null || text.isEmpty()) return;
+        int width = font.width(text);
+        int backingAlpha = theme.textBackingAlpha();
+        if (backingAlpha > 0) {
+            drawRounded(g, x - 3, y - 2, x + width + 3, y + font.lineHeight + 2,
+                    Math.min(4, theme.cornerRadius()),
+                    withAlpha(theme.textBackingColor(), backingAlpha));
+        }
+
+        int outline = theme.textOutlineColor();
+        if ((outline >>> 24) > 0) {
             g.drawString(font, text, x - 1, y, outline, false);
             g.drawString(font, text, x + 1, y, outline, false);
             g.drawString(font, text, x, y - 1, outline, false);
             g.drawString(font, text, x, y + 1, outline, false);
-            g.drawString(font, text, x, y, color, false);
         } else {
-            g.drawString(font, text, x, y, color, true);
+            int shadow = theme.textShadowColor();
+            if ((shadow >>> 24) > 0) g.drawString(font, text, x + 1, y + 1, shadow, false);
         }
+        g.drawString(font, text, x, y, color, false);
+        warnIfLowContrast(text, color, theme);
+    }
+
+    public static void drawText(GuiGraphics g, Font font, Component text, int x, int y,
+                                int color, ApexTheme theme) {
+        if (text != null) drawText(g, font, text.getString(), x, y, color, theme);
+    }
+
+    /** Logs each theme/text pair once when worst-case backing contrast falls below WCAG AA. */
+    private static void warnIfLowContrast(String text, int foreground, ApexTheme theme) {
+        int alpha = theme.textBackingAlpha();
+        int backing = theme.textBackingColor();
+        int overBlack = composite(backing, 0xFF000000, alpha);
+        int overWhite = composite(backing, 0xFFFFFFFF, alpha);
+        float contrast = Math.min(contrastRatio(foreground, overBlack),
+                contrastRatio(foreground, overWhite));
+        String key = theme.index() + "|" + text;
+        if (contrast < 4.5f && CONTRAST_WARNED.add(key)) {
+            System.err.println("[Apex][contrast] Theme " + theme.index()
+                    + " text '" + text + "' worst-case contrast "
+                    + String.format(java.util.Locale.ROOT, "%.2f:1", contrast)
+                    + " (target 4.5:1).");
+        }
+    }
+
+    private static int composite(int foreground, int background, int alpha) {
+        float a = Math.max(0, Math.min(255, alpha)) / 255.0f;
+        int r = Math.round(((foreground >>> 16) & 255) * a + ((background >>> 16) & 255) * (1.0f - a));
+        int green = Math.round(((foreground >>> 8) & 255) * a + ((background >>> 8) & 255) * (1.0f - a));
+        int blue = Math.round((foreground & 255) * a + (background & 255) * (1.0f - a));
+        return 0xFF000000 | (r << 16) | (green << 8) | blue;
+    }
+
+    private static float contrastRatio(int foreground, int background) {
+        float a = luminance(foreground), b = luminance(background);
+        float lighter = Math.max(a, b), darker = Math.min(a, b);
+        return (lighter + 0.05f) / (darker + 0.05f);
+    }
+
+    private static float luminance(int color) {
+        double red = linear(((color >>> 16) & 255) / 255.0);
+        double green = linear(((color >>> 8) & 255) / 255.0);
+        double blue = linear((color & 255) / 255.0);
+        return (float) (0.2126 * red + 0.7152 * green + 0.0722 * blue);
+    }
+
+    private static double linear(double value) {
+        return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
     }
 
     public static void drawGlassSurface(GuiGraphics g, int x1, int y1, int x2, int y2,
@@ -253,7 +317,7 @@ public final class ApexEditorComponents {
         drawSurface(g, x, y, x + w, y + h, theme, accent, secondary, hovered, false, selected);
         String display = font.width(label) > w - 12
                 ? font.plainSubstrByWidth(label, Math.max(1, w - 12)) : label;
-        int color = enabled ? theme.textPrimary() : theme.textMuted();
+        int color = enabled ? theme.textPrimary() : theme.textDisabled();
         drawText(g, font, display, x + (w - font.width(display)) / 2,
                 y + (h - font.lineHeight) / 2 + 1, color, theme);
     }
@@ -340,7 +404,7 @@ public final class ApexEditorComponents {
         String shown = font.width(label) > labelMax
                 ? font.plainSubstrByWidth(label, labelMax) : label;
         drawText(g, font, shown, x + 8, y + 3,
-                enabled ? theme.textPrimary() : theme.textMuted(), theme);
+                enabled ? theme.textPrimary() : theme.textDisabled(), theme);
         drawText(g, font, formatted, x + w - valueWidth - 8, y + 3,
                 theme.textSecondary(), theme);
 

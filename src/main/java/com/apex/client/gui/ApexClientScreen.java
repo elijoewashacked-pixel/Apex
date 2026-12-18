@@ -486,8 +486,7 @@ public final class ApexClientScreen extends Screen {
         ApexEditorComponents.drawText(g, font, "LIVE HUD ELEMENTS",
                 hudPreviewCanvasX + 9, hudPreviewCanvasY + 7,
                 ApexTheme.current().textSecondary(), ApexTheme.current());
-        g.drawString(font, "CLICK TO OPEN INDIVIDUAL EDITOR",
-                hudPreviewCanvasX + 9, hudPreviewCanvasY + 20, VisualSettings.accentColor, true);
+        ApexEditorComponents.drawText(g, font, "CLICK TO OPEN INDIVIDUAL EDITOR", hudPreviewCanvasX + 9, hudPreviewCanvasY + 20, VisualSettings.accentColor, ApexTheme.current());
 
         String[] values = {hudPreviewFpsText, hudPreviewCoordinatesText, hudPreviewPingText,
                 hudPreviewTimeText, hudPreviewBiomeText};
@@ -501,8 +500,7 @@ public final class ApexClientScreen extends Screen {
             rowY += 16;
         }
         if (rowY == hudPreviewCanvasY + 42) {
-            g.drawString(font, "No HUD elements enabled.",
-                    hudPreviewCanvasX + 9, hudPreviewCanvasY + 52, ApexTheme.current().textSecondary(), true);
+            ApexEditorComponents.drawText(g, font, "No HUD elements enabled.", hudPreviewCanvasX + 9, hudPreviewCanvasY + 52, ApexTheme.current().textSecondary(), ApexTheme.current());
         }
     }
 
@@ -521,9 +519,8 @@ public final class ApexClientScreen extends Screen {
                     38, 22);
         }
         int color = element.useThemeColor ? VisualSettings.accentColor : element.textColor;
-        g.drawString(font, label, x + 5, rowY, ApexTheme.current().textMuted(), true);
-        g.drawString(font, text, x + width - font.width(text) - 5, rowY,
-                withAlpha(color, Math.round(element.opacity * 255.0f)), true);
+        ApexEditorComponents.drawText(g, font, label, x + 5, rowY, ApexTheme.current().textMuted(), ApexTheme.current());
+        ApexEditorComponents.drawText(g, font, text, x + width - font.width(text) - 5, rowY, withAlpha(color, Math.round(element.opacity * 255.0f)), ApexTheme.current());
     }
 
     private void updateHudPreviewTelemetry(Minecraft client) {
@@ -919,8 +916,7 @@ public final class ApexClientScreen extends Screen {
         int w = detailW - 28;
         int h = 137;
         drawGlassSurface(g, x, y, x + w, y + h, 11, 0x840B1725, 50, 28);
-        g.drawString(font, "PLAYER MODEL REFERENCE",
-                x + 10, y + 9, 0xFFB9C8D9, true);
+        ApexEditorComponents.drawText(g, font, "PLAYER MODEL REFERENCE", x + 10, y + 9, 0xFFB9C8D9, ApexTheme.current());
 
         Minecraft client = Minecraft.getInstance();
         boolean canEditLive = client.player != null && client.options.getCameraType().isFirstPerson();
@@ -929,8 +925,7 @@ public final class ApexClientScreen extends Screen {
                 canEditLive ? 0xA52A5267 : 0x71304050,
                 canEditLive ? 72 : 30, canEditLive ? 55 : 16);
         String editLabel = canEditLive ? "EDIT LIVE" : "FIRST PERSON";
-        g.drawString(font, editLabel, editX + (82 - font.width(editLabel)) / 2,
-                y + 10, canEditLive ? 0xFFF2FAFF : 0xFF91A0B2, true);
+        ApexEditorComponents.drawText(g, font, editLabel, editX + (82 - font.width(editLabel)) / 2, y + 10, canEditLive ? 0xFFF2FAFF : 0xFF91A0B2, ApexTheme.current());
 
         // Reserve a real portrait-sized viewport instead of shrinking the entity into
         // a tiny thumbnail. The viewport stays wholly above the viewmodel slider stack.
@@ -957,21 +952,18 @@ public final class ApexClientScreen extends Screen {
 
             ItemStack held = client.player.getMainHandItem();
             String heldName = held.isEmpty() ? "Empty hand" : held.getHoverName().getString();
-            g.drawString(font, "CURRENT HELD ITEM", x + 12, y + 43, ApexTheme.current().textSecondary(), true);
+            ApexEditorComponents.drawText(g, font, "CURRENT HELD ITEM", x + 12, y + 43, ApexTheme.current().textSecondary(), ApexTheme.current());
             if (!held.isEmpty()) g.renderItem(held, x + 13, y + 57);
             int itemTextX = held.isEmpty() ? x + 13 : x + 34;
             int itemTextWidth = Math.max(24, previewX - itemTextX - 16);
             if (font.width(heldName) > itemTextWidth) {
                 heldName = font.plainSubstrByWidth(heldName, Math.max(1, itemTextWidth - 4)) + "…";
             }
-            g.drawString(font, heldName, itemTextX, y + 63, ApexTheme.current().textPrimary(), true);
-            g.drawString(font, "LIVE SKIN PREVIEW",
-                    x + 12, y + 91, 0xFF7E91A8, true);
-            g.drawString(font, "EDIT LIVE adjusts the first-person hand/item.",
-                    x + 12, y + 105, 0xFF7E91A8, true);
+            ApexEditorComponents.drawText(g, font, heldName, itemTextX, y + 63, ApexTheme.current().textPrimary(), ApexTheme.current());
+            ApexEditorComponents.drawText(g, font, "LIVE SKIN PREVIEW", x + 12, y + 91, 0xFF7E91A8, ApexTheme.current());
+            ApexEditorComponents.drawText(g, font, "EDIT LIVE adjusts the first-person hand/item.", x + 12, y + 105, 0xFF7E91A8, ApexTheme.current());
         } else {
-            g.drawString(font, "Join a world to preview your skin.",
-                    x + 12, y + 57, ApexTheme.current().textSecondary(), true);
+            ApexEditorComponents.drawText(g, font, "Join a world to preview your skin.", x + 12, y + 57, ApexTheme.current().textSecondary(), ApexTheme.current());
         }
     }
 
@@ -1065,10 +1057,8 @@ public final class ApexClientScreen extends Screen {
             g.fill(x + 1, cardY + 1, x + w - 1, cardY + 2,
                     withAlpha(slot == 1 ? VisualSettings.accentColor : 0xFFFFFFFF,
                             slot == 1 ? 145 : 35));
-            g.drawString(font, "VISUAL PRESET 0" + slot, x + 10, cardY + 9,
-                    ApexTheme.current().textPrimary(), true);
-            g.drawString(font, saved ? "SAVED SNAPSHOT" : "EMPTY SLOT",
-                    x + 10, cardY + 29, saved ? 0xFF9BE7BD : ApexTheme.current().textSecondary(), true);
+            ApexEditorComponents.drawText(g, font, "VISUAL PRESET 0" + slot, x + 10, cardY + 9, ApexTheme.current().textPrimary(), ApexTheme.current());
+            ApexEditorComponents.drawText(g, font, saved ? "SAVED SNAPSHOT" : "EMPTY SLOT", x + 10, cardY + 29, saved ? 0xFF9BE7BD : ApexTheme.current().textSecondary(), ApexTheme.current());
 
             int buttonW = 48;
             int saveX = x + w - buttonW * 2 - 18;
@@ -1082,10 +1072,8 @@ public final class ApexClientScreen extends Screen {
         int resetY = y + 3 * 72 + 8;
         drawActionCard(g, x, resetY, w, 52, "RESET VISUAL SETTINGS",
                 "Restore the default theme, HUD, motion and viewmodel values.", false);
-        g.drawString(font, "Stored locally in config/apex-presets/",
-                x + 2, resetY + 66, ApexTheme.current().textSecondary(), true);
-        g.drawString(font, "Your active settings continue to autosave.",
-                x + 2, resetY + 81, ApexTheme.current().textSecondary(), true);
+        ApexEditorComponents.drawText(g, font, "Stored locally in config/apex-presets/", x + 2, resetY + 66, ApexTheme.current().textSecondary(), ApexTheme.current());
+        ApexEditorComponents.drawText(g, font, "Your active settings continue to autosave.", x + 2, resetY + 81, ApexTheme.current().textSecondary(), ApexTheme.current());
     }
 
     private void drawPresetButton(GuiGraphics g, int mouseX, int mouseY,
@@ -1118,25 +1106,21 @@ public final class ApexClientScreen extends Screen {
             int statusW = font.width(status);
             int maxNameW = Math.max(16, cardW - statusW - 18);
             if (font.width(name) > maxNameW) name = font.plainSubstrByWidth(name, maxNameW);
-            g.drawString(font, name, cardX + 6, cardY + 8,
-                    loaded ? 0xFFE5FFF4 : 0xFFB7C4D3, true);
-            g.drawString(font, status, cardX + cardW - statusW - 6, cardY + 8,
-                    loaded ? 0xFF9BE7BD : 0xFF7C8CA1, true);
+            ApexEditorComponents.drawText(g, font, name, cardX + 6, cardY + 8, loaded ? 0xFFE5FFF4 : 0xFFB7C4D3, ApexTheme.current());
+            ApexEditorComponents.drawText(g, font, status, cardX + cardW - statusW - 6, cardY + 8, loaded ? 0xFF9BE7BD : 0xFF7C8CA1, ApexTheme.current());
         }
 
         int current = PerformanceMonitor.latestFps();
         int average = PerformanceMonitor.averageFps();
         int low = PerformanceMonitor.minimumFps();
         String stats = "FPS  " + current + "     AVG  " + average + "     LOW  " + low;
-        g.drawString(font, stats, x + 1, y + 76, ApexTheme.current().textSecondary(), true);
+        ApexEditorComponents.drawText(g, font, stats, x + 1, y + 76, ApexTheme.current().textSecondary(), ApexTheme.current());
         drawFpsHistory(g, x, y + 92, detailW - 28, 58);
 
         String adaptiveState = VisualSettings.adaptiveRenderDistance
                 ? "ADAPTIVE DISTANCE: ON" : "ADAPTIVE DISTANCE: OFF";
-        g.drawString(font, adaptiveState, x + 1, y + 155,
-                VisualSettings.adaptiveRenderDistance ? VisualSettings.accentColor : ApexTheme.current().textSecondary(), true);
-        g.drawString(font, "Profiles adjust Minecraft graphics options; actual FPS gains vary by system.",
-                x + 1, y + 168, ApexTheme.current().textSecondary(), false);
+        ApexEditorComponents.drawText(g, font, adaptiveState, x + 1, y + 155, VisualSettings.adaptiveRenderDistance ? VisualSettings.accentColor : ApexTheme.current().textSecondary(), ApexTheme.current());
+        ApexEditorComponents.drawText(g, font, "Profiles adjust Minecraft graphics options; actual FPS gains vary by system.", x + 1, y + 168, ApexTheme.current().textSecondary(), ApexTheme.current());
 
         int profileY = detailY + PERFORMANCE_PROFILE_TOP - performanceScroll;
         int profileGap = 7;
@@ -1185,10 +1169,8 @@ public final class ApexClientScreen extends Screen {
                 hovered ? 62 : 34, hovered ? 42 : 20);
         g.fill(x + 7, y + 5, x + 9, y + 37,
                 withAlpha(VisualSettings.accentColor, hovered ? 230 : 130));
-        g.drawString(font, title, x + 14, y + 8,
-                ApexTheme.current().textPrimary(), true);
-        g.drawString(font, subtitle, x + 14, y + 23,
-                ApexTheme.current().textSecondary(), true);
+        ApexEditorComponents.drawText(g, font, title, x + 14, y + 8, ApexTheme.current().textPrimary(), ApexTheme.current());
+        ApexEditorComponents.drawText(g, font, subtitle, x + 14, y + 23, ApexTheme.current().textSecondary(), ApexTheme.current());
     }
 
     private void drawActionCard(GuiGraphics g, int x, int y, int w, int h,
@@ -1198,11 +1180,10 @@ public final class ApexClientScreen extends Screen {
                 active ? 62 : 38, 26);
         g.fill(x + 1, y + 1, x + w - 1, y + 2,
                 withAlpha(active ? VisualSettings.accentColor : 0xFFFFFFFF, 100));
-        g.drawString(font, title, x + 10, y + 8,
-                active ? ApexTheme.current().textPrimary() : ApexTheme.current().textPrimary(), true);
+        ApexEditorComponents.drawText(g, font, title, x + 10, y + 8, active ? ApexTheme.current().textPrimary() : ApexTheme.current().textPrimary(), ApexTheme.current());
         String clipped = font.width(subtitle) > w - 20
                 ? font.plainSubstrByWidth(subtitle, w - 24) : subtitle;
-        g.drawString(font, clipped, x + 10, y + 27, ApexTheme.current().textSecondary(), true);
+        ApexEditorComponents.drawText(g, font, clipped, x + 10, y + 27, ApexTheme.current().textSecondary(), ApexTheme.current());
     }
 
     private void drawFooter(GuiGraphics g) {

@@ -91,7 +91,88 @@ public record ApexTheme(
         return 0;
     }
 
+    /** Muted but still readable; disabled controls never become invisible. */
+    public int textDisabled() {
+        return withAlpha(blendRgb(textPrimary, textMuted, 0.58f), 218);
+    }
+
+    /** Foreground selected against the active accent swatch. */
+    public int textOnAccent() {
+        return luminance(VisualSettings.accentColor) > 0.42
+                ? 0xFF152235 : 0xFFFFFFFF;
+    }
+
+    /** Small material-specific text shadow or glow. */
+    public int textShadowColor() {
+        return switch (index()) {
+            case 1, 3, 7 -> 0x350B1724;
+            case 4 -> 0xD51B1009;
+            case 9 -> 0xA51C8DCC;
+            default -> 0xC9000712;
+        };
+    }
+
+    /** Outline tint for light-surface materials; transparent on dark materials. */
+    public int textOutlineColor() {
+        return switch (index()) {
+            case 1 -> 0x9EFFFFFF;
+            case 3 -> 0x55FFFFFF;
+            case 7 -> 0x8FFFFFFF;
+            case 9 -> 0x6659DDF4;
+            default -> 0x00000000;
+        };
+    }
+
+    /** Backing strip ensures text is independent of the actual world pixels behind glass. */
+    public int textBackingColor() {
+        return switch (index()) {
+            case 0 -> 0xFF06111F;
+            case 1 -> 0xFFF4F8FC;
+            case 2 -> 0xFF102039;
+            case 3 -> 0xFFD0D8E3;
+            case 4 -> 0xFF39291F;
+            case 5 -> 0xFF172B3D;
+            case 6 -> 0xFF1B3857;
+            case 7 -> 0xFFFFF7FC;
+            case 8 -> 0xFF08142E;
+            case 9 -> 0xFF06182A;
+            default -> surfaceColor;
+        };
+    }
+
+    /** High backing opacity keeps the worst-case black/white world pixel from lowering contrast. */
+    public int textBackingAlpha() {
+        return switch (index()) {
+            case 0, 2, 8, 9 -> 238;
+            case 1, 3, 4, 5, 6, 7 -> 250;
+            default -> 245;
+        };
+    }
+
     public boolean needsLightTextOutline() {
-        return index() == 1 || index() == 3 || index() == 7;
+        return (textOutlineColor() >>> 24) > 0;
+    }
+
+    private static int withAlpha(int color, int alpha) {
+        return (Math.max(0, Math.min(255, alpha)) << 24) | (color & 0x00FFFFFF);
+    }
+
+    private static int blendRgb(int from, int to, float amount) {
+        float t = Math.max(0.0f, Math.min(1.0f, amount));
+        int r = Math.round(((from >>> 16) & 255) * (1.0f - t) + ((to >>> 16) & 255) * t);
+        int g = Math.round(((from >>> 8) & 255) * (1.0f - t) + ((to >>> 8) & 255) * t);
+        int b = Math.round((from & 255) * (1.0f - t) + (to & 255) * t);
+        return 0xFF000000 | (r << 16) | (g << 8) | b;
+    }
+
+    private static float luminance(int color) {
+        double r = linear(((color >>> 16) & 255) / 255.0);
+        double g = linear(((color >>> 8) & 255) / 255.0);
+        double b = linear((color & 255) / 255.0);
+        return (float) (0.2126 * r + 0.7152 * g + 0.0722 * b);
+    }
+
+    private static double linear(double value) {
+        return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
     }
 }

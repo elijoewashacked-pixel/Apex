@@ -105,23 +105,20 @@ public final class ApexHudEditorScreen extends Screen {
 
         g.fill(panelX + 12, panelY + 43, panelX + panelW - 12,
                 panelY + 44, ApexEditorComponents.withAlpha(ApexTheme.current().specularColor(), Math.max(14, ApexTheme.current().specularAlpha() / 4)));
-        g.drawString(font, "SELECTED HUD ELEMENT", inspectorX + 2, panelY + 54,
-                ApexTheme.current().textSecondary(), true);
+        ApexEditorComponents.drawText(g, font, "SELECTED HUD ELEMENT", inspectorX + 2, panelY + 54, ApexTheme.current().textSecondary(), ApexTheme.current());
         ApexEditorComponents.drawText(g, font, selected.label(), inspectorX + 2, panelY + 70,
                 ApexTheme.current().textPrimary(), ApexTheme.current());
         Rect enabled = toggleRect(Toggle.ENABLED);
-        g.drawString(font, "VIS", enabled.x(), enabled.y() + 7, ApexTheme.current().textPrimary(), true);
+        ApexEditorComponents.drawText(g, font, "VIS", enabled.x(), enabled.y() + 7, ApexTheme.current().textPrimary(), ApexTheme.current());
         ApexEditorComponents.drawSwitch(g, enabled.x() + enabled.w() - 38,
                 enabled.y() + 2, 34, 18, settings().enabled ? 1.0f : 0.0f);
         ApexEditorComponents.drawGlassSurface(g, panelX + 14, panelY + 87,
                 panelX + 69, panelY + 108, 7, 0xD5233449, 48, 28, VisualSettings.accentColor);
-        g.drawString(font, "HUD", panelX + 20, panelY + 94, ApexTheme.current().textPrimary(), true);
+        ApexEditorComponents.drawText(g, font, "HUD", panelX + 20, panelY + 94, ApexTheme.current().textPrimary(), ApexTheme.current());
         ApexEditorComponents.drawSwitch(g, panelX + 42, panelY + 89, 23, 17,
                 VisualSettings.hudEnabled ? 1.0f : 0.0f);
-        g.drawString(font, "Click an actual HUD item to select + drag it.",
-                panelX + 79, panelY + 94, ApexTheme.current().textSecondary(), true);
-        g.drawString(font, "TAB cycles hidden items  ·  changes apply immediately",
-                panelX + 79, panelY + 107, ApexTheme.current().textSecondary(), true);
+        ApexEditorComponents.drawText(g, font, "Click an actual HUD item to select + drag it.", panelX + 79, panelY + 94, ApexTheme.current().textSecondary(), ApexTheme.current());
+        ApexEditorComponents.drawText(g, font, "TAB cycles hidden items  ·  changes apply immediately", panelX + 79, panelY + 107, ApexTheme.current().textSecondary(), ApexTheme.current());
         g.fill(panelX + 12, panelY + 113, panelX + panelW - 12,
                 panelY + 114, ApexEditorComponents.withAlpha(ApexTheme.current().specularColor(), Math.max(12, ApexTheme.current().specularAlpha() / 5)));
 
@@ -138,19 +135,15 @@ public final class ApexHudEditorScreen extends Screen {
         }
         g.fill(panelX + 12, panelY + panelH - 33, panelX + panelW - 12,
                 panelY + panelH - 32, ApexEditorComponents.withAlpha(ApexTheme.current().specularColor(), Math.max(14, ApexTheme.current().specularAlpha() / 4)));
-        g.drawString(font, "ESC / DONE to return  ·  each HUD item saves independently",
-                panelX + 15, panelY + panelH - 22, ApexTheme.current().textSecondary(), true);
+        ApexEditorComponents.drawText(g, font, "ESC / DONE to return  ·  each HUD item saves independently", panelX + 15, panelY + panelH - 22, ApexTheme.current().textSecondary(), ApexTheme.current());
 
         Minecraft client = Minecraft.getInstance();
         if (client.player == null) {
-            g.drawString(font, "Join a world to see the live HUD.",
-                    panelX + 15, panelY + panelH - 50, 0xFFFFD58F, true);
+            ApexEditorComponents.drawText(g, font, "Join a world to see the live HUD.", panelX + 15, panelY + panelH - 50, 0xFFFFD58F, ApexTheme.current());
         } else if (!VisualSettings.hudEnabled) {
-            g.drawString(font, "Master HUD is off. The selected widget is shown as an editor preview.",
-                    panelX + 15, panelY + panelH - 50, 0xFFFFD58F, true);
+            ApexEditorComponents.drawText(g, font, "Master HUD is off. The selected widget is shown as an editor preview.", panelX + 15, panelY + panelH - 50, 0xFFFFD58F, ApexTheme.current());
         } else if (!settings().enabled) {
-            g.drawString(font, "This widget is hidden in-game. A dim preview is shown while editing.",
-                    panelX + 15, panelY + panelH - 50, 0xFFFFD58F, true);
+            ApexEditorComponents.drawText(g, font, "This widget is hidden in-game. A dim preview is shown while editing.", panelX + 15, panelY + panelH - 50, 0xFFFFD58F, ApexTheme.current());
         }
     }
 
@@ -178,8 +171,7 @@ public final class ApexHudEditorScreen extends Screen {
         drawToggle(g, Toggle.FADE, "FADE ANIMATION", toggleRect(Toggle.FADE));
 
         int alignY = alignmentY();
-        g.drawString(font, "TEXT ALIGNMENT", inspectorX + 10, alignY + 5,
-                ApexTheme.current().textSecondary(), true);
+        ApexEditorComponents.drawText(g, font, "TEXT ALIGNMENT", inspectorX + 10, alignY + 5, ApexTheme.current().textSecondary(), ApexTheme.current());
         String alignLabel = switch (settings().alignment) {
             case 1 -> "CENTER";
             case 2 -> "RIGHT";
@@ -190,18 +182,15 @@ public final class ApexHudEditorScreen extends Screen {
                 alignLabel, false, VisualSettings.accentColor);
 
         int colorY = paletteY();
-        g.drawString(font, "TEXT COLOR", inspectorX + 10, colorY - 16,
-                ApexTheme.current().textSecondary(), true);
+        ApexEditorComponents.drawText(g, font, "TEXT COLOR", inspectorX + 10, colorY - 16, ApexTheme.current().textSecondary(), ApexTheme.current());
         String mode = settings().useThemeColor ? "USING THEME" : "CUSTOM COLOR";
-        g.drawString(font, mode, inspectorX + inspectorW - font.width(mode) - 10,
-                colorY - 16, VisualSettings.accentColor, true);
+        ApexEditorComponents.drawText(g, font, mode, inspectorX + inspectorW - font.width(mode) - 10, colorY - 16, VisualSettings.accentColor, ApexTheme.current());
         drawColorPalette(g, colorY, mouseX, mouseY);
 
         Rect reset = resetRect();
         ApexEditorComponents.drawPill(g, font, reset.x(), reset.y(),
                 reset.w(), reset.h(), "RESET ELEMENT", false, VisualSettings.accentColor);
-        g.drawString(font, "Only " + selected.label() + " is modified.",
-                reset.x() + reset.w() + 9, reset.y() + 8, ApexTheme.current().textSecondary(), true);
+        ApexEditorComponents.drawText(g, font, "Only " + selected.label() + " is modified.", reset.x() + reset.w() + 9, reset.y() + 8, ApexTheme.current().textSecondary(), ApexTheme.current());
     }
 
     private Property[] activeProperties() {
@@ -395,7 +384,7 @@ public final class ApexHudEditorScreen extends Screen {
         ApexEditorComponents.drawGlassSurface(g, left, labelY - 2,
                 left + font.width(label) + 10, labelY + 10, 4,
                 0xD50A1422, 70, 36, VisualSettings.accentColor);
-        g.drawString(font, label, left + 5, labelY, ApexTheme.current().textPrimary(), true);
+        ApexEditorComponents.drawText(g, font, label, left + 5, labelY, ApexTheme.current().textPrimary(), ApexTheme.current());
         drawAlignmentGuides(g);
     }
 
