@@ -127,9 +127,6 @@ public final class ApexHud {
                 + (settings.backgroundEnabled ? 1 : 2));
         int screenWidth = client.getWindow().getGuiScaledWidth();
         int screenHeight = client.getWindow().getGuiScaledHeight();
-        int maxLeft = Math.max(0, screenWidth - (int) Math.ceil(width * scale));
-        int maxTop = Math.max(0, screenHeight - (int) Math.ceil(height * scale));
-
         int renderWidth = Math.max(1, (int) Math.ceil(width * scale));
         int renderHeight = Math.max(1, (int) Math.ceil(height * scale));
         int maxLeft = Math.max(0, screenWidth - renderWidth);
