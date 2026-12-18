@@ -343,7 +343,7 @@ public final class ApexSelfAura {
             int color = mix(white, orange, Math.min(1.0f, tail * 1.6f));
             int red = (color >>> 16) & 255, green = (color >>> 8) & 255, blue = color & 255;
             int a = clamp8(Math.round(alpha * (0.84f * fade + 0.10f)));
-            if (ApexAuraPipelines.texturesAvailable()) {
+            if (ApexAuraPipelines.available()) {
                 ApexAuraPipelines.addTexturedQuad(edge, pose,
                         x0 - sx * w0, y0 - sy * w0, z0 - sz * w0, 0, tail,
                         x0 + sx * w0, y0 + sy * w0, z0 + sz * w0, 1, tail,
@@ -550,7 +550,7 @@ public final class ApexSelfAura {
                 float x00 = r0 * (float) Math.cos(a0), z00 = r0 * (float) Math.sin(a0);
                 float x01 = r1 * (float) Math.cos(a1), z01 = r1 * (float) Math.sin(a1);
                 float u0 = segment / 32.0f, u1 = (segment + 1) / 32.0f;
-                if (ApexAuraPipelines.smokeAvailable()) {
+                if (ApexAuraPipelines.available() && ApexAuraPipelines.smokeAvailable()) {
                     ApexAuraPipelines.addTexturedQuad(smoke, pose,
                             x00, y0, z00, u0, v0,
                             x01, y0, z01, u1, v0,
@@ -719,7 +719,7 @@ public final class ApexSelfAura {
         float bottomX = x - lx * halfW + ux * halfH;
         float bottomY = y - ly * halfW + uy * halfH;
         float bottomZ = z - lz * halfW + uz * halfH;
-        if (ApexAuraPipelines.texturesAvailable()) {
+        if (ApexAuraPipelines.available()) {
             int r = red(color), g = green(color), b = blue(color);
             ApexAuraPipelines.addTexturedQuad(sprite, pose,
                     leftX, leftY, leftZ, 0, 0,
