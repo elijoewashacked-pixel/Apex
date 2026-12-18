@@ -11,6 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /** Shared, theme-parameterized primitives for the main APEX UI and both live editors. */
 public final class ApexEditorComponents {
+    private static final Set<String> CONTRAST_CHECKED = ConcurrentHashMap.newKeySet();
     private static final Set<String> CONTRAST_WARNED = ConcurrentHashMap.newKeySet();
 
     private ApexEditorComponents() {}
@@ -63,6 +64,11 @@ public final class ApexEditorComponents {
 
     /** Logs each theme/text pair once when worst-case backing contrast falls below WCAG AA. */
     private static void warnIfLowContrast(String text, int foreground, ApexTheme theme) {
+        // This runs from text drawing, which can happen dozens of times per frame.
+        // Cache both passing and failing combinations before doing luminance math.
+        String key = theme.index() + "|" + Integer.toHexString(foreground) + "|" + text;
+        if (!CONTRAST_CHECKED.add(key)) return;
+
         int backingAlpha = theme.textBackingAlpha();
         // Frosted Glass uses a panel-wide 32% milky haze over a nearly opaque blurred snapshot;
         // model that material in the diagnostic without drawing per-label chips.
@@ -77,7 +83,6 @@ public final class ApexEditorComponents {
         int foregroundOverWhite = composite(foreground, overWhite, foregroundAlpha);
         float contrast = Math.min(contrastRatio(foregroundOverBlack, overBlack),
                 contrastRatio(foregroundOverWhite, overWhite));
-        String key = theme.index() + "|" + text;
         if (contrast < 4.5f && CONTRAST_WARNED.add(key)) {
             System.err.println("[Apex][contrast] Theme " + theme.index()
                     + " text '" + text + "' worst-case contrast "
