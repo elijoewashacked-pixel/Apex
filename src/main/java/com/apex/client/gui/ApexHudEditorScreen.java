@@ -139,11 +139,11 @@ public final class ApexHudEditorScreen extends Screen {
 
         Minecraft client = Minecraft.getInstance();
         if (client.player == null) {
-            ApexEditorComponents.drawText(g, font, "Join a world to see the live HUD.", panelX + 15, panelY + panelH - 50, 0xFFFFD58F, ApexTheme.current());
+            ApexEditorComponents.drawText(g, font, "Join a world to see the live HUD.", panelX + 15, panelY + panelH - 50, ApexTheme.current().textWarning(), ApexTheme.current());
         } else if (!VisualSettings.hudEnabled) {
-            ApexEditorComponents.drawText(g, font, "Master HUD is off. The selected widget is shown as an editor preview.", panelX + 15, panelY + panelH - 50, 0xFFFFD58F, ApexTheme.current());
+            ApexEditorComponents.drawText(g, font, "Master HUD is off. The selected widget is shown as an editor preview.", panelX + 15, panelY + panelH - 50, ApexTheme.current().textWarning(), ApexTheme.current());
         } else if (!settings().enabled) {
-            ApexEditorComponents.drawText(g, font, "This widget is hidden in-game. A dim preview is shown while editing.", panelX + 15, panelY + panelH - 50, 0xFFFFD58F, ApexTheme.current());
+            ApexEditorComponents.drawText(g, font, "This widget is hidden in-game. A dim preview is shown while editing.", panelX + 15, panelY + panelH - 50, ApexTheme.current().textWarning(), ApexTheme.current());
         }
     }
 
@@ -184,7 +184,9 @@ public final class ApexHudEditorScreen extends Screen {
         int colorY = paletteY();
         ApexEditorComponents.drawText(g, font, "TEXT COLOR", inspectorX + 10, colorY - 16, ApexTheme.current().textSecondary(), ApexTheme.current());
         String mode = settings().useThemeColor ? "USING THEME" : "CUSTOM COLOR";
-        ApexEditorComponents.drawText(g, font, mode, inspectorX + inspectorW - font.width(mode) - 10, colorY - 16, VisualSettings.accentColor, ApexTheme.current());
+        ApexEditorComponents.drawText(g, font, mode,
+                inspectorX + inspectorW - font.width(mode) - 10, colorY - 16,
+                ApexTheme.current().textPrimary(), ApexTheme.current());
         drawColorPalette(g, colorY, mouseX, mouseY);
 
         Rect reset = resetRect();

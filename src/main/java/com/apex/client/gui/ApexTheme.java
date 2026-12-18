@@ -114,6 +114,14 @@ public record ApexTheme(
                 ? 0xFF152235 : 0xFFFFFFFF;
     }
 
+    /** Warning color chosen for the luminance of the active material. */
+    public int textWarning() {
+        return switch (index()) {
+            case 1, 3, 7 -> 0xFF704800;
+            default -> 0xFFFFD58F;
+        };
+    }
+
     /** Small material-specific text shadow or glow. */
     public int textShadowColor() {
         return switch (index()) {

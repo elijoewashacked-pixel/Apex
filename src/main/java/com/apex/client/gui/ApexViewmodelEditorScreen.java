@@ -136,7 +136,7 @@ public final class ApexViewmodelEditorScreen extends Screen {
             String message = client.player == null
                     ? "Join a world to edit the live viewmodel."
                     : "Switch to first-person view to see the live hand.";
-            ApexEditorComponents.drawText(graphics, font, message, panelX + 15, panelY + 45, 0xFFFFD58F, ApexTheme.current());
+            ApexEditorComponents.drawText(graphics, font, message, panelX + 15, panelY + 45, ApexTheme.current().textWarning(), ApexTheme.current());
         }
         graphics.fill(panelX + 12, panelY + 39, panelX + panelW - 12, panelY + 40,
                 withAlpha(ApexTheme.current().specularColor(), Math.max(14, ApexTheme.current().specularAlpha() / 4)));
@@ -160,7 +160,7 @@ public final class ApexViewmodelEditorScreen extends Screen {
         int y = contentTop + offset - scroll;
         if (y + SECTION_HEIGHT < contentTop || y > viewportBottom) return;
         ApexEditorComponents.drawText(g, font, label, panelX + 14, y + 5,
-                VisualSettings.accentColor, ApexTheme.current());
+                ApexTheme.current().textPrimary(), ApexTheme.current());
         int buttonX = panelX + panelW - 70;
         ApexEditorComponents.drawButton(g, font, buttonX, y + 1,
                 55, 18, "RESET", true, false, false);

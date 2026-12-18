@@ -276,7 +276,7 @@ public final class ApexClientScreen extends Screen {
         ApexEditorComponents.drawText(g, font, "APEX", panelX + 24, panelY + 18,
                 theme.textPrimary(), theme);
         ApexEditorComponents.drawText(g, font, "VISUAL CLIENT", panelX + 80, panelY + 20,
-                VisualSettings.accentColor, theme);
+                theme.textPrimary(), theme);
         ApexEditorComponents.drawText(g, font, "1.21.11  /  PERSONALIZATION STUDIO",
                 panelX + 24, panelY + 39, theme.textSecondary(), theme);
         String state = (VisualSettings.gtaInterface ? "GTA RADIAL  ·  " : "STUDIO TABS  ·  ")
@@ -330,7 +330,7 @@ public final class ApexClientScreen extends Screen {
         String selected = PAGES[selectedPage].title();
         ApexEditorComponents.drawText(g, font, selected,
                 wheelX - font.width(selected) / 2, wheelY - 3,
-                VisualSettings.accentColor, theme);
+                theme.textPrimary(), theme);
         String hint = "SELECT";
         ApexEditorComponents.drawText(g, font, hint, wheelX - font.width(hint) / 2,
                 wheelY + 15, theme.textMuted(), theme);
@@ -486,7 +486,9 @@ public final class ApexClientScreen extends Screen {
         ApexEditorComponents.drawText(g, font, "LIVE HUD ELEMENTS",
                 hudPreviewCanvasX + 9, hudPreviewCanvasY + 7,
                 ApexTheme.current().textSecondary(), ApexTheme.current());
-        ApexEditorComponents.drawText(g, font, "CLICK TO OPEN INDIVIDUAL EDITOR", hudPreviewCanvasX + 9, hudPreviewCanvasY + 20, VisualSettings.accentColor, ApexTheme.current());
+        ApexEditorComponents.drawText(g, font, "CLICK TO OPEN INDIVIDUAL EDITOR",
+                hudPreviewCanvasX + 9, hudPreviewCanvasY + 20,
+                ApexTheme.current().textSecondary(), ApexTheme.current());
 
         String[] values = {hudPreviewFpsText, hudPreviewCoordinatesText, hudPreviewPingText,
                 hudPreviewTimeText, hudPreviewBiomeText};
@@ -1011,7 +1013,7 @@ public final class ApexClientScreen extends Screen {
                     x + 40, y + 17, cardTheme.textPrimary(), cardTheme);
             if (active) {
                 ApexEditorComponents.drawText(g, font, "SELECTED",
-                        x + cardW - 64, y + 17, VisualSettings.accentColor, cardTheme);
+                        x + cardW - 64, y + 17, cardTheme.textPrimary(), cardTheme);
             }
         }
 
@@ -1119,7 +1121,8 @@ public final class ApexClientScreen extends Screen {
 
         String adaptiveState = VisualSettings.adaptiveRenderDistance
                 ? "ADAPTIVE DISTANCE: ON" : "ADAPTIVE DISTANCE: OFF";
-        ApexEditorComponents.drawText(g, font, adaptiveState, x + 1, y + 155, VisualSettings.adaptiveRenderDistance ? VisualSettings.accentColor : ApexTheme.current().textSecondary(), ApexTheme.current());
+        ApexEditorComponents.drawText(g, font, adaptiveState, x + 1, y + 155,
+                ApexTheme.current().textPrimary(), ApexTheme.current());
         ApexEditorComponents.drawText(g, font, "Profiles adjust Minecraft graphics options; actual FPS gains vary by system.", x + 1, y + 168, ApexTheme.current().textSecondary(), ApexTheme.current());
 
         int profileY = detailY + PERFORMANCE_PROFILE_TOP - performanceScroll;
@@ -1191,7 +1194,7 @@ public final class ApexClientScreen extends Screen {
         ApexEditorComponents.drawText(g, font, "VISUALS ONLY  ·  SETTINGS SAVE AUTOMATICALLY",
                 panelX + 24, panelY + panelH - 19, theme.textSecondary(), theme);
         ApexEditorComponents.drawText(g, font, "APEX", panelX + panelW - 54,
-                panelY + panelH - 19, VisualSettings.accentColor, theme);
+                panelY + panelH - 19, theme.textSecondary(), theme);
     }
 
     private int hudContentBottom() {
