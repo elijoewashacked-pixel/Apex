@@ -23,6 +23,7 @@ public final class VisualSettings {
     public static int secondaryColor = THEME_SECONDARIES[0];
 
     public static boolean hudEnabled = true;
+    public static boolean armorHudEnabled = true;
     public static boolean hudBackground = false;
     public static boolean hudDynamicColor = true;
     public static boolean hudFade = true;
