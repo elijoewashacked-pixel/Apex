@@ -5,8 +5,6 @@
   "client": [
     "ItemInHandRendererMixin",
     "GuiMixin",
-    "GuiGraphicsAccessor",
-    "RenderPipelinesAccessor",
     "LivingEntityRendererMixin",
     "EntityFreelookMixin",
     "CameraFreelookMixin",
