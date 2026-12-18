@@ -46,7 +46,7 @@ public final class ApexClientScreen extends Screen {
     private static final int HUD_CONTROL_ROW_HEIGHT = 21;
     private static final int HUD_CONTROL_ROW_GAP = 1;
     private static final int HUD_CONTROL_COUNT = 16;
-    private static final int MAX_CACHED_CORNER_RADIUS = 24;
+    private static final int MAX_CACHED_CORNER_RADIUS = 64;
     private static final int[][] ROUND_CORNER_INSETS = buildRoundCornerInsets();
     private static final int[][] CENTER_DISC_OUTER = buildDiscSpans(INNER_RADIUS - 5);
     private static final int[][] CENTER_DISC_INNER = buildDiscSpans(INNER_RADIUS - 8);
