@@ -681,12 +681,14 @@ public final class ApexEditorComponents {
 
     private static void drawSoftShadow(GuiGraphics g, int x1, int y1, int x2, int y2,
                                         int radius, int color, int alpha, int spread) {
+        if (VisualSettings.lightweightUi) return;
         drawSoftShadow(g, x1, y1, x2, y2, radius, color, alpha, spread, 1, 2);
     }
 
     private static void drawSoftShadow(GuiGraphics g, int x1, int y1, int x2, int y2,
                                        int radius, int color, int alpha, int spread,
                                        int offsetX, int offsetY) {
+        if (VisualSettings.lightweightUi || alpha <= 0 || spread <= 0) return;
         for (int layer = spread; layer >= 1; layer--) {
             int inset = layer;
             int layerAlpha = Math.max(0, Math.round(alpha * (spread - layer + 1) / (float) (spread * spread)));
