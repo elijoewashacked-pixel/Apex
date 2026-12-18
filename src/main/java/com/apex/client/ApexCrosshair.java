@@ -7,6 +7,13 @@ import net.minecraft.resources.Identifier;
 
 /** Optional theme-aware replacement for Minecraft's vanilla crosshair. */
 public final class ApexCrosshair {
+    private static final int[][] RING_POINTS = {
+            {0, -10}, {4, -9}, {7, -7}, {9, -4},
+            {10, 0}, {9, 4}, {7, 7}, {4, 9},
+            {0, 10}, {-4, 9}, {-7, 7}, {-9, 4},
+            {-10, 0}, {-9, -4}, {-7, -7}, {-4, -9}
+    };
+
     private ApexCrosshair() {}
 
     public static void register() {
@@ -48,15 +55,11 @@ public final class ApexCrosshair {
                         centerX + 1, centerY + gap + size, color);
             }
             case 2 -> {
-                int radius = size;
-                int[][] points = {
-                        {0, -radius}, {radius / 2, -radius / 2}, {radius, 0},
-                        {radius / 2, radius / 2}, {0, radius}, {-radius / 2, radius / 2},
-                        {-radius, 0}, {-radius / 2, -radius / 2}
-                };
-                for (int[] point : points) {
-                    drawOutlinedRect(graphics, centerX + point[0] - 1, centerY + point[1] - 1,
-                            centerX + point[0] + 1, centerY + point[1] + 1, color);
+                for (int[] point : RING_POINTS) {
+                    int offsetX = Math.round(point[0] * size / 10.0f);
+                    int offsetY = Math.round(point[1] * size / 10.0f);
+                    drawOutlinedRect(graphics, centerX + offsetX - 1, centerY + offsetY - 1,
+                            centerX + offsetX + 1, centerY + offsetY + 1, color);
                 }
             }
             default -> {
