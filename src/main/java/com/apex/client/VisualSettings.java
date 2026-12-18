@@ -24,6 +24,14 @@ public final class VisualSettings {
 
     public static boolean hudEnabled = true;
     public static boolean armorHudEnabled = true;
+    /** Negative X keeps the armor HUD centered until the user repositions it. */
+    public static int armorHudX = -1;
+    public static int armorHudY = 8;
+    public static float armorHudScale = 1.0f;
+    public static int armorHudSpacing = 2;
+    public static boolean armorHudDurability = true;
+    public static boolean armorHudBackground = true;
+    public static float armorHudBackgroundOpacity = 0.66f;
     public static boolean freelookEnabled = true;
     /** GLFW key code; Left Alt by default. */
     public static int freelookKeyCode = 342;
@@ -117,6 +125,17 @@ public final class VisualSettings {
         return HUD_ELEMENTS.get(id);
     }
 
+    public static void resetArmorHud() {
+        armorHudEnabled = true;
+        armorHudX = -1;
+        armorHudY = 8;
+        armorHudScale = 1.0f;
+        armorHudSpacing = 2;
+        armorHudDurability = true;
+        armorHudBackground = true;
+        armorHudBackgroundOpacity = 0.66f;
+    }
+
     public static void resetHudElements() {
         for (HudElementId id : HudElementId.values()) {
             HUD_ELEMENTS.put(id, new HudElementSettings(id));
@@ -143,6 +162,11 @@ public final class VisualSettings {
         accentColor |= 0xFF000000;
         secondaryColor |= 0xFF000000;
         hudOpacity = clamp(hudOpacity, 0.0f, 1.0f);
+        armorHudX = Math.max(-1, Math.min(10000, armorHudX));
+        armorHudY = Math.max(0, Math.min(10000, armorHudY));
+        armorHudScale = clamp(armorHudScale, 0.5f, 2.0f);
+        armorHudSpacing = Math.max(0, Math.min(12, armorHudSpacing));
+        armorHudBackgroundOpacity = clamp(armorHudBackgroundOpacity, 0.0f, 1.0f);
         hudScale = clamp(hudScale, 0.5f, 2.5f);
         hudX = Math.max(0, Math.min(10000, hudX));
         hudY = Math.max(0, Math.min(10000, hudY));
