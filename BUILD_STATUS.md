@@ -12,8 +12,8 @@
 - Six-section circular navigation with precomputed scanline and border geometry, accent gradients, animated page transitions, and cached icon ItemStacks.
 - Ten material themes, independent accent/secondary color palettes, animated hover feedback, and an optional Minecraft background-blur pass.
 - Customizable FPS/coordinate/ping/world-time/biome HUD with text-only default, optional panel, dynamic two-color fade, visibility fade, opacity, scale, and full-resolution X/Y positioning; the scaled HUD bounds are clamped to the visible screen.
-- Optional theme-colored custom crosshair with dot, plus, ring, and square styles, size control, and HUD-editor preview; vanilla crosshair is replaced only while this option is enabled.
-- HUD FPS, coordinates, and ping text sampling is throttled to 10 updates per second rather than formatting values every rendered frame; text shadows follow the HUD's fade transition.
+- Optional theme-colored custom crosshair with dot, plus, ring, and square styles, size control, cached ring geometry, and HUD-editor preview; vanilla crosshair is replaced only while this option is enabled.
+- HUD FPS, coordinates, ping, world-time, and biome text sampling is throttled to 10 updates per second rather than formatting values every rendered frame; text shadows follow the HUD's fade transition.
 - Settings controls are cached until the selected page or a setting changes; preset-file existence and FPS history statistics are cached instead of recalculated on every GUI frame.
 - Radial icons, center-disc spans, and rounded-corner insets are precomputed to reduce repeated menu rendering math.
 - Draggable settings sliders and a live HUD canvas that lets users drag the HUD element into position with edge/center snapping; the HUD settings list scrolls independently on shorter displays, and preferences are written when the interaction finishes rather than on every drag event.
@@ -28,9 +28,9 @@
 
 ## CI verification
 
-- GitHub Actions run `#133` passed for commit `491f03d14c1c607d34e9a8877b68e1bb7cffe999`; the Gradle build, runtime JAR packaging, and artifact upload all completed successfully.
-- Verified artifact: `ApexClient-0.7.0-alpha`, 52,797 bytes, SHA-256 `38ba3a8a5674e121a2723ca107d837c03ca57d51f3d3385daa3f98dffddc8468`.
-- Recent build runs `#125`–`#133` passed; run `#124` failed during environment setup before compilation, and the following builds succeeded.
+- GitHub Actions run `#142` passed for commit `002c6928525486571c57a9d6d197ee6bbccf34db`; the Gradle build, runtime JAR packaging, and artifact upload all completed successfully.
+- Verified artifact: `ApexClient-0.7.0-alpha`, 59,435 bytes, SHA-256 `249136155644202293a83a46cca5dbaceca1f7b7f68d40722d507fd5a5c79ef9`.
+- Recent build runs `#137`–`#142` passed, covering the optional crosshair replacement, scrollable HUD settings, and world-time/biome telemetry.
 - CI validates compilation and JAR packaging; it does not replace in-game smoke testing or measured performance comparisons.
 
 ## Still pending before release
