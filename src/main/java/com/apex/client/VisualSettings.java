@@ -69,7 +69,7 @@ public final class VisualSettings {
     /** Decorative aura around the local player only. */
     public static boolean selfAuraEnabled = false;
     public static float selfAuraIntensity = 0.65f;
-    /** 0 = Rings, 1 = Gold Redemption, 2 = Dark Celestia, 3 = SoundPhile Heaven. */
+    /** 0 = Rings, 1 = Gold Redemption, 2 = Dark Celestia, 3 = SoundPhile Heaven, 4 = Glass Form. */
     public static int selfAuraStyle = 0;
     /** False keeps the Studio tab navigation; true switches to the GTA-style radial wheel. */
     public static boolean gtaInterface = false;
