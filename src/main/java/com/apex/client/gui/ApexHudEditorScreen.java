@@ -158,7 +158,9 @@ public final class ApexHudEditorScreen extends Screen {
             ApexEditorComponents.drawText(g, font, "Join a world to see the live HUD.", panelX + 15, panelY + panelH - 50, ApexTheme.current().textWarning(), ApexTheme.current());
         } else if (!VisualSettings.hudEnabled) {
             ApexEditorComponents.drawText(g, font, "Master HUD is off. The selected widget is shown as an editor preview.", panelX + 15, panelY + panelH - 50, ApexTheme.current().textWarning(), ApexTheme.current());
-        } else if (!settings().enabled) {
+        } else if (editingArmorHud && !VisualSettings.armorHudEnabled) {
+            ApexEditorComponents.drawText(g, font, "Armor HUD is disabled. Its editor preview remains visible.", panelX + 15, panelY + panelH - 50, ApexTheme.current().textWarning(), ApexTheme.current());
+        } else if (!editingArmorHud && !settings().enabled) {
             ApexEditorComponents.drawText(g, font, "This widget is hidden in-game. A dim preview is shown while editing.", panelX + 15, panelY + panelH - 50, ApexTheme.current().textWarning(), ApexTheme.current());
         }
     }
@@ -366,10 +368,13 @@ public final class ApexHudEditorScreen extends Screen {
     private double valueOf(Property property) {
         if (editingArmorHud) {
             return switch (property) {
-                case X -> Math.max(0, VisualSettings.armorHudX < 0
-                        ? (Minecraft.getInstance().getWindow().getGuiScaledWidth()
-                        - ApexArmorHud.getBounds(Minecraft.getInstance()).renderWidth()) / 2
-                        : VisualSettings.armorHudX);
+                case X -> {
+                    int screenWidth = Minecraft.getInstance().getWindow().getGuiScaledWidth();
+                    int logicalWidth = 4 * 20 + 3 * VisualSettings.armorHudSpacing;
+                    int renderedWidth = (int) Math.ceil(logicalWidth * VisualSettings.armorHudScale);
+                    yield Math.max(0, VisualSettings.armorHudX < 0
+                            ? (screenWidth - renderedWidth) / 2 : VisualSettings.armorHudX);
+                }
                 case Y -> VisualSettings.armorHudY;
                 case SCALE -> VisualSettings.armorHudScale;
                 case ARMOR_SPACING -> VisualSettings.armorHudSpacing;
@@ -510,7 +515,7 @@ public final class ApexHudEditorScreen extends Screen {
         ApexEditorComponents.drawRounded(g, right - 3, top - 1, right + 1, top + 3, 1, ApexTheme.current().sliderKnob());
         ApexEditorComponents.drawRounded(g, left - 1, bottom - 3, left + 3, bottom + 1, 1, ApexTheme.current().sliderKnob());
         ApexEditorComponents.drawRounded(g, right - 3, bottom - 3, right + 1, bottom + 1, 1, ApexTheme.current().sliderKnob());
-        String label = selected.label() + "  ·  DRAG TO MOVE";
+        String label = (editingArmorHud ? "ARMOR HUD" : selected.label()) + "  ·  DRAG TO MOVE";
         int labelY = Math.max(3, top - 13);
         ApexEditorComponents.drawGlassSurface(g, left, labelY - 2,
                 left + font.width(label) + 10, labelY + 10, 4,
