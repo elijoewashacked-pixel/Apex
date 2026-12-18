@@ -1,6 +1,5 @@
 package com.apex.client.gui;
 
-import com.apex.client.ApexLiquidGlass;
 import com.apex.client.VisualSettings;
 import com.apex.client.config.ClientConfig;
 import net.minecraft.client.Minecraft;
@@ -119,7 +118,6 @@ public final class ApexViewmodelEditorScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        ApexLiquidGlass.captureBackdrop();
         drawGlassSurface(graphics, panelX, panelY, panelX + panelW, panelY + panelH,
                 15, 0xD50A1422, 66, 42);
         ApexEditorComponents.drawText(graphics, font, "APEX  /  VIEWMODEL STUDIO", panelX + 15, panelY + 13,
