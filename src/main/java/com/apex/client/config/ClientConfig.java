@@ -97,6 +97,7 @@ public final class ClientConfig {
             root.addProperty("selfAuraStyle", VisualSettings.selfAuraStyle);
             root.addProperty("gtaInterface", VisualSettings.gtaInterface);
             root.addProperty("animationSpeed", VisualSettings.animationSpeed);
+            root.addProperty("connectionEnabled", VisualSettings.connectionEnabled);
             root.addProperty("adaptiveRenderDistance", VisualSettings.adaptiveRenderDistance);
             root.addProperty("adaptiveTargetFps", VisualSettings.adaptiveTargetFps);
             root.addProperty("adaptiveMinRenderDistance", VisualSettings.adaptiveMinRenderDistance);
@@ -288,6 +289,7 @@ public final class ClientConfig {
             VisualSettings.selfAuraStyle = integer(root, "selfAuraStyle", VisualSettings.selfAuraStyle);
             VisualSettings.gtaInterface = bool(root, "gtaInterface", VisualSettings.gtaInterface);
             VisualSettings.animationSpeed = decimal(root, "animationSpeed", VisualSettings.animationSpeed);
+            VisualSettings.connectionEnabled = bool(root, "connectionEnabled", VisualSettings.connectionEnabled);
             VisualSettings.adaptiveRenderDistance = bool(root, "adaptiveRenderDistance", VisualSettings.adaptiveRenderDistance);
             VisualSettings.adaptiveTargetFps = integer(root, "adaptiveTargetFps", VisualSettings.adaptiveTargetFps);
             VisualSettings.adaptiveMinRenderDistance = integer(root, "adaptiveMinRenderDistance", VisualSettings.adaptiveMinRenderDistance);
