@@ -59,6 +59,16 @@ public final class VisualSettings {
     public static float viewmodelScale = 1.0f;
     public static float swingIntensity = 0.75f;
 
+    /** Transient editor state. This flag is not written to configuration. */
+    public static boolean viewmodelEditorActive = false;
+    public static float offhandViewmodelX = 0.0f;
+    public static float offhandViewmodelY = 0.0f;
+    public static float offhandViewmodelZ = 0.0f;
+    public static float offhandViewmodelRotationX = 0.0f;
+    public static float offhandViewmodelRotationY = 0.0f;
+    public static float offhandViewmodelRotationZ = 0.0f;
+    public static float offhandViewmodelScale = 1.0f;
+
     private VisualSettings() {}
 
     public static void setTheme(int index) {
@@ -92,6 +102,13 @@ public final class VisualSettings {
         viewmodelRotationY = clamp(viewmodelRotationY, -45.0f, 45.0f);
         viewmodelRotationZ = clamp(viewmodelRotationZ, -45.0f, 45.0f);
         viewmodelScale = clamp(viewmodelScale, 0.5f, 1.6f);
+        offhandViewmodelX = clamp(offhandViewmodelX, -0.5f, 0.5f);
+        offhandViewmodelY = clamp(offhandViewmodelY, -0.5f, 0.5f);
+        offhandViewmodelZ = clamp(offhandViewmodelZ, -0.5f, 0.5f);
+        offhandViewmodelRotationX = clamp(offhandViewmodelRotationX, -45.0f, 45.0f);
+        offhandViewmodelRotationY = clamp(offhandViewmodelRotationY, -45.0f, 45.0f);
+        offhandViewmodelRotationZ = clamp(offhandViewmodelRotationZ, -45.0f, 45.0f);
+        offhandViewmodelScale = clamp(offhandViewmodelScale, 0.5f, 1.6f);
         swingIntensity = clamp(swingIntensity, 0.0f, 1.5f);
     }
 

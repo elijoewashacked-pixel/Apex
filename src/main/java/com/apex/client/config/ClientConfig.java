@@ -65,6 +65,13 @@ public final class ClientConfig {
             root.addProperty("viewmodelRotationY", VisualSettings.viewmodelRotationY);
             root.addProperty("viewmodelRotationZ", VisualSettings.viewmodelRotationZ);
             root.addProperty("viewmodelScale", VisualSettings.viewmodelScale);
+            root.addProperty("offhandViewmodelX", VisualSettings.offhandViewmodelX);
+            root.addProperty("offhandViewmodelY", VisualSettings.offhandViewmodelY);
+            root.addProperty("offhandViewmodelZ", VisualSettings.offhandViewmodelZ);
+            root.addProperty("offhandViewmodelRotationX", VisualSettings.offhandViewmodelRotationX);
+            root.addProperty("offhandViewmodelRotationY", VisualSettings.offhandViewmodelRotationY);
+            root.addProperty("offhandViewmodelRotationZ", VisualSettings.offhandViewmodelRotationZ);
+            root.addProperty("offhandViewmodelScale", VisualSettings.offhandViewmodelScale);
             root.addProperty("swingIntensity", VisualSettings.swingIntensity);
 
             Files.writeString(FILE, GSON.toJson(root));
@@ -157,6 +164,13 @@ public final class ClientConfig {
             VisualSettings.viewmodelRotationY = decimal(root, "viewmodelRotationY", VisualSettings.viewmodelRotationY);
             VisualSettings.viewmodelRotationZ = decimal(root, "viewmodelRotationZ", VisualSettings.viewmodelRotationZ);
             VisualSettings.viewmodelScale = decimal(root, "viewmodelScale", VisualSettings.viewmodelScale);
+            VisualSettings.offhandViewmodelX = decimal(root, "offhandViewmodelX", VisualSettings.offhandViewmodelX);
+            VisualSettings.offhandViewmodelY = decimal(root, "offhandViewmodelY", VisualSettings.offhandViewmodelY);
+            VisualSettings.offhandViewmodelZ = decimal(root, "offhandViewmodelZ", VisualSettings.offhandViewmodelZ);
+            VisualSettings.offhandViewmodelRotationX = decimal(root, "offhandViewmodelRotationX", VisualSettings.offhandViewmodelRotationX);
+            VisualSettings.offhandViewmodelRotationY = decimal(root, "offhandViewmodelRotationY", VisualSettings.offhandViewmodelRotationY);
+            VisualSettings.offhandViewmodelRotationZ = decimal(root, "offhandViewmodelRotationZ", VisualSettings.offhandViewmodelRotationZ);
+            VisualSettings.offhandViewmodelScale = decimal(root, "offhandViewmodelScale", VisualSettings.offhandViewmodelScale);
             VisualSettings.swingIntensity = decimal(root, "swingIntensity", VisualSettings.swingIntensity);
             VisualSettings.sanitize();
         } catch (Exception exception) {

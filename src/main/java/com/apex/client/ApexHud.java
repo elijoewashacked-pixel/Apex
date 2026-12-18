@@ -27,6 +27,11 @@ public final class ApexHud {
 
     private static void render(GuiGraphics graphics, net.minecraft.client.DeltaTracker tickCounter) {
         Minecraft client = Minecraft.getInstance();
+        if (VisualSettings.viewmodelEditorActive) {
+            visibility = 0.0f;
+            lastFrameNanos = System.nanoTime();
+            return;
+        }
         if (client.player == null) {
             visibility = 0.0f;
             lastFrameNanos = 0L;

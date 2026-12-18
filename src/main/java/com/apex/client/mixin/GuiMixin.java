@@ -15,7 +15,7 @@ public abstract class GuiMixin {
     @Inject(method = "renderCrosshair", at = @At("HEAD"), cancellable = true)
     private void apex$replaceVanillaCrosshair(GuiGraphics graphics, DeltaTracker tickCounter,
                                                CallbackInfo ci) {
-        if (VisualSettings.customCrosshairEnabled) {
+        if (VisualSettings.customCrosshairEnabled || VisualSettings.viewmodelEditorActive) {
             ci.cancel();
         }
     }

@@ -18,13 +18,21 @@ public abstract class ItemInHandRendererMixin {
     private void apex$applyViewmodel(PoseStack poseStack, HumanoidArm arm,
                                      float equipProgress, CallbackInfo ci) {
         Minecraft client = Minecraft.getInstance();
-        if (client.player == null || arm != client.player.getMainArm()) return;
+        if (client.player == null) return;
 
-        poseStack.translate(VisualSettings.viewmodelX, VisualSettings.viewmodelY, VisualSettings.viewmodelZ);
-        poseStack.mulPose(Axis.XP.rotationDegrees(VisualSettings.viewmodelRotationX));
-        poseStack.mulPose(Axis.YP.rotationDegrees(VisualSettings.viewmodelRotationY));
-        poseStack.mulPose(Axis.ZP.rotationDegrees(VisualSettings.viewmodelRotationZ));
-        float scale = VisualSettings.viewmodelScale;
+        boolean mainHand = arm == client.player.getMainArm();
+        float x = mainHand ? VisualSettings.viewmodelX : VisualSettings.offhandViewmodelX;
+        float y = mainHand ? VisualSettings.viewmodelY : VisualSettings.offhandViewmodelY;
+        float z = mainHand ? VisualSettings.viewmodelZ : VisualSettings.offhandViewmodelZ;
+        float rotationX = mainHand ? VisualSettings.viewmodelRotationX : VisualSettings.offhandViewmodelRotationX;
+        float rotationY = mainHand ? VisualSettings.viewmodelRotationY : VisualSettings.offhandViewmodelRotationY;
+        float rotationZ = mainHand ? VisualSettings.viewmodelRotationZ : VisualSettings.offhandViewmodelRotationZ;
+        float scale = mainHand ? VisualSettings.viewmodelScale : VisualSettings.offhandViewmodelScale;
+
+        poseStack.translate(x, y, z);
+        poseStack.mulPose(Axis.XP.rotationDegrees(rotationX));
+        poseStack.mulPose(Axis.YP.rotationDegrees(rotationY));
+        poseStack.mulPose(Axis.ZP.rotationDegrees(rotationZ));
         poseStack.scale(scale, scale, scale);
     }
 

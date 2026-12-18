@@ -181,14 +181,7 @@ public final class ApexClientScreen extends Screen {
                 ? 20.0f : 9.0f * VisualSettings.animationSpeed;
         transition = Math.min(1.0f, transition + frameDelta * speed);
 
-        int hovered = draggingControl == null && !draggingHudPreview
-                ? pageAt(virtualMouseX, virtualMouseY) : -1;
-        if (hovered >= 0 && hovered != selectedPage) {
-            selectedPage = hovered;
-            draggingControl = null;
-            draggingHudPreview = false;
-            controlsDirty = true;
-        }
+        // Hover is visual-only. A page changes only in mouseClicked().
         if (lastSelectedPage != selectedPage) {
             if (lastSelectedPage >= 0 && VisualSettings.animationsEnabled
                     && !VisualSettings.reducedMotion) {
@@ -220,17 +213,16 @@ public final class ApexClientScreen extends Screen {
 
     private void drawBackdrop(GuiGraphics g, long now) {
         int surface = switch (VisualSettings.themeIndex) {
-            case 3 -> 0xD0192639;
-            case 4 -> 0xE020212A;
-            case 5 -> 0xE8121A25;
-            case 7 -> 0xCC283044;
-            case 8, 9 -> 0xC8121A32;
-            default -> 0xB90A1422;
+            case 3 -> 0xA9192639;
+            case 4 -> 0xA920212A;
+            case 5 -> 0x98121A25;
+            case 7 -> 0xA6283044;
+            case 8, 9 -> 0xA8121A32;
+            default -> 0x94101D2C;
         };
         round(g, panelX - 2, panelY + 5, panelX + panelW + 2, panelY + panelH + 5, 22, 0x55000000);
-        round(g, panelX, panelY, panelX + panelW, panelY + panelH, 20, surface);
-        round(g, panelX + 1, panelY + 1, panelX + panelW - 1, panelY + panelH - 1,
-                19, withAlpha(0xFFFFFFFF, 11));
+        drawGlassSurface(g, panelX, panelY, panelX + panelW, panelY + panelH,
+                20, surface, 58, 30);
         g.fill(panelX + 24, panelY + 57, panelX + panelW - 24, panelY + 58,
                 withAlpha(0xFFFFFFFF, 35));
         int accent = withAlpha(VisualSettings.accentColor, 140);
@@ -277,25 +269,24 @@ public final class ApexClientScreen extends Screen {
         for (int i = 0; i < PAGES.length; i++) {
             float target = i == selectedPage || i == hovered ? 1.0f : 0.0f;
             segmentHover[i] += (target - segmentHover[i]) * animationRate;
-            float lift = segmentHover[i] * 3.0f;
             int start = -122 + i * 60;
             int end = start + 56;
             int base = i == selectedPage ? withAlpha(VisualSettings.accentColor, 108)
                     : withAlpha(0xFFB8C7D9, 37 + Math.round(segmentHover[i] * 18));
-            drawSegment(g, wheelX, wheelY - Math.round(lift), INNER_RADIUS, OUTER_RADIUS,
+            drawSegment(g, wheelX, wheelY, INNER_RADIUS, OUTER_RADIUS,
                     start, end, base);
 
             // The active segment gets the decorative rim; inactive slices keep their cached fill only.
             // This avoids submitting six full rings of tiny quads every frame.
             if (i == selectedPage) {
-                drawArcEdges(g, wheelX, wheelY - Math.round(lift), INNER_RADIUS, OUTER_RADIUS,
+                drawArcEdges(g, wheelX, wheelY, INNER_RADIUS, OUTER_RADIUS,
                         start, end, withAlpha(VisualSettings.accentColor, 215));
             }
 
             double angle = Math.toRadians(-94 + i * 60);
             int iconX = wheelX + (int) Math.round(Math.cos(angle) * 106);
-            int iconY = wheelY - Math.round(lift) + (int) Math.round(Math.sin(angle) * 106);
-            float iconScale = 1.0f + segmentHover[i] * 0.16f;
+            int iconY = wheelY + (int) Math.round(Math.sin(angle) * 106);
+            float iconScale = 1.0f;
             g.pose().pushMatrix();
             g.pose().translate(iconX - 8 * iconScale, iconY - 8 * iconScale);
             g.pose().scale(iconScale, iconScale);
@@ -318,15 +309,14 @@ public final class ApexClientScreen extends Screen {
         String hint = "SELECT";
         g.drawString(font, hint, wheelX - font.width(hint) / 2, wheelY + 15, 0xFF7F90A8, false);
 
-        g.drawString(font, "HOVER A SEGMENT TO NAVIGATE",
-                wheelX - 91, wheelY + OUTER_RADIUS + 25, 0xFF718198, false);
+        g.drawString(font, "CLICK A SEGMENT TO OPEN",
+                wheelX - 85, wheelY + OUTER_RADIUS + 25, 0xFF718198, false);
     }
 
     private void drawDetailPanel(GuiGraphics g, int mouseX, int mouseY, long now) {
         int right = detailX + detailW;
-        round(g, detailX, detailY, right, detailY + detailH, 15, 0x7007101D);
-        round(g, detailX + 1, detailY + 1, right - 1, detailY + detailH - 1, 14,
-                withAlpha(0xFFFFFFFF, 8));
+        drawGlassSurface(g, detailX, detailY, right, detailY + detailH,
+                15, 0x7A07111F, 54, 24);
         g.fill(detailX + 13, detailY + 13, detailX + 15, detailY + 43,
                 withAlpha(VisualSettings.accentColor, 220));
         Page page = PAGES[selectedPage];
@@ -371,9 +361,9 @@ public final class ApexClientScreen extends Screen {
         hudPreviewCanvasW = detailW - 28;
         hudPreviewCanvasH = 130;
 
-        round(g, hudPreviewCanvasX, hudPreviewCanvasY,
+        drawGlassSurface(g, hudPreviewCanvasX, hudPreviewCanvasY,
                 hudPreviewCanvasX + hudPreviewCanvasW, hudPreviewCanvasY + hudPreviewCanvasH,
-                9, 0x9E071321);
+                9, 0x83071321, 46, 24);
         g.fill(hudPreviewCanvasX + 1, hudPreviewCanvasY + 1,
                 hudPreviewCanvasX + hudPreviewCanvasW - 1, hudPreviewCanvasY + 2,
                 withAlpha(0xFFFFFFFF, 32));
@@ -879,8 +869,9 @@ public final class ApexClientScreen extends Screen {
                         control.x() + control.w() + 1, control.y() + control.h() + 2,
                         radius, withAlpha(0xFF020711, 105));
             }
-            round(g, control.x(), control.y(), control.x() + control.w(),
-                    control.y() + control.h(), radius, surface);
+            drawGlassSurface(g, control.x(), control.y(), control.x() + control.w(),
+                    control.y() + control.h(), radius, surface,
+                    hovered ? 62 : 38, hovered ? 45 : 22);
             if (theme == 0 || theme == 1 || theme == 2 || theme == 8 || theme == 9) {
                 g.fill(control.x() + radius, control.y() + 1,
                         control.x() + control.w() - radius, control.y() + 2,
@@ -935,11 +926,12 @@ public final class ApexClientScreen extends Screen {
                 float amount = (float) ((control.current() - control.min())
                         / Math.max(0.000001, control.max() - control.min()));
                 amount = Math.max(0.0f, Math.min(1.0f, amount));
-                g.fill(trackX, trackY, trackRight, trackY + 3, 0xFF394A60);
-                g.fill(trackX, trackY, trackX + Math.round(trackW * amount), trackY + 3,
-                        VisualSettings.accentColor);
+                round(g, trackX, trackY, trackRight, trackY + 4, 2, 0xB83B5067);
+                round(g, trackX, trackY, trackX + Math.round(trackW * amount), trackY + 4,
+                        2, withAlpha(VisualSettings.accentColor, 235));
                 int knobX = trackX + Math.round(trackW * amount);
-                round(g, knobX - 3, trackY - 3, knobX + 4, trackY + 6, 4, 0xFFF3F8FF);
+                round(g, knobX - 4, trackY - 4, knobX + 5, trackY + 7, 5, 0xD8B9D2E7);
+                round(g, knobX - 2, trackY - 2, knobX + 3, trackY + 5, 4, 0xFFF5FAFF);
             }
         }
     }
@@ -948,10 +940,18 @@ public final class ApexClientScreen extends Screen {
         int x = detailX + 14;
         int y = detailY + 63;
         int w = detailW - 28;
-        round(g, x, y, x + w, y + 137, 11, 0x9B0B1725);
-        g.fill(x + 1, y + 1, x + w - 1, y + 2, withAlpha(0xFFFFFFFF, 43));
-        g.drawString(font, "LIVE 3D PLAYER / HELD-ITEM PREVIEW",
+        drawGlassSurface(g, x, y, x + w, y + 137, 11, 0x840B1725, 50, 28);
+        g.drawString(font, "PLAYER MODEL REFERENCE",
                 x + 10, y + 9, 0xFFB9C8D9, false);
+        boolean canEditLive = Minecraft.getInstance().player != null
+                && Minecraft.getInstance().options.getCameraType().isFirstPerson();
+        int editX = x + w - 92;
+        drawGlassSurface(g, editX, y + 5, editX + 82, y + 23, 6,
+                canEditLive ? 0xA52A5267 : 0x71304050,
+                canEditLive ? 72 : 30, canEditLive ? 55 : 16);
+        String editLabel = canEditLive ? "EDIT LIVE" : "FIRST PERSON";
+        g.drawString(font, editLabel, editX + (82 - font.width(editLabel)) / 2,
+                y + 10, canEditLive ? 0xFFF2FAFF : 0xFF91A0B2, false);
 
         Minecraft client = Minecraft.getInstance();
         if (client.player != null) {
@@ -979,6 +979,20 @@ public final class ApexClientScreen extends Screen {
         if (font.width(state) > w - 16) state = font.plainSubstrByWidth(state, w - 20);
         g.drawString(font, state, x + (w - font.width(state)) / 2,
                 y + 123, 0xFF7E91A8, false);
+    }
+
+    private boolean clickViewmodelEditor(double mouseX, double mouseY) {
+        int x = detailX + 14;
+        int y = detailY + 68;
+        int buttonX = x + detailW - 28 - 92;
+        if (!inside(mouseX, mouseY, buttonX, y, 82, 18)) return false;
+
+        Minecraft client = Minecraft.getInstance();
+        if (client.player != null && client.options.getCameraType().isFirstPerson()) {
+            VisualSettings.viewmodelEditorActive = true;
+            client.setScreen(new ApexViewmodelEditorScreen());
+        }
+        return true;
     }
 
     private void drawThemeGrid(GuiGraphics g, int mouseX, int mouseY, long now) {
@@ -1296,6 +1310,7 @@ public final class ApexClientScreen extends Screen {
                 detailX, detailY + 55, detailW, detailH - 64)) {
             return super.mouseClicked(event, doubleClick);
         }
+        if (selectedPage == 2 && clickViewmodelEditor(mouseX, mouseY)) return true;
         if (beginHudPreviewDrag(mouseX, mouseY)) return true;
         if (selectedPage == 0 && !inside(mouseX, mouseY,
                 detailX, detailY + HUD_CONTROL_VIEW_TOP, detailW,
@@ -1516,6 +1531,13 @@ public final class ApexClientScreen extends Screen {
             VisualSettings.viewmodelRotationY = 0.0f;
             VisualSettings.viewmodelRotationZ = 0.0f;
             VisualSettings.viewmodelScale = 1.0f;
+            VisualSettings.offhandViewmodelX = 0.0f;
+            VisualSettings.offhandViewmodelY = 0.0f;
+            VisualSettings.offhandViewmodelZ = 0.0f;
+            VisualSettings.offhandViewmodelRotationX = 0.0f;
+            VisualSettings.offhandViewmodelRotationY = 0.0f;
+            VisualSettings.offhandViewmodelRotationZ = 0.0f;
+            VisualSettings.offhandViewmodelScale = 1.0f;
             VisualSettings.swingIntensity = 0.75f;
             Minecraft.getInstance().options.cloudStatus().set(CloudStatus.FANCY);
             Minecraft.getInstance().options.particles().set(ParticleStatus.ALL);
@@ -1699,6 +1721,21 @@ public final class ApexClientScreen extends Screen {
 
     private static boolean inside(double mx, double my, int x, int y, int w, int h) {
         return mx >= x && mx <= x + w && my >= y && my <= y + h;
+    }
+
+    private static void drawGlassSurface(GuiGraphics g, int x1, int y1, int x2, int y2,
+                                          int radius, int fill, int rimAlpha, int highlightAlpha) {
+        if (x2 - x1 < 4 || y2 - y1 < 4) return;
+        round(g, x1, y1, x2, y2, radius, withAlpha(0xFFB9D9EF, rimAlpha));
+        round(g, x1 + 1, y1 + 1, x2 - 1, y2 - 1, Math.max(0, radius - 1), fill);
+        if (x2 - x1 > radius * 2 + 4) {
+            g.fill(x1 + radius + 2, y1 + 1, x2 - radius - 2, y1 + 2,
+                    withAlpha(0xFFFFFFFF, highlightAlpha));
+        }
+        if (y2 - y1 > 10) {
+            g.fill(x1 + 1, y1 + radius + 2, x1 + 2, y2 - radius - 2,
+                    withAlpha(VisualSettings.accentColor, Math.max(8, rimAlpha / 3)));
+        }
     }
 
     private static void round(GuiGraphics g, int x1, int y1, int x2, int y2,
