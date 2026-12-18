@@ -363,7 +363,11 @@ public final class ApexClientScreen extends Screen {
         ApexEditorComponents.drawText(g, font, page.subtitle(), detailX + 25, detailY + 29,
                 ApexTheme.current().textSecondary(), ApexTheme.current());
 
-        if (selectedPage == 1) {
+        if (selectedPage == 3) {
+            drawAuraStylePreview(g, now);
+            ensureControlsBuilt();
+            drawControls(g, mouseX, mouseY);
+        } else if (selectedPage == 1) {
             ensureControlsBuilt();
             g.enableScissor(detailX + 2, detailY + 55,
                     detailX + detailW - 2, detailY + detailH - 8);
@@ -393,6 +397,77 @@ public final class ApexClientScreen extends Screen {
             if (selectedPage == 2) drawViewmodelPreview(g, mouseX, mouseY, now);
             ensureControlsBuilt();
             drawControls(g, mouseX, mouseY);
+        }
+    }
+
+    /** Small animated material preview; changing the cycle control also updates the in-world aura immediately. */
+    private void drawAuraStylePreview(GuiGraphics g, long now) {
+        ApexTheme theme = ApexTheme.current();
+        int x = detailX + 14;
+        int y = detailY + 54;
+        int w = detailW - 28;
+        int h = 60;
+        ApexEditorComponents.drawCard(g, x, y, w, h, theme, false, false);
+        ApexAuraStyle style = ApexAuraStyle.fromIndex(VisualSettings.selfAuraStyle);
+        ApexEditorComponents.drawText(g, font, "LIVE AURA PREVIEW  ·  " + style.displayName(),
+                x + 10, y + 7, theme.textPrimary(), theme);
+        int cx = x + w - 58;
+        int cy = y + 37;
+        float phase = (now % 3000L) / 3000.0f;
+        int accent = style == ApexAuraStyle.GOLD_REDEMPTION ? 0xFFFFD36B
+                : style == ApexAuraStyle.DARK_CELESTIA ? 0xFF9A79D8 : VisualSettings.accentColor;
+        int secondary = style == ApexAuraStyle.GOLD_REDEMPTION ? 0xFFFFF2B0
+                : style == ApexAuraStyle.DARK_CELESTIA ? 0xFF3C285C : VisualSettings.secondaryColor;
+        switch (style) {
+            case RINGS -> {
+                drawPreviewRing(g, cx, cy, 22, 2, withAlpha(accent, 215), phase);
+                drawPreviewRing(g, cx, cy, 15, 2, withAlpha(secondary, 215), -phase);
+                drawPreviewRing(g, cx, cy, 8, 2, withAlpha(accent, 220), phase * 0.7f);
+            }
+            case GOLD_REDEMPTION -> {
+                for (int i = 0; i < 4; i++) {
+                    float a = phase * 6.28f + i * 1.57f;
+                    int x0 = cx + Math.round((float) Math.cos(a) * 8);
+                    int x1 = cx + Math.round((float) Math.cos(a + 2.3f) * 14);
+                    int y0 = cy - 16 + i * 4;
+                    int y1 = y0 - 8;
+                    g.fill(x0 - 1, y0, x0 + 2, y0 + 2, withAlpha(accent, 225));
+                    g.fill(x1 - 1, y1, x1 + 2, y1 + 2, withAlpha(secondary, 220));
+                }
+                drawPreviewRing(g, cx, cy - 14, 18, 2, withAlpha(secondary, 240), phase);
+            }
+            case DARK_CELESTIA -> {
+                ApexEditorComponents.drawRounded(g, cx - 12, cy - 23, cx + 12, cy + 18,
+                        8, 0xE00A0714);
+                drawPreviewRing(g, cx, cy - 16, 16, 2, withAlpha(accent, 225), phase);
+                g.fill(cx - 14, cy + 17, cx + 14, cy + 19, withAlpha(secondary, 180));
+            }
+            case SOUNDPHILE_HEAVEN -> {
+                drawPreviewRing(g, cx, cy + 9, 21, 2, withAlpha(accent, 205), phase);
+                drawPreviewRing(g, cx, cy + 9, 13, 2, withAlpha(secondary, 220), -phase);
+                for (int i = 0; i < 16; i++) {
+                    int bx = cx - 22 + i * 3;
+                    int height = 4 + Math.round(8 * (0.5f + 0.5f
+                            * (float) Math.sin(phase * 6.28f * 2.0f + i * 0.75f)));
+                    g.fill(bx, cy + 2 - height, bx + 2, cy + 3,
+                            withAlpha(i % 2 == 0 ? accent : secondary, 225));
+                }
+            }
+        }
+        String sub = VisualSettings.selfAuraEnabled ? "ENABLED  ·  LIVE IN WORLD"
+                : "PREVIEW  ·  ENABLE SELF COSMETIC AURA";
+        ApexEditorComponents.drawText(g, font, sub, x + 10, y + 33,
+                theme.textSecondary(), theme);
+    }
+
+    private void drawPreviewRing(GuiGraphics g, int cx, int cy, int radius,
+                                 int thickness, int color, float rotation) {
+        for (int i = 0; i < 56; i++) {
+            double a = rotation * Math.PI * 2.0 + Math.PI * 2.0 * i / 56.0;
+            int px = cx + (int) Math.round(Math.cos(a) * radius);
+            int py = cy + (int) Math.round(Math.sin(a) * radius);
+            g.fill(px - thickness / 2, py - thickness / 2,
+                    px + (thickness + 1) / 2, py + (thickness + 1) / 2, color);
         }
     }
 
@@ -511,6 +586,7 @@ public final class ApexClientScreen extends Screen {
         int w = detailW - 28;
         int y = selectedPage == 0 ? detailY + HUD_CONTROL_TOP - hudScroll
                 : selectedPage == 2 ? detailY + 211
+                : selectedPage == 3 ? detailY + 124
                 : selectedPage == 5 ? detailY + PERFORMANCE_CONTROLS_TOP - performanceScroll : detailY + 63;
         int h = selectedPage == 5 ? PERFORMANCE_ROW_HEIGHT
                 : selectedPage == 0 ? HUD_CONTROL_ROW_HEIGHT : 27;
@@ -614,6 +690,11 @@ public final class ApexClientScreen extends Screen {
                 y += h + gap;
                 addToggle(x, y, w, h, "Self cosmetic aura", VisualSettings.selfAuraEnabled,
                         value -> VisualSettings.selfAuraEnabled = value);
+                y += h + gap;
+                addCycleControl(x, y, w, h, "Aura style",
+                        ApexAuraStyle.fromIndex(VisualSettings.selfAuraStyle).displayName(),
+                        () -> VisualSettings.selfAuraStyle =
+                                ApexAuraStyle.fromIndex(VisualSettings.selfAuraStyle).next().index());
                 y += h + gap;
                 addSlider(x, y, w, h, "Aura intensity", VisualSettings.selfAuraIntensity, 0.0, 1.0,
                         value -> VisualSettings.selfAuraIntensity = (float) value);

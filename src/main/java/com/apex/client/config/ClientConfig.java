@@ -94,6 +94,7 @@ public final class ClientConfig {
             root.addProperty("liquidGlassStrength", VisualSettings.liquidGlassStrength);
             root.addProperty("selfAuraEnabled", VisualSettings.selfAuraEnabled);
             root.addProperty("selfAuraIntensity", VisualSettings.selfAuraIntensity);
+            root.addProperty("selfAuraStyle", VisualSettings.selfAuraStyle);
             root.addProperty("gtaInterface", VisualSettings.gtaInterface);
             root.addProperty("animationSpeed", VisualSettings.animationSpeed);
             root.addProperty("adaptiveRenderDistance", VisualSettings.adaptiveRenderDistance);
@@ -284,6 +285,7 @@ public final class ClientConfig {
             VisualSettings.liquidGlassStrength = decimal(root, "liquidGlassStrength", VisualSettings.liquidGlassStrength);
             VisualSettings.selfAuraEnabled = bool(root, "selfAuraEnabled", VisualSettings.selfAuraEnabled);
             VisualSettings.selfAuraIntensity = decimal(root, "selfAuraIntensity", VisualSettings.selfAuraIntensity);
+            VisualSettings.selfAuraStyle = integer(root, "selfAuraStyle", VisualSettings.selfAuraStyle);
             VisualSettings.gtaInterface = bool(root, "gtaInterface", VisualSettings.gtaInterface);
             VisualSettings.animationSpeed = decimal(root, "animationSpeed", VisualSettings.animationSpeed);
             VisualSettings.adaptiveRenderDistance = bool(root, "adaptiveRenderDistance", VisualSettings.adaptiveRenderDistance);

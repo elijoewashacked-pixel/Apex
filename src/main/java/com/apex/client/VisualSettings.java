@@ -69,6 +69,8 @@ public final class VisualSettings {
     /** Decorative aura around the local player only. */
     public static boolean selfAuraEnabled = false;
     public static float selfAuraIntensity = 0.65f;
+    /** 0 = Rings, 1 = Gold Redemption, 2 = Dark Celestia, 3 = SoundPhile Heaven. */
+    public static int selfAuraStyle = 0;
     /** False keeps the Studio tab navigation; true switches to the GTA-style radial wheel. */
     public static boolean gtaInterface = false;
     public static float animationSpeed = 1.0f;
@@ -159,6 +161,7 @@ public final class VisualSettings {
         glassBlurStrength = Math.max(0, Math.min(100, glassBlurStrength));
         liquidGlassStrength = clamp(liquidGlassStrength, 0.25f, 1.35f);
         selfAuraIntensity = clamp(selfAuraIntensity, 0.0f, 1.0f);
+        selfAuraStyle = Math.max(0, Math.min(ApexAuraStyle.count() - 1, selfAuraStyle));
         animationSpeed = clamp(animationSpeed, 0.15f, 2.5f);
         adaptiveTargetFps = Math.max(30, Math.min(360, adaptiveTargetFps));
         adaptiveMinRenderDistance = Math.max(2, Math.min(32, adaptiveMinRenderDistance));
