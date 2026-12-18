@@ -96,6 +96,7 @@ public final class ApexClientScreen extends Screen {
     private boolean controlsDirty = true;
     private int controlsPage = -1;
     private int selectedPage;
+    private float uiScale = 1.0f;
     private int panelX, panelY, panelW, panelH;
     private int wheelX, wheelY;
     private int detailX, detailY, detailW, detailH;
@@ -127,10 +128,17 @@ public final class ApexClientScreen extends Screen {
 
     @Override
     protected void init() {
-        panelW = Math.min(1040, width - 28);
-        panelH = Math.min(660, height - 28);
-        panelX = (width - panelW) / 2;
-        panelY = (height - panelH) / 2;
+        float availableWidth = Math.max(1.0f, width - 16.0f);
+        float availableHeight = Math.max(1.0f, height - 16.0f);
+        uiScale = Math.max(0.10f, Math.min(1.0f,
+                Math.min(availableWidth / 1040.0f, availableHeight / 660.0f)));
+
+        int virtualWidth = Math.max(1, (int) Math.ceil(width / uiScale));
+        int virtualHeight = Math.max(1, (int) Math.ceil(height / uiScale));
+        panelW = Math.min(1040, virtualWidth - 28);
+        panelH = Math.min(660, virtualHeight - 28);
+        panelX = (virtualWidth - panelW) / 2;
+        panelY = (virtualHeight - panelH) / 2;
         wheelX = panelX + 238;
         wheelY = panelY + panelH / 2 + 8;
         detailX = panelX + 470;
@@ -161,6 +169,11 @@ public final class ApexClientScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        int virtualMouseX = Math.round(mouseX / uiScale);
+        int virtualMouseY = Math.round(mouseY / uiScale);
+        graphics.pose().pushMatrix();
+        graphics.pose().scale(uiScale, uiScale);
+
         long now = System.nanoTime();
         float frameDelta = Math.max(0.0f, Math.min(0.05f, (now - lastFrameNanos) / 1_000_000_000.0f));
         lastFrameNanos = now;
@@ -169,7 +182,7 @@ public final class ApexClientScreen extends Screen {
         transition = Math.min(1.0f, transition + frameDelta * speed);
 
         int hovered = draggingControl == null && !draggingHudPreview
-                ? pageAt(mouseX, mouseY) : -1;
+                ? pageAt(virtualMouseX, virtualMouseY) : -1;
         if (hovered >= 0 && hovered != selectedPage) {
             selectedPage = hovered;
             draggingControl = null;
@@ -189,8 +202,8 @@ public final class ApexClientScreen extends Screen {
 
         drawBackdrop(graphics, now);
         drawHeader(graphics, now);
-        drawWheel(graphics, mouseX, mouseY, frameDelta, now);
-        drawDetailPanel(graphics, mouseX, mouseY, now);
+        drawWheel(graphics, virtualMouseX, virtualMouseY, frameDelta, now);
+        drawDetailPanel(graphics, virtualMouseX, virtualMouseY, now);
         if (pageTransition < 1.0f) {
             int coverAlpha = Math.round((1.0f - pageTransition) * (1.0f - pageTransition) * 125.0f);
             round(graphics, detailX, detailY, detailX + detailW, detailY + detailH,
@@ -202,6 +215,7 @@ public final class ApexClientScreen extends Screen {
             graphics.fill(panelX, panelY, panelX + panelW, panelY + panelH,
                     withAlpha(0xFF050A14, Math.round((1.0f - transition) * 90.0f)));
         }
+        graphics.pose().popMatrix();
     }
 
     private void drawBackdrop(GuiGraphics g, long now) {
@@ -1235,6 +1249,8 @@ public final class ApexClientScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY,
                                  double horizontalAmount, double verticalAmount) {
+        mouseX /= uiScale;
+        mouseY /= uiScale;
         if (selectedPage == 0 && inside(mouseX, mouseY,
                 detailX, detailY + HUD_CONTROL_VIEW_TOP, detailW, detailH - (HUD_CONTROL_VIEW_TOP + 9))) {
             hudScroll = Math.max(0, Math.min(maxHudScroll(),
@@ -1257,8 +1273,8 @@ public final class ApexClientScreen extends Screen {
         if (event.button() != GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             return super.mouseClicked(event, doubleClick);
         }
-        double mouseX = event.x();
-        double mouseY = event.y();
+        double mouseX = event.x() / uiScale;
+        double mouseY = event.y() / uiScale;
 
         int page = pageAt(mouseX, mouseY);
         if (page >= 0) {
@@ -1298,11 +1314,11 @@ public final class ApexClientScreen extends Screen {
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double offsetX, double offsetY) {
         if (draggingHudPreview && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-            updateHudPreviewPosition(event.x(), event.y());
+            updateHudPreviewPosition(event.x() / uiScale, event.y() / uiScale);
             return true;
         }
         if (draggingControl != null && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-            draggingMouseX += offsetX;
+            draggingMouseX += offsetX / uiScale;
             updateDraggedSlider(draggingControl, draggingMouseX);
             return true;
         }
