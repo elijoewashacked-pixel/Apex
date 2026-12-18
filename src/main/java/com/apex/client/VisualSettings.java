@@ -4,7 +4,7 @@ import java.util.EnumMap;
 
 public final class VisualSettings {
     public static final String[] MATERIAL_NAMES = {
-            "Liquid Glass", "Frosted Glass", "Glassmorphism", "Neumorphism",
+            "Satin Acrylic", "Frosted Glass", "Translucent Glass", "Neumorphism",
             "Skeuomorphism", "Flat Design", "Material Design", "Claymorphism",
             "Aurora UI", "Holographic UI"
     };
