@@ -69,8 +69,6 @@ public final class VisualSettings {
     public static boolean glassBlur = true;
     /** 0 = no blur, 100 = maximum vanilla menu background blur. */
     public static int glassBlurStrength = 50;
-    public static boolean liquidGlassEnabled = true;
-    public static float liquidGlassStrength = 0.88f;
     /** Decorative aura around the local player only. */
     public static boolean selfAuraEnabled = false;
     public static float selfAuraIntensity = 0.65f;
@@ -172,7 +170,6 @@ public final class VisualSettings {
         crosshairThickness = clamp(crosshairThickness, 1.0f, 4.0f);
         crosshairOpacity = clamp(crosshairOpacity, 0.10f, 1.0f);
         glassBlurStrength = Math.max(0, Math.min(100, glassBlurStrength));
-        liquidGlassStrength = clamp(liquidGlassStrength, 0.25f, 1.35f);
         selfAuraIntensity = clamp(selfAuraIntensity, 0.0f, 1.0f);
         selfAuraStyle = Math.max(0, Math.min(ApexAuraStyle.count() - 1, selfAuraStyle));
         animationSpeed = clamp(animationSpeed, 0.15f, 2.5f);
