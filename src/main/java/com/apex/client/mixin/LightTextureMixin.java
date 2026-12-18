@@ -1,30 +1,44 @@
 package com.apex.client.mixin;
 
 import com.apex.client.VisualSettings;
-import net.minecraft.client.OptionInstance;
-import net.minecraft.client.renderer.LightTexture;
+import com.mojang.blaze3d.buffers.Std140Builder;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.ModifyArg;
+import net.minecraft.client.renderer.LightTexture;
 
 /**
- * Overrides only the gamma value supplied to the world lightmap shader.
- * It leaves the user's saved video-settings gamma untouched, so opening chat
- * or another GUI cannot reset the effect.
+ * Forces the world lightmap's ambient contribution to white while enabled.
+ * This is a true lightmap override, not a potion or a temporary gamma slider edit.
+ * It does not alter options.txt and remains active behind chat and other GUIs.
  */
 @Mixin(LightTexture.class)
 public abstract class LightTextureMixin {
-    @Redirect(
+    @ModifyArg(
             method = "updateLightTexture(F)V",
             at = @At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/OptionInstance;get()Ljava/lang/Object;"
-            )
+                    target = "Lcom/mojang/blaze3d/buffers/Std140Builder;putFloat(F)Lcom/mojang/blaze3d/buffers/Std140Builder;",
+                    ordinal = 0
+            ),
+            index = 0
     )
-    private Object apex$overrideLightmapGamma(OptionInstance<?> gammaOption) {
-        if (VisualSettings.fullbrightEnabled) {
-            return Double.valueOf(VisualSettings.fullbrightStrength);
-        }
-        return gammaOption.get();
+    private float apex$forceAmbientLight(float original) {
+        return VisualSettings.fullbrightEnabled ? 1.0F : original;
+    }
+
+    @ModifyArg(
+            method = "updateLightTexture(F)V",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lcom/mojang/blaze3d/buffers/Std140Builder;putVec3(Lorg/joml/Vector3fc;)Lcom/mojang/blaze3d/buffers/Std140Builder;",
+                    ordinal = 1
+            ),
+            index = 0
+    )
+    private Vector3fc apex$forceAmbientColor(Vector3fc original) {
+        return VisualSettings.fullbrightEnabled ? new Vector3f(1.0F) : original;
     }
 }
