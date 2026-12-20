@@ -52,7 +52,8 @@ public final class ApexHud {
     /** Called by the mouse input mixin; menu clicks are deliberately excluded. */
     public static void recordMouseClick(int button) {
         Minecraft client = Minecraft.getInstance();
-        if (client.player == null || client.screen != null || client.isPaused()) return;
+        if (!VisualSettings.hudEnabled || !VisualSettings.hudElement(HudElementId.CPS).enabled
+                || client.player == null || client.screen != null || client.isPaused()) return;
         long now = System.nanoTime();
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             LEFT_CLICKS[leftWrite] = now;
