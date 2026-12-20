@@ -16,6 +16,8 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.EnumMap;
 import java.util.Map;
 
@@ -57,6 +59,11 @@ public final class ApexHudEditorScreen extends Screen {
     private double dragOffsetX, dragOffsetY;
     private int guideX = -1, guideY = -1;
     private final Map<Toggle, Float> toggleAnimations = new EnumMap<>(Toggle.class);
+    private final Deque<String> undoHistory = new ArrayDeque<>();
+    private final Deque<String> redoHistory = new ArrayDeque<>();
+    private final String initialSnapshot;
+    private String historyState;
+    private static final int MAX_UNDO_STEPS = 64;
     private long lastToggleFrameNanos;
     private float toggleFrameDelta;
 
@@ -69,6 +76,8 @@ public final class ApexHudEditorScreen extends Screen {
         this.parent = parent;
         this.previousHideGui = Minecraft.getInstance().options.hideGui;
         this.editingArmorHud = editArmorHud;
+        this.initialSnapshot = ClientConfig.captureSnapshot();
+        this.historyState = initialSnapshot;
     }
 
     @Override
@@ -125,7 +134,9 @@ public final class ApexHudEditorScreen extends Screen {
         ApexEditorComponents.drawText(g, font, "LIVE ELEMENT EDITOR  ·  GTA-STYLE RADIAL NAVIGATION",
                 panelX + 15, panelY + 29, ApexTheme.current().textSecondary(), ApexTheme.current());
         ApexEditorComponents.drawPill(g, font, panelX + panelW - 76,
-                panelY + 10, 62, 22, "DONE", false, VisualSettings.accentColor);
+                panelY + 10, 62, 22, "SAVE", false, VisualSettings.accentColor);
+        ApexEditorComponents.drawPill(g, font, panelX + panelW - 145,
+                panelY + 10, 62, 22, "DISCARD", false, VisualSettings.accentColor);
 
         g.fill(panelX + 12, panelY + 43, panelX + panelW - 12,
                 panelY + 44, ApexEditorComponents.withAlpha(ApexTheme.current().specularColor(), Math.max(14, ApexTheme.current().specularAlpha() / 4)));
@@ -184,7 +195,8 @@ public final class ApexHudEditorScreen extends Screen {
         }
         g.fill(panelX + 12, panelY + panelH - 33, panelX + panelW - 12,
                 panelY + panelH - 32, ApexEditorComponents.withAlpha(ApexTheme.current().specularColor(), Math.max(14, ApexTheme.current().specularAlpha() / 4)));
-        ApexEditorComponents.drawText(g, font, "ESC / DONE to return  ·  each HUD item saves independently", panelX + 15, panelY + panelH - 22, ApexTheme.current().textSecondary(), ApexTheme.current());
+        ApexEditorComponents.drawText(g, font, "CTRL+Z undo  ·  CTRL+Y redo  ·  ESC saves  ·  DISCARD restores session start",
+                panelX + 15, panelY + panelH - 22, ApexTheme.current().textSecondary(), ApexTheme.current());
 
         Minecraft client = Minecraft.getInstance();
         if (client.player == null && !editingScoreboardHud) {
@@ -1038,6 +1050,11 @@ public final class ApexHudEditorScreen extends Screen {
         double mx = event.x();
         double my = event.y();
 
+        int discardX = panelX + panelW - 145;
+        if (ApexEditorComponents.contains(mx, my, discardX, panelY + 10, 62, 22)) {
+            discardAndClose();
+            return true;
+        }
         int doneX = panelX + panelW - 76;
         if (ApexEditorComponents.contains(mx, my, doneX, panelY + 10, 62, 22)) {
             onClose();
@@ -1046,7 +1063,7 @@ public final class ApexHudEditorScreen extends Screen {
         if (ApexEditorComponents.contains(mx, my, masterHudRect().x(), masterHudRect().y(),
                 masterHudRect().w(), masterHudRect().h())) {
             VisualSettings.hudEnabled = !VisualSettings.hudEnabled;
-            ClientConfig.save();
+            commitEdit();
             return true;
         }
         if (ApexEditorComponents.contains(mx, my, armorHudRect().x(), armorHudRect().y(),
@@ -1112,7 +1129,6 @@ public final class ApexHudEditorScreen extends Screen {
                             && rect.y() >= contentTop && rect.y() + rect.h() <= viewportBottom) {
                         draggingProperty = property;
                         updateSlider(property, mx);
-                        ClientConfig.save();
                         return true;
                     }
                 }
@@ -1311,8 +1327,71 @@ public final class ApexHudEditorScreen extends Screen {
         return inPanel(mouseX, mouseY) || super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
+    private void commitEdit() {
+        String next = ClientConfig.captureSnapshot();
+        if (next == null) return;
+        if (historyState != null && !historyState.equals(next)) {
+            undoHistory.addLast(historyState);
+            while (undoHistory.size() > MAX_UNDO_STEPS) undoHistory.removeFirst();
+            redoHistory.clear();
+        }
+        historyState = next;
+    }
+
+    private void undoEdit() {
+        if (undoHistory.isEmpty()) return;
+        String previous = undoHistory.removeLast();
+        String current = ClientConfig.captureSnapshot();
+        if (current != null) redoHistory.addLast(current);
+        if (ClientConfig.restoreSnapshot(previous)) {
+            historyState = previous;
+            scroll = Math.max(0, Math.min(scroll, maxScroll()));
+            updateContentHeight();
+        }
+    }
+
+    private void redoEdit() {
+        if (redoHistory.isEmpty()) return;
+        String next = redoHistory.removeLast();
+        String current = ClientConfig.captureSnapshot();
+        if (current != null) undoHistory.addLast(current);
+        if (ClientConfig.restoreSnapshot(next)) {
+            historyState = next;
+            scroll = Math.max(0, Math.min(scroll, maxScroll()));
+            updateContentHeight();
+        }
+    }
+
+    private void discardAndClose() {
+        if (initialSnapshot == null || !ClientConfig.restoreSnapshot(initialSnapshot)) {
+            System.err.println("[Apex] Could not discard HUD editor changes because the saved snapshot was unavailable.");
+            return;
+        }
+        undoHistory.clear();
+        redoHistory.clear();
+        draggingWorldElement = false;
+        draggingArmorHud = false;
+        draggingScoreboardHud = false;
+        draggingProperty = null;
+        guideX = -1;
+        guideY = -1;
+        VisualSettings.hudEditorActive = false;
+        restoreGuiState();
+        Minecraft.getInstance().setScreen(parent);
+    }
+
     @Override
     public boolean keyPressed(KeyEvent event) {
+        boolean control = (event.modifiers() & GLFW.GLFW_MOD_CONTROL) != 0;
+        boolean shift = (event.modifiers() & GLFW.GLFW_MOD_SHIFT) != 0;
+        if (control && event.key() == GLFW.GLFW_KEY_Z) {
+            if (shift) redoEdit(); else undoEdit();
+            return true;
+        }
+        if (control && event.key() == GLFW.GLFW_KEY_Y) {
+            redoEdit();
+            return true;
+        }
         if (event.key() == GLFW.GLFW_KEY_TAB) {
             if (editingArmorHud || editingScoreboardHud) {
                 editingArmorHud = false;
