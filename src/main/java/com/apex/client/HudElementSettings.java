@@ -43,7 +43,7 @@ public final class HudElementSettings {
     public void sanitize() { sanitize(null); }
 
     public void sanitize(HudElementId id) {
-        int min = id == HudElementId.MOUSE_TRACKER ? -1 : 0;
+        int min = anchorSettingsConfigured ? -10000 : id == HudElementId.MOUSE_TRACKER ? -1 : 0;
         x = Math.max(min, Math.min(10000, x));
         y = Math.max(min, Math.min(10000, y));
         scale = VisualSettings.clamp(scale, 0.5f, 2.5f);

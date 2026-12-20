@@ -293,7 +293,7 @@ public final class ApexHud {
         int maxLeft = Math.max(0, screenWidth - renderWidth);
         int maxTop = Math.max(0, screenHeight - renderHeight);
         boolean trackerAutoCentered = id == HudElementId.MOUSE_TRACKER
-                && (settings.x < 0 || settings.y < 0);
+                && !settings.anchorSettingsConfigured && (settings.x < 0 || settings.y < 0);
         int desiredLeft;
         int desiredTop;
         if (!settings.anchorSettingsConfigured) {
