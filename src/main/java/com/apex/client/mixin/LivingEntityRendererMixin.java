@@ -2,6 +2,7 @@ package com.apex.client.mixin;
 
 import com.apex.client.ApexAuraStyle;
 import com.apex.client.VisualSettings;
+import com.apex.client.HitColorEffect;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
@@ -29,5 +30,13 @@ public abstract class LivingEntityRendererMixin {
         // PlayerModel already uses the translucent entity material; this alpha makes
         // the actual skin/clothing beneath the animated glass surface visible.
         cir.setReturnValue(0x1CFFFFFF);
+    }
+
+    @Inject(method = "getModelTint", at = @At("RETURN"), cancellable = true)
+    private void apex$applyHitColor(LivingEntityRenderState state,
+                                   CallbackInfoReturnable<Integer> cir) {
+        int original = cir.getReturnValue();
+        int tinted = HitColorEffect.apply(state, original);
+        if (tinted != original) cir.setReturnValue(tinted);
     }
 }

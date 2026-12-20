@@ -42,13 +42,18 @@ public abstract class ItemInHandRendererMixin {
         if (!VisualSettings.animationsEnabled || VisualSettings.reducedMotion) return;
         ci.cancel();
 
-        float progress = Mth.clamp(attack, 0.0f, 1.0f);
-        float eased = Mth.sin(Mth.sqrt(progress) * (float) Math.PI);
+        float timedProgress = Mth.clamp(attack * VisualSettings.swingSpeed
+                / Math.max(0.01f, VisualSettings.swingDuration), 0.0f, 1.0f);
+        // 0.5 smoothness preserves the original square-root easing curve.
+        float exponent = Mth.lerp(VisualSettings.swingSmoothness, 1.0f, 0.5f);
+        float easedProgress = Mth.clamp((float) Math.pow(timedProgress, exponent)
+                * VisualSettings.swingTransitionSpeed, 0.0f, 1.0f);
+        float eased = Mth.sin(easedProgress * (float) Math.PI);
         float amount = VisualSettings.swingIntensity;
-        float depth = eased * 0.115f * amount;
-        float pitch = eased * 7.5f * amount;
+        float depth = eased * VisualSettings.swingDepth * amount;
+        float pitch = eased * VisualSettings.swingPitch * amount;
 
-        // Replace vanilla's broad lateral arc with a compact forward/back sweep.
+        // Keep the original front/back motion as the default, while exposing independent timing and movement.
         poseStack.translate(0.0f, 0.0f, -depth);
         poseStack.mulPose(Axis.XP.rotationDegrees(-pitch));
     }
