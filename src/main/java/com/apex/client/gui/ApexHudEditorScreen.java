@@ -4,6 +4,8 @@ import com.apex.client.ApexHud;
 import com.apex.client.ApexArmorHud;
 import com.apex.client.HudElementId;
 import com.apex.client.HudElementSettings;
+import com.apex.client.HudAnchorMode;
+import com.apex.client.HudAnchorLayout;
 import com.apex.client.VisualSettings;
 import com.apex.client.config.ClientConfig;
 import net.minecraft.client.Minecraft;
