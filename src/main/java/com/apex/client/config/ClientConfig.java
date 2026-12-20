@@ -10,11 +10,15 @@ import com.google.gson.JsonParser;
 import net.minecraft.client.Minecraft;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.AtomicMoveNotSupportedException;
 
 public final class ClientConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    private static final int CURRENT_CONFIG_VERSION = 2;
     private static final Path CONFIG_DIR = Minecraft.getInstance().gameDirectory.toPath().resolve("config");
     private static final Path FILE = CONFIG_DIR.resolve("apex-visuals.json");
     private static final Path PRESET_DIR = CONFIG_DIR.resolve("apex-presets");
@@ -26,7 +30,7 @@ public final class ClientConfig {
     public static void save() {
         try {
             Files.createDirectories(FILE.getParent());
-            JsonObject root = new JsonObject();
+            JsonObject root = readExistingRootForSave();
             root.addProperty("themeIndex", VisualSettings.themeIndex);
             root.addProperty("accentColor", VisualSettings.accentColor);
             root.addProperty("secondaryColor", VisualSettings.secondaryColor);
@@ -81,10 +85,13 @@ public final class ClientConfig {
             root.addProperty("hudShowPing", VisualSettings.hudShowPing);
             root.addProperty("hudShowWorldTime", VisualSettings.hudShowWorldTime);
             root.addProperty("hudShowBiome", VisualSettings.hudShowBiome);
-            JsonObject hudElements = new JsonObject();
+            JsonObject hudElements = root.has("hudElements") && root.get("hudElements").isJsonObject()
+                    ? root.getAsJsonObject("hudElements") : new JsonObject();
             for (HudElementId id : HudElementId.values()) {
                 HudElementSettings settings = VisualSettings.hudElement(id);
-                JsonObject element = new JsonObject();
+                JsonObject element = hudElements.has(id.configKey())
+                        && hudElements.get(id.configKey()).isJsonObject()
+                        ? hudElements.getAsJsonObject(id.configKey()) : new JsonObject();
                 element.addProperty("enabled", settings.enabled);
                 element.addProperty("x", settings.x);
                 element.addProperty("y", settings.y);
@@ -176,10 +183,11 @@ public final class ClientConfig {
             root.addProperty("hitColorFadeOutMs", VisualSettings.hitColorFadeOutMs);
             root.addProperty("hitColorSmoothTransitions", VisualSettings.hitColorSmoothTransitions);
             root.addProperty("hitColorBlendMode", VisualSettings.hitColorBlendMode);
+            root.addProperty("configVersion", CURRENT_CONFIG_VERSION);
 
-            Files.writeString(FILE, GSON.toJson(root));
-        } catch (IOException exception) {
-            System.err.println("[Apex] Could not save visual settings: " + exception.getMessage());
+            writeAtomically(FILE, GSON.toJson(root));
+        } catch (IOException | RuntimeException exception) {
+            System.err.println("[Apex] Could not save visual settings safely: " + exception.getMessage());
         }
     }
 
@@ -226,7 +234,11 @@ public final class ClientConfig {
     private static void loadFrom(Path source) {
         if (!Files.exists(source)) return;
         try {
-            JsonObject root = JsonParser.parseString(Files.readString(source)).getAsJsonObject();
+            JsonObject root = parseConfigObject(source);
+            int storedVersion = integer(root, "configVersion", 1);
+            if (source.equals(FILE) && storedVersion < CURRENT_CONFIG_VERSION) {
+                backupBeforeMigration(source, storedVersion);
+            }
             VisualSettings.themeIndex = integer(root, "themeIndex", VisualSettings.themeIndex);
             VisualSettings.accentColor = integer(root, "accentColor", VisualSettings.accentColor);
             VisualSettings.secondaryColor = integer(root, "secondaryColor", VisualSettings.secondaryColor);
@@ -430,9 +442,67 @@ public final class ClientConfig {
             VisualSettings.hitColorBlendMode = integer(root, "hitColorBlendMode", VisualSettings.hitColorBlendMode);
             VisualSettings.sanitize();
         } catch (Exception exception) {
+            if (source.equals(FILE)) {
+                try {
+                    backupCorruptConfig(source);
+                } catch (IOException backupFailure) {
+                    exception.addSuppressed(backupFailure);
+                }
+            }
             System.err.println("[Apex] Could not load visual settings from " + source.getFileName()
                     + ": " + exception.getMessage());
         }
+    }
+
+    /**
+     * Start from the existing object so settings introduced by a newer build or another
+     * compatible extension are not silently deleted by an older APEX build.
+     */
+    private static JsonObject readExistingRootForSave() throws IOException {
+        if (!Files.isRegularFile(FILE)) return new JsonObject();
+        try {
+            return parseConfigObject(FILE);
+        } catch (RuntimeException malformed) {
+            backupCorruptConfig(FILE);
+            return new JsonObject();
+        }
+    }
+
+    private static JsonObject parseConfigObject(Path source) throws IOException {
+        var parsed = JsonParser.parseString(Files.readString(source, StandardCharsets.UTF_8));
+        if (!parsed.isJsonObject()) {
+            throw new IllegalStateException("Configuration root must be a JSON object.");
+        }
+        return parsed.getAsJsonObject();
+    }
+
+    private static void writeAtomically(Path target, String contents) throws IOException {
+        Path temporary = target.resolveSibling(target.getFileName() + ".tmp");
+        try {
+            Files.writeString(temporary, contents, StandardCharsets.UTF_8);
+            try {
+                Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE,
+                        StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException unsupported) {
+                Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            Files.deleteIfExists(temporary);
+        }
+    }
+
+    private static void backupBeforeMigration(Path source, int version) throws IOException {
+        Path backup = source.resolveSibling(source.getFileName() + ".v" + version + ".bak");
+        if (!Files.exists(backup)) Files.copy(source, backup);
+    }
+
+    private static void backupCorruptConfig(Path source) throws IOException {
+        if (!Files.isRegularFile(source)) return;
+        Path backup = source.resolveSibling(source.getFileName() + ".corrupt.bak");
+        if (Files.exists(backup)) {
+            backup = source.resolveSibling(source.getFileName() + ".corrupt-" + System.currentTimeMillis() + ".bak");
+        }
+        Files.copy(source, backup);
     }
 
     private static boolean bool(JsonObject root, String key, boolean fallback) {
