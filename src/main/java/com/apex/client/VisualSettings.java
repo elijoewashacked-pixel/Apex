@@ -30,6 +30,7 @@ public final class VisualSettings {
     public static float armorHudScale = 1.0f;
     public static int armorHudSpacing = 2;
     public static boolean armorHudDurability = true;
+    public static boolean armorHudDurabilityNumbers = true;
     public static boolean armorHudBackground = true;
     public static float armorHudBackgroundOpacity = 0.66f;
     public static boolean freelookEnabled = true;
@@ -132,6 +133,7 @@ public final class VisualSettings {
         armorHudScale = 1.0f;
         armorHudSpacing = 2;
         armorHudDurability = true;
+        armorHudDurabilityNumbers = true;
         armorHudBackground = true;
         armorHudBackgroundOpacity = 0.66f;
     }
