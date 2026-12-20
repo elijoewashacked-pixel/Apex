@@ -39,7 +39,7 @@ public final class ApexClientScreen extends Screen {
     private static final int PERFORMANCE_CONTROLS_TOP = 280;
     private static final int PERFORMANCE_ROW_HEIGHT = 23;
     private static final int PERFORMANCE_ROW_GAP = ApexUiMetrics.DENSE_CONTROL_GAP;
-    private static final int PERFORMANCE_CONTROL_COUNT = 15;
+    private static final int PERFORMANCE_CONTROL_COUNT = 14;
     private static final int HUD_CONTROL_TOP = 205;
     private static final int HUD_CONTROL_VIEW_TOP = 197;
     private static final int HUD_CONTROL_ROW_HEIGHT = 21;
@@ -836,23 +836,6 @@ public final class ApexClientScreen extends Screen {
             }
             case 5 -> {
                 Minecraft client = Minecraft.getInstance();
-                addActionControl(x, y, w, h, "APPLY PVP FPS PRESET", () -> {
-                    client.options.renderDistance().set(Math.min(8, client.options.renderDistance().get()));
-                    client.options.simulationDistance().set(Math.min(5, client.options.simulationDistance().get()));
-                    client.options.entityDistanceScaling().set(Math.min(0.75, client.options.entityDistanceScaling().get()));
-                    client.options.entityShadows().set(false);
-                    client.options.ambientOcclusion().set(false);
-                    client.options.cloudStatus().set(CloudStatus.OFF);
-                    client.options.particles().set(ParticleStatus.MINIMAL);
-                    VisualSettings.glassBlur = false;
-                    VisualSettings.animationsEnabled = false;
-                    VisualSettings.reducedMotion = true;
-                    VisualSettings.selfAuraEnabled = false;
-                    VisualSettings.lightweightUi = true;
-                    client.options.save();
-                    ClientConfig.save();
-                });
-                y += h + gap;
                 addToggle(x, y, w, h, "Connection diagnostics", VisualSettings.connectionEnabled,
                         value -> VisualSettings.connectionEnabled = value);
                 y += h + gap;
@@ -1312,7 +1295,8 @@ public final class ApexClientScreen extends Screen {
         int profileY = detailY + PERFORMANCE_PROFILE_TOP - performanceScroll;
         int profileGap = 7;
         int profileW = (detailW - 28 - profileGap * 2) / 3;
-        drawProfileCard(g, mouseX, mouseY, x, profileY, profileW, "COMPETITIVE", "6 / 4 chunks");
+        drawProfileCard(g, mouseX, mouseY, x, profileY, profileW,
+                "COMPETITIVE", "6 / 4 chunks  ·  low effects");
         drawProfileCard(g, mouseX, mouseY, x + profileW + profileGap, profileY, profileW,
                 "BALANCED", "10 / 6 chunks");
         drawProfileCard(g, mouseX, mouseY, x + (profileW + profileGap) * 2, profileY, profileW,
@@ -1580,6 +1564,10 @@ public final class ApexClientScreen extends Screen {
                 client.options.particles().set(ParticleStatus.MINIMAL);
                 client.options.entityShadows().set(false);
                 client.options.ambientOcclusion().set(false);
+                VisualSettings.glassBlur = false;
+                VisualSettings.animationsEnabled = false;
+                VisualSettings.reducedMotion = true;
+                VisualSettings.selfAuraEnabled = false;
             }
             case 1 -> {
                 client.options.renderDistance().set(10);
@@ -1591,6 +1579,9 @@ public final class ApexClientScreen extends Screen {
                 client.options.particles().set(ParticleStatus.DECREASED);
                 client.options.entityShadows().set(false);
                 client.options.ambientOcclusion().set(true);
+                VisualSettings.glassBlur = false;
+                VisualSettings.animationsEnabled = true;
+                VisualSettings.reducedMotion = false;
             }
             case 2 -> {
                 client.options.renderDistance().set(16);
@@ -1602,6 +1593,9 @@ public final class ApexClientScreen extends Screen {
                 client.options.particles().set(ParticleStatus.ALL);
                 client.options.entityShadows().set(true);
                 client.options.ambientOcclusion().set(true);
+                VisualSettings.glassBlur = true;
+                VisualSettings.animationsEnabled = true;
+                VisualSettings.reducedMotion = false;
             }
             default -> { return false; }
         }
