@@ -7,6 +7,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -30,6 +31,12 @@ public abstract class LivingEntityRendererMixin {
         // PlayerModel already uses the translucent entity material; this alpha makes
         // the actual skin/clothing beneath the animated glass surface visible.
         cir.setReturnValue(0x1CFFFFFF);
+    }
+
+    @Inject(method = "extractRenderState", at = @At("TAIL"))
+    private void apex$bindHitColorState(LivingEntity entity, LivingEntityRenderState state,
+                                        float tickDelta, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        HitColorEffect.bindEntity(state, entity.getId());
     }
 
     @Inject(method = "getModelTint", at = @At("RETURN"), cancellable = true)

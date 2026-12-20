@@ -3,6 +3,7 @@ package com.apex.client;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 
 import java.util.HashMap;
+import java.util.WeakHashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Map;
@@ -10,18 +11,26 @@ import java.util.Set;
 
 /** Local-only color blending driven by Minecraft's render-state hurt flag. */
 public final class HitColorEffect {
+    private static final Map<LivingEntityRenderState, Integer> ENTITY_IDS = new WeakHashMap<>();
     private static final Map<Integer, Long> STARTED_AT = new HashMap<>();
     private static final Set<Integer> CURRENTLY_HURT = new HashSet<>();
     private static long lastCleanupNanos;
 
     private HitColorEffect() {}
 
-    public static int apply(LivingEntityRenderState state, int originalTint) {
-        if (!VisualSettings.hitColorEnabled || state.invisibleToPlayer) return originalTint;
+    /** Called while the renderer still has access to the actual entity instance. */
+    public static void bindEntity(LivingEntityRenderState state, int entityId) {
+        ENTITY_IDS.put(state, entityId);
+    }
 
+    public static int apply(LivingEntityRenderState state, int originalTint) {
+        if (!VisualSettings.hitColorEnabled || state.isInvisibleToPlayer) return originalTint;
+
+        Integer boundId = ENTITY_IDS.get(state);
+        if (boundId == null) return originalTint;
+        int entityId = boundId;
         long now = System.nanoTime();
-        int entityId = state.id;
-        if (state.hurt) {
+        if (state.hasRedOverlay) {
             if (CURRENTLY_HURT.add(entityId)) STARTED_AT.put(entityId, now);
         } else {
             CURRENTLY_HURT.remove(entityId);
@@ -32,7 +41,7 @@ public final class HitColorEffect {
 
         float envelope = envelope(now - start);
         if (envelope <= 0.001f) {
-            if (!state.hurt) STARTED_AT.remove(entityId);
+            if (!state.hasRedOverlay) STARTED_AT.remove(entityId);
             cleanup(now);
             return originalTint;
         }

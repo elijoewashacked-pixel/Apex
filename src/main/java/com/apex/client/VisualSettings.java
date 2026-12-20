@@ -144,7 +144,7 @@ public final class VisualSettings {
     public static float swingDuration = 1.0f;
     public static float swingDepth = 0.115f;
     public static float swingPitch = 7.5f;
-    public static float swingSmoothness = 0.5f;
+    public static float swingSmoothness = 0.0f;
     public static float swingTransitionSpeed = 1.0f;
 
     /** Entity hurt tint is a local rendering effect only; it does not alter damage or hitboxes. */
