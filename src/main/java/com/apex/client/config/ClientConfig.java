@@ -120,6 +120,11 @@ public final class ClientConfig {
             root.addProperty("crosshairGap", VisualSettings.crosshairGap);
             root.addProperty("crosshairThickness", VisualSettings.crosshairThickness);
             root.addProperty("crosshairOpacity", VisualSettings.crosshairOpacity);
+            root.addProperty("crosshairPixelMode", VisualSettings.crosshairPixelMode);
+            root.addProperty("crosshairPixelScale", VisualSettings.crosshairPixelScale);
+            root.addProperty("crosshairPixelOpacity", VisualSettings.crosshairPixelOpacity);
+            root.addProperty("crosshairPixelBrushColor", VisualSettings.crosshairPixelBrushColor);
+            root.add("crosshairPixelColors", GSON.toJsonTree(VisualSettings.crosshairPixelColors));
             root.addProperty("hudOpacity", VisualSettings.hudOpacity);
             root.addProperty("hudScale", VisualSettings.hudScale);
             root.addProperty("hudX", VisualSettings.hudX);
@@ -341,6 +346,22 @@ public final class ClientConfig {
             VisualSettings.crosshairGap = decimal(root, "crosshairGap", VisualSettings.crosshairGap);
             VisualSettings.crosshairThickness = decimal(root, "crosshairThickness", VisualSettings.crosshairThickness);
             VisualSettings.crosshairOpacity = decimal(root, "crosshairOpacity", VisualSettings.crosshairOpacity);
+            VisualSettings.crosshairPixelMode = bool(root, "crosshairPixelMode", VisualSettings.crosshairPixelMode);
+            VisualSettings.crosshairPixelScale = decimal(root, "crosshairPixelScale", VisualSettings.crosshairPixelScale);
+            VisualSettings.crosshairPixelOpacity = decimal(root, "crosshairPixelOpacity", VisualSettings.crosshairPixelOpacity);
+            VisualSettings.crosshairPixelBrushColor = integer(root, "crosshairPixelBrushColor", VisualSettings.crosshairPixelBrushColor);
+            if (root.has("crosshairPixelColors") && root.get("crosshairPixelColors").isJsonArray()) {
+                var savedPixels = root.getAsJsonArray("crosshairPixelColors");
+                int[] restoredPixels = new int[256];
+                for (int pixel = 0; pixel < Math.min(256, savedPixels.size()); pixel++) {
+                    try {
+                        restoredPixels[pixel] = savedPixels.get(pixel).getAsInt();
+                    } catch (RuntimeException ignored) {
+                        restoredPixels[pixel] = 0;
+                    }
+                }
+                VisualSettings.crosshairPixelColors = restoredPixels;
+            }
             VisualSettings.hudOpacity = decimal(root, "hudOpacity", VisualSettings.hudOpacity);
             VisualSettings.hudScale = decimal(root, "hudScale", VisualSettings.hudScale);
             VisualSettings.hudX = integer(root, "hudX", VisualSettings.hudX);

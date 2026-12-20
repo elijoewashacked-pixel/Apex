@@ -82,6 +82,11 @@ public final class VisualSettings {
     public static float crosshairGap = 2.0f;
     public static float crosshairThickness = 2.0f;
     public static float crosshairOpacity = 1.0f;
+    public static boolean crosshairPixelMode = false;
+    public static float crosshairPixelScale = 2.0f;
+    public static float crosshairPixelOpacity = 1.0f;
+    public static int crosshairPixelBrushColor = 0xFFFFFFFF;
+    public static int[] crosshairPixelColors = createDefaultCrosshairPixels();
     public static float hudOpacity = 0.72f;
     /** Legacy aggregate coordinates retained for migration of older configurations. */
     public static float hudScale = 1.0f;
@@ -213,6 +218,27 @@ public final class VisualSettings {
         armorHudOffhandEnabled = false;
     }
 
+    public static void resetCrosshairPixels() {
+        crosshairPixelMode = true;
+        crosshairPixelScale = 2.0f;
+        crosshairPixelOpacity = 1.0f;
+        crosshairPixelBrushColor = 0xFFFFFFFF;
+        crosshairPixelColors = createDefaultCrosshairPixels();
+        customCrosshairEnabled = true;
+    }
+
+    private static int[] createDefaultCrosshairPixels() {
+        int[] pixels = new int[16 * 16];
+        int white = 0xFFFFFFFF;
+        for (int i = 3; i <= 12; i++) {
+            pixels[7 * 16 + i] = white;
+            pixels[8 * 16 + i] = white;
+            pixels[i * 16 + 7] = white;
+            pixels[i * 16 + 8] = white;
+        }
+        return pixels;
+    }
+
     public static void resetHitColor() {
         hitColorEnabled = false;
         hitColor = 0xFF4FB8FF;
@@ -304,6 +330,17 @@ public final class VisualSettings {
         crosshairGap = clamp(crosshairGap, 0.0f, 8.0f);
         crosshairThickness = clamp(crosshairThickness, 1.0f, 4.0f);
         crosshairOpacity = clamp(crosshairOpacity, 0.10f, 1.0f);
+        crosshairPixelScale = clamp(crosshairPixelScale, 1.0f, 6.0f);
+        crosshairPixelOpacity = clamp(crosshairPixelOpacity, 0.0f, 1.0f);
+        crosshairPixelBrushColor |= 0xFF000000;
+        if (crosshairPixelColors == null || crosshairPixelColors.length != 256) {
+            int[] repaired = createDefaultCrosshairPixels();
+            if (crosshairPixelColors != null) {
+                System.arraycopy(crosshairPixelColors, 0, repaired, 0,
+                        Math.min(crosshairPixelColors.length, repaired.length));
+            }
+            crosshairPixelColors = repaired;
+        }
         glassBlurStrength = Math.max(0, Math.min(100, glassBlurStrength));
         selfAuraIntensity = clamp(selfAuraIntensity, 0.0f, 1.0f);
         selfAuraStyle = Math.max(0, Math.min(ApexAuraStyle.count() - 1, selfAuraStyle));

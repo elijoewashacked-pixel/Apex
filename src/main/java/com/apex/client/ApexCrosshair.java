@@ -36,6 +36,10 @@ public final class ApexCrosshair {
 
     /** Shared by the in-game renderer and the HUD editor preview. */
     public static void drawPreview(GuiGraphics graphics, int centerX, int centerY) {
+        if (VisualSettings.crosshairPixelMode) {
+            drawPixelPreview(graphics, centerX, centerY);
+            return;
+        }
         int size = Math.round(VisualSettings.crosshairSize);
         int gap = Math.round(VisualSettings.crosshairGap);
         int thickness = Math.max(1, Math.round(VisualSettings.crosshairThickness));
@@ -77,6 +81,26 @@ public final class ApexCrosshair {
                         centerX - half + inner, centerY + half + 1, color, alpha);
                 drawOutlinedRect(graphics, centerX + half - inner + 1, centerY - half,
                         centerX + half + 1, centerY + half + 1, color, alpha);
+            }
+        }
+    }
+
+    public static void drawPixelPreview(GuiGraphics graphics, int centerX, int centerY) {
+        int pixelSize = Math.max(1, Math.round(VisualSettings.crosshairPixelScale));
+        int startX = centerX - 8 * pixelSize;
+        int startY = centerY - 8 * pixelSize;
+        int[] pixels = VisualSettings.crosshairPixelColors;
+        int opacity = Math.round(VisualSettings.crosshairPixelOpacity
+                * VisualSettings.crosshairOpacity * 255.0f);
+        for (int y = 0; y < 16; y++) {
+            for (int x = 0; x < 16; x++) {
+                int color = pixels[y * 16 + x];
+                if ((color >>> 24) == 0) continue;
+                int alpha = Math.round(((color >>> 24) & 255) * (opacity / 255.0f));
+                if (alpha <= 0) continue;
+                graphics.fill(startX + x * pixelSize, startY + y * pixelSize,
+                        startX + (x + 1) * pixelSize, startY + (y + 1) * pixelSize,
+                        (alpha << 24) | (color & 0x00FFFFFF));
             }
         }
     }
