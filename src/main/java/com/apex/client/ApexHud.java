@@ -190,7 +190,10 @@ public final class ApexHud {
         int height;
         if (id == HudElementId.KEYSTROKES) {
             width = 97;
-            height = 82;
+            height = 84;
+        } else if (id == HudElementId.CPS) {
+            width = 132;
+            height = 23;
         } else if (id == HudElementId.ATTACK_COOLDOWN) {
             width = 112;
             height = 25;
@@ -290,8 +293,10 @@ public final class ApexHud {
                     backgroundVisibility, baseColor);
         }
 
-        if (id == HudElementId.KEYSTROKES) {
-            drawKeystrokes(graphics, client, baseColor, textAlpha, phase, settings);
+        if (id == HudElementId.CPS) {
+            drawCpsWidget(graphics, client, baseColor, textAlpha);
+        } else if (id == HudElementId.KEYSTROKES) {
+            drawKeystrokes(graphics, client, baseColor, textAlpha);
         } else if (id == HudElementId.ATTACK_COOLDOWN) {
             drawAttackCooldown(graphics, client, baseColor, textAlpha);
         } else if (id == HudElementId.ARMOR_STATUS) {
@@ -309,8 +314,30 @@ public final class ApexHud {
         graphics.pose().popMatrix();
     }
 
-    private static void drawKeystrokes(GuiGraphics g, Minecraft client, int baseColor,
-                                       int alpha, float phase, HudElementSettings settings) {
+    private static void drawCpsWidget(GuiGraphics g, Minecraft client, int color, int alpha) {
+        long now = System.nanoTime();
+        int left = recentClicks(LEFT_CLICKS, leftWrite, leftCount, now);
+        int right = recentClicks(RIGHT_CLICKS, rightWrite, rightCount, now);
+        boolean leftActive = now - lastLeftClickNanos <= CLICK_FLASH_NANOS;
+        boolean rightActive = now - lastRightClickNanos <= CLICK_FLASH_NANOS;
+        g.drawString(client.font, "CLICK RATE", 2, 1,
+                withAlpha(0xFFFFFFFF, Math.min(alpha, 205)), false);
+        drawCpsChip(g, client, "LMB", left, 2, 13, leftActive, color, alpha);
+        drawCpsChip(g, client, "RMB", right, 68, 13, rightActive, color, alpha);
+    }
+
+    private static void drawCpsChip(GuiGraphics g, Minecraft client, String label, int cps,
+                                    int x, int y, boolean active, int color, int alpha) {
+        int fill = active ? withAlpha(color, Math.round(alpha * 0.82f))
+                : withAlpha(0xFF172433, Math.round(alpha * 0.82f));
+        g.fill(x, y, x + 62, y + 9, fill);
+        int textColor = active ? withAlpha(0xFFFFFFFF, alpha)
+                : withAlpha(0xFFE0EAF4, Math.round(alpha * 0.85f));
+        String value = label + " " + cps;
+        g.drawString(client.font, value, x + 4, y + 1, textColor, false);
+    }
+
+    private static void drawKeystrokes(GuiGraphics g, Minecraft client, int baseColor, int alpha) {
         drawKey(g, client, "W", 1, 0, client.options.keyUp.isDown(), baseColor, alpha);
         drawKey(g, client, "A", 0, 1, client.options.keyLeft.isDown(), baseColor, alpha);
         drawKey(g, client, "S", 1, 1, client.options.keyDown.isDown(), baseColor, alpha);
