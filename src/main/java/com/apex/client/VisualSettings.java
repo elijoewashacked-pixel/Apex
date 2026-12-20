@@ -321,6 +321,7 @@ public final class VisualSettings {
         scoreboardX = Math.max(-10000, Math.min(10000, scoreboardX));
         scoreboardY = Math.max(-10000, Math.min(10000, scoreboardY));
         mouseTrackerSensitivity = clamp(mouseTrackerSensitivity, 0.0f, 2.5f);
+        for (ArmorHudSlotSettings settings : ARMOR_HUD_PIECES.values()) settings.sanitize();
         hudScale = clamp(hudScale, 0.5f, 2.5f);
         hudX = Math.max(0, Math.min(10000, hudX));
         hudY = Math.max(0, Math.min(10000, hudY));

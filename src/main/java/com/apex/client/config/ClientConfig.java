@@ -2,6 +2,8 @@ package com.apex.client.config;
 
 import com.apex.client.VisualSettings;
 import com.apex.client.HudElementId;
+import com.apex.client.ArmorHudSlotId;
+import com.apex.client.ArmorHudSlotSettings;
 import com.apex.client.HudElementSettings;
 import com.apex.client.HudAnchorMode;
 import com.google.gson.Gson;
@@ -19,7 +21,7 @@ import java.nio.file.AtomicMoveNotSupportedException;
 
 public final class ClientConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final int CURRENT_CONFIG_VERSION = 3;
+    private static final int CURRENT_CONFIG_VERSION = 4;
     private static final Path CONFIG_DIR = Minecraft.getInstance().gameDirectory.toPath().resolve("config");
     private static final Path FILE = CONFIG_DIR.resolve("apex-visuals.json");
     private static final Path PRESET_DIR = CONFIG_DIR.resolve("apex-presets");
@@ -70,6 +72,29 @@ public final class ClientConfig {
             root.addProperty("armorHudBootsEnabled", VisualSettings.armorHudBootsEnabled);
             root.addProperty("armorHudMainHandEnabled", VisualSettings.armorHudMainHandEnabled);
             root.addProperty("armorHudOffhandEnabled", VisualSettings.armorHudOffhandEnabled);
+            root.addProperty("armorHudIndependentPiecesEnabled", VisualSettings.armorHudIndependentPiecesEnabled);
+            JsonObject armorHudPieces = root.has("armorHudPieces") && root.get("armorHudPieces").isJsonObject()
+                    ? root.getAsJsonObject("armorHudPieces") : new JsonObject();
+            for (ArmorHudSlotId id : ArmorHudSlotId.values()) {
+                ArmorHudSlotSettings settings = VisualSettings.armorHudPiece(id);
+                JsonObject piece = new JsonObject();
+                piece.addProperty("x", settings.x);
+                piece.addProperty("y", settings.y);
+                piece.addProperty("scale", settings.scale);
+                piece.addProperty("positionConfigured", settings.positionConfigured);
+                piece.addProperty("horizontalAnchor", settings.horizontalAnchor.name());
+                piece.addProperty("verticalAnchor", settings.verticalAnchor.name());
+                piece.addProperty("resolvedHorizontalAnchor", settings.resolvedHorizontalAnchor.name());
+                piece.addProperty("resolvedVerticalAnchor", settings.resolvedVerticalAnchor.name());
+                piece.addProperty("showDurabilityText", settings.showDurabilityText);
+                piece.addProperty("showDurabilityBar", settings.showDurabilityBar);
+                piece.addProperty("textColor", settings.textColor);
+                piece.addProperty("barColor", settings.barColor);
+                piece.addProperty("barWidth", settings.barWidth);
+                piece.addProperty("barThickness", settings.barThickness);
+                armorHudPieces.add(id.configKey(), piece);
+            }
+            root.add("armorHudPieces", armorHudPieces);
             root.addProperty("scoreboardScale", VisualSettings.scoreboardScale);
             root.addProperty("scoreboardX", VisualSettings.scoreboardX);
             root.addProperty("scoreboardY", VisualSettings.scoreboardY);
@@ -322,6 +347,35 @@ public final class ClientConfig {
             VisualSettings.armorHudBootsEnabled = bool(root, "armorHudBootsEnabled", VisualSettings.armorHudBootsEnabled);
             VisualSettings.armorHudMainHandEnabled = bool(root, "armorHudMainHandEnabled", VisualSettings.armorHudMainHandEnabled);
             VisualSettings.armorHudOffhandEnabled = bool(root, "armorHudOffhandEnabled", VisualSettings.armorHudOffhandEnabled);
+            VisualSettings.armorHudIndependentPiecesEnabled = bool(root, "armorHudIndependentPiecesEnabled",
+                    VisualSettings.armorHudIndependentPiecesEnabled);
+            if (root.has("armorHudPieces") && root.get("armorHudPieces").isJsonObject()) {
+                JsonObject savedPieces = root.getAsJsonObject("armorHudPieces");
+                for (ArmorHudSlotId id : ArmorHudSlotId.values()) {
+                    if (!savedPieces.has(id.configKey()) || !savedPieces.get(id.configKey()).isJsonObject()) continue;
+                    JsonObject piece = savedPieces.getAsJsonObject(id.configKey());
+                    ArmorHudSlotSettings settings = VisualSettings.armorHudPiece(id);
+                    settings.x = integer(piece, "x", settings.x);
+                    settings.y = integer(piece, "y", settings.y);
+                    settings.scale = decimal(piece, "scale", settings.scale);
+                    settings.positionConfigured = bool(piece, "positionConfigured", settings.positionConfigured);
+                    settings.horizontalAnchor = enumValue(piece, "horizontalAnchor",
+                            HudAnchorMode.class, settings.horizontalAnchor);
+                    settings.verticalAnchor = enumValue(piece, "verticalAnchor",
+                            HudAnchorMode.class, settings.verticalAnchor);
+                    settings.resolvedHorizontalAnchor = enumValue(piece, "resolvedHorizontalAnchor",
+                            HudAnchorMode.class, settings.resolvedHorizontalAnchor);
+                    settings.resolvedVerticalAnchor = enumValue(piece, "resolvedVerticalAnchor",
+                            HudAnchorMode.class, settings.resolvedVerticalAnchor);
+                    settings.showDurabilityText = bool(piece, "showDurabilityText", settings.showDurabilityText);
+                    settings.showDurabilityBar = bool(piece, "showDurabilityBar", settings.showDurabilityBar);
+                    settings.textColor = integer(piece, "textColor", settings.textColor);
+                    settings.barColor = integer(piece, "barColor", settings.barColor);
+                    settings.barWidth = integer(piece, "barWidth", settings.barWidth);
+                    settings.barThickness = integer(piece, "barThickness", settings.barThickness);
+                    settings.sanitize();
+                }
+            }
             VisualSettings.scoreboardScale = decimal(root, "scoreboardScale", VisualSettings.scoreboardScale);
             VisualSettings.scoreboardX = integer(root, "scoreboardX", VisualSettings.scoreboardX);
             VisualSettings.scoreboardY = integer(root, "scoreboardY", VisualSettings.scoreboardY);
