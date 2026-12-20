@@ -24,6 +24,7 @@ public final class ApexHud {
     private static final long[] RIGHT_CLICKS = new long[CLICK_CAPACITY];
     private static int leftWrite, rightWrite, leftCount, rightCount;
     private static long lastLeftClickNanos, lastRightClickNanos;
+    private static int cachedLeftCps, cachedRightCps;
     private static long lastFrameNanos;
     private static long lastTextUpdateNanos;
     private static String cachedFpsLine = "FPS  --";
@@ -119,49 +120,70 @@ public final class ApexHud {
     }
 
     private static void updateTelemetry(Minecraft client, long now) {
+        updateTelemetry(client, now, null);
+    }
+
+    private static void updateTelemetry(Minecraft client, long now, HudElementId selectedForPreview) {
         if (now - lastTextUpdateNanos < 100_000_000L && lastTextUpdateNanos != 0L) return;
 
-        cachedFpsLine = "FPS  " + client.getFps();
-        cachedCoordinatesLine = "XYZ  " + formatCoordinate(client.player.getX())
-                + "  /  " + formatCoordinate(client.player.getY())
-                + "  /  " + formatCoordinate(client.player.getZ());
+        if (needsTelemetry(HudElementId.FPS, selectedForPreview)) {
+            cachedFpsLine = "FPS  " + client.getFps();
+        }
+        if (needsTelemetry(HudElementId.COORDINATES, selectedForPreview)) {
+            cachedCoordinatesLine = "XYZ  " + formatCoordinate(client.player.getX())
+                    + "  /  " + formatCoordinate(client.player.getY())
+                    + "  /  " + formatCoordinate(client.player.getZ());
+        }
+        if (needsTelemetry(HudElementId.PING, selectedForPreview)) {
+            var connection = client.getConnection();
+            var playerInfo = connection == null ? null
+                    : connection.getPlayerInfo(client.player.getUUID());
+            cachedPingLine = playerInfo == null ? "PING  --"
+                    : "PING  " + playerInfo.getLatency() + " ms";
+        }
 
-        var connection = client.getConnection();
-        var playerInfo = connection == null ? null
-                : connection.getPlayerInfo(client.player.getUUID());
-        cachedPingLine = playerInfo == null ? "PING  --"
-                : "PING  " + playerInfo.getLatency() + " ms";
-
-        if (client.level != null) {
+        if (client.level != null && needsTelemetry(HudElementId.WORLD_TIME, selectedForPreview)) {
             long ticks = Math.floorMod(client.level.getDayTime(), 24_000L);
             int hours = (int) ((ticks / 1_000L + 6L) % 24L);
             int minutes = (int) ((ticks % 1_000L) * 60L / 1_000L);
             cachedWorldTimeLine = "TIME  " + twoDigits(hours) + ":" + twoDigits(minutes);
+        } else if (client.level == null && needsTelemetry(HudElementId.WORLD_TIME, selectedForPreview)) {
+            cachedWorldTimeLine = "TIME  --:--";
+        }
 
+        if (client.level != null && needsTelemetry(HudElementId.BIOME, selectedForPreview)) {
             String registeredName = client.level.getBiome(client.player.blockPosition()).getRegisteredName();
             int separator = registeredName.indexOf(':');
             String biomeName = separator >= 0 ? registeredName.substring(separator + 1) : registeredName;
             cachedBiomeLine = "BIOME  " + biomeName.replace('_', ' ').toUpperCase(java.util.Locale.ROOT);
-        } else {
-            cachedWorldTimeLine = "TIME  --:--";
+        } else if (client.level == null && needsTelemetry(HudElementId.BIOME, selectedForPreview)) {
             cachedBiomeLine = "BIOME  --";
         }
 
-        int leftCps = recentClicks(LEFT_CLICKS, leftWrite, leftCount, now);
-        int rightCps = recentClicks(RIGHT_CLICKS, rightWrite, rightCount, now);
-        cachedCpsLine = "LMB  " + leftCps + " CPS     RMB  " + rightCps + " CPS";
+        if (needsTelemetry(HudElementId.CPS, selectedForPreview)) {
+            cachedLeftCps = recentClicks(LEFT_CLICKS, leftWrite, leftCount, now);
+            cachedRightCps = recentClicks(RIGHT_CLICKS, rightWrite, rightCount, now);
+            cachedCpsLine = "LMB  " + cachedLeftCps + " CPS     RMB  " + cachedRightCps + " CPS";
+        }
 
-        float yaw = client.player.getYRot();
-        int directionIndex = Math.floorMod(Math.round(yaw / 45.0f), 8);
-        String[] directions = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"};
-        int degrees = Math.floorMod(Math.round(yaw), 360);
-        cachedDirectionLine = "DIR  " + directions[directionIndex] + "  ·  " + degrees + "°";
+        if (needsTelemetry(HudElementId.DIRECTION, selectedForPreview)) {
+            float yaw = client.player.getYRot();
+            int directionIndex = Math.floorMod(Math.round(yaw / 45.0f), 8);
+            int degrees = Math.floorMod(Math.round(yaw), 360);
+            cachedDirectionLine = "DIR  " + DIRECTIONS[directionIndex] + "  ·  " + degrees + "°";
+        }
 
-        cachedArmorLine = "ARMOR  " + armorPercent(client.player.getItemBySlot(EquipmentSlot.HEAD))
-                + "  " + armorPercent(client.player.getItemBySlot(EquipmentSlot.CHEST))
-                + "  " + armorPercent(client.player.getItemBySlot(EquipmentSlot.LEGS))
-                + "  " + armorPercent(client.player.getItemBySlot(EquipmentSlot.FEET));
+        if (needsTelemetry(HudElementId.ARMOR_STATUS, selectedForPreview)) {
+            cachedArmorLine = "ARMOR  " + armorPercent(client.player.getItemBySlot(EquipmentSlot.HEAD))
+                    + "  " + armorPercent(client.player.getItemBySlot(EquipmentSlot.CHEST))
+                    + "  " + armorPercent(client.player.getItemBySlot(EquipmentSlot.LEGS))
+                    + "  " + armorPercent(client.player.getItemBySlot(EquipmentSlot.FEET));
+        }
         lastTextUpdateNanos = now;
+    }
+
+    private static boolean needsTelemetry(HudElementId id, HudElementId selectedForPreview) {
+        return id == selectedForPreview || VisualSettings.hudElement(id).enabled;
     }
 
     private static String armorPercent(ItemStack stack) {
@@ -252,7 +274,7 @@ public final class ApexHud {
         Minecraft client = Minecraft.getInstance();
         if (client.player == null) return;
         long now = System.nanoTime();
-        updateTelemetry(client, now);
+        updateTelemetry(client, now, selected);
         float phase = now / 5_000_000_000.0f;
         for (HudElementId id : HudElementId.values()) {
             HudElementSettings settings = VisualSettings.hudElement(id);
@@ -321,8 +343,8 @@ public final class ApexHud {
 
     private static void drawCpsWidget(GuiGraphics g, Minecraft client, int color, int alpha) {
         long now = System.nanoTime();
-        int left = recentClicks(LEFT_CLICKS, leftWrite, leftCount, now);
-        int right = recentClicks(RIGHT_CLICKS, rightWrite, rightCount, now);
+        int left = cachedLeftCps;
+        int right = cachedRightCps;
         boolean leftActive = now - lastLeftClickNanos <= CLICK_FLASH_NANOS;
         boolean rightActive = now - lastRightClickNanos <= CLICK_FLASH_NANOS;
         g.drawString(client.font, "CLICK RATE", 2, 1,
