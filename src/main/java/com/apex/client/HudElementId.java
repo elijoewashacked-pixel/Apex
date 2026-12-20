@@ -9,9 +9,9 @@ public enum HudElementId {
     BIOME("biome", "BIOME", 14, 94, false, Section.QUALITY_OF_LIFE),
     DIRECTION("direction", "DIRECTION", 14, 114, false, Section.QUALITY_OF_LIFE),
     ARMOR_STATUS("armorStatus", "ARMOR STATUS", 14, 138, false, Section.QUALITY_OF_LIFE),
-    CPS("cps", "CPS", 14, 114, true, Section.PVP),
-    KEYSTROKES("keystrokes", "KEYSTROKES", 14, 143, true, Section.PVP),
-    ATTACK_COOLDOWN("attackCooldown", "ATTACK COOLDOWN", 14, 235, false, Section.PVP);
+    CPS("cps", "CPS", 178, 14, true, Section.PVP),
+    KEYSTROKES("keystrokes", "KEYSTROKES", 178, 44, true, Section.PVP),
+    ATTACK_COOLDOWN("attackCooldown", "ATTACK COOLDOWN", 178, 134, false, Section.PVP);
 
     public enum Section {
         PVP("PVP HUD"),
