@@ -5,6 +5,7 @@
   "client": [
     "ItemInHandRendererMixin",
     "GuiMixin",
+    "MouseHandlerMixin",
     "RenderPipelinesAccessor",
     "LivingEntityRendererMixin",
     "EntityFreelookMixin",
