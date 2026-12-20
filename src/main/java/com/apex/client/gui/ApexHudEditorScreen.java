@@ -145,7 +145,7 @@ public final class ApexHudEditorScreen extends Screen {
         drawQuickToggle(g, armorHudRect(), "ARMOR", VisualSettings.armorHudEnabled);
         ApexEditorComponents.drawText(g, font, "Drag an item to move it.", panelX + 215, panelY + 93,
                 ApexTheme.current().textSecondary(), ApexTheme.current());
-        ApexEditorComponents.drawText(g, font, "Quick switches stay here while editing.", panelX + 215, panelY + 106,
+        ApexEditorComponents.drawText(g, font, "TAB cycles widgets in this section.", panelX + 215, panelY + 106,
                 ApexTheme.current().textSecondary(), ApexTheme.current());
         g.fill(panelX + 12, panelY + 113, panelX + panelW - 12,
                 panelY + 114, ApexEditorComponents.withAlpha(ApexTheme.current().specularColor(), Math.max(12, ApexTheme.current().specularAlpha() / 5)));
