@@ -4,11 +4,21 @@ import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.EnumMap;
 
 public final class ApexHud {
     private static final EnumMap<HudElementId, Float> VISIBILITY = new EnumMap<>(HudElementId.class);
+    private static final int CLICK_CAPACITY = 128;
+    private static final long CLICK_WINDOW_NANOS = 1_000_000_000L;
+    private static final long CLICK_FLASH_NANOS = 180_000_000L;
+    private static final long[] LEFT_CLICKS = new long[CLICK_CAPACITY];
+    private static final long[] RIGHT_CLICKS = new long[CLICK_CAPACITY];
+    private static int leftWrite, rightWrite, leftCount, rightCount;
+    private static long lastLeftClickNanos, lastRightClickNanos;
     private static long lastFrameNanos;
     private static long lastTextUpdateNanos;
     private static String cachedFpsLine = "FPS  --";
@@ -16,6 +26,9 @@ public final class ApexHud {
     private static String cachedPingLine = "PING  --";
     private static String cachedWorldTimeLine = "TIME  --:--";
     private static String cachedBiomeLine = "BIOME  --";
+    private static String cachedCpsLine = "LMB  0 CPS     RMB  0 CPS";
+    private static String cachedDirectionLine = "DIR  --";
+    private static String cachedArmorLine = "ARMOR  --";
 
     static {
         for (HudElementId id : HudElementId.values()) VISIBILITY.put(id, 0.0f);
@@ -28,6 +41,35 @@ public final class ApexHud {
                 Identifier.fromNamespaceAndPath("apex", "visual_hud"),
                 ApexHud::render
         );
+    }
+
+    /** Called by the mouse input mixin; menu clicks are deliberately excluded. */
+    public static void recordMouseClick(int button) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null || client.screen != null || client.isPaused()) return;
+        long now = System.nanoTime();
+        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            LEFT_CLICKS[leftWrite] = now;
+            leftWrite = (leftWrite + 1) % CLICK_CAPACITY;
+            leftCount = Math.min(CLICK_CAPACITY, leftCount + 1);
+            lastLeftClickNanos = now;
+        } else if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+            RIGHT_CLICKS[rightWrite] = now;
+            rightWrite = (rightWrite + 1) % CLICK_CAPACITY;
+            rightCount = Math.min(CLICK_CAPACITY, rightCount + 1);
+            lastRightClickNanos = now;
+        }
+    }
+
+    private static int recentClicks(long[] samples, int write, int count, long now) {
+        int recent = 0;
+        for (int i = 0; i < count; i++) {
+            int index = Math.floorMod(write - 1 - i, CLICK_CAPACITY);
+            long age = now - samples[index];
+            if (age >= 0L && age <= CLICK_WINDOW_NANOS) recent++;
+            else if (age > CLICK_WINDOW_NANOS) break;
+        }
+        return recent;
     }
 
     private static void render(GuiGraphics graphics, net.minecraft.client.DeltaTracker tickCounter) {
@@ -43,13 +85,11 @@ public final class ApexHud {
         float delta = lastFrameNanos == 0L ? 0.016f
                 : Math.max(0.0f, Math.min(0.05f, (now - lastFrameNanos) / 1_000_000_000.0f));
         lastFrameNanos = now;
-        updateTelemetry(client, now);
-
-        // addLast HUD layers are not gated by vanilla hideGui; retain Apex elements only in its editor.
         boolean masterVisible = VisualSettings.hudEnabled
                 && (!client.options.hideGui || VisualSettings.hudEditorActive);
-        float phase = now / 5_000_000_000.0f;
+        if (masterVisible) updateTelemetry(client, now);
 
+        float phase = now / 5_000_000_000.0f;
         for (HudElementId id : HudElementId.values()) {
             HudElementSettings settings = VisualSettings.hudElement(id);
             boolean targetVisible = masterVisible && settings.enabled;
@@ -57,7 +97,6 @@ public final class ApexHud {
                     && VisualSettings.animationsEnabled && !VisualSettings.reducedMotion
                     && !VisualSettings.lightweightUi;
             float value = VISIBILITY.getOrDefault(id, 0.0f);
-
             if (!animate) {
                 value = targetVisible ? 1.0f : 0.0f;
             } else {
@@ -102,7 +141,29 @@ public final class ApexHud {
             cachedWorldTimeLine = "TIME  --:--";
             cachedBiomeLine = "BIOME  --";
         }
+
+        int leftCps = recentClicks(LEFT_CLICKS, leftWrite, leftCount, now);
+        int rightCps = recentClicks(RIGHT_CLICKS, rightWrite, rightCount, now);
+        cachedCpsLine = "LMB  " + leftCps + " CPS     RMB  " + rightCps + " CPS";
+
+        float yaw = client.player.getYRot();
+        int directionIndex = Math.floorMod(Math.round(yaw / 45.0f), 8);
+        String[] directions = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"};
+        int degrees = Math.floorMod(Math.round(yaw), 360);
+        cachedDirectionLine = "DIR  " + directions[directionIndex] + "  ·  " + degrees + "°";
+
+        cachedArmorLine = "ARMOR  " + armorPercent(client.player.getItemBySlot(EquipmentSlot.HEAD))
+                + "  " + armorPercent(client.player.getItemBySlot(EquipmentSlot.CHEST))
+                + "  " + armorPercent(client.player.getItemBySlot(EquipmentSlot.LEGS))
+                + "  " + armorPercent(client.player.getItemBySlot(EquipmentSlot.FEET));
         lastTextUpdateNanos = now;
+    }
+
+    private static String armorPercent(ItemStack stack) {
+        if (stack.isEmpty()) return "--";
+        if (!stack.isDamageableItem() || stack.getMaxDamage() <= 0) return "100%";
+        int remaining = Math.max(0, stack.getMaxDamage() - stack.getDamageValue());
+        return Math.round(remaining * 100.0f / stack.getMaxDamage()) + "%";
     }
 
     public static String textFor(HudElementId id) {
@@ -112,6 +173,11 @@ public final class ApexHud {
             case PING -> cachedPingLine;
             case WORLD_TIME -> cachedWorldTimeLine;
             case BIOME -> cachedBiomeLine;
+            case CPS -> cachedCpsLine;
+            case KEYSTROKES -> "KEYSTROKES";
+            case ATTACK_COOLDOWN -> "ATTACK COOLDOWN";
+            case DIRECTION -> cachedDirectionLine;
+            case ARMOR_STATUS -> cachedArmorLine;
         };
     }
 
@@ -119,16 +185,29 @@ public final class ApexHud {
     public static HudBounds getBounds(Minecraft client, HudElementId id) {
         if (client == null || client.player == null) return null;
         HudElementSettings settings = VisualSettings.hudElement(id);
-        String line = visibleText(client, id, settings);
-        if (line.isEmpty()) return null;
-
         float scale = VisualSettings.clamp(settings.scale, 0.5f, 2.5f);
-        int paddingX = settings.backgroundEnabled ? 6 : 0;
-        int paddingY = settings.backgroundEnabled ? 4 : 0;
-        int width = Math.max(1, client.font.width(line) + paddingX * 2
-                + (settings.backgroundEnabled ? 1 : 2));
-        int height = Math.max(1, client.font.lineHeight + paddingY * 2
-                + (settings.backgroundEnabled ? 1 : 2));
+        int width;
+        int height;
+        if (id == HudElementId.KEYSTROKES) {
+            width = 97;
+            height = 82;
+        } else if (id == HudElementId.ATTACK_COOLDOWN) {
+            width = 112;
+            height = 25;
+        } else if (id == HudElementId.ARMOR_STATUS) {
+            width = 132;
+            height = 31;
+        } else {
+            String line = visibleText(client, id, settings);
+            if (line.isEmpty()) return null;
+            int paddingX = settings.backgroundEnabled ? 6 : 0;
+            int paddingY = settings.backgroundEnabled ? 4 : 0;
+            width = Math.max(1, client.font.width(line) + paddingX * 2
+                    + (settings.backgroundEnabled ? 1 : 2));
+            height = Math.max(1, client.font.lineHeight + paddingY * 2
+                    + (settings.backgroundEnabled ? 1 : 2));
+        }
+
         int screenWidth = client.getWindow().getGuiScaledWidth();
         int screenHeight = client.getWindow().getGuiScaledHeight();
         int renderWidth = Math.max(1, (int) Math.ceil(width * scale));
@@ -156,17 +235,11 @@ public final class ApexHud {
         int padding = settings.backgroundEnabled ? 12 : 2;
         int availableWidth = Math.max(1,
                 (int) Math.floor(client.getWindow().getGuiScaledWidth() / (double) Math.max(0.5f, scale)) - padding);
-        if (client.font.width(line) > availableWidth) {
-            line = client.font.plainSubstrByWidth(line, availableWidth);
-        }
+        if (client.font.width(line) > availableWidth) line = client.font.plainSubstrByWidth(line, availableWidth);
         return line;
     }
 
-    /**
-     * Draw the real widgets at their configured screen coordinates during HUD editing.
-     * This intentionally ignores Minecraft's hideGui flag: vanilla HUD elements are hidden,
-     * while the editor still needs the actual Apex elements visible and draggable.
-     */
+    /** Draw the real widgets at their configured screen coordinates while the editor is open. */
     public static void renderEditorPreview(GuiGraphics graphics, HudElementId selected) {
         Minecraft client = Minecraft.getInstance();
         if (client.player == null) return;
@@ -206,7 +279,6 @@ public final class ApexHud {
         } else {
             baseColor = VisualSettings.accentColor;
         }
-        String line = visibleText(client, id, settings);
 
         graphics.pose().pushMatrix();
         graphics.pose().translate(bounds.x(), bounds.y());
@@ -218,14 +290,87 @@ public final class ApexHud {
                     backgroundVisibility, baseColor);
         }
 
-        if (textAlpha > 0) {
-            int shadowAlpha = Math.round(textVisibility * 145.0f);
-            graphics.drawString(client.font, line, paddingX + 1, paddingY + 1,
-                    withAlpha(0xFF000000, shadowAlpha), false);
-            graphics.drawString(client.font, line, paddingX, paddingY,
-                    withAlpha(baseColor, textAlpha), false);
+        if (id == HudElementId.KEYSTROKES) {
+            drawKeystrokes(graphics, client, baseColor, textAlpha, phase, settings);
+        } else if (id == HudElementId.ATTACK_COOLDOWN) {
+            drawAttackCooldown(graphics, client, baseColor, textAlpha);
+        } else if (id == HudElementId.ARMOR_STATUS) {
+            drawArmorBars(graphics, client, baseColor, textAlpha);
+        } else {
+            String line = visibleText(client, id, settings);
+            if (textAlpha > 0) {
+                int shadowAlpha = Math.round(textVisibility * 145.0f);
+                graphics.drawString(client.font, line, paddingX + 1, paddingY + 1,
+                        withAlpha(0xFF000000, shadowAlpha), false);
+                graphics.drawString(client.font, line, paddingX, paddingY,
+                        withAlpha(baseColor, textAlpha), false);
+            }
         }
         graphics.pose().popMatrix();
+    }
+
+    private static void drawKeystrokes(GuiGraphics g, Minecraft client, int baseColor,
+                                       int alpha, float phase, HudElementSettings settings) {
+        drawKey(g, client, "W", 1, 0, client.options.keyUp.isDown(), baseColor, alpha);
+        drawKey(g, client, "A", 0, 1, client.options.keyLeft.isDown(), baseColor, alpha);
+        drawKey(g, client, "S", 1, 1, client.options.keyDown.isDown(), baseColor, alpha);
+        drawKey(g, client, "D", 2, 1, client.options.keyRight.isDown(), baseColor, alpha);
+        drawKey(g, client, "LMB", 0, 2, client.mouseHandler.isLeftPressed(), baseColor, alpha);
+        drawKey(g, client, "RMB", 1, 2, client.mouseHandler.isRightPressed(), baseColor, alpha);
+        drawKey(g, client, "SHF", 0, 3, client.options.keyShift.isDown(), baseColor, alpha);
+        drawKey(g, client, "SPR", 1, 3, client.options.keySprint.isDown(), baseColor, alpha);
+        drawKey(g, client, "SPC", 2, 3, client.options.keyJump.isDown(), baseColor, alpha);
+        g.drawString(client.font, "KEYSTROKES", 2, 1, withAlpha(0xFFFFFFFF, Math.min(alpha, 205)), false);
+    }
+
+    private static void drawKey(GuiGraphics g, Minecraft client, String label, int column, int row,
+                                boolean down, int activeColor, int alpha) {
+        int x = 2 + column * 24;
+        int y = 14 + row * 18;
+        int fill = down ? withAlpha(activeColor, Math.round(alpha * 0.88f))
+                : withAlpha(0xFF172433, Math.round(alpha * 0.82f));
+        int rim = down ? withAlpha(activeColor, Math.round(alpha * 0.95f))
+                : withAlpha(0xFF8495A8, Math.round(alpha * 0.38f));
+        g.fill(x, y, x + 22, y + 15, fill);
+        g.fill(x, y, x + 22, y + 1, rim);
+        int text = down ? withAlpha(0xFFFFFFFF, alpha) : withAlpha(0xFFE0EAF4, Math.round(alpha * 0.78f));
+        int labelWidth = client.font.width(label);
+        g.drawString(client.font, label, x + Math.max(1, (22 - labelWidth) / 2),
+                y + 4, text, false);
+    }
+
+    private static void drawAttackCooldown(GuiGraphics g, Minecraft client, int color, int alpha) {
+        float progress = Math.max(0.0f, Math.min(1.0f, client.player.getAttackStrengthScale(0.0f)));
+        int percent = Math.round(progress * 100.0f);
+        g.drawString(client.font, "ATTACK", 2, 1, withAlpha(0xFFFFFFFF, alpha), false);
+        String value = percent + "%";
+        g.drawString(client.font, value, 110 - client.font.width(value), 1,
+                withAlpha(color, alpha), false);
+        g.fill(2, 15, 110, 21, withAlpha(0xFF172433, Math.round(alpha * 0.78f)));
+        int fill = Math.round(108 * progress);
+        if (fill > 0) g.fill(2, 15, 2 + fill, 21, withAlpha(color, alpha));
+    }
+
+    private static void drawArmorBars(GuiGraphics g, Minecraft client, int color, int alpha) {
+        EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST,
+                EquipmentSlot.LEGS, EquipmentSlot.FEET};
+        String[] labels = {"H", "C", "L", "B"};
+        g.drawString(client.font, "ARMOR DURABILITY", 2, 1, withAlpha(0xFFFFFFFF, alpha), false);
+        for (int i = 0; i < slots.length; i++) {
+            ItemStack stack = client.player.getItemBySlot(slots[i]);
+            float remaining = stack.isEmpty() || !stack.isDamageableItem() || stack.getMaxDamage() <= 0
+                    ? (stack.isEmpty() ? 0.0f : 1.0f)
+                    : Math.max(0.0f, 1.0f - stack.getDamageValue() / (float) stack.getMaxDamage());
+            int x = 2 + i * 32;
+            g.drawString(client.font, labels[i], x, 14, withAlpha(0xFFFFFFFF, alpha), false);
+            g.fill(x + 8, 17, x + 30, 23, withAlpha(0xFF172433, Math.round(alpha * 0.78f)));
+            int fill = Math.round(22 * remaining);
+            if (fill > 0) {
+                int barColor = remaining > 0.5f ? color : remaining > 0.2f
+                        ? 0xFFFFC857 : 0xFFFF6262;
+                g.fill(x + 8, 17, x + 8 + fill, 23, withAlpha(barColor, alpha));
+            }
+        }
     }
 
     public record HudBounds(int x, int y, int width, int height,
