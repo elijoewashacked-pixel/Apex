@@ -211,6 +211,7 @@ public final class VisualSettings {
         armorHudShowItems = true;
         armorHudShowMainHand = true;
         armorHudShowOffhand = false;
+        armorHudShowArrows = false;
         armorHudHideEmptySlots = true;
         armorHudAutoColors = true;
         armorHudLowWarnings = true;

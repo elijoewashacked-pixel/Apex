@@ -6,13 +6,15 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 
 /** Actual equipment items with independently editable component positions and appearance. */
 public final class ApexArmorHud {
-    private static final int ROW_COUNT = 6;
+    private static final int ROW_COUNT = 9;
     private static final ItemStack[] STACKS = new ItemStack[ROW_COUNT];
     private static final boolean[] INCLUDED = new boolean[ROW_COUNT];
-    private static final float[] SMOOTHED = {-1, -1, -1, -1, -1, -1};
+    private static final float[] SMOOTHED = {-1, -1, -1, -1, -1, -1, -1, -1, -1};
     private static final EquipmentSlot[] ARMOR_SLOTS = {
             EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
     };
@@ -52,6 +54,34 @@ public final class ApexArmorHud {
         STACKS[5] = off;
         INCLUDED[5] = VisualSettings.armorHudShowOffhand && VisualSettings.armorHudOffhandEnabled
                 && (!VisualSettings.armorHudHideEmptySlots || !off.isEmpty());
+
+        boolean bowEquipped = isBowOrCrossbow(main) || isBowOrCrossbow(off);
+        ItemStack normalArrow = bowEquipped && VisualSettings.armorHudShowArrows
+                ? findArrow(client, Items.ARROW) : ItemStack.EMPTY;
+        ItemStack spectralArrow = bowEquipped && VisualSettings.armorHudShowArrows
+                ? findArrow(client, Items.SPECTRAL_ARROW) : ItemStack.EMPTY;
+        ItemStack tippedArrow = bowEquipped && VisualSettings.armorHudShowArrows
+                ? findArrow(client, Items.TIPPED_ARROW) : ItemStack.EMPTY;
+        STACKS[6] = normalArrow;
+        STACKS[7] = spectralArrow;
+        STACKS[8] = tippedArrow;
+        INCLUDED[6] = !normalArrow.isEmpty();
+        INCLUDED[7] = !spectralArrow.isEmpty();
+        INCLUDED[8] = !tippedArrow.isEmpty();
+    }
+
+    private static boolean isBowOrCrossbow(ItemStack stack) {
+        return !stack.isEmpty() && (stack.is(Items.BOW) || stack.is(Items.CROSSBOW));
+    }
+
+    private static ItemStack findArrow(Minecraft client, Item item) {
+        var inventory = client.player.getInventory();
+        int limit = Math.min(36, inventory.getContainerSize());
+        for (int slot = 0; slot < limit; slot++) {
+            ItemStack stack = inventory.getItem(slot);
+            if (!stack.isEmpty() && stack.is(item)) return stack.copy();
+        }
+        return ItemStack.EMPTY;
     }
 
     private static int includedCount() {
@@ -379,6 +409,11 @@ public final class ApexArmorHud {
         g.pose().translate(x, y);
         g.pose().scale(ratio, ratio);
         g.renderItem(stack, 0, 0);
+        if (stack.getCount() > 1) {
+            String count = Integer.toString(stack.getCount());
+            var font = Minecraft.getInstance().font;
+            g.drawString(font, count, 16 - font.width(count), 10, 0xFFFFFFFF, true);
+        }
         g.pose().popMatrix();
     }
 

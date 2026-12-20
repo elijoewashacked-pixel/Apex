@@ -7,7 +7,10 @@ public enum ArmorHudSlotId {
     LEGGINGS("leggings"),
     BOOTS("boots"),
     MAIN_HAND("mainHand"),
-    OFFHAND("offhand");
+    OFFHAND("offhand"),
+    ARROW_NORMAL("arrowNormal"),
+    ARROW_SPECTRAL("arrowSpectral"),
+    ARROW_TIPPED("arrowTipped");
 
     private final String configKey;
     ArmorHudSlotId(String configKey) { this.configKey = configKey; }

@@ -313,6 +313,7 @@ public final class ApexHudEditorScreen extends Screen {
         drawQuickToggle(g, new Rect(inspectorX + 28 + colW * 2, y, colW, 24),
                 "MOVE PIECES", VisualSettings.armorHudIndependentPiecesEnabled);
         drawQuickToggle(g, armorBackgroundToggleRect(), "BACKGROUND", VisualSettings.armorHudBackground);
+        drawQuickToggle(g, armorArrowsToggleRect(), "ARROWS", VisualSettings.armorHudShowArrows);
 
         if (VisualSettings.armorHudIndependentPiecesEnabled && selectedArmorPiece != null) {
             String selectedName = selectedArmorPiece.name().replace('_', ' ');
@@ -467,8 +468,13 @@ public final class ApexHudEditorScreen extends Screen {
     }
 
     private Rect armorBackgroundToggleRect() {
-        return new Rect(inspectorX + 10, armorTogglesY() + 145,
-                Math.max(1, inspectorW - 20), 23);
+        int half = Math.max(1, (inspectorW - 25) / 2);
+        return new Rect(inspectorX + 10, armorTogglesY() + 145, half, 23);
+    }
+
+    private Rect armorArrowsToggleRect() {
+        int half = Math.max(1, (inspectorW - 25) / 2);
+        return new Rect(inspectorX + 21 + half, armorTogglesY() + 145, half, 23);
     }
 
     private Rect armorLayoutRect() {
@@ -1275,6 +1281,12 @@ public final class ApexHudEditorScreen extends Screen {
                 if (ApexEditorComponents.contains(mx, my, armorBackgroundToggleRect().x(),
                         armorBackgroundToggleRect().y(), armorBackgroundToggleRect().w(), armorBackgroundToggleRect().h())) {
                     VisualSettings.armorHudBackground = !VisualSettings.armorHudBackground;
+                    commitEdit();
+                    return true;
+                }
+                if (ApexEditorComponents.contains(mx, my, armorArrowsToggleRect().x(),
+                        armorArrowsToggleRect().y(), armorArrowsToggleRect().w(), armorArrowsToggleRect().h())) {
+                    VisualSettings.armorHudShowArrows = !VisualSettings.armorHudShowArrows;
                     commitEdit();
                     return true;
                 }
