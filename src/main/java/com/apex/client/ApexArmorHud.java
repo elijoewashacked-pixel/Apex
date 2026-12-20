@@ -95,7 +95,7 @@ public final class ApexArmorHud {
                     icon + numberWidth + (numberWidth > 0 ? 4 : 0));
             height = count * (Math.max(icon, VisualSettings.armorHudDurabilityNumbers
                     ? Math.round(client.font.lineHeight * VisualSettings.armorHudTextScale) : 0)
-                    + VisualSettings.armorHudDurability * VisualSettings.armorHudBarThickness
+                    + (VisualSettings.armorHudDurability ? VisualSettings.armorHudBarThickness : 0)
                     + VisualSettings.armorHudVerticalSpacing) - VisualSettings.armorHudVerticalSpacing;
         } else {
             int cellWidth = Math.max(icon, VisualSettings.armorHudBarWidth);
