@@ -178,9 +178,9 @@ public final class ApexArmorHud {
             localX = 0;
             localY = order * height;
         } else {
-            int cellW = Math.max(VisualSettings.armorHudShowItems ? icon : 0, barW);
+            int cellW = Math.max(showItem ? icon : 0, barW);
             width = Math.max(1, cellW);
-            height = (VisualSettings.armorHudShowItems ? icon : 0) + barH + (textH > 0 ? textH + 3 : 0);
+            height = (showItem ? icon : 0) + barH + (textH > 0 ? textH + 3 : 0);
             localX = order * (cellW + VisualSettings.armorHudSpacing);
             localY = 0;
         }
