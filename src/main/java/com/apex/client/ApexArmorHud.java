@@ -7,7 +7,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 
-/** Independently positioned equipment HUD using Minecraft's actual item renderer. */
+/** Actual equipment items with independently editable component positions and appearance. */
 public final class ApexArmorHud {
     private static final int ROW_COUNT = 6;
     private static final ItemStack[] STACKS = new ItemStack[ROW_COUNT];
@@ -17,8 +17,7 @@ public final class ApexArmorHud {
             EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
     };
 
-    public record Bounds(int x, int y, int width, int height,
-                         int renderWidth, int renderHeight) {}
+    public record Bounds(int x, int y, int width, int height, int renderWidth, int renderHeight) {}
 
     private ApexArmorHud() {}
 
@@ -61,26 +60,49 @@ public final class ApexArmorHud {
         return count;
     }
 
-    public static Bounds getBounds(Minecraft client) {
+    private static ArmorHudSlotSettings piece(int index) {
+        return VisualSettings.armorHudPiece(ArmorHudSlotId.values()[index]);
+    }
+
+    private static int textHeight(Minecraft client, ArmorHudSlotSettings piece) {
+        return VisualSettings.armorHudDurabilityNumbers && piece.showDurabilityText
+                ? Math.max(8, Math.round(client.font.lineHeight * VisualSettings.armorHudTextScale)) : 0;
+    }
+
+    private static int effectiveBarWidth(ArmorHudSlotSettings piece) {
+        return piece.barWidth > 0 ? piece.barWidth : VisualSettings.armorHudBarWidth;
+    }
+
+    private static int effectiveBarThickness(ArmorHudSlotSettings piece) {
+        return piece.barThickness > 0 ? piece.barThickness : VisualSettings.armorHudBarThickness;
+    }
+
+    private static boolean hasBar(ArmorHudSlotSettings piece, ItemStack stack) {
+        return VisualSettings.armorHudDurability && piece.showDurabilityBar && isDamageable(stack);
+    }
+
+    /** Bounds of the complete grouped layout, used as the default child layout origin. */
+    private static Bounds getGroupedBounds(Minecraft client) {
         if (client == null || client.player == null) return null;
         collectRows(client);
         int count = Math.max(1, includedCount());
         int icon = VisualSettings.armorHudIconSize;
-        int textHeight = VisualSettings.armorHudDurabilityNumbers
-                ? Math.max(8, Math.round(client.font.lineHeight * VisualSettings.armorHudTextScale)) : 0;
-        int barHeight = VisualSettings.armorHudDurability ? VisualSettings.armorHudBarThickness : 0;
-        int barWidth = VisualSettings.armorHudDurability ? VisualSettings.armorHudBarWidth : 0;
         int width;
         int height;
         if (VisualSettings.armorHudVerticalLayout) {
             int numberWidth = VisualSettings.armorHudDurabilityNumbers ? 28 : 0;
-            width = Math.max(barWidth, icon + numberWidth + (numberWidth > 0 ? 4 : 0));
-            height = count * (Math.max(icon, textHeight) + barHeight + VisualSettings.armorHudVerticalSpacing)
-                    - VisualSettings.armorHudVerticalSpacing;
+            width = Math.max(VisualSettings.armorHudBarWidth + 4,
+                    icon + numberWidth + (numberWidth > 0 ? 4 : 0));
+            height = count * (Math.max(icon, VisualSettings.armorHudDurabilityNumbers
+                    ? Math.round(client.font.lineHeight * VisualSettings.armorHudTextScale) : 0)
+                    + VisualSettings.armorHudDurability * VisualSettings.armorHudBarThickness
+                    + VisualSettings.armorHudVerticalSpacing) - VisualSettings.armorHudVerticalSpacing;
         } else {
-            int cellWidth = Math.max(icon, barWidth);
+            int cellWidth = Math.max(icon, VisualSettings.armorHudBarWidth);
             width = count * cellWidth + Math.max(0, count - 1) * VisualSettings.armorHudSpacing;
-            height = icon + barHeight + (textHeight > 0 ? textHeight + 3 : 0);
+            height = icon + (VisualSettings.armorHudDurability ? VisualSettings.armorHudBarThickness : 0)
+                    + (VisualSettings.armorHudDurabilityNumbers
+                    ? Math.round(client.font.lineHeight * VisualSettings.armorHudTextScale) + 3 : 0);
         }
         width = Math.max(1, width);
         height = Math.max(1, height);
@@ -96,11 +118,86 @@ public final class ApexArmorHud {
         return new Bounds(x, y, width, height, renderWidth, renderHeight);
     }
 
+    /** Exact bounds for one item, used by the renderer and the editor's child hit-testing. */
+    public static Bounds getSlotBounds(Minecraft client, ArmorHudSlotId id) {
+        if (client == null || client.player == null || id == null) return null;
+        collectRows(client);
+        int index = id.ordinal();
+        if (index < 0 || index >= ROW_COUNT || !INCLUDED[index]) return null;
+        Bounds group = getGroupedBounds(client);
+        if (group == null) return null;
+
+        int order = 0;
+        for (int i = 0; i < index; i++) if (INCLUDED[i]) order++;
+        ArmorHudSlotSettings settings = piece(index);
+        ItemStack stack = STACKS[index];
+        int icon = VisualSettings.armorHudIconSize;
+        int textH = textHeight(client, settings);
+        int barW = hasBar(settings, stack) ? effectiveBarWidth(settings) : 0;
+        int barH = hasBar(settings, stack) ? effectiveBarThickness(settings) : 0;
+        int width;
+        int height;
+        int localX;
+        int localY;
+        if (VisualSettings.armorHudVerticalLayout) {
+            int textW = textH > 0 ? 28 : 0;
+            int iconW = VisualSettings.armorHudShowItems ? icon : 0;
+            width = Math.max(barW + 4, iconW + textW + (textW > 0 && iconW > 0 ? 4 : 0));
+            height = Math.max(icon, textH) + barH + VisualSettings.armorHudVerticalSpacing;
+            localX = 0;
+            localY = order * height;
+        } else {
+            int cellW = Math.max(VisualSettings.armorHudShowItems ? icon : 0, barW);
+            width = Math.max(1, cellW);
+            height = (VisualSettings.armorHudShowItems ? icon : 0) + barH + (textH > 0 ? textH + 3 : 0);
+            localX = order * (cellW + VisualSettings.armorHudSpacing);
+            localY = 0;
+        }
+
+        float scale = VisualSettings.armorHudScale * settings.scale;
+        int renderWidth = Math.max(1, (int) Math.ceil(width * scale));
+        int renderHeight = Math.max(1, (int) Math.ceil(height * scale));
+        int screenWidth = client.getWindow().getGuiScaledWidth();
+        int screenHeight = client.getWindow().getGuiScaledHeight();
+        int x = group.x() + Math.round(localX * VisualSettings.armorHudScale);
+        int y = group.y() + Math.round(localY * VisualSettings.armorHudScale);
+        if (settings.positionConfigured) {
+            HudAnchorMode h = HudAnchorLayout.resolved(settings.horizontalAnchor,
+                    settings.resolvedHorizontalAnchor);
+            HudAnchorMode v = HudAnchorLayout.resolved(settings.verticalAnchor,
+                    settings.resolvedVerticalAnchor);
+            x = (int) Math.round(HudAnchorLayout.position(settings.x, h, renderWidth, screenWidth));
+            y = (int) Math.round(HudAnchorLayout.position(settings.y, v, renderHeight, screenHeight));
+        }
+        x = Math.max(0, Math.min(x, Math.max(0, screenWidth - renderWidth)));
+        y = Math.max(0, Math.min(y, Math.max(0, screenHeight - renderHeight)));
+        return new Bounds(x, y, width, height, renderWidth, renderHeight);
+    }
+
+    public static Bounds getBounds(Minecraft client) {
+        if (!VisualSettings.armorHudIndependentPiecesEnabled) return getGroupedBounds(client);
+        Bounds union = null;
+        for (ArmorHudSlotId id : ArmorHudSlotId.values()) {
+            Bounds b = getSlotBounds(client, id);
+            if (b == null) continue;
+            if (union == null) {
+                union = b;
+            } else {
+                int left = Math.min(union.x(), b.x());
+                int top = Math.min(union.y(), b.y());
+                int right = Math.max(union.x() + union.renderWidth(), b.x() + b.renderWidth());
+                int bottom = Math.max(union.y() + union.renderHeight(), b.y() + b.renderHeight());
+                union = new Bounds(left, top, right - left, bottom - top, right - left, bottom - top);
+            }
+        }
+        return union != null ? union : getGroupedBounds(client);
+    }
+
     private static void render(GuiGraphics g, net.minecraft.client.DeltaTracker tickCounter) {
         renderInternal(g, Minecraft.getInstance(), false);
     }
 
-    /** Preview is live: the currently equipped stacks and their real durability are used. */
+    /** Preview draws actual current equipment and durability, not fake editor values. */
     public static void renderEditorPreview(GuiGraphics g) {
         renderInternal(g, Minecraft.getInstance(), true);
     }
@@ -114,48 +211,56 @@ public final class ApexArmorHud {
         if (bounds == null) return;
         collectRows(client);
         int opacity = preview ? Math.max(158, Math.round(VisualSettings.hudOpacity * 255.0f)) : 255;
+        if (VisualSettings.armorHudIndependentPiecesEnabled) {
+            for (ArmorHudSlotId id : ArmorHudSlotId.values()) {
+                Bounds slotBounds = getSlotBounds(client, id);
+                if (slotBounds != null) renderIndependentPiece(g, client, id, slotBounds, opacity);
+            }
+            return;
+        }
         g.pose().pushMatrix();
         g.pose().translate(bounds.x(), bounds.y());
         g.pose().scale(VisualSettings.armorHudScale, VisualSettings.armorHudScale);
-        if (VisualSettings.armorHudVerticalLayout) {
-            renderVertical(g, client, opacity);
-        } else {
-            renderHorizontal(g, client, opacity);
-        }
+        if (VisualSettings.armorHudVerticalLayout) renderVertical(g, client, opacity);
+        else renderHorizontal(g, client, opacity);
         g.pose().popMatrix();
     }
 
     private static void renderVertical(GuiGraphics g, Minecraft client, int opacity) {
-        int numberWidth = VisualSettings.armorHudDurabilityNumbers ? 28 : 0;
         int icon = VisualSettings.armorHudIconSize;
-        int barWidth = VisualSettings.armorHudBarWidth;
-        int barHeight = VisualSettings.armorHudDurability ? VisualSettings.armorHudBarThickness : 0;
-        int textHeight = Math.max(8, Math.round(client.font.lineHeight * VisualSettings.armorHudTextScale));
-        int rowHeight = Math.max(icon, VisualSettings.armorHudDurabilityNumbers ? textHeight : 0)
-                + barHeight + VisualSettings.armorHudVerticalSpacing;
         int y = 0;
         for (int i = 0; i < ROW_COUNT; i++) {
             if (!INCLUDED[i]) continue;
+            ArmorHudSlotSettings settings = piece(i);
             ItemStack stack = STACKS[i];
             boolean damageable = isDamageable(stack);
-            int iconX = VisualSettings.armorHudVerticalNumbersLeft ? numberWidth + (numberWidth > 0 ? 4 : 0) : 0;
-            int totalWidth = Math.max(iconX + icon, barWidth + 4);
-            drawBackground(g, 0, y, totalWidth, rowHeight, opacity);
-
+            boolean showText = VisualSettings.armorHudDurabilityNumbers && settings.showDurabilityText;
+            boolean showBar = VisualSettings.armorHudDurability && settings.showDurabilityBar && damageable;
+            int textHeight = showText ? Math.max(8,
+                    Math.round(client.font.lineHeight * VisualSettings.armorHudTextScale)) : 0;
+            int textWidth = showText ? 28 : 0;
+            int barWidth = showBar ? effectiveBarWidth(settings) : 0;
+            int barHeight = showBar ? effectiveBarThickness(settings) : 0;
+            int gap = textWidth > 0 && VisualSettings.armorHudShowItems ? 4 : 0;
+            int iconX = VisualSettings.armorHudVerticalNumbersLeft ? textWidth + gap : 0;
+            int width = Math.max(barWidth + 4, (VisualSettings.armorHudShowItems ? icon : 0) + textWidth + gap);
+            int rowHeight = Math.max(icon, textHeight) + barHeight + VisualSettings.armorHudVerticalSpacing;
+            drawBackground(g, 0, y, width, rowHeight, opacity);
             if (VisualSettings.armorHudShowItems) {
                 if (stack.isEmpty()) drawEmptyIcon(g, iconX, y, icon, opacity);
                 else drawItem(g, stack, iconX + (icon - 16) / 2, y + (icon - 16) / 2, icon);
             }
-            if (VisualSettings.armorHudDurabilityNumbers) {
-                String value = stack.isEmpty() || !damageable ? "—" : Integer.toString(remaining(stack));
-                int textX = VisualSettings.armorHudVerticalNumbersLeft
-                        ? Math.max(0, numberWidth - client.font.width(value)) : iconX + icon + 4;
-                int textY = y + Math.max(0, (icon - textHeight) / 2);
-                drawText(g, client, value, textX, textY, durabilityTextColor(i, stack), opacity);
+            if (showText) {
+                String value = damageable ? Integer.toString(remaining(stack)) : "—";
+                int tx = VisualSettings.armorHudVerticalNumbersLeft
+                        ? Math.max(0, textWidth - client.font.width(value)) : iconX + icon + 4;
+                int ty = y + Math.max(0, (icon - textHeight) / 2);
+                int color = settings.textColor != 0 ? settings.textColor : durabilityTextColor(stack);
+                drawText(g, client, value, tx, ty, color, opacity);
             }
-            if (VisualSettings.armorHudDurability && damageable) {
-                int barX = iconX + (icon - barWidth) / 2;
-                drawBar(g, barX, y + icon + 1, barWidth, barHeight, i, stack, opacity);
+            if (showBar) {
+                int bx = iconX + (icon - barWidth) / 2;
+                drawBar(g, bx, y + icon + 1, barWidth, barHeight, i, stack, opacity, settings);
             }
             y += rowHeight;
         }
@@ -164,42 +269,108 @@ public final class ApexArmorHud {
 
     private static void renderHorizontal(GuiGraphics g, Minecraft client, int opacity) {
         int icon = VisualSettings.armorHudIconSize;
-        int barWidth = VisualSettings.armorHudBarWidth;
-        int barHeight = VisualSettings.armorHudDurability ? VisualSettings.armorHudBarThickness : 0;
-        int textHeight = VisualSettings.armorHudDurabilityNumbers
-                ? Math.max(8, Math.round(client.font.lineHeight * VisualSettings.armorHudTextScale)) : 0;
-        int cellWidth = Math.max(icon, barWidth);
         int x = 0;
         for (int i = 0; i < ROW_COUNT; i++) {
             if (!INCLUDED[i]) continue;
+            ArmorHudSlotSettings settings = piece(i);
             ItemStack stack = STACKS[i];
             boolean damageable = isDamageable(stack);
-            int iconY = VisualSettings.armorHudDurabilityNumbers
-                    && VisualSettings.armorHudHorizontalNumbersAbove ? textHeight + 2 : 0;
-            int barY = iconY + icon + 1;
-            if (VisualSettings.armorHudDurabilityNumbers
-                    && !VisualSettings.armorHudHorizontalNumbersAbove) {
-                barY += textHeight + 2;
-            }
-            drawBackground(g, x, 0, cellWidth, barY + barHeight + 1, opacity);
+            boolean showText = VisualSettings.armorHudDurabilityNumbers && settings.showDurabilityText;
+            boolean showBar = VisualSettings.armorHudDurability && settings.showDurabilityBar && damageable;
+            int textHeight = showText ? Math.max(8,
+                    Math.round(client.font.lineHeight * VisualSettings.armorHudTextScale)) : 0;
+            int barWidth = showBar ? effectiveBarWidth(settings) : 0;
+            int barHeight = showBar ? effectiveBarThickness(settings) : 0;
+            int cellWidth = Math.max(VisualSettings.armorHudShowItems ? icon : 0, barWidth);
+            int iconY = showText && VisualSettings.armorHudHorizontalNumbersAbove ? textHeight + 2 : 0;
+            int barY = iconY + (VisualSettings.armorHudShowItems ? icon : 0) + 1;
+            if (showText && !VisualSettings.armorHudHorizontalNumbersAbove) barY += textHeight + 2;
+            int totalHeight = barY + barHeight + 1;
+            drawBackground(g, x, 0, cellWidth, totalHeight, opacity);
             int iconX = x + (cellWidth - icon) / 2;
             if (VisualSettings.armorHudShowItems) {
                 if (stack.isEmpty()) drawEmptyIcon(g, iconX, iconY, icon, opacity);
                 else drawItem(g, stack, iconX + (icon - 16) / 2, iconY + (icon - 16) / 2, icon);
             }
-            if (VisualSettings.armorHudDurabilityNumbers) {
-                String value = stack.isEmpty() || !damageable ? "—" : Integer.toString(remaining(stack));
-                int textX = x + (cellWidth - client.font.width(value)) / 2;
-                int textY = VisualSettings.armorHudHorizontalNumbersAbove
-                        ? 0 : iconY + icon + 1;
-                drawText(g, client, value, textX, textY,
-                        durabilityTextColor(i, stack), opacity);
+            if (showText) {
+                String value = damageable ? Integer.toString(remaining(stack)) : "—";
+                int tx = x + (cellWidth - client.font.width(value)) / 2;
+                int ty = VisualSettings.armorHudHorizontalNumbersAbove ? 0 : iconY + icon + 1;
+                int color = settings.textColor != 0 ? settings.textColor : durabilityTextColor(stack);
+                drawText(g, client, value, tx, ty, color, opacity);
             }
-            if (VisualSettings.armorHudDurability && damageable) {
-                drawBar(g, x + (cellWidth - barWidth) / 2, barY, barWidth, barHeight, i, stack, opacity);
+            if (showBar) {
+                drawBar(g, x + (cellWidth - barWidth) / 2, barY,
+                        barWidth, barHeight, i, stack, opacity, settings);
             }
             x += cellWidth + VisualSettings.armorHudSpacing;
         }
+    }
+
+    private static void renderIndependentPiece(GuiGraphics g, Minecraft client,
+                                                ArmorHudSlotId id, Bounds bounds, int opacity) {
+        int index = id.ordinal();
+        ArmorHudSlotSettings settings = piece(index);
+        ItemStack stack = STACKS[index];
+        boolean damageable = isDamageable(stack);
+        boolean showText = VisualSettings.armorHudDurabilityNumbers && settings.showDurabilityText;
+        boolean showBar = VisualSettings.armorHudDurability && settings.showDurabilityBar && damageable;
+        int icon = VisualSettings.armorHudIconSize;
+        int textHeight = showText ? Math.max(8,
+                Math.round(client.font.lineHeight * VisualSettings.armorHudTextScale)) : 0;
+        int barWidth = showBar ? effectiveBarWidth(settings) : 0;
+        int barHeight = showBar ? effectiveBarThickness(settings) : 0;
+        float scale = VisualSettings.armorHudScale * settings.scale;
+
+        g.pose().pushMatrix();
+        g.pose().translate(bounds.x(), bounds.y());
+        g.pose().scale(scale, scale);
+        if (VisualSettings.armorHudVerticalLayout) {
+            int textWidth = showText ? 28 : 0;
+            int gap = textWidth > 0 && VisualSettings.armorHudShowItems ? 4 : 0;
+            int iconX = VisualSettings.armorHudVerticalNumbersLeft ? textWidth + gap : 0;
+            int width = Math.max(barWidth + 4, (VisualSettings.armorHudShowItems ? icon : 0) + textWidth + gap);
+            int height = Math.max(icon, textHeight) + barHeight + VisualSettings.armorHudVerticalSpacing;
+            drawBackground(g, 0, 0, width, height, opacity);
+            if (VisualSettings.armorHudShowItems) {
+                if (stack.isEmpty()) drawEmptyIcon(g, iconX, 0, icon, opacity);
+                else drawItem(g, stack, iconX + (icon - 16) / 2, (icon - 16) / 2, icon);
+            }
+            if (showText) {
+                String value = damageable ? Integer.toString(remaining(stack)) : "—";
+                int tx = VisualSettings.armorHudVerticalNumbersLeft
+                        ? Math.max(0, textWidth - client.font.width(value)) : iconX + icon + 4;
+                int ty = Math.max(0, (icon - client.font.lineHeight) / 2);
+                int color = settings.textColor != 0 ? settings.textColor : durabilityTextColor(stack);
+                drawText(g, client, value, tx, ty, color, opacity);
+            }
+            if (showBar) {
+                drawBar(g, iconX + (icon - barWidth) / 2, icon + 1,
+                        barWidth, barHeight, index, stack, opacity, settings);
+            }
+        } else {
+            int cellWidth = Math.max(VisualSettings.armorHudShowItems ? icon : 0, barWidth);
+            int iconY = showText && VisualSettings.armorHudHorizontalNumbersAbove ? textHeight + 2 : 0;
+            int barY = iconY + (VisualSettings.armorHudShowItems ? icon : 0) + 1;
+            if (showText && !VisualSettings.armorHudHorizontalNumbersAbove) barY += textHeight + 2;
+            int height = barY + barHeight + 1;
+            drawBackground(g, 0, 0, cellWidth, height, opacity);
+            int iconX = (cellWidth - icon) / 2;
+            if (VisualSettings.armorHudShowItems) {
+                if (stack.isEmpty()) drawEmptyIcon(g, iconX, iconY, icon, opacity);
+                else drawItem(g, stack, iconX + (icon - 16) / 2, iconY + (icon - 16) / 2, icon);
+            }
+            if (showText) {
+                String value = damageable ? Integer.toString(remaining(stack)) : "—";
+                int tx = (cellWidth - client.font.width(value)) / 2;
+                int ty = VisualSettings.armorHudHorizontalNumbersAbove ? 0 : iconY + icon + 1;
+                int color = settings.textColor != 0 ? settings.textColor : durabilityTextColor(stack);
+                drawText(g, client, value, tx, ty, color, opacity);
+            }
+            if (showBar) drawBar(g, (cellWidth - barWidth) / 2, barY,
+                    barWidth, barHeight, index, stack, opacity, settings);
+        }
+        g.pose().popMatrix();
     }
 
     private static void drawItem(GuiGraphics g, ItemStack stack, int x, int y, int iconSize) {
@@ -235,7 +406,7 @@ public final class ApexArmorHud {
     }
 
     private static void drawBar(GuiGraphics g, int x, int y, int width, int height,
-                                int row, ItemStack stack, int opacity) {
+                                int row, ItemStack stack, int opacity, ArmorHudSlotSettings settings) {
         if (height <= 0 || width <= 0) return;
         float target = fraction(stack);
         float smooth = SMOOTHED[row];
@@ -248,8 +419,8 @@ public final class ApexArmorHud {
         }
         int fillWidth = Math.max(0, Math.min(width, Math.round(width * smooth)));
         if (fillWidth > 0) {
-            g.fill(x, y, x + fillWidth, y + height,
-                    withAlpha(colorForFraction(smooth), opacity));
+            int color = settings.barColor != 0 ? settings.barColor : colorForFraction(smooth);
+            g.fill(x, y, x + fillWidth, y + height, withAlpha(color, opacity));
         }
     }
 
@@ -266,7 +437,7 @@ public final class ApexArmorHud {
                 Math.min(1.0f, remaining(stack) / (float) stack.getMaxDamage())) : 1.0f;
     }
 
-    private static int durabilityTextColor(int row, ItemStack stack) {
+    private static int durabilityTextColor(ItemStack stack) {
         if (!isDamageable(stack)) return VisualSettings.armorHudTextColor;
         return colorForFraction(fraction(stack));
     }
