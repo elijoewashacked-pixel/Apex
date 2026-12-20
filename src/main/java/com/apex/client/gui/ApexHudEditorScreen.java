@@ -245,8 +245,10 @@ public final class ApexHudEditorScreen extends Screen {
 
         Rect durability = armorDurabilityRect();
         Rect background = armorBackgroundRect();
-        drawQuickToggle(g, durability, "DURABILITY", VisualSettings.armorHudDurability);
+        Rect numbers = armorNumbersRect();
+        drawQuickToggle(g, durability, "DURABILITY BAR", VisualSettings.armorHudDurability);
         drawQuickToggle(g, background, "SLOT BACKGROUNDS", VisualSettings.armorHudBackground);
+        drawQuickToggle(g, numbers, "DURABILITY NUMBERS", VisualSettings.armorHudDurabilityNumbers);
 
         Rect reset = resetRect();
         ApexEditorComponents.drawPill(g, font, reset.x(), reset.y(),
@@ -308,6 +310,11 @@ public final class ApexHudEditorScreen extends Screen {
     private Rect armorBackgroundRect() {
         int columnW = Math.max(1, (inspectorW - 31) / 2);
         return new Rect(inspectorX + 21 + columnW, armorTogglesY(), columnW, 24);
+    }
+
+    private Rect armorNumbersRect() {
+        int columnW = Math.max(1, (inspectorW - 31) / 2);
+        return new Rect(inspectorX + 10, armorTogglesY() + 28, columnW, 24);
     }
 
     private Rect sectionRect(HudElementId.Section section) {
@@ -391,7 +398,7 @@ public final class ApexHudEditorScreen extends Screen {
     }
 
     private Rect resetRect() {
-        int y = editingArmorHud ? armorTogglesY() + 35 : paletteY() + 29;
+        int y = editingArmorHud ? armorTogglesY() + 61 : paletteY() + 29;
         int width = editingArmorHud ? 124 : Math.min(112, Math.max(1, inspectorW - 20));
         return new Rect(inspectorX + 10, y, Math.min(width, Math.max(1, inspectorW - 20)), 24);
     }
@@ -740,6 +747,12 @@ public final class ApexHudEditorScreen extends Screen {
                 if (ApexEditorComponents.contains(mx, my, armorDurabilityRect().x(),
                         armorDurabilityRect().y(), armorDurabilityRect().w(), armorDurabilityRect().h())) {
                     VisualSettings.armorHudDurability = !VisualSettings.armorHudDurability;
+                    ClientConfig.save();
+                    return true;
+                }
+                if (ApexEditorComponents.contains(mx, my, armorNumbersRect().x(),
+                        armorNumbersRect().y(), armorNumbersRect().w(), armorNumbersRect().h())) {
+                    VisualSettings.armorHudDurabilityNumbers = !VisualSettings.armorHudDurabilityNumbers;
                     ClientConfig.save();
                     return true;
                 }
