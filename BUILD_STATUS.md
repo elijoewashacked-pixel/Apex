@@ -2,7 +2,7 @@
 
 - Target Minecraft: 1.21.11
 - Java: 21
-- Current version: 0.7.0-alpha
+- Current version: 0.7.8
 - Working branch: `third-person-freelook-fullbright`
 - The `main` branch is not modified by this work.
 
@@ -13,12 +13,12 @@
 - Shader-backed Liquid Glass was removed: its renderer class, three fragment shaders, and panel capture path are no longer used. The former first theme is now Satin Acrylic; the other translucent themes use ordinary Minecraft GUI drawing.
 - Shared GUI appearance controls for surface opacity and corner roundness.
 - Lightweight UI mode that skips decorative shadows, reduces selected animation work, and suppresses menu blur.
-- HUD editor with independently configurable FPS, coordinates, ping, world time, and biome widgets; drag placement, alignment snapping, scale, opacity, color, and per-widget background options.
+- HUD editor with separate PvP and Quality-of-Life sections. PvP widgets: left/right CPS, press-reactive keystrokes, and attack-cooldown meter. QoL widgets: direction and per-piece armor durability alongside FPS, coordinates, ping, world time, and biome. Every widget supports independent drag placement, snapping, scale, opacity, custom/theme color, dynamic color, and backgrounds.
 - Editable armor HUD with draggable placement, X/Y position, scale, slot spacing, optional durability bars, slot backgrounds, and background opacity; quick switches for the full APEX HUD and armor HUD remain available inside the editor.
 - Live viewmodel editor with main-hand/off-hand position and rotation settings, scale, and swing intensity.
 - Optional cosmetic aura; its vanilla render-pipeline accessor remains registered for the aura only, not for Liquid Glass.
 - Third-person Freelook and Fullbright source implementations.
-- Performance page with Competitive, Balanced, and Visuals graphics profiles; adaptive render distance; optimization-mod detection; 30-second FPS history; and current/average/low FPS plus derived frame-time readings.
+- Performance page with Competitive, Balanced, and Visuals graphics profiles; Competitive also disables blur/UI animation/cosmetic aura and lowers render load. Includes adaptive render distance, optimization-mod detection, 30-second FPS history, and current/average/low FPS plus derived frame-time readings.
 - Contrast diagnostic caching, precomputed rounded-corner masks, and Lightweight UI rendering reductions.
 
 ## CI and release verification
