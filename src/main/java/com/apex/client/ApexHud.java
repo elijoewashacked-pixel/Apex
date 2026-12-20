@@ -262,7 +262,7 @@ public final class ApexHud {
             height = 12;
         } else if (id == HudElementId.KEYSTROKES) {
             width = 70;
-            height = VisualSettings.combineMouseButtonsWithKeystrokes ? 64 : 47;
+            height = VisualSettings.combineMouseButtonsWithKeystrokes ? 80 : 64;
         } else if (id == HudElementId.LMB || id == HudElementId.RMB) {
             width = 36;
             height = 16;
@@ -451,7 +451,7 @@ public final class ApexHud {
     }
 
     private static void drawKeystrokes(GuiGraphics g, Minecraft client, int baseColor, int alpha) {
-        // Captions and down states always come from the user's live KeyMappings.
+        // Every caption and pressed state is read from the user's live control binding.
         drawKey(g, client, keyLabel(client.options.keyUp), 26, 1, 18, 14,
                 client.options.keyUp.isDown(), baseColor, alpha);
         drawKey(g, client, keyLabel(client.options.keyLeft), 5, 17, 18, 14,
@@ -460,19 +460,21 @@ public final class ApexHud {
                 client.options.keyDown.isDown(), baseColor, alpha);
         drawKey(g, client, keyLabel(client.options.keyRight), 47, 17, 18, 14,
                 client.options.keyRight.isDown(), baseColor, alpha);
+        drawKey(g, client, keyLabel(client.options.keyJump), 2, 34, 66, 13,
+                client.options.keyJump.isDown(), baseColor, alpha);
         if (VisualSettings.combineMouseButtonsWithKeystrokes) {
-            drawKey(g, client, "LMB", 2, 34, 32, 13,
+            drawKey(g, client, "LMB", 2, 50, 32, 13,
                     client.mouseHandler.isLeftPressed(), baseColor, alpha);
-            drawKey(g, client, "RMB", 36, 34, 32, 13,
+            drawKey(g, client, "RMB", 36, 50, 32, 13,
                     client.mouseHandler.isRightPressed(), baseColor, alpha);
+            drawKey(g, client, keyLabel(client.options.keySprint), 2, 66, 32, 13,
+                    client.options.keySprint.isDown(), baseColor, alpha);
+            drawKey(g, client, keyLabel(client.options.keyShift), 36, 66, 32, 13,
+                    client.options.keyShift.isDown(), baseColor, alpha);
+        } else {
             drawKey(g, client, keyLabel(client.options.keySprint), 2, 50, 32, 13,
                     client.options.keySprint.isDown(), baseColor, alpha);
             drawKey(g, client, keyLabel(client.options.keyShift), 36, 50, 32, 13,
-                    client.options.keyShift.isDown(), baseColor, alpha);
-        } else {
-            drawKey(g, client, keyLabel(client.options.keySprint), 2, 34, 32, 13,
-                    client.options.keySprint.isDown(), baseColor, alpha);
-            drawKey(g, client, keyLabel(client.options.keyShift), 36, 34, 32, 13,
                     client.options.keyShift.isDown(), baseColor, alpha);
         }
     }

@@ -231,15 +231,18 @@ public final class ApexHudEditorScreen extends Screen {
         drawToggle(g, Toggle.FADE, "FADE ANIMATION", toggleRect(Toggle.FADE));
 
         int alignY = alignmentY();
-        ApexEditorComponents.drawText(g, font, "TEXT ALIGNMENT", inspectorX + 10, alignY + 5, ApexTheme.current().textSecondary(), ApexTheme.current());
-        String alignLabel = switch (settings().alignment) {
-            case 1 -> "CENTER";
-            case 2 -> "RIGHT";
-            default -> "LEFT";
-        };
-        Rect align = alignmentRect();
-        ApexEditorComponents.drawPill(g, font, align.x(), align.y(), align.w(), align.h(),
-                alignLabel, false, VisualSettings.accentColor);
+        ApexEditorComponents.drawText(g, font, "SCREEN ANCHORS", inspectorX + 10, alignY + 5,
+                ApexTheme.current().textSecondary(), ApexTheme.current());
+        Rect horizontalAnchor = horizontalAnchorRect();
+        Rect verticalAnchor = verticalAnchorRect();
+        ApexEditorComponents.drawPill(g, font, horizontalAnchor.x(), horizontalAnchor.y(),
+                horizontalAnchor.w(), horizontalAnchor.h(),
+                "H  " + anchorLabel(settings().horizontalAnchor, settings().anchorSettingsConfigured),
+                false, VisualSettings.accentColor);
+        ApexEditorComponents.drawPill(g, font, verticalAnchor.x(), verticalAnchor.y(),
+                verticalAnchor.w(), verticalAnchor.h(),
+                "V  " + anchorLabel(settings().verticalAnchor, settings().anchorSettingsConfigured),
+                false, VisualSettings.accentColor);
 
         int colorY = paletteY();
         String mode = settings().useThemeColor ? "USING THEME" : "CUSTOM COLOR";
@@ -377,8 +380,8 @@ public final class ApexHudEditorScreen extends Screen {
             default -> property.name();
         };
         return switch (property) {
-            case X -> "X POSITION";
-            case Y -> "Y POSITION";
+            case X -> settings().anchorSettingsConfigured ? "X OFFSET" : "X POSITION";
+            case Y -> settings().anchorSettingsConfigured ? "Y OFFSET" : "Y POSITION";
             case SCALE -> editingArmorHud ? "OVERALL SCALE" : "TEXT SIZE / SCALE";
             case OPACITY -> "TEXT OPACITY";
             case BACKGROUND_OPACITY -> "BACKGROUND OPACITY";
@@ -530,8 +533,71 @@ public final class ApexHudEditorScreen extends Screen {
         return toggleBaseY() + 62 + 6;
     }
 
-    private Rect alignmentRect() {
-        return new Rect(inspectorX + inspectorW - 96, alignmentY(), 86, 23);
+    private Rect horizontalAnchorRect() {
+        int columnW = Math.max(1, (inspectorW - 31) / 2);
+        return new Rect(inspectorX + 10, alignmentY(), columnW, 23);
+    }
+
+    private Rect verticalAnchorRect() {
+        int columnW = Math.max(1, (inspectorW - 31) / 2);
+        return new Rect(inspectorX + 21 + columnW, alignmentY(), columnW, 23);
+    }
+
+    private String anchorLabel(HudAnchorMode mode, boolean configured) {
+        return configured ? mode.name() : "AUTO";
+    }
+
+    private void initializeAnchorSettings() {
+        HudElementSettings config = settings();
+        if (config.anchorSettingsConfigured) return;
+        Minecraft client = Minecraft.getInstance();
+        ApexHud.HudBounds bounds = ApexHud.getBounds(client, selected);
+        if (bounds == null) return;
+        int screenW = client.getWindow().getGuiScaledWidth();
+        int screenH = client.getWindow().getGuiScaledHeight();
+        config.resolvedHorizontalAnchor = switch (config.alignment) {
+            case 1 -> HudAnchorMode.CENTER;
+            case 2 -> HudAnchorMode.END;
+            default -> HudAnchorMode.START;
+        };
+        config.resolvedVerticalAnchor = HudAnchorMode.START;
+        config.x = (int) Math.round(HudAnchorLayout.offset(bounds.x(),
+                config.resolvedHorizontalAnchor, bounds.renderWidth(), screenW));
+        config.y = bounds.y();
+        config.horizontalAnchor = HudAnchorMode.AUTO;
+        config.verticalAnchor = HudAnchorMode.AUTO;
+        config.anchorSettingsConfigured = true;
+        VisualSettings.sanitize();
+    }
+
+    private void cycleHorizontalAnchor() {
+        initializeAnchorSettings();
+        HudElementSettings config = settings();
+        ApexHud.HudBounds bounds = ApexHud.getBounds(Minecraft.getInstance(), selected);
+        if (bounds == null) return;
+        HudAnchorMode[] modes = HudAnchorMode.values();
+        HudAnchorMode next = modes[(config.horizontalAnchor.ordinal() + 1) % modes.length];
+        int screenW = Minecraft.getInstance().getWindow().getGuiScaledWidth();
+        config.horizontalAnchor = next;
+        config.resolvedHorizontalAnchor = next == HudAnchorMode.AUTO
+                ? HudAnchorLayout.nearest(bounds.x(), bounds.renderWidth(), screenW) : next;
+        config.x = (int) Math.round(HudAnchorLayout.offset(bounds.x(),
+                config.resolvedHorizontalAnchor, bounds.renderWidth(), screenW));
+    }
+
+    private void cycleVerticalAnchor() {
+        initializeAnchorSettings();
+        HudElementSettings config = settings();
+        ApexHud.HudBounds bounds = ApexHud.getBounds(Minecraft.getInstance(), selected);
+        if (bounds == null) return;
+        HudAnchorMode[] modes = HudAnchorMode.values();
+        HudAnchorMode next = modes[(config.verticalAnchor.ordinal() + 1) % modes.length];
+        int screenH = Minecraft.getInstance().getWindow().getGuiScaledHeight();
+        config.verticalAnchor = next;
+        config.resolvedVerticalAnchor = next == HudAnchorMode.AUTO
+                ? HudAnchorLayout.nearest(bounds.y(), bounds.renderHeight(), screenH) : next;
+        config.y = (int) Math.round(HudAnchorLayout.offset(bounds.y(),
+                config.resolvedVerticalAnchor, bounds.renderHeight(), screenH));
     }
 
     private int paletteY() {
@@ -575,8 +641,20 @@ public final class ApexHudEditorScreen extends Screen {
         };
         if (property == Property.MOUSE_SENSITIVITY) return VisualSettings.mouseTrackerSensitivity;
         return switch (property) {
-            case X -> settings().x;
-            case Y -> settings().y;
+            case X -> {
+                if (!settings().anchorSettingsConfigured) {
+                    ApexHud.HudBounds bounds = ApexHud.getBounds(Minecraft.getInstance(), selected);
+                    yield bounds == null ? settings().x : bounds.x();
+                }
+                yield settings().x;
+            }
+            case Y -> {
+                if (!settings().anchorSettingsConfigured) {
+                    ApexHud.HudBounds bounds = ApexHud.getBounds(Minecraft.getInstance(), selected);
+                    yield bounds == null ? settings().y : bounds.y();
+                }
+                yield settings().y;
+            }
             case SCALE -> settings().scale;
             case OPACITY -> settings().opacity;
             case BACKGROUND_OPACITY -> settings().backgroundOpacity;
@@ -642,6 +720,9 @@ public final class ApexHudEditorScreen extends Screen {
                 default -> { }
             }
         } else {
+            if ((property == Property.X || property == Property.Y) && !settings().anchorSettingsConfigured) {
+                initializeAnchorSettings();
+            }
             switch (property) {
                 case X -> settings().x = (int) Math.round(value);
                 case Y -> settings().y = (int) Math.round(value);
@@ -772,11 +853,12 @@ public final class ApexHudEditorScreen extends Screen {
     private void beginWorldDrag(double mx, double my, HudElementId id) {
         selected = id;
         editingArmorHud = false;
+        initializeAnchorSettings();
         draggingWorldElement = true;
         ApexHud.HudBounds bounds = ApexHud.getBounds(Minecraft.getInstance(), id);
         if (bounds == null) return;
-        dragOffsetX = mx - bounds.anchorX();
-        dragOffsetY = my - bounds.anchorY();
+        dragOffsetX = mx - bounds.x();
+        dragOffsetY = my - bounds.y();
     }
 
     private void beginScoreboardDrag(double mx, double my) {
@@ -826,24 +908,21 @@ public final class ApexHudEditorScreen extends Screen {
         int screenW = client.getWindow().getGuiScaledWidth();
         int screenH = client.getWindow().getGuiScaledHeight();
         int maxLeft = Math.max(0, screenW - bounds.renderWidth());
-        int desiredAnchor = (int) Math.round(mx - dragOffsetX);
-        int left = switch (config.alignment) {
-            case 1 -> desiredAnchor - bounds.renderWidth() / 2;
-            case 2 -> desiredAnchor - bounds.renderWidth();
-            default -> desiredAnchor;
-        };
-        left = snap(left, maxLeft, screenW / 2, true);
+        int left = snap((int) Math.round(mx - dragOffsetX), maxLeft, screenW / 2, true);
         left = Math.max(0, Math.min(maxLeft, left));
-        config.x = switch (config.alignment) {
-            case 1 -> left + bounds.renderWidth() / 2;
-            case 2 -> left + bounds.renderWidth();
-            default -> left;
-        };
+        HudAnchorMode horizontal = config.horizontalAnchor == HudAnchorMode.AUTO
+                ? HudAnchorLayout.nearest(left, bounds.renderWidth(), screenW) : config.horizontalAnchor;
+        config.resolvedHorizontalAnchor = horizontal;
+        config.x = (int) Math.round(HudAnchorLayout.offset(left, horizontal, bounds.renderWidth(), screenW));
 
         int maxTop = Math.max(0, screenH - bounds.renderHeight());
-        int top = (int) Math.round(my - dragOffsetY);
-        top = snap(top, maxTop, screenH / 2, false);
-        config.y = Math.max(0, Math.min(maxTop, top));
+        int top = snap((int) Math.round(my - dragOffsetY), maxTop, screenH / 2, false);
+        top = Math.max(0, Math.min(maxTop, top));
+        HudAnchorMode vertical = config.verticalAnchor == HudAnchorMode.AUTO
+                ? HudAnchorLayout.nearest(top, bounds.renderHeight(), screenH) : config.verticalAnchor;
+        config.resolvedVerticalAnchor = vertical;
+        config.y = (int) Math.round(HudAnchorLayout.offset(top, vertical, bounds.renderHeight(), screenH));
+        config.anchorSettingsConfigured = true;
         config.sanitize();
     }
 
@@ -1111,9 +1190,17 @@ public final class ApexHudEditorScreen extends Screen {
                 }
             }
 
-            Rect align = alignmentRect();
-            if (ApexEditorComponents.contains(mx, my, align.x(), align.y(), align.w(), align.h())) {
-                settings().alignment = (settings().alignment + 1) % 3;
+            Rect horizontalAnchor = horizontalAnchorRect();
+            if (ApexEditorComponents.contains(mx, my, horizontalAnchor.x(), horizontalAnchor.y(),
+                    horizontalAnchor.w(), horizontalAnchor.h())) {
+                cycleHorizontalAnchor();
+                ClientConfig.save();
+                return true;
+            }
+            Rect verticalAnchor = verticalAnchorRect();
+            if (ApexEditorComponents.contains(mx, my, verticalAnchor.x(), verticalAnchor.y(),
+                    verticalAnchor.w(), verticalAnchor.h())) {
+                cycleVerticalAnchor();
                 ClientConfig.save();
                 return true;
             }
