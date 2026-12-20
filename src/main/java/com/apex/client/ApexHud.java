@@ -364,7 +364,7 @@ public final class ApexHud {
         }
         int textColor = active ? withAlpha(0xFFFFFFFF, alpha)
                 : withAlpha(0xFFE0EAF4, Math.round(alpha * 0.85f));
-        String value = cps + " CPS";
+        String value = Integer.toString(cps);
         g.drawString(client.font, label, x + 4, y + 1, textColor, false);
         g.drawString(client.font, value, x + 62 - client.font.width(value) - 4,
                 y + 1, textColor, false);
