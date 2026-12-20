@@ -221,10 +221,6 @@ public final class ApexHudEditorScreen extends Screen {
                 : selected == HudElementId.CPS ? "CLICK FLASH COLOR" : "TEXT COLOR";
         ApexEditorComponents.drawText(g, font, colorLabel, inspectorX + 10, colorY - 16,
                 ApexTheme.current().textSecondary(), ApexTheme.current());
-        String colorLabel = selected == HudElementId.KEYSTROKES ? "PRESSED KEY COLOR"
-                : selected == HudElementId.CPS ? "CLICK FLASH COLOR" : "TEXT COLOR";
-        ApexEditorComponents.drawText(g, font, colorLabel, inspectorX + 10, colorY - 16,
-                ApexTheme.current().textSecondary(), ApexTheme.current());
         ApexEditorComponents.drawText(g, font, mode,
                 inspectorX + inspectorW - font.width(mode) - 10, colorY - 16,
                 ApexTheme.current().textPrimary(), ApexTheme.current());
