@@ -31,7 +31,8 @@ public final class ApexHudEditorScreen extends Screen {
             0xFFFFC98B, 0xFF8CAEFF, 0xFF72E3D5, 0xFFFFFFFF
     };
 
-    private enum Property { X, Y, SCALE, OPACITY, BACKGROUND_OPACITY, ARMOR_SPACING }
+    private enum Property { X, Y, SCALE, OPACITY, BACKGROUND_OPACITY, ARMOR_SPACING,
+        ARMOR_VERTICAL_SPACING, ARMOR_ICON_SIZE, ARMOR_BAR_WIDTH, ARMOR_BAR_THICKNESS, ARMOR_TEXT_SCALE }
     private enum Toggle { ENABLED, BACKGROUND, THEME, DYNAMIC, FADE }
     private record Rect(int x, int y, int w, int h) {}
 
@@ -42,6 +43,8 @@ public final class ApexHudEditorScreen extends Screen {
     private boolean editingArmorHud;
     private boolean editingScoreboardHud;
     private boolean draggingArmorHud;
+    private boolean draggingScoreboardHud;
+    private double scoreboardDragOffsetX, scoreboardDragOffsetY;
     private int panelX, panelY, panelW, panelH;
     private int inspectorX, inspectorW;
     private int contentTop, viewportBottom, viewportHeight, contentHeight;
@@ -71,7 +74,7 @@ public final class ApexHudEditorScreen extends Screen {
         panelH = (editingArmorHud || editingScoreboardHud)
                 ? Math.max(1, Math.min(460, height - 88))
                 : Math.max(1, Math.min(MAX_PANEL_HEIGHT, height - 16));
-        panelX = Math.max(8, width - panelW - 8);
+        panelX = editingScoreboardHud ? 8 : Math.max(8, width - panelW - 8);
         panelY = (editingArmorHud || editingScoreboardHud)
                 ? Math.max(8, height - panelH - 8)
                 : Math.max(8, (height - panelH) / 2);
@@ -84,7 +87,7 @@ public final class ApexHudEditorScreen extends Screen {
         scroll = Math.max(0, Math.min(scroll, maxScroll()));
         VisualSettings.hudEditorActive = true;
         // Hide Minecraft's hotbar/status UI, but ApexHud remains visible for direct selection.
-        Minecraft.getInstance().options.hideGui = true;
+        Minecraft.getInstance().options.hideGui = !editingScoreboardHud;
     }
 
     private HudElementSettings settings() {
@@ -103,11 +106,13 @@ public final class ApexHudEditorScreen extends Screen {
                 : Math.max(0.0f, Math.min(0.05f, (toggleNow - lastToggleFrameNanos) / 1_000_000_000.0f));
         lastToggleFrameNanos = toggleNow;
         if (editingScoreboardHud) {
-            drawScoreboardPreview(g);
+            drawScoreboardSelection(g);
         } else if (VisualSettings.hudEnabled) {
             if (!editingArmorHud) ApexHud.renderEditorPreview(g, selected);
-            if (VisualSettings.armorHudEnabled) ApexArmorHud.renderEditorPreview(g);
+            if (editingArmorHud || VisualSettings.armorHudEnabled) ApexArmorHud.renderEditorPreview(g);
             drawWorldSelection(g);
+        } else if (editingArmorHud) {
+            ApexArmorHud.renderEditorPreview(g);
         }
 
         ApexEditorComponents.drawGlassSurface(g, panelX, panelY, panelX + panelW,
@@ -182,7 +187,7 @@ public final class ApexHudEditorScreen extends Screen {
         if (client.player == null && !editingScoreboardHud) {
             ApexEditorComponents.drawText(g, font, "Join a world to see the live HUD.", panelX + 15, panelY + panelH - 50, ApexTheme.current().textWarning(), ApexTheme.current());
         } else if (editingScoreboardHud) {
-            ApexEditorComponents.drawText(g, font, "Preview uses sample entries; scale applies to the live vanilla sidebar.",
+            ApexEditorComponents.drawText(g, font, "Live server sidebar · drag the real scoreboard to move it.",
                     panelX + 15, panelY + panelH - 50, ApexTheme.current().textSecondary(), ApexTheme.current());
         } else if (!VisualSettings.hudEnabled) {
             ApexEditorComponents.drawText(g, font, "All HUD previews are hidden. Turn them back on to edit visually.", panelX + 15, panelY + panelH - 50, ApexTheme.current().textWarning(), ApexTheme.current());
@@ -263,19 +268,43 @@ public final class ApexHudEditorScreen extends Screen {
                     VisualSettings.armorHudEnabled, hovered);
         }
 
-        Rect durability = armorDurabilityRect();
-        Rect background = armorBackgroundRect();
-        Rect numbers = armorNumbersRect();
-        drawQuickToggle(g, durability, "DURABILITY BAR", VisualSettings.armorHudDurability);
-        drawQuickToggle(g, background, "SLOT BACKGROUNDS", VisualSettings.armorHudBackground);
-        drawQuickToggle(g, numbers, "DURABILITY NUMBERS", VisualSettings.armorHudDurabilityNumbers);
+        int y = armorTogglesY();
+        int colW = Math.max(1, (inspectorW - 38) / 3);
+        drawQuickToggle(g, new Rect(inspectorX + 10, y, colW, 24), "DURABILITY BAR", VisualSettings.armorHudDurability);
+        drawQuickToggle(g, new Rect(inspectorX + 19 + colW, y, colW, 24), "DURABILITY TEXT", VisualSettings.armorHudDurabilityNumbers);
+        drawQuickToggle(g, new Rect(inspectorX + 28 + colW * 2, y, colW, 24), "ITEM ICONS", VisualSettings.armorHudShowItems);
+        y += 29;
+        drawQuickToggle(g, new Rect(inspectorX + 10, y, colW, 24), "MAIN HAND", VisualSettings.armorHudShowMainHand);
+        drawQuickToggle(g, new Rect(inspectorX + 19 + colW, y, colW, 24), "OFFHAND", VisualSettings.armorHudShowOffhand);
+        drawQuickToggle(g, new Rect(inspectorX + 28 + colW * 2, y, colW, 24), "HIDE EMPTY", VisualSettings.armorHudHideEmptySlots);
+        y += 29;
+        drawQuickToggle(g, new Rect(inspectorX + 10, y, colW, 24), "AUTO COLORS", VisualSettings.armorHudAutoColors);
+        drawQuickToggle(g, new Rect(inspectorX + 19 + colW, y, colW, 24), "LOW WARNINGS", VisualSettings.armorHudLowWarnings);
+        drawQuickToggle(g, new Rect(inspectorX + 28 + colW * 2, y, colW, 24), "BAR TRACK", VisualSettings.armorHudBarTrack);
+        y += 29;
+        int slotW = Math.max(1, (inspectorW - 48) / 4);
+        drawQuickToggle(g, new Rect(inspectorX + 10, y, slotW, 24), "HELMET", VisualSettings.armorHudHelmetEnabled);
+        drawQuickToggle(g, new Rect(inspectorX + 22 + slotW, y, slotW, 24), "CHEST", VisualSettings.armorHudChestEnabled);
+        drawQuickToggle(g, new Rect(inspectorX + 34 + slotW * 2, y, slotW, 24), "LEGS", VisualSettings.armorHudLeggingsEnabled);
+        drawQuickToggle(g, new Rect(inspectorX + 46 + slotW * 3, y, slotW, 24), "BOOTS", VisualSettings.armorHudBootsEnabled);
+        y += 29;
+        drawQuickToggle(g, new Rect(inspectorX + 10, y, colW, 24), "MAIN-HAND ROW", VisualSettings.armorHudMainHandEnabled);
+        drawQuickToggle(g, new Rect(inspectorX + 19 + colW, y, colW, 24), "OFFHAND ROW", VisualSettings.armorHudOffhandEnabled);
+
+        Rect layout = armorLayoutRect();
+        String layoutName = VisualSettings.armorHudVerticalLayout ? "VERTICAL" : "HORIZONTAL";
+        ApexEditorComponents.drawPill(g, font, layout.x(), layout.y(), layout.w(), layout.h(),
+                "LAYOUT  " + layoutName, false, VisualSettings.accentColor);
+        Rect numberSide = armorNumberPositionRect();
+        String side = VisualSettings.armorHudVerticalLayout
+                ? (VisualSettings.armorHudVerticalNumbersLeft ? "NUMBERS LEFT" : "NUMBERS RIGHT")
+                : (VisualSettings.armorHudHorizontalNumbersAbove ? "NUMBERS ABOVE" : "NUMBERS BELOW");
+        ApexEditorComponents.drawPill(g, font, numberSide.x(), numberSide.y(),
+                numberSide.w(), numberSide.h(), side, false, VisualSettings.accentColor);
 
         Rect reset = resetRect();
         ApexEditorComponents.drawPill(g, font, reset.x(), reset.y(),
                 reset.w(), reset.h(), "RESET ARMOR HUD", false, VisualSettings.accentColor);
-        ApexEditorComponents.drawText(g, font, "Drag the armor row anywhere on screen.",
-                reset.x() + reset.w() + 9, reset.y() + 8,
-                ApexTheme.current().textSecondary(), ApexTheme.current());
     }
 
     private void drawScoreboardInspector(GuiGraphics g, int mouseX, int mouseY) {
@@ -283,70 +312,56 @@ public final class ApexHudEditorScreen extends Screen {
             Rect rect = sliderRect(property);
             boolean hovered = ApexEditorComponents.contains(mouseX, mouseY,
                     rect.x(), rect.y(), rect.w(), rect.h());
-            ApexEditorComponents.drawSlider(g, font, "SCOREBOARD SCALE",
+            ApexEditorComponents.drawSlider(g, font, propertyLabel(property),
                     rect.x(), rect.y(), rect.w(), rect.h(), valueOf(property),
                     minOf(property), maxOf(property), VisualSettings.accentColor,
                     true, hovered);
         }
-
         Rect reset = resetRect();
         ApexEditorComponents.drawPill(g, font, reset.x(), reset.y(),
                 reset.w(), reset.h(), "RESET SCOREBOARD", false, VisualSettings.accentColor);
-        ApexEditorComponents.drawText(g, font, "Right edge stays anchored.",
+        ApexEditorComponents.drawText(g, font, "Drag the real sidebar at the right edge.",
                 reset.x() + reset.w() + 9, reset.y() + 8,
                 ApexTheme.current().textSecondary(), ApexTheme.current());
     }
 
-    private void drawScoreboardPreview(GuiGraphics g) {
+    /** Minecraft renders the actual server objective; this overlay is only an edit outline. */
+    private void drawScoreboardSelection(GuiGraphics g) {
+        Rect b = scoreboardEditBounds();
+        int color = ApexEditorComponents.withAlpha(VisualSettings.accentColor, 225);
+        g.fill(b.x(), b.y(), b.x() + b.w(), b.y() + 1, color);
+        g.fill(b.x(), b.y() + b.h() - 1, b.x() + b.w(), b.y() + b.h(), color);
+        g.fill(b.x(), b.y(), b.x() + 1, b.y() + b.h(), color);
+        g.fill(b.x() + b.w() - 1, b.y(), b.x() + b.w(), b.y() + b.h(), color);
+        String label = "LIVE SCOREBOARD  ·  DRAG TO MOVE";
+        int labelY = Math.max(3, b.y() - 14);
+        ApexEditorComponents.drawGlassSurface(g, b.x(), labelY - 2,
+                b.x() + font.width(label) + 10, labelY + 10, 4,
+                0xD50A1422, 70, 36, VisualSettings.accentColor);
+        ApexEditorComponents.drawText(g, font, label, b.x() + 5, labelY,
+                ApexTheme.current().textPrimary(), ApexTheme.current());
+    }
+
+    private Rect scoreboardEditBounds() {
         Minecraft client = Minecraft.getInstance();
         int screenWidth = client.getWindow().getGuiScaledWidth();
-        int boardWidth = 126;
-        int titleHeight = 14;
-        int rowHeight = 10;
-        String title = "SERVER";
-        String[][] rows = {
-                {"Players", "12"},
-                {"Elijoe", "8"},
-                {"Opponent", "4"},
-                {"Kills", "24"},
-                {"Wins", "5"}
-        };
-        int boardHeight = titleHeight + rows.length * rowHeight + 1;
+        int screenHeight = client.getWindow().getGuiScaledHeight();
         float scale = VisualSettings.scoreboardScale;
-
-        g.pose().pushMatrix();
-        g.pose().translate(screenWidth * (1.0f - scale), 0.0f);
-        g.pose().scale(scale, scale);
-
-        int left = screenWidth - boardWidth - 3;
-        int top = 8;
-        g.fill(left - 1, top - 1, left + boardWidth + 1,
-                top + boardHeight + 1, 0x66000000);
-        g.fill(left, top, left + boardWidth, top + titleHeight, 0x55000000);
-        g.drawString(font, title, left + (boardWidth - font.width(title)) / 2,
-                top + 3, 0xFFFFFFFF, false);
-        for (int i = 0; i < rows.length; i++) {
-            int y = top + titleHeight + i * rowHeight;
-            g.fill(left, y, left + boardWidth, y + rowHeight,
-                    (i & 1) == 0 ? 0x55000000 : 0x66000000);
-            g.drawString(font, rows[i][0], left + 3, y + 1, 0xFFEFEFEF, false);
-            int scoreWidth = font.width(rows[i][1]);
-            g.drawString(font, rows[i][1], left + boardWidth - scoreWidth - 3,
-                    y + 1, 0xFFFFFFFF, false);
-        }
-        g.pose().popMatrix();
-        ApexEditorComponents.drawText(g, font, "SAMPLE SCOREBOARD",
-                Math.max(8, screenWidth - boardWidth - 5), top + boardHeight + 7,
-                ApexTheme.current().textSecondary(), ApexTheme.current());
+        int unscaledWidth = Math.max(110, Math.min(220, screenWidth / 4));
+        int unscaledHeight = Math.max(110, Math.min(300, screenHeight / 2));
+        int left = Math.round(screenWidth * (1.0f - scale)
+                + (screenWidth - unscaledWidth - 3) * scale + VisualSettings.scoreboardX);
+        int top = Math.round((screenHeight - unscaledHeight) / 2.0f * scale + VisualSettings.scoreboardY);
+        return new Rect(left, top, Math.round(unscaledWidth * scale), Math.round(unscaledHeight * scale));
     }
 
     private Property[] activeProperties() {
-        if (editingScoreboardHud) return new Property[]{Property.SCALE};
+        if (editingScoreboardHud) return new Property[]{Property.X, Property.Y, Property.SCALE};
         if (editingArmorHud) {
-            return VisualSettings.armorHudBackground
-                    ? new Property[]{Property.X, Property.Y, Property.SCALE,
-                        Property.ARMOR_SPACING, Property.BACKGROUND_OPACITY}
-                    : new Property[]{Property.X, Property.Y, Property.SCALE, Property.ARMOR_SPACING};
+            return new Property[]{Property.X, Property.Y, Property.SCALE, Property.ARMOR_SPACING,
+                    Property.ARMOR_VERTICAL_SPACING, Property.ARMOR_ICON_SIZE,
+                    Property.ARMOR_BAR_WIDTH, Property.ARMOR_BAR_THICKNESS,
+                    Property.ARMOR_TEXT_SCALE, Property.BACKGROUND_OPACITY};
         }
         return settings().backgroundEnabled
                 ? new Property[]{Property.X, Property.Y, Property.SCALE,
@@ -355,13 +370,24 @@ public final class ApexHudEditorScreen extends Screen {
     }
 
     private String propertyLabel(Property property) {
+        if (editingScoreboardHud) return switch (property) {
+            case X -> "SCOREBOARD X OFFSET";
+            case Y -> "SCOREBOARD Y OFFSET";
+            case SCALE -> "SCOREBOARD SCALE";
+            default -> property.name();
+        };
         return switch (property) {
             case X -> "X POSITION";
             case Y -> "Y POSITION";
-            case SCALE -> "TEXT SIZE / SCALE";
+            case SCALE -> editingArmorHud ? "OVERALL SCALE" : "TEXT SIZE / SCALE";
             case OPACITY -> "TEXT OPACITY";
             case BACKGROUND_OPACITY -> "BACKGROUND OPACITY";
-            case ARMOR_SPACING -> "SLOT SPACING";
+            case ARMOR_SPACING -> "HORIZONTAL SPACING";
+            case ARMOR_VERTICAL_SPACING -> "VERTICAL SPACING";
+            case ARMOR_ICON_SIZE -> "ITEM ICON SIZE";
+            case ARMOR_BAR_WIDTH -> "DURABILITY BAR WIDTH";
+            case ARMOR_BAR_THICKNESS -> "DURABILITY BAR THICKNESS";
+            case ARMOR_TEXT_SCALE -> "DURABILITY TEXT SIZE";
         };
     }
 
@@ -398,6 +424,15 @@ public final class ApexHudEditorScreen extends Screen {
     private Rect armorNumbersRect() {
         int columnW = Math.max(1, (inspectorW - 31) / 2);
         return new Rect(inspectorX + 10, armorTogglesY() + 28, columnW, 24);
+    }
+
+    private Rect armorLayoutRect() {
+        return new Rect(inspectorX + 10, armorTogglesY() + 145, 180, 23);
+    }
+
+    private Rect armorNumberPositionRect() {
+        return new Rect(inspectorX + 198, armorTogglesY() + 145,
+                Math.max(1, inspectorW - 218), 23);
     }
 
     private Rect sectionRect(HudElementId.Section section) {
@@ -486,8 +521,8 @@ public final class ApexHudEditorScreen extends Screen {
     }
 
     private Rect resetRect() {
-        int y = editingScoreboardHud ? baseY() + SLIDER_STEP + 10
-                : editingArmorHud ? armorTogglesY() + 61 : paletteY() + 29;
+        int y = editingScoreboardHud ? baseY() + activeProperties().length * SLIDER_STEP + 10
+                : editingArmorHud ? armorTogglesY() + 174 : paletteY() + 29;
         int width = (editingArmorHud || editingScoreboardHud)
                 ? 124 : Math.min(112, Math.max(1, inspectorW - 20));
         return new Rect(inspectorX + 10, y, Math.min(width, Math.max(1, inspectorW - 20)), 24);
@@ -500,7 +535,12 @@ public final class ApexHudEditorScreen extends Screen {
 
     private double valueOf(Property property) {
         if (editingScoreboardHud) {
-            return property == Property.SCALE ? VisualSettings.scoreboardScale : 0.0;
+            return switch (property) {
+                case X -> VisualSettings.scoreboardX;
+                case Y -> VisualSettings.scoreboardY;
+                case SCALE -> VisualSettings.scoreboardScale;
+                default -> 0.0;
+            };
         }
         if (editingArmorHud) {
             return switch (property) {
@@ -515,6 +555,11 @@ public final class ApexHudEditorScreen extends Screen {
                 case SCALE -> VisualSettings.armorHudScale;
                 case ARMOR_SPACING -> VisualSettings.armorHudSpacing;
                 case BACKGROUND_OPACITY -> VisualSettings.armorHudBackgroundOpacity;
+                case ARMOR_VERTICAL_SPACING -> VisualSettings.armorHudVerticalSpacing;
+                case ARMOR_ICON_SIZE -> VisualSettings.armorHudIconSize;
+                case ARMOR_BAR_WIDTH -> VisualSettings.armorHudBarWidth;
+                case ARMOR_BAR_THICKNESS -> VisualSettings.armorHudBarThickness;
+                case ARMOR_TEXT_SCALE -> VisualSettings.armorHudTextScale;
                 default -> 0.0;
             };
         }
@@ -524,12 +569,15 @@ public final class ApexHudEditorScreen extends Screen {
             case SCALE -> settings().scale;
             case OPACITY -> settings().opacity;
             case BACKGROUND_OPACITY -> settings().backgroundOpacity;
-            case ARMOR_SPACING -> 0.0;
+            case ARMOR_SPACING, ARMOR_VERTICAL_SPACING, ARMOR_ICON_SIZE,
+                    ARMOR_BAR_WIDTH, ARMOR_BAR_THICKNESS, ARMOR_TEXT_SCALE -> 0.0;
         };
     }
 
     private double minOf(Property property) {
-        return property == Property.SCALE ? 0.5 : 0.0;
+        if (editingScoreboardHud && (property == Property.X || property == Property.Y)) return -1000.0;
+        if (property == Property.SCALE) return 0.5;
+        return 0.0;
     }
 
     private double maxOf(Property property) {
@@ -546,6 +594,11 @@ public final class ApexHudEditorScreen extends Screen {
             case SCALE -> (editingArmorHud || editingScoreboardHud) ? 2.0 : 2.5;
             case OPACITY, BACKGROUND_OPACITY -> 1.0;
             case ARMOR_SPACING -> 12.0;
+            case ARMOR_VERTICAL_SPACING -> 16.0;
+            case ARMOR_ICON_SIZE -> 24.0;
+            case ARMOR_BAR_WIDTH -> 32.0;
+            case ARMOR_BAR_THICKNESS -> 5.0;
+            case ARMOR_TEXT_SCALE -> 1.8;
         };
     }
 
@@ -557,8 +610,11 @@ public final class ApexHudEditorScreen extends Screen {
                 (mouseX - rect.x() - 9) / Math.max(1, rect.w() - 18)));
         double value = min + (max - min) * amount;
         if (editingScoreboardHud) {
-            if (property == Property.SCALE) {
-                VisualSettings.scoreboardScale = (float) value;
+            switch (property) {
+                case X -> VisualSettings.scoreboardX = (int) Math.round(value);
+                case Y -> VisualSettings.scoreboardY = (int) Math.round(value);
+                case SCALE -> VisualSettings.scoreboardScale = (float) value;
+                default -> { }
             }
             VisualSettings.sanitize();
             return;
@@ -570,6 +626,11 @@ public final class ApexHudEditorScreen extends Screen {
                 case SCALE -> VisualSettings.armorHudScale = (float) value;
                 case ARMOR_SPACING -> VisualSettings.armorHudSpacing = (int) Math.round(value);
                 case BACKGROUND_OPACITY -> VisualSettings.armorHudBackgroundOpacity = (float) value;
+                case ARMOR_VERTICAL_SPACING -> VisualSettings.armorHudVerticalSpacing = (int) Math.round(value);
+                case ARMOR_ICON_SIZE -> VisualSettings.armorHudIconSize = (int) Math.round(value);
+                case ARMOR_BAR_WIDTH -> VisualSettings.armorHudBarWidth = (int) Math.round(value);
+                case ARMOR_BAR_THICKNESS -> VisualSettings.armorHudBarThickness = (int) Math.round(value);
+                case ARMOR_TEXT_SCALE -> VisualSettings.armorHudTextScale = (float) value;
                 default -> { }
             }
             VisualSettings.sanitize();
@@ -581,7 +642,8 @@ public final class ApexHudEditorScreen extends Screen {
             case SCALE -> settings().scale = (float) value;
             case OPACITY -> settings().opacity = (float) value;
             case BACKGROUND_OPACITY -> settings().backgroundOpacity = (float) value;
-            case ARMOR_SPACING -> { }
+            case ARMOR_SPACING, ARMOR_VERTICAL_SPACING, ARMOR_ICON_SIZE, ARMOR_BAR_WIDTH,
+                    ARMOR_BAR_THICKNESS, ARMOR_TEXT_SCALE -> { }
         }
         settings().sanitize();
     }
