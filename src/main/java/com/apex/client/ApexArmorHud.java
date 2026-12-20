@@ -161,7 +161,8 @@ public final class ApexArmorHud {
         for (int i = 0; i < index; i++) if (INCLUDED[i]) order++;
         ArmorHudSlotSettings settings = piece(index);
         ItemStack stack = STACKS[index];
-        int icon = VisualSettings.armorHudIconSize;
+        int icon = settings.iconSize > 0 ? settings.iconSize : VisualSettings.armorHudIconSize;
+        boolean showItem = VisualSettings.armorHudShowItems && settings.showItemIcon;
         int textH = textHeight(client, settings);
         int barW = hasBar(settings, stack) ? effectiveBarWidth(settings) : 0;
         int barH = hasBar(settings, stack) ? effectiveBarThickness(settings) : 0;
@@ -171,7 +172,7 @@ public final class ApexArmorHud {
         int localY;
         if (VisualSettings.armorHudVerticalLayout) {
             int textW = textH > 0 ? 28 : 0;
-            int iconW = VisualSettings.armorHudShowItems ? icon : 0;
+            int iconW = showItem ? icon : 0;
             width = Math.max(barW + 4, iconW + textW + (textW > 0 && iconW > 0 ? 4 : 0));
             height = Math.max(icon, textH) + barH + VisualSettings.armorHudVerticalSpacing;
             localX = 0;
@@ -345,7 +346,8 @@ public final class ApexArmorHud {
         boolean damageable = isDamageable(stack);
         boolean showText = VisualSettings.armorHudDurabilityNumbers && settings.showDurabilityText;
         boolean showBar = VisualSettings.armorHudDurability && settings.showDurabilityBar && damageable;
-        int icon = VisualSettings.armorHudIconSize;
+        int icon = settings.iconSize > 0 ? settings.iconSize : VisualSettings.armorHudIconSize;
+        boolean showItem = VisualSettings.armorHudShowItems && settings.showItemIcon;
         int textHeight = showText ? Math.max(8,
                 Math.round(client.font.lineHeight * VisualSettings.armorHudTextScale)) : 0;
         int barWidth = showBar ? effectiveBarWidth(settings) : 0;
@@ -359,10 +361,10 @@ public final class ApexArmorHud {
             int textWidth = showText ? 28 : 0;
             int gap = textWidth > 0 && VisualSettings.armorHudShowItems ? 4 : 0;
             int iconX = VisualSettings.armorHudVerticalNumbersLeft ? textWidth + gap : 0;
-            int width = Math.max(barWidth + 4, (VisualSettings.armorHudShowItems ? icon : 0) + textWidth + gap);
+            int width = Math.max(barWidth + 4, (showItem ? icon : 0) + textWidth + gap);
             int height = Math.max(icon, textHeight) + barHeight + VisualSettings.armorHudVerticalSpacing;
             drawBackground(g, 0, 0, width, height, opacity);
-            if (VisualSettings.armorHudShowItems) {
+            if (showItem) {
                 if (stack.isEmpty()) drawEmptyIcon(g, iconX, 0, icon, opacity);
                 else drawItem(g, stack, iconX + (icon - 16) / 2, (icon - 16) / 2, icon);
             }

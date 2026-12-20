@@ -316,6 +316,12 @@ public final class ApexHudEditorScreen extends Screen {
         drawQuickToggle(g, armorArrowsToggleRect(), "ARROWS", VisualSettings.armorHudShowArrows);
 
         if (VisualSettings.armorHudIndependentPiecesEnabled && selectedArmorPiece != null) {
+            ArmorHudSlotSettings piece = VisualSettings.armorHudPiece(selectedArmorPiece);
+            int pieceY = armorTogglesY() + 145;
+            int pieceW = Math.max(1, (inspectorW - 38) / 3);
+            drawQuickToggle(g, new Rect(inspectorX + 10, pieceY, pieceW, 23), "PIECE TEXT", piece.showDurabilityText);
+            drawQuickToggle(g, new Rect(inspectorX + 19 + pieceW, pieceY, pieceW, 23), "PIECE BAR", piece.showDurabilityBar);
+            drawQuickToggle(g, new Rect(inspectorX + 28 + pieceW * 2, pieceY, pieceW, 23), "PIECE ICON", piece.showItemIcon);
             String selectedName = selectedArmorPiece.name().replace('_', ' ');
             ApexEditorComponents.drawText(g, font, "EDITING PIECE  ·  " + selectedName,
                     inspectorX + 10, armorLayoutRect().y() - 14,
@@ -397,7 +403,7 @@ public final class ApexHudEditorScreen extends Screen {
     private Property[] activeProperties() {
         if (editingScoreboardHud) return new Property[]{Property.X, Property.Y, Property.SCALE};
         if (editingArmorHud && selectedArmorPiece != null) {
-            return new Property[]{Property.X, Property.Y, Property.SCALE};
+            return new Property[]{Property.X, Property.Y, Property.SCALE, Property.ARMOR_ICON_SIZE};
         }
         if (editingArmorHud) return new Property[]{Property.X, Property.Y, Property.SCALE,
                 Property.ARMOR_SPACING, Property.ARMOR_VERTICAL_SPACING, Property.ARMOR_ICON_SIZE,
@@ -421,6 +427,7 @@ public final class ApexHudEditorScreen extends Screen {
             case X -> "COMPONENT X POSITION";
             case Y -> "COMPONENT Y POSITION";
             case SCALE -> "COMPONENT SCALE";
+            case ARMOR_ICON_SIZE -> "COMPONENT ICON SIZE";
             default -> property.name();
         };
         return switch (property) {
@@ -476,25 +483,25 @@ public final class ApexHudEditorScreen extends Screen {
 
     private Rect armorBackgroundToggleRect() {
         int half = Math.max(1, (inspectorW - 25) / 2);
-        return new Rect(inspectorX + 10, armorTogglesY() + 145, half, 23);
+        return new Rect(inspectorX + 10, armorTogglesY() + (selectedArmorPiece == null ? 145 : 174), half, 23);
     }
 
     private Rect armorArrowsToggleRect() {
         int half = Math.max(1, (inspectorW - 25) / 2);
-        return new Rect(inspectorX + 21 + half, armorTogglesY() + 145, half, 23);
+        return new Rect(inspectorX + 21 + half, armorTogglesY() + (selectedArmorPiece == null ? 145 : 174), half, 23);
     }
 
     private Rect armorLayoutRect() {
-        return new Rect(inspectorX + 10, armorTogglesY() + 174, 180, 23);
+        return new Rect(inspectorX + 10, armorTogglesY() + (selectedArmorPiece == null ? 174 : 203), 180, 23);
     }
 
     private Rect armorNumberPositionRect() {
-        return new Rect(inspectorX + 198, armorTogglesY() + 174,
+        return new Rect(inspectorX + 198, armorTogglesY() + (selectedArmorPiece == null ? 174 : 203),
                 Math.max(1, inspectorW - 218), 23);
     }
 
     private int armorColorRowY(int row) {
-        return armorTogglesY() + 203 + row * 28;
+        return armorTogglesY() + (selectedArmorPiece == null ? 203 : 232) + row * 28;
     }
 
     private void drawArmorColorPalette(GuiGraphics g, String label, int y, int selectedColor) {
@@ -676,6 +683,7 @@ public final class ApexHudEditorScreen extends Screen {
         if (editingArmorHud && selectedArmorPiece != null) {
             ArmorHudSlotSettings piece = VisualSettings.armorHudPiece(selectedArmorPiece);
             if (property == Property.SCALE) return piece.scale;
+            if (property == Property.ARMOR_ICON_SIZE) return piece.iconSize > 0 ? piece.iconSize : VisualSettings.armorHudIconSize;
             ApexArmorHud.Bounds bounds = ApexArmorHud.getSlotBounds(Minecraft.getInstance(), selectedArmorPiece);
             if (!piece.positionConfigured && bounds != null) return property == Property.X ? bounds.x() : bounds.y();
             return property == Property.X ? piece.x : piece.y;
@@ -746,7 +754,7 @@ public final class ApexHudEditorScreen extends Screen {
             case OPACITY, BACKGROUND_OPACITY -> 1.0;
             case ARMOR_SPACING -> 12.0;
             case ARMOR_VERTICAL_SPACING -> 16.0;
-            case ARMOR_ICON_SIZE -> 24.0;
+            case ARMOR_ICON_SIZE -> 32.0;
             case ARMOR_BAR_WIDTH -> 32.0;
             case ARMOR_BAR_THICKNESS -> 5.0;
             case ARMOR_TEXT_SCALE -> 1.8;
@@ -764,6 +772,8 @@ public final class ApexHudEditorScreen extends Screen {
             ArmorHudSlotSettings piece = VisualSettings.armorHudPiece(selectedArmorPiece);
             if (property == Property.SCALE) {
                 piece.scale = (float) value;
+            } else if (property == Property.ARMOR_ICON_SIZE) {
+                piece.iconSize = (int) Math.round(value);
             } else {
                 if (!piece.positionConfigured) {
                     ApexArmorHud.Bounds current = ApexArmorHud.getSlotBounds(Minecraft.getInstance(), selectedArmorPiece);
@@ -1098,6 +1108,23 @@ public final class ApexHudEditorScreen extends Screen {
     }
 
     private boolean toggleArmorSettingAt(double mx, double my) {
+        if (VisualSettings.armorHudIndependentPiecesEnabled && selectedArmorPiece != null) {
+            int py = armorTogglesY() + 145;
+            int cw = Math.max(1, (inspectorW - 38) / 3);
+            ArmorHudSlotSettings piece = VisualSettings.armorHudPiece(selectedArmorPiece);
+            Rect[] rr = {new Rect(inspectorX + 10, py, cw, 23),
+                    new Rect(inspectorX + 19 + cw, py, cw, 23),
+                    new Rect(inspectorX + 28 + cw * 2, py, cw, 23)};
+            for (int i = 0; i < rr.length; i++) {
+                Rect r = rr[i];
+                if (ApexEditorComponents.contains(mx, my, r.x(), r.y(), r.w(), r.h())) {
+                    if (i == 0) piece.showDurabilityText = !piece.showDurabilityText;
+                    else if (i == 1) piece.showDurabilityBar = !piece.showDurabilityBar;
+                    else piece.showItemIcon = !piece.showItemIcon;
+                    return true;
+                }
+            }
+        }
         int y = armorTogglesY();
         int colW = Math.max(1, (inspectorW - 38) / 3);
         Rect[][] rows = new Rect[5][];

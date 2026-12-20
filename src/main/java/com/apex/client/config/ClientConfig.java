@@ -90,6 +90,8 @@ public final class ClientConfig {
                 piece.addProperty("resolvedVerticalAnchor", settings.resolvedVerticalAnchor.name());
                 piece.addProperty("showDurabilityText", settings.showDurabilityText);
                 piece.addProperty("showDurabilityBar", settings.showDurabilityBar);
+                piece.addProperty("showItemIcon", settings.showItemIcon);
+                piece.addProperty("iconSize", settings.iconSize);
                 piece.addProperty("textColor", settings.textColor);
                 piece.addProperty("barColor", settings.barColor);
                 piece.addProperty("barWidth", settings.barWidth);
@@ -374,6 +376,8 @@ public final class ClientConfig {
                             HudAnchorMode.class, settings.resolvedVerticalAnchor);
                     settings.showDurabilityText = bool(piece, "showDurabilityText", settings.showDurabilityText);
                     settings.showDurabilityBar = bool(piece, "showDurabilityBar", settings.showDurabilityBar);
+                    settings.showItemIcon = bool(piece, "showItemIcon", settings.showItemIcon);
+                    settings.iconSize = integer(piece, "iconSize", settings.iconSize);
                     settings.textColor = integer(piece, "textColor", settings.textColor);
                     settings.barColor = integer(piece, "barColor", settings.barColor);
                     settings.barWidth = integer(piece, "barWidth", settings.barWidth);

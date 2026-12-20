@@ -14,6 +14,9 @@ public final class ArmorHudSlotSettings {
     /** False means inherit the parent Armor HUD option. */
     public boolean showDurabilityText;
     public boolean showDurabilityBar;
+    public boolean showItemIcon;
+    /** 0 inherits the global Armor HUD icon size. */
+    public int iconSize;
     /** 0 means inherit the parent color. */
     public int textColor;
     public int barColor;
@@ -34,6 +37,8 @@ public final class ArmorHudSlotSettings {
         resolvedVerticalAnchor = HudAnchorMode.START;
         showDurabilityText = true;
         showDurabilityBar = true;
+        showItemIcon = true;
+        iconSize = 0;
         textColor = 0;
         barColor = 0;
         barWidth = 0;
@@ -54,5 +59,6 @@ public final class ArmorHudSlotSettings {
         if (barColor != 0) barColor |= 0xFF000000;
         barWidth = Math.max(0, Math.min(32, barWidth));
         barThickness = Math.max(0, Math.min(5, barThickness));
+        iconSize = Math.max(0, Math.min(32, iconSize));
     }
 }
