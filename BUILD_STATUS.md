@@ -2,7 +2,7 @@
 
 - Target Minecraft: 1.21.11
 - Java: 21
-- Current version: 0.8.0
+- Current version: 0.8.1
 - Working branch: `third-person-freelook-fullbright`
 - The `main` branch is not modified by this work.
 
@@ -14,10 +14,12 @@
 - Shared GUI appearance controls for surface opacity and corner roundness.
 - Lightweight UI mode that skips decorative shadows, reduces selected animation work, and suppresses menu blur.
 - HUD editor with separate PvP and Quality-of-Life sections. PvP widgets: left/right CPS, press-reactive keystrokes, and attack-cooldown meter. QoL widgets: direction and per-piece armor durability alongside FPS, coordinates, ping, world time, and biome. Every widget supports independent drag placement, snapping, scale, opacity, custom/theme color, dynamic color, and backgrounds.
-- Editable armor HUD with draggable placement, X/Y position, scale, slot spacing, optional durability bars and percentages, slot backgrounds, and background opacity; quick switches for the full APEX HUD and armor HUD remain available inside the editor.
+- Redesigned live Armor HUD with vertical and horizontal layouts, left/right or above/below durability placement, current equipment and held-item textures, real remaining-durability numbers, smoothed bars, configurable sizing/spacing, auto warning colors, color palettes, optional offhand, independent equipment-row visibility, and direct editing/dragging.
 - Compact PvP widgets following EvergreenHUD's modular approach: small left/right CPS chips, compact keystrokes without a large heading, and a reduced attack cooldown meter.
-- Vanilla scoreboard scale editor with a live sample preview; the vanilla right edge remains anchored and the scale persists in `apex-visuals.json`.
-- Live viewmodel editor with main-hand/off-hand position and rotation settings, scale, and swing intensity.
+- Vanilla scoreboard editor scales and repositions the real live sidebar, with persistent X/Y offsets.
+- Live viewmodel editor with main-hand/off-hand position and rotation settings, scale, and configurable front/back swing speed, duration, intensity, depth, pitch, easing, and transition speed.
+- Dedicated Hit Color editor with enable toggle, RGB color, coverage/opacity/intensity, fade timings, transition smoothing, blend modes, real-time color preview, and isolated reset.
+- Separate Hit Swing Animation editor with its own reset-to-original action. Hit tint is applied in the entity render pipeline and does not alter hit detection, damage, or hitboxes.
 - Optional cosmetic aura; its vanilla render-pipeline accessor remains registered for the aura only, not for Liquid Glass.
 - Third-person Freelook and Fullbright source implementations.
 - Performance page with Competitive, Balanced, and Visuals graphics profiles; Competitive also disables blur/UI animation/cosmetic aura and lowers render load. Includes adaptive render distance, optimization-mod detection, 30-second FPS history, and current/average/low FPS plus derived frame-time readings.
@@ -31,7 +33,7 @@ Always check the GitHub Actions run for the exact latest branch commit before us
 
 - Third-person camera orbit and independent player-body direction.
 - Fullbright lightmap behavior across worlds, menus, and different lighting conditions.
-- UI appearance, mouse hit-testing, and HUD/viewmodel editor interaction at multiple GUI scales.
+- UI appearance, mouse hit-testing, armor layout rendering, real scoreboard dragging, hit-color effect and HUD/viewmodel editor interaction at multiple GUI scales.
 - VulkanMod compatibility and FPS/frame-time comparisons on a representative mod set.
 - Confirmation that visual profiles behave sensibly across different display refresh rates and hardware.
 

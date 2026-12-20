@@ -44,7 +44,7 @@ public abstract class ItemInHandRendererMixin {
 
         float timedProgress = Mth.clamp(attack * VisualSettings.swingSpeed
                 / Math.max(0.01f, VisualSettings.swingDuration), 0.0f, 1.0f);
-        // 0.5 smoothness preserves the original square-root easing curve.
+        // 1.0 smoothness selects the original square-root easing curve.
         float exponent = Mth.lerp(VisualSettings.swingSmoothness, 1.0f, 0.5f);
         float easedProgress = Mth.clamp((float) Math.pow(timedProgress, exponent)
                 * VisualSettings.swingTransitionSpeed, 0.0f, 1.0f);
