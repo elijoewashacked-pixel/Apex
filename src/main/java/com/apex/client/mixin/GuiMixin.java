@@ -3,6 +3,7 @@ package com.apex.client.mixin;
 import com.apex.client.VisualSettings;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.Gui;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -31,6 +32,26 @@ public abstract class GuiMixin {
                                                CallbackInfo ci) {
         if (VisualSettings.customCrosshairEnabled || VisualSettings.viewmodelEditorActive) {
             ci.cancel();
+        }
+    }
+
+    @Inject(method = "renderScoreboardSidebar", at = @At("HEAD"))
+    private void apex$scaleVanillaScoreboard(GuiGraphics graphics, DeltaTracker tickCounter,
+                                             CallbackInfo ci) {
+        float scale = VisualSettings.scoreboardScale;
+        if (Math.abs(scale - 1.0f) < 0.001f) return;
+
+        float screenWidth = Minecraft.getInstance().getWindow().getGuiScaledWidth();
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(screenWidth * (1.0f - scale), 0.0f);
+        graphics.pose().scale(scale, scale);
+    }
+
+    @Inject(method = "renderScoreboardSidebar", at = @At("RETURN"))
+    private void apex$restoreScoreboardMatrix(GuiGraphics graphics, DeltaTracker tickCounter,
+                                              CallbackInfo ci) {
+        if (Math.abs(VisualSettings.scoreboardScale - 1.0f) >= 0.001f) {
+            graphics.pose().popMatrix();
         }
     }
 }

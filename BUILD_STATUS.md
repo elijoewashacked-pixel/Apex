@@ -2,7 +2,7 @@
 
 - Target Minecraft: 1.21.11
 - Java: 21
-- Current version: 0.7.9
+- Current version: 0.8.0
 - Working branch: `third-person-freelook-fullbright`
 - The `main` branch is not modified by this work.
 
@@ -14,7 +14,9 @@
 - Shared GUI appearance controls for surface opacity and corner roundness.
 - Lightweight UI mode that skips decorative shadows, reduces selected animation work, and suppresses menu blur.
 - HUD editor with separate PvP and Quality-of-Life sections. PvP widgets: left/right CPS, press-reactive keystrokes, and attack-cooldown meter. QoL widgets: direction and per-piece armor durability alongside FPS, coordinates, ping, world time, and biome. Every widget supports independent drag placement, snapping, scale, opacity, custom/theme color, dynamic color, and backgrounds.
-- Editable armor HUD with draggable placement, X/Y position, scale, slot spacing, optional durability bars, slot backgrounds, and background opacity; quick switches for the full APEX HUD and armor HUD remain available inside the editor.
+- Editable armor HUD with draggable placement, X/Y position, scale, slot spacing, optional durability bars and percentages, slot backgrounds, and background opacity; quick switches for the full APEX HUD and armor HUD remain available inside the editor.
+- Compact PvP widgets following EvergreenHUD's modular approach: small left/right CPS chips, compact keystrokes without a large heading, and a reduced attack cooldown meter.
+- Vanilla scoreboard scale editor with a live sample preview; the vanilla right edge remains anchored and the scale persists in `apex-visuals.json`.
 - Live viewmodel editor with main-hand/off-hand position and rotation settings, scale, and swing intensity.
 - Optional cosmetic aura; its vanilla render-pipeline accessor remains registered for the aura only, not for Liquid Glass.
 - Third-person Freelook and Fullbright source implementations.

@@ -1708,6 +1708,7 @@ public final class ApexClientScreen extends Screen {
             VisualSettings.uiSurfaceOpacity = 0.88f;
             VisualSettings.uiCornerScale = 1.0f;
             VisualSettings.lightweightUi = false;
+            VisualSettings.scoreboardScale = 1.0f;
             VisualSettings.selfAuraEnabled = false;
             VisualSettings.selfAuraIntensity = 0.65f;
             VisualSettings.animationSpeed = 1.0f;

@@ -41,6 +41,7 @@ public final class ClientConfig {
             root.addProperty("armorHudDurabilityNumbers", VisualSettings.armorHudDurabilityNumbers);
             root.addProperty("armorHudBackground", VisualSettings.armorHudBackground);
             root.addProperty("armorHudBackgroundOpacity", VisualSettings.armorHudBackgroundOpacity);
+            root.addProperty("scoreboardScale", VisualSettings.scoreboardScale);
             root.addProperty("freelookEnabled", VisualSettings.freelookEnabled);
             root.addProperty("freelookKeyCode", VisualSettings.freelookKeyCode);
             root.addProperty("fullbrightEnabled", VisualSettings.fullbrightEnabled);
@@ -196,6 +197,7 @@ public final class ClientConfig {
             VisualSettings.armorHudDurabilityNumbers = bool(root, "armorHudDurabilityNumbers", VisualSettings.armorHudDurabilityNumbers);
             VisualSettings.armorHudBackground = bool(root, "armorHudBackground", VisualSettings.armorHudBackground);
             VisualSettings.armorHudBackgroundOpacity = decimal(root, "armorHudBackgroundOpacity", VisualSettings.armorHudBackgroundOpacity);
+            VisualSettings.scoreboardScale = decimal(root, "scoreboardScale", VisualSettings.scoreboardScale);
             VisualSettings.freelookEnabled = bool(root, "freelookEnabled", VisualSettings.freelookEnabled);
             VisualSettings.freelookKeyCode = integer(root, "freelookKeyCode", VisualSettings.freelookKeyCode);
             VisualSettings.fullbrightEnabled = bool(root, "fullbrightEnabled", VisualSettings.fullbrightEnabled);

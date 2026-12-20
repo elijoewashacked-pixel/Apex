@@ -33,6 +33,8 @@ public final class VisualSettings {
     public static boolean armorHudDurabilityNumbers = true;
     public static boolean armorHudBackground = true;
     public static float armorHudBackgroundOpacity = 0.66f;
+    /** Scale for the vanilla right-side scoreboard; 1.0 preserves vanilla size. */
+    public static float scoreboardScale = 1.0f;
     public static boolean freelookEnabled = true;
     /** GLFW key code; Left Alt by default. */
     public static int freelookKeyCode = 342;
@@ -169,6 +171,7 @@ public final class VisualSettings {
         armorHudScale = clamp(armorHudScale, 0.5f, 2.0f);
         armorHudSpacing = Math.max(0, Math.min(12, armorHudSpacing));
         armorHudBackgroundOpacity = clamp(armorHudBackgroundOpacity, 0.0f, 1.0f);
+        scoreboardScale = clamp(scoreboardScale, 0.5f, 2.0f);
         hudScale = clamp(hudScale, 0.5f, 2.5f);
         hudX = Math.max(0, Math.min(10000, hudX));
         hudY = Math.max(0, Math.min(10000, hudY));
