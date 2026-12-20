@@ -594,8 +594,11 @@ public final class ApexClientScreen extends Screen {
                 case BIOME -> hudPreviewBiomeText;
                 case DIRECTION -> "DIR  N  ·  0°";
                 case ARMOR_STATUS -> "ARMOR  --";
+                case MOUSE_TRACKER -> "MOUSE TRACKER";
                 case CPS -> "LMB  0 CPS  ·  RMB  0 CPS";
-                case KEYSTROKES -> "W  A  S  D  ·  LMB / RMB";
+                case KEYSTROKES -> "W  A  S  D  ·  MOUSE / SPRINT / SNEAK";
+                case LMB -> "LMB";
+                case RMB -> "RMB";
                 case ATTACK_COOLDOWN -> "ATTACK  100%";
             };
             drawMiniHudItem(g, id.label(), value, rowY, maxWidth, element);
@@ -821,8 +824,11 @@ public final class ApexClientScreen extends Screen {
                 addSlider(x, y, w, h, "Animation speed", VisualSettings.animationSpeed, 0.15, 2.5,
                         value -> VisualSettings.animationSpeed = (float) value);
                 y += h + gap;
-                addSlider(x, y, w, h, "Front/back swing", VisualSettings.swingIntensity, 0.0, 1.5,
-                        value -> VisualSettings.swingIntensity = (float) value);
+                addActionControl(x, y, w, h, "HIT SWING ANIMATION",
+                        () -> Minecraft.getInstance().setScreen(new ApexSwingAnimationScreen(this)));
+                y += h + gap;
+                addActionControl(x, y, w, h, "HIT COLOR SETTINGS",
+                        () -> Minecraft.getInstance().setScreen(new ApexHitColorEditorScreen(this)));
                 y += h + gap;
                 addToggle(x, y, w, h, "Freelook", VisualSettings.freelookEnabled,
                         value -> {
@@ -1709,6 +1715,11 @@ public final class ApexClientScreen extends Screen {
             VisualSettings.uiCornerScale = 1.0f;
             VisualSettings.lightweightUi = false;
             VisualSettings.scoreboardScale = 1.0f;
+            VisualSettings.scoreboardX = 0;
+            VisualSettings.scoreboardY = 0;
+            VisualSettings.resetArmorHud();
+            VisualSettings.resetHitColor();
+            VisualSettings.resetHitSwingAnimation();
             VisualSettings.selfAuraEnabled = false;
             VisualSettings.selfAuraIntensity = 0.65f;
             VisualSettings.animationSpeed = 1.0f;
