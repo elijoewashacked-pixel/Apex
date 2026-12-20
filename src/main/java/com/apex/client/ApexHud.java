@@ -15,6 +15,11 @@ public final class ApexHud {
     private static final int CLICK_CAPACITY = 128;
     private static final long CLICK_WINDOW_NANOS = 1_000_000_000L;
     private static final long CLICK_FLASH_NANOS = 180_000_000L;
+    private static final EquipmentSlot[] ARMOR_SLOTS = {
+            EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET
+    };
+    private static final String[] ARMOR_LABELS = {"H", "C", "L", "B"};
+    private static final String[] DIRECTIONS = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"};
     private static final long[] LEFT_CLICKS = new long[CLICK_CAPACITY];
     private static final long[] RIGHT_CLICKS = new long[CLICK_CAPACITY];
     private static int leftWrite, rightWrite, leftCount, rightCount;
@@ -333,8 +338,10 @@ public final class ApexHud {
         g.fill(x, y, x + 62, y + 9, fill);
         int textColor = active ? withAlpha(0xFFFFFFFF, alpha)
                 : withAlpha(0xFFE0EAF4, Math.round(alpha * 0.85f));
-        String value = label + " " + cps;
-        g.drawString(client.font, value, x + 4, y + 1, textColor, false);
+        String value = cps + " CPS";
+        g.drawString(client.font, label, x + 4, y + 1, textColor, false);
+        g.drawString(client.font, value, x + 62 - client.font.width(value) - 4,
+                y + 1, textColor, false);
     }
 
     private static void drawKeystrokes(GuiGraphics g, Minecraft client, int baseColor, int alpha) {
@@ -379,17 +386,14 @@ public final class ApexHud {
     }
 
     private static void drawArmorBars(GuiGraphics g, Minecraft client, int color, int alpha) {
-        EquipmentSlot[] slots = {EquipmentSlot.HEAD, EquipmentSlot.CHEST,
-                EquipmentSlot.LEGS, EquipmentSlot.FEET};
-        String[] labels = {"H", "C", "L", "B"};
         g.drawString(client.font, "ARMOR DURABILITY", 2, 1, withAlpha(0xFFFFFFFF, alpha), false);
-        for (int i = 0; i < slots.length; i++) {
-            ItemStack stack = client.player.getItemBySlot(slots[i]);
+        for (int i = 0; i < ARMOR_SLOTS.length; i++) {
+            ItemStack stack = client.player.getItemBySlot(ARMOR_SLOTS[i]);
             float remaining = stack.isEmpty() || !stack.isDamageableItem() || stack.getMaxDamage() <= 0
                     ? (stack.isEmpty() ? 0.0f : 1.0f)
                     : Math.max(0.0f, 1.0f - stack.getDamageValue() / (float) stack.getMaxDamage());
             int x = 2 + i * 32;
-            g.drawString(client.font, labels[i], x, 14, withAlpha(0xFFFFFFFF, alpha), false);
+            g.drawString(client.font, ARMOR_LABELS[i], x, 14, withAlpha(0xFFFFFFFF, alpha), false);
             g.fill(x + 8, 17, x + 30, 23, withAlpha(0xFF172433, Math.round(alpha * 0.78f)));
             int fill = Math.round(22 * remaining);
             if (fill > 0) {
