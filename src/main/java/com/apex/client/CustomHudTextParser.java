@@ -55,7 +55,8 @@ public final class CustomHudTextParser {
         matcher.appendTail(output);
         if (output.length() > 1024) return new ParseResult(output.substring(0, 1024), false,
                 "Expanded text is limited to 1024 characters.");
-        if (template.contains("${") && !PLACEHOLDER.matcher(template).find()) {
+        String unparsed = PLACEHOLDER.matcher(template).replaceAll("");
+        if (unparsed.contains("${")) {
             return new ParseResult(template, false, "Invalid placeholder syntax. Use ${variable.name}.");
         }
         return new ParseResult(output.toString(), true, "");
@@ -89,6 +90,8 @@ public final class CustomHudTextParser {
         if (key.equals("input.lmb_cps")) return Integer.toString(ApexHud.getLeftCps());
         if (key.equals("input.rmb_cps")) return Integer.toString(ApexHud.getRightCps());
 
+        if (client.player == null && key.startsWith("player.")) return "--";
+        if (client.player == null && key.startsWith("world.")) return "--";
         if (client.player == null) return null;
         var player = client.player;
         var velocity = player.getDeltaMovement();
@@ -123,31 +126,112 @@ public final class CustomHudTextParser {
         };
     }
 
-    /** Supported modifiers: upper, lower, round:N, floor, ceil, abs, percent, fallback:TEXT. */
+    /**
+     * Safe modifiers: upper, lower, title, trim, truncate:N, padleft:N, padright:N,
+     * round:N, floor, ceil, abs, sqrt, sign, percent, add:N, sub:N, mul:N, div:N,
+     * mod:N, pow:N, min:N, max:N, clamp:MIN:MAX, fallback:TEXT and if:OP:VALUE:TRUE:FALSE.
+     */
     private static String applyModifier(String value, String modifier) {
-        return switch (modifier) {
-            case "upper" -> value.toUpperCase(Locale.ROOT);
-            case "lower" -> value.toLowerCase(Locale.ROOT);
-            case "floor" -> number(value, Math::floor);
-            case "ceil" -> number(value, Math::ceil);
-            case "abs" -> number(value, Math::abs);
-            case "percent" -> number(value, n -> n * 100.0) + "%";
-            default -> {
-                if (modifier.startsWith("round:")) {
-                    try {
-                        int places = Integer.parseInt(modifier.substring(6));
-                        if (places < 0 || places > 4) yield null;
+        if (modifier.equals("upper")) return value.toUpperCase(Locale.ROOT);
+        if (modifier.equals("lower")) return value.toLowerCase(Locale.ROOT);
+        if (modifier.equals("title")) return titleCase(value);
+        if (modifier.equals("trim")) return value.trim();
+        if (modifier.equals("floor")) return number(value, Math::floor);
+        if (modifier.equals("ceil")) return number(value, Math::ceil);
+        if (modifier.equals("abs")) return number(value, Math::abs);
+        if (modifier.equals("sqrt")) return number(value, Math::sqrt);
+        if (modifier.equals("sign")) return number(value, Math::signum);
+        if (modifier.equals("percent")) return number(value, n -> n * 100.0) + "%";
+
+        String[] parts = modifier.split(":", -1);
+        if (parts.length == 2) {
+            try {
+                switch (parts[0]) {
+                    case "round" -> {
+                        int places = Integer.parseInt(parts[1]);
+                        if (places < 0 || places > 4) return null;
                         double factor = Math.pow(10.0, places);
-                        yield number(value, n -> Math.round(n * factor) / factor);
-                    } catch (NumberFormatException exception) {
-                        yield null;
+                        return number(value, n -> Math.round(n * factor) / factor);
+                    }
+                    case "truncate" -> {
+                        int length = Integer.parseInt(parts[1]);
+                        if (length < 0 || length > 512) return null;
+                        return value.length() <= length ? value : value.substring(0, length);
+                    }
+                    case "padleft", "padright" -> {
+                        int length = Integer.parseInt(parts[1]);
+                        if (length < 0 || length > 64) return null;
+                        StringBuilder out = new StringBuilder(value);
+                        while (out.length() < length) {
+                            if (parts[0].equals("padleft")) out.insert(0, ' ');
+                            else out.append(' ');
+                        }
+                        return out.toString();
+                    }
+                    case "fallback" -> { return value.isBlank() || value.equals("--") ? parts[1] : value; }
+                    default -> {
+                        double operand = Double.parseDouble(parts[1]);
+                        return switch (parts[0]) {
+                            case "add" -> number(value, n -> n + operand);
+                            case "sub" -> number(value, n -> n - operand);
+                            case "mul" -> number(value, n -> n * operand);
+                            case "div" -> operand == 0.0 ? null : number(value, n -> n / operand);
+                            case "mod" -> operand == 0.0 ? null : number(value, n -> n % operand);
+                            case "pow" -> number(value, n -> Math.pow(n, operand));
+                            case "min" -> number(value, n -> Math.min(n, operand));
+                            case "max" -> number(value, n -> Math.max(n, operand));
+                            default -> null;
+                        };
                     }
                 }
-                if (modifier.startsWith("fallback:")) yield value.isBlank() || value.equals("--")
-                        ? modifier.substring(9) : value;
-                yield null;
+            } catch (NumberFormatException exception) {
+                return null;
             }
-        };
+        }
+        if (parts.length == 3 && parts[0].equals("clamp")) {
+            try {
+                double min = Double.parseDouble(parts[1]);
+                double max = Double.parseDouble(parts[2]);
+                if (min > max) return null;
+                return number(value, n -> Math.max(min, Math.min(max, n)));
+            } catch (NumberFormatException exception) { return null; }
+        }
+        if (parts.length == 5 && parts[0].equals("if")) {
+            try {
+                double actual = Double.parseDouble(value);
+                double expected = Double.parseDouble(parts[2]);
+                boolean matched = switch (parts[1]) {
+                    case "gt" -> actual > expected;
+                    case "gte" -> actual >= expected;
+                    case "lt" -> actual < expected;
+                    case "lte" -> actual <= expected;
+                    case "eq" -> actual == expected;
+                    case "ne" -> actual != expected;
+                    default -> false;
+                };
+                if (!ListSupport.isComparison(parts[1])) return null;
+                return (matched ? parts[3] : parts[4]).replace('_', ' ');
+            } catch (NumberFormatException exception) { return null; }
+        }
+        return null;
+    }
+
+    private static String titleCase(String value) {
+        String[] words = value.toLowerCase(Locale.ROOT).split(" ");
+        StringBuilder result = new StringBuilder();
+        for (String word : words) {
+            if (!result.isEmpty()) result.append(' ');
+            if (!word.isEmpty()) result.append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));
+        }
+        return result.toString();
+    }
+
+    private static final class ListSupport {
+        private ListSupport() {}
+        static boolean isComparison(String op) {
+            return op.equals("gt") || op.equals("gte") || op.equals("lt")
+                    || op.equals("lte") || op.equals("eq") || op.equals("ne");
+        }
     }
 
     private interface NumberOperation { double apply(double value); }
