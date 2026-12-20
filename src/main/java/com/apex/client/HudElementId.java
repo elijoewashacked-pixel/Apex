@@ -23,7 +23,14 @@ public enum HudElementId {
     WEATHER("weather", "WEATHER", 14, 274, false, Section.QUALITY_OF_LIFE),
     SPEED("speed", "SPEED", 14, 294, false, Section.QUALITY_OF_LIFE),
     PITCH("pitch", "PITCH", 14, 314, false, Section.QUALITY_OF_LIFE),
-    NETHER_COORDINATES("netherCoordinates", "NETHER COORDINATES", 14, 334, false, Section.QUALITY_OF_LIFE);
+    NETHER_COORDINATES("netherCoordinates", "NETHER COORDINATES", 14, 334, false, Section.QUALITY_OF_LIFE),
+    REAL_CLOCK("realClock", "REAL-WORLD CLOCK", 14, 354, false, Section.QUALITY_OF_LIFE),
+    PLAYTIME("playtime", "PLAYTIME", 14, 374, false, Section.QUALITY_OF_LIFE),
+    SERVER_ADDRESS("serverAddress", "SERVER ADDRESS", 14, 394, false, Section.QUALITY_OF_LIFE),
+    POTION_EFFECTS("potionEffects", "POTION EFFECTS", 14, 414, false, Section.QUALITY_OF_LIFE),
+    INVENTORY_STATUS("inventoryStatus", "INVENTORY STATUS", 14, 434, false, Section.QUALITY_OF_LIFE),
+    SPRINT_STATUS("sprintStatus", "SPRINT STATUS", 14, 454, false, Section.QUALITY_OF_LIFE),
+    SNEAK_STATUS("sneakStatus", "SNEAK STATUS", 14, 474, false, Section.QUALITY_OF_LIFE);
 
     public enum Section {
         PVP("PVP HUD"), QUALITY_OF_LIFE("QUALITY OF LIFE");

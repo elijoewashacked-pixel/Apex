@@ -12,6 +12,9 @@ import net.minecraft.world.level.LightLayer;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.EnumMap;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import net.minecraft.world.effect.MobEffectInstance;
 
 public final class ApexHud {
     private static final EnumMap<HudElementId, Float> VISIBILITY = new EnumMap<>(HudElementId.class);
@@ -51,6 +54,14 @@ public final class ApexHud {
     private static String cachedSpeedLine = "SPEED  --";
     private static String cachedPitchLine = "PITCH  --";
     private static String cachedNetherCoordinatesLine = "NETHER  --";
+    private static String cachedRealClockLine = "CLOCK  --:--";
+    private static String cachedPlaytimeLine = "PLAYTIME  --";
+    private static String cachedServerAddressLine = "SERVER  --";
+    private static String cachedPotionEffectsLine = "EFFECTS  NONE";
+    private static String cachedInventoryStatusLine = "INVENTORY  --";
+    private static String cachedSprintStatusLine = "SPRINT  --";
+    private static String cachedSneakStatusLine = "SNEAK  --";
+    private static long playSessionStartNanos;
 
     static {
         for (HudElementId id : HudElementId.values()) VISIBILITY.put(id, 0.0f);
@@ -298,6 +309,71 @@ public final class ApexHud {
                 cachedNetherCoordinatesLine = "NETHER  N/A";
             }
         }
+        if (needsTelemetry(HudElementId.REAL_CLOCK, selectedForPreview)) {
+            cachedRealClockLine = "CLOCK  " + LocalTime.now()
+                    .format(DateTimeFormatter.ofPattern("HH:mm:ss", java.util.Locale.ROOT));
+        }
+        if (needsTelemetry(HudElementId.PLAYTIME, selectedForPreview)) {
+            if (client.level == null || client.player == null) {
+                playSessionStartNanos = 0L;
+                cachedPlaytimeLine = "PLAYTIME  --";
+            } else {
+                if (playSessionStartNanos == 0L) playSessionStartNanos = now;
+                long totalSeconds = Math.max(0L, (now - playSessionStartNanos) / 1_000_000_000L);
+                long hours = totalSeconds / 3600L;
+                long minutes = (totalSeconds / 60L) % 60L;
+                long seconds = totalSeconds % 60L;
+                cachedPlaytimeLine = hours > 0
+                        ? String.format(java.util.Locale.ROOT, "PLAYTIME  %d:%02d:%02d", hours, minutes, seconds)
+                        : String.format(java.util.Locale.ROOT, "PLAYTIME  %02d:%02d", minutes, seconds);
+            }
+        }
+        if (needsTelemetry(HudElementId.SERVER_ADDRESS, selectedForPreview)) {
+            var server = client.getCurrentServer();
+            if (server != null && server.ip != null && !server.ip.isBlank()) {
+                cachedServerAddressLine = "SERVER  " + server.ip;
+            } else {
+                cachedServerAddressLine = client.player == null ? "SERVER  --" : "SERVER  SINGLEPLAYER";
+            }
+        }
+        if (needsTelemetry(HudElementId.POTION_EFFECTS, selectedForPreview)) {
+            var effects = client.player.getActiveEffects();
+            if (effects.isEmpty()) {
+                cachedPotionEffectsLine = "EFFECTS  NONE";
+            } else {
+                StringBuilder summary = new StringBuilder("EFFECTS  ");
+                int shown = 0;
+                for (MobEffectInstance effect : effects) {
+                    if (shown >= 2) break;
+                    if (shown > 0) summary.append("  ·  ");
+                    summary.append(effect.getEffect().value().getDisplayName().getString());
+                    summary.append(' ');
+                    int seconds = Math.max(0, effect.getDuration() / 20);
+                    summary.append(seconds / 60).append(':').append(twoDigits(seconds % 60));
+                    shown++;
+                }
+                if (effects.size() > shown) summary.append("  +").append(effects.size() - shown);
+                cachedPotionEffectsLine = summary.toString();
+            }
+        }
+        if (needsTelemetry(HudElementId.INVENTORY_STATUS, selectedForPreview)) {
+            var inventory = client.player.getInventory();
+            boolean hasFreeSlot = false;
+            int limit = Math.min(36, inventory.getContainerSize());
+            for (int slot = 0; slot < limit; slot++) {
+                if (inventory.getItem(slot).isEmpty()) {
+                    hasFreeSlot = true;
+                    break;
+                }
+            }
+            cachedInventoryStatusLine = hasFreeSlot ? "INVENTORY  SPACE AVAILABLE" : "INVENTORY  FULL";
+        }
+        if (needsTelemetry(HudElementId.SPRINT_STATUS, selectedForPreview)) {
+            cachedSprintStatusLine = client.player.isSprinting() ? "SPRINT  ON" : "SPRINT  OFF";
+        }
+        if (needsTelemetry(HudElementId.SNEAK_STATUS, selectedForPreview)) {
+            cachedSneakStatusLine = client.player.isShiftKeyDown() ? "SNEAK  ON" : "SNEAK  OFF";
+        }
         lastTextUpdateNanos = now;
     }
 
@@ -337,6 +413,13 @@ public final class ApexHud {
             case SPEED -> cachedSpeedLine;
             case PITCH -> cachedPitchLine;
             case NETHER_COORDINATES -> cachedNetherCoordinatesLine;
+            case REAL_CLOCK -> cachedRealClockLine;
+            case PLAYTIME -> cachedPlaytimeLine;
+            case SERVER_ADDRESS -> cachedServerAddressLine;
+            case POTION_EFFECTS -> cachedPotionEffectsLine;
+            case INVENTORY_STATUS -> cachedInventoryStatusLine;
+            case SPRINT_STATUS -> cachedSprintStatusLine;
+            case SNEAK_STATUS -> cachedSneakStatusLine;
         };
     }
 
