@@ -610,6 +610,13 @@ public final class ApexClientScreen extends Screen {
                 case LMB -> "LMB";
                 case RMB -> "RMB";
                 case ATTACK_COOLDOWN -> "ATTACK  100%";
+                case REAL_CLOCK -> "CLOCK  12:34:56";
+                case PLAYTIME -> "PLAYTIME  00:12";
+                case SERVER_ADDRESS -> "SERVER  example.net";
+                case POTION_EFFECTS -> "EFFECTS  SPEED  1:20";
+                case INVENTORY_STATUS -> "INVENTORY  SPACE AVAILABLE";
+                case SPRINT_STATUS -> "SPRINT  OFF";
+                case SNEAK_STATUS -> "SNEAK  OFF";
             };
             drawMiniHudItem(g, id.label(), value, rowY, maxWidth, element);
             rowY += 16;
