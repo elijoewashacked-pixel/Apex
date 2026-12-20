@@ -1069,7 +1069,7 @@ public final class ApexHudEditorScreen extends Screen {
         if (ApexEditorComponents.contains(mx, my, armorHudRect().x(), armorHudRect().y(),
                 armorHudRect().w(), armorHudRect().h())) {
             VisualSettings.armorHudEnabled = !VisualSettings.armorHudEnabled;
-            ClientConfig.save();
+            commitEdit();
             return true;
         }
         Rect scoreboard = scoreboardRect();
@@ -1088,14 +1088,14 @@ public final class ApexHudEditorScreen extends Screen {
         if (ApexEditorComponents.contains(mx, my, pvpSection.x(), pvpSection.y(),
                 pvpSection.w(), pvpSection.h())) {
             selectSection(HudElementId.Section.PVP);
-            ClientConfig.save();
+            commitEdit();
             return true;
         }
         Rect qolSection = sectionRect(HudElementId.Section.QUALITY_OF_LIFE);
         if (ApexEditorComponents.contains(mx, my, qolSection.x(), qolSection.y(),
                 qolSection.w(), qolSection.h())) {
             selectSection(HudElementId.Section.QUALITY_OF_LIFE);
-            ClientConfig.save();
+            commitEdit();
             return true;
         }
         if (ApexEditorComponents.contains(mx, my, modeRect().x(), modeRect().y(),
@@ -1119,7 +1119,7 @@ public final class ApexHudEditorScreen extends Screen {
                     VisualSettings.scoreboardX = 0;
                     VisualSettings.scoreboardY = 0;
                     VisualSettings.sanitize();
-                    ClientConfig.save();
+                    commitEdit();
                     updateContentHeight();
                     return true;
                 }
@@ -1139,18 +1139,18 @@ public final class ApexHudEditorScreen extends Screen {
                 if (ApexEditorComponents.contains(mx, my, armorEnabled.x(), armorEnabled.y(),
                         armorEnabled.w(), armorEnabled.h())) {
                     VisualSettings.armorHudEnabled = !VisualSettings.armorHudEnabled;
-                    ClientConfig.save();
+                    commitEdit();
                     return true;
                 }
                 if (toggleArmorSettingAt(mx, my)) {
-                    ClientConfig.save();
+                    commitEdit();
                     updateContentHeight();
                     return true;
                 }
                 if (ApexEditorComponents.contains(mx, my, armorLayoutRect().x(),
                         armorLayoutRect().y(), armorLayoutRect().w(), armorLayoutRect().h())) {
                     VisualSettings.armorHudVerticalLayout = !VisualSettings.armorHudVerticalLayout;
-                    ClientConfig.save();
+                    commitEdit();
                     updateContentHeight();
                     return true;
                 }
@@ -1161,18 +1161,18 @@ public final class ApexHudEditorScreen extends Screen {
                     } else {
                         VisualSettings.armorHudHorizontalNumbersAbove = !VisualSettings.armorHudHorizontalNumbersAbove;
                     }
-                    ClientConfig.save();
+                    commitEdit();
                     return true;
                 }
                 if (clickArmorColorPalette(mx, my)) {
-                    ClientConfig.save();
+                    commitEdit();
                     return true;
                 }
                 Rect armorReset = resetRect();
                 if (ApexEditorComponents.contains(mx, my, armorReset.x(), armorReset.y(),
                         armorReset.w(), armorReset.h())) {
                     VisualSettings.resetArmorHud();
-                    ClientConfig.save();
+                    commitEdit();
                     updateContentHeight();
                     return true;
                 }
@@ -1196,14 +1196,14 @@ public final class ApexHudEditorScreen extends Screen {
                 } else {
                     toggle(Toggle.ENABLED);
                 }
-                ClientConfig.save();
+                commitEdit();
                 return true;
             }
             for (Toggle t : new Toggle[]{Toggle.BACKGROUND, Toggle.THEME, Toggle.DYNAMIC, Toggle.FADE}) {
                 Rect rect = toggleRect(t);
                 if (ApexEditorComponents.contains(mx, my, rect.x(), rect.y(), rect.w(), rect.h())) {
                     toggle(t);
-                    ClientConfig.save();
+                    commitEdit();
                     return true;
                 }
             }
@@ -1212,20 +1212,20 @@ public final class ApexHudEditorScreen extends Screen {
             if (ApexEditorComponents.contains(mx, my, horizontalAnchor.x(), horizontalAnchor.y(),
                     horizontalAnchor.w(), horizontalAnchor.h())) {
                 cycleHorizontalAnchor();
-                ClientConfig.save();
+                commitEdit();
                 return true;
             }
             Rect verticalAnchor = verticalAnchorRect();
             if (ApexEditorComponents.contains(mx, my, verticalAnchor.x(), verticalAnchor.y(),
                     verticalAnchor.w(), verticalAnchor.h())) {
                 cycleVerticalAnchor();
-                ClientConfig.save();
+                commitEdit();
                 return true;
             }
             Rect reset = resetRect();
             if (ApexEditorComponents.contains(mx, my, reset.x(), reset.y(), reset.w(), reset.h())) {
                 settings().reset(selected);
-                ClientConfig.save();
+                commitEdit();
                 updateContentHeight();
                 return true;
             }
@@ -1238,7 +1238,7 @@ public final class ApexHudEditorScreen extends Screen {
                 if (ApexEditorComponents.contains(mx, my, x, y, cellW, 20)) {
                     settings().textColor = COLORS[i];
                     settings().useThemeColor = false;
-                    ClientConfig.save();
+                    commitEdit();
                     return true;
                 }
             }
@@ -1309,7 +1309,7 @@ public final class ApexHudEditorScreen extends Screen {
             draggingProperty = null;
             guideX = -1;
             guideY = -1;
-            ClientConfig.save();
+            commitEdit();
             return true;
         }
         return super.mouseReleased(event);
@@ -1423,7 +1423,7 @@ public final class ApexHudEditorScreen extends Screen {
         guideY = -1;
         VisualSettings.hudEditorActive = false;
         restoreGuiState();
-        ClientConfig.save();
+        commitEdit();
         Minecraft.getInstance().setScreen(parent);
     }
 
