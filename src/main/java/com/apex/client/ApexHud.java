@@ -335,7 +335,10 @@ public final class ApexHud {
                                     int x, int y, boolean active, int color, int alpha) {
         int fill = active ? withAlpha(color, Math.round(alpha * 0.82f))
                 : withAlpha(0xFF172433, Math.round(alpha * 0.82f));
-        g.fill(x, y, x + 62, y + 9, fill);
+        com.apex.client.gui.ApexEditorComponents.drawRounded(g, x, y, x + 62, y + 10, 4, fill);
+        if (active) {
+            g.fill(x + 5, y + 1, x + 57, y + 2, withAlpha(0xFFFFFFFF, Math.round(alpha * 0.34f)));
+        }
         int textColor = active ? withAlpha(0xFFFFFFFF, alpha)
                 : withAlpha(0xFFE0EAF4, Math.round(alpha * 0.85f));
         String value = cps + " CPS";
@@ -365,8 +368,11 @@ public final class ApexHud {
                 : withAlpha(0xFF172433, Math.round(alpha * 0.82f));
         int rim = down ? withAlpha(activeColor, Math.round(alpha * 0.95f))
                 : withAlpha(0xFF8495A8, Math.round(alpha * 0.38f));
-        g.fill(x, y, x + 22, y + 15, fill);
-        g.fill(x, y, x + 22, y + 1, rim);
+        com.apex.client.gui.ApexEditorComponents.drawRounded(g, x, y, x + 22, y + 15, 4, fill);
+        com.apex.client.gui.ApexEditorComponents.drawRounded(g, x, y, x + 22, y + 2, 4, rim);
+        if (down) {
+            g.fill(x + 5, y + 2, x + 17, y + 3, withAlpha(0xFFFFFFFF, Math.round(alpha * 0.30f)));
+        }
         int text = down ? withAlpha(0xFFFFFFFF, alpha) : withAlpha(0xFFE0EAF4, Math.round(alpha * 0.78f));
         int labelWidth = client.font.width(label);
         g.drawString(client.font, label, x + Math.max(1, (22 - labelWidth) / 2),
@@ -380,9 +386,11 @@ public final class ApexHud {
         String value = percent + "%";
         g.drawString(client.font, value, 110 - client.font.width(value), 1,
                 withAlpha(color, alpha), false);
-        g.fill(2, 15, 110, 21, withAlpha(0xFF172433, Math.round(alpha * 0.78f)));
+        com.apex.client.gui.ApexEditorComponents.drawRounded(g, 2, 15, 110, 22, 3,
+                withAlpha(0xFF172433, Math.round(alpha * 0.78f)));
         int fill = Math.round(108 * progress);
-        if (fill > 0) g.fill(2, 15, 2 + fill, 21, withAlpha(color, alpha));
+        if (fill > 0) com.apex.client.gui.ApexEditorComponents.drawRounded(g, 2, 15,
+                2 + fill, 22, 3, withAlpha(color, alpha));
     }
 
     private static void drawArmorBars(GuiGraphics g, Minecraft client, int color, int alpha) {
@@ -394,12 +402,14 @@ public final class ApexHud {
                     : Math.max(0.0f, 1.0f - stack.getDamageValue() / (float) stack.getMaxDamage());
             int x = 2 + i * 32;
             g.drawString(client.font, ARMOR_LABELS[i], x, 14, withAlpha(0xFFFFFFFF, alpha), false);
-            g.fill(x + 8, 17, x + 30, 23, withAlpha(0xFF172433, Math.round(alpha * 0.78f)));
+            com.apex.client.gui.ApexEditorComponents.drawRounded(g, x + 8, 17, x + 30, 23, 3,
+                    withAlpha(0xFF172433, Math.round(alpha * 0.78f)));
             int fill = Math.round(22 * remaining);
             if (fill > 0) {
                 int barColor = remaining > 0.5f ? color : remaining > 0.2f
                         ? 0xFFFFC857 : 0xFFFF6262;
-                g.fill(x + 8, 17, x + 8 + fill, 23, withAlpha(barColor, alpha));
+                com.apex.client.gui.ApexEditorComponents.drawRounded(g, x + 8, 17,
+                        x + 8 + fill, 23, 3, withAlpha(barColor, alpha));
             }
         }
     }
