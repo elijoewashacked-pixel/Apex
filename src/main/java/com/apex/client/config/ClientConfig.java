@@ -6,6 +6,7 @@ import com.apex.client.ArmorHudSlotId;
 import com.apex.client.ArmorHudSlotSettings;
 import com.apex.client.HudElementSettings;
 import com.apex.client.HudAnchorMode;
+import com.apex.client.CustomHudRegistry;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
@@ -21,7 +22,7 @@ import java.nio.file.AtomicMoveNotSupportedException;
 
 public final class ClientConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final int CURRENT_CONFIG_VERSION = 4;
+    private static final int CURRENT_CONFIG_VERSION = 5;
     private static final Path CONFIG_DIR = Minecraft.getInstance().gameDirectory.toPath().resolve("config");
     private static final Path FILE = CONFIG_DIR.resolve("apex-visuals.json");
     private static final Path PRESET_DIR = CONFIG_DIR.resolve("apex-presets");
@@ -138,6 +139,7 @@ public final class ClientConfig {
                 hudElements.add(id.configKey(), element);
             }
             root.add("hudElements", hudElements);
+            root.add("customHudModules", CustomHudRegistry.toJson());
 
             root.addProperty("customCrosshairEnabled", VisualSettings.customCrosshairEnabled);
             root.addProperty("crosshairStyle", VisualSettings.crosshairStyle);
@@ -394,6 +396,11 @@ public final class ClientConfig {
             VisualSettings.hudShowPing = bool(root, "hudShowPing", VisualSettings.hudShowPing);
             VisualSettings.hudShowWorldTime = bool(root, "hudShowWorldTime", VisualSettings.hudShowWorldTime);
             VisualSettings.hudShowBiome = bool(root, "hudShowBiome", VisualSettings.hudShowBiome);
+            if (root.has("customHudModules") && root.get("customHudModules").isJsonArray()) {
+                CustomHudRegistry.loadFrom(root.getAsJsonArray("customHudModules"));
+            } else {
+                CustomHudRegistry.loadFrom(null);
+            }
             VisualSettings.customCrosshairEnabled = bool(root, "customCrosshairEnabled", VisualSettings.customCrosshairEnabled);
             VisualSettings.crosshairStyle = integer(root, "crosshairStyle", VisualSettings.crosshairStyle);
             VisualSettings.crosshairSize = decimal(root, "crosshairSize", VisualSettings.crosshairSize);

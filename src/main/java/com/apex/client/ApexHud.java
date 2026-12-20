@@ -388,6 +388,9 @@ public final class ApexHud {
         return Math.round(remaining * 100.0f / stack.getMaxDamage()) + "%";
     }
 
+    public static int getLeftCps() { return cachedLeftCps; }
+    public static int getRightCps() { return cachedRightCps; }
+
     public static String textFor(HudElementId id) {
         return switch (id) {
             case FPS -> cachedFpsLine;

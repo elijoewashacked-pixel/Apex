@@ -31,6 +31,7 @@ public final class ApexClient implements ClientModInitializer {
         ApexFullbright.register(category);
         ApexHud.register();
         ApexArmorHud.register();
+        CustomHudRegistry.register();
         ApexCrosshair.register();
         ApexSelfAura.register();
         ClientTickEvents.END_CLIENT_TICK.register(ApexClient::onClientTick);
