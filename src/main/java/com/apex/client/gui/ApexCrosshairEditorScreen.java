@@ -24,17 +24,25 @@ public final class ApexCrosshairEditorScreen extends Screen {
     };
     private static final int MAX_HISTORY = 64;
     private record Rect(int x, int y, int w, int h) {}
+    private record PixelSnapshot(int[] colors, float scale, float opacity,
+                                 int brushColor, boolean pixelMode, boolean enabled) {
+        private PixelSnapshot {
+            colors = colors.clone();
+        }
+    }
+    private enum Slider { NONE, SCALE, OPACITY }
 
     private final Screen parent;
     private final String initialSnapshot;
-    private final Deque<int[]> undo = new ArrayDeque<>();
-    private final Deque<int[]> redo = new ArrayDeque<>();
+    private final Deque<PixelSnapshot> undo = new ArrayDeque<>();
+    private final Deque<PixelSnapshot> redo = new ArrayDeque<>();
     private int panelX, panelY, panelW, panelH;
     private int gridX, gridY, cellSize, previewX, previewY;
     private Rect clearRect, resetRect, saveRect, cancelRect;
     private Rect scaleRect, opacityRect;
-    private int[] strokeStart;
+    private PixelSnapshot strokeStart;
     private boolean strokeChanged;
+    private Slider draggingSlider = Slider.NONE;
 
     public ApexCrosshairEditorScreen(Screen parent) {
         super(Component.literal("Apex Pixel Crosshair"));
@@ -162,41 +170,81 @@ public final class ApexCrosshairEditorScreen extends Screen {
         }
     }
 
+    private PixelSnapshot snapshot() {
+        return new PixelSnapshot(VisualSettings.crosshairPixelColors,
+                VisualSettings.crosshairPixelScale, VisualSettings.crosshairPixelOpacity,
+                VisualSettings.crosshairPixelBrushColor, VisualSettings.crosshairPixelMode,
+                VisualSettings.customCrosshairEnabled);
+    }
+
+    private void restore(PixelSnapshot state) {
+        VisualSettings.crosshairPixelColors = state.colors().clone();
+        VisualSettings.crosshairPixelScale = state.scale();
+        VisualSettings.crosshairPixelOpacity = state.opacity();
+        VisualSettings.crosshairPixelBrushColor = state.brushColor();
+        VisualSettings.crosshairPixelMode = state.pixelMode();
+        VisualSettings.customCrosshairEnabled = state.enabled();
+        VisualSettings.sanitize();
+    }
+
+    private void pushUndo(PixelSnapshot previous) {
+        undo.addLast(previous);
+        while (undo.size() > MAX_HISTORY) undo.removeFirst();
+        redo.clear();
+    }
+
     private void beginStroke() {
-        strokeStart = VisualSettings.crosshairPixelColors.clone();
+        strokeStart = snapshot();
         strokeChanged = false;
     }
 
     private void finishStroke() {
         if (strokeStart != null && strokeChanged) {
-            undo.addLast(strokeStart);
-            while (undo.size() > MAX_HISTORY) undo.removeFirst();
-            redo.clear();
+            pushUndo(strokeStart);
             ClientConfig.save();
         }
         strokeStart = null;
         strokeChanged = false;
     }
 
+    private void beginSlider(Slider slider) {
+        draggingSlider = slider;
+        strokeStart = snapshot();
+        strokeChanged = false;
+    }
+
+    private void finishSlider() {
+        if (draggingSlider == Slider.NONE) return;
+        if (strokeChanged && strokeStart != null) pushUndo(strokeStart);
+        draggingSlider = Slider.NONE;
+        strokeStart = null;
+        strokeChanged = false;
+        ClientConfig.save();
+    }
+
     private void undoEdit() {
         if (undo.isEmpty()) return;
-        redo.addLast(VisualSettings.crosshairPixelColors.clone());
-        VisualSettings.crosshairPixelColors = undo.removeLast();
+        redo.addLast(snapshot());
+        restore(undo.removeLast());
         ClientConfig.save();
     }
 
     private void redoEdit() {
         if (redo.isEmpty()) return;
-        undo.addLast(VisualSettings.crosshairPixelColors.clone());
-        VisualSettings.crosshairPixelColors = redo.removeLast();
+        pushUndo(snapshot());
+        restore(redo.removeLast());
         ClientConfig.save();
     }
 
     private void updateSlider(Rect rect, boolean scale, double mouseX) {
         double amount = Math.max(0.0, Math.min(1.0,
                 (mouseX - rect.x() - 9.0) / Math.max(1.0, rect.w() - 18.0)));
+        float previousScale = VisualSettings.crosshairPixelScale;
+        float previousOpacity = VisualSettings.crosshairPixelOpacity;
         if (scale) VisualSettings.crosshairPixelScale = (float) (1.0 + amount * 5.0);
         else VisualSettings.crosshairPixelOpacity = (float) amount;
+        strokeChanged |= previousScale != VisualSettings.crosshairPixelScale
+                || previousOpacity != VisualSettings.crosshairPixelOpacity;
         VisualSettings.sanitize();
     }
 
@@ -213,12 +261,14 @@ public final class ApexCrosshairEditorScreen extends Screen {
         double mx = event.x(), my = event.y();
         if (contains(mx, my, cancelRect)) {
             finishStroke();
+            finishSlider();
             ClientConfig.restoreSnapshot(initialSnapshot);
             Minecraft.getInstance().setScreen(parent);
             return true;
         }
         if (contains(mx, my, saveRect)) {
             finishStroke();
+            finishSlider();
             VisualSettings.customCrosshairEnabled = true;
             VisualSettings.crosshairPixelMode = true;
             ClientConfig.save();
@@ -247,19 +297,20 @@ public final class ApexCrosshairEditorScreen extends Screen {
             int y = panelY + 244 + row * (swatchH + 8);
             if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT
                     && contains(mx, my, new Rect(x, y, swatchW, swatchH))) {
+                pushUndo(snapshot());
                 VisualSettings.crosshairPixelBrushColor = PALETTE[i];
                 ClientConfig.save();
                 return true;
             }
         }
         if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && contains(mx, my, scaleRect)) {
+            beginSlider(Slider.SCALE);
             updateSlider(scaleRect, true, mx);
-            ClientConfig.save();
             return true;
         }
         if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && contains(mx, my, opacityRect)) {
+            beginSlider(Slider.OPACITY);
             updateSlider(opacityRect, false, mx);
-            ClientConfig.save();
             return true;
         }
         if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT
@@ -276,16 +327,13 @@ public final class ApexCrosshairEditorScreen extends Screen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double deltaX, double deltaY) {
+        if (draggingSlider != Slider.NONE) {
+            Rect active = draggingSlider == Slider.SCALE ? scaleRect : opacityRect;
+            updateSlider(active, draggingSlider == Slider.SCALE, event.x());
+            return true;
+        }
         if (strokeStart != null) {
             paintAt(event.x(), event.y(), event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT);
-            return true;
-        }
-        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && contains(event.x(), event.y(), scaleRect)) {
-            updateSlider(scaleRect, true, event.x());
-            return true;
-        }
-        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && contains(event.x(), event.y(), opacityRect)) {
-            updateSlider(opacityRect, false, event.x());
             return true;
         }
         return super.mouseDragged(event, deltaX, deltaY);
@@ -293,6 +341,10 @@ public final class ApexCrosshairEditorScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        if (draggingSlider != Slider.NONE) {
+            finishSlider();
+            return true;
+        }
         if (strokeStart != null) {
             finishStroke();
             return true;
@@ -305,10 +357,14 @@ public final class ApexCrosshairEditorScreen extends Screen {
         boolean ctrl = (event.modifiers() & GLFW.GLFW_MOD_CONTROL) != 0;
         boolean shift = (event.modifiers() & GLFW.GLFW_MOD_SHIFT) != 0;
         if (ctrl && event.key() == GLFW.GLFW_KEY_Z) {
+            if (draggingSlider != Slider.NONE) finishSlider();
+            if (strokeStart != null) finishStroke();
             if (shift) redoEdit(); else undoEdit();
             return true;
         }
         if (ctrl && event.key() == GLFW.GLFW_KEY_Y) {
+            if (draggingSlider != Slider.NONE) finishSlider();
+            if (strokeStart != null) finishStroke();
             redoEdit();
             return true;
         }
@@ -317,6 +373,8 @@ public final class ApexCrosshairEditorScreen extends Screen {
 
     @Override
     public void onClose() {
+        if (draggingSlider != Slider.NONE) finishSlider();
+        if (strokeStart != null) finishStroke();
         ClientConfig.restoreSnapshot(initialSnapshot);
         Minecraft.getInstance().setScreen(parent);
     }
