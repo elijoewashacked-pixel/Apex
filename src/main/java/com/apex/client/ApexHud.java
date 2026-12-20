@@ -429,6 +429,7 @@ public final class ApexHud {
             case SPRINT_STATUS -> cachedSprintStatusLine;
             case SNEAK_STATUS -> cachedSneakStatusLine;
             case COMPASS -> cachedCompassLine;
+            case INVENTORY_DISPLAY -> "INVENTORY";
         };
     }
 
@@ -445,6 +446,9 @@ public final class ApexHud {
         } else if (id == HudElementId.COMPASS) {
             width = 112;
             height = 30;
+        } else if (id == HudElementId.INVENTORY_DISPLAY) {
+            width = 166;
+            height = 76;
         } else if (id == HudElementId.KEYSTROKES) {
             width = 70;
             height = VisualSettings.combineMouseButtonsWithKeystrokes ? 80 : 64;
@@ -589,6 +593,8 @@ public final class ApexHud {
             drawMouseTracker(graphics, baseColor, textAlpha);
         } else if (id == HudElementId.COMPASS) {
             drawCompass(graphics, client, baseColor, textAlpha);
+        } else if (id == HudElementId.INVENTORY_DISPLAY) {
+            drawInventoryDisplay(graphics, client, textAlpha);
         } else if (id == HudElementId.LMB || id == HudElementId.RMB) {
             drawMouseButtonWidget(graphics, client, id, baseColor, textAlpha);
         } else if (id == HudElementId.CPS) {
@@ -615,6 +621,30 @@ public final class ApexHud {
             }
         }
         graphics.pose().popMatrix();
+    }
+
+    private static void drawInventoryDisplay(GuiGraphics g, Minecraft client, int alpha) {
+        if (client.player == null) return;
+        var inventory = client.player.getInventory();
+        int gap = 1;
+        int slot = 17;
+        for (int index = 0; index < 36; index++) {
+            int column = index % 9;
+            int row = index / 9;
+            int x = column * slot;
+            int y = row * slot;
+            com.apex.client.gui.ApexEditorComponents.drawRounded(g, x, y,
+                    x + 16, y + 16, 2, withAlpha(0xFF172433, Math.round(alpha * 0.46f)));
+            ItemStack stack = inventory.getItem(index);
+            if (stack.isEmpty()) continue;
+            g.renderItem(stack, x, y);
+            if (stack.getCount() > 1) {
+                String count = Integer.toString(stack.getCount());
+                int tx = x + 16 - client.font.width(count);
+                g.drawString(client.font, count, tx, y + 9,
+                        withAlpha(0xFFFFFFFF, alpha), true);
+            }
+        }
     }
 
     private static void drawCompass(GuiGraphics g, Minecraft client, int color, int alpha) {

@@ -31,7 +31,8 @@ public enum HudElementId {
     INVENTORY_STATUS("inventoryStatus", "INVENTORY STATUS", 14, 434, false, Section.QUALITY_OF_LIFE),
     SPRINT_STATUS("sprintStatus", "SPRINT STATUS", 14, 454, false, Section.QUALITY_OF_LIFE),
     SNEAK_STATUS("sneakStatus", "SNEAK STATUS", 14, 474, false, Section.QUALITY_OF_LIFE),
-    COMPASS("compass", "COMPASS", 14, 494, false, Section.QUALITY_OF_LIFE);
+    COMPASS("compass", "COMPASS", 14, 494, false, Section.QUALITY_OF_LIFE),
+    INVENTORY_DISPLAY("inventoryDisplay", "INVENTORY DISPLAY", 14, 514, false, Section.QUALITY_OF_LIFE);
 
     public enum Section {
         PVP("PVP HUD"), QUALITY_OF_LIFE("QUALITY OF LIFE");
