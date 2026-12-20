@@ -359,7 +359,7 @@ public final class ApexArmorHud {
         g.pose().scale(scale, scale);
         if (VisualSettings.armorHudVerticalLayout) {
             int textWidth = showText ? 28 : 0;
-            int gap = textWidth > 0 && VisualSettings.armorHudShowItems ? 4 : 0;
+            int gap = textWidth > 0 && showItem ? 4 : 0;
             int iconX = VisualSettings.armorHudVerticalNumbersLeft ? textWidth + gap : 0;
             int width = Math.max(barWidth + 4, (showItem ? icon : 0) + textWidth + gap);
             int height = Math.max(icon, textHeight) + barHeight + VisualSettings.armorHudVerticalSpacing;
@@ -381,14 +381,14 @@ public final class ApexArmorHud {
                         barWidth, barHeight, index, stack, opacity, settings);
             }
         } else {
-            int cellWidth = Math.max(VisualSettings.armorHudShowItems ? icon : 0, barWidth);
+            int cellWidth = Math.max(showItem ? icon : 0, barWidth);
             int iconY = showText && VisualSettings.armorHudHorizontalNumbersAbove ? textHeight + 2 : 0;
-            int barY = iconY + (VisualSettings.armorHudShowItems ? icon : 0) + 1;
+            int barY = iconY + (showItem ? icon : 0) + 1;
             if (showText && !VisualSettings.armorHudHorizontalNumbersAbove) barY += textHeight + 2;
             int height = barY + barHeight + 1;
             drawBackground(g, 0, 0, cellWidth, height, opacity);
             int iconX = (cellWidth - icon) / 2;
-            if (VisualSettings.armorHudShowItems) {
+            if (showItem) {
                 if (stack.isEmpty()) drawEmptyIcon(g, iconX, iconY, icon, opacity);
                 else drawItem(g, stack, iconX + (icon - 16) / 2, iconY + (icon - 16) / 2, icon);
             }

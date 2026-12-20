@@ -668,7 +668,7 @@ public final class ApexHudEditorScreen extends Screen {
 
     private Rect resetRect() {
         int y = editingScoreboardHud ? baseY() + activeProperties().length * SLIDER_STEP + 40
-                : editingArmorHud ? armorTogglesY() + 287 : paletteY() + 29;
+                : editingArmorHud ? armorTogglesY() + (selectedArmorPiece == null ? 287 : 316) : paletteY() + 29;
         int buttonWidth = (editingArmorHud || editingScoreboardHud)
                 ? 124 : Math.min(112, Math.max(1, inspectorW - 20));
         return new Rect(inspectorX + 10, y, Math.min(buttonWidth, Math.max(1, inspectorW - 20)), 24);
@@ -734,6 +734,7 @@ public final class ApexHudEditorScreen extends Screen {
 
     private double minOf(Property property) {
         if (editingScoreboardHud && (property == Property.X || property == Property.Y)) return -1000.0;
+        if (editingArmorHud && selectedArmorPiece != null && property == Property.ARMOR_ICON_SIZE) return 12.0;
         return property == Property.SCALE ? 0.5 : 0.0;
     }
 
