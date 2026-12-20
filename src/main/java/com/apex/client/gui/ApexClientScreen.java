@@ -594,6 +594,16 @@ public final class ApexClientScreen extends Screen {
                 case BIOME -> hudPreviewBiomeText;
                 case DIRECTION -> "DIR  N  ·  0°";
                 case ARMOR_STATUS -> "ARMOR  --";
+                case HEALTH -> "HEALTH  20.0 / 20.0";
+                case HUNGER -> "HUNGER  20  ·  SAT  5.0";
+                case MEMORY_USAGE -> "MEMORY  3.2 / 8.0 GiB  (40%)";
+                case DAY_COUNTER -> "DAY  12";
+                case DIMENSION -> "DIMENSION  OVERWORLD";
+                case LIGHT_LEVEL -> "LIGHT  15";
+                case WEATHER -> "WEATHER  CLEAR";
+                case SPEED -> "SPEED  4.32 m/s";
+                case PITCH -> "PITCH  0.0°";
+                case NETHER_COORDINATES -> "NETHER  120 / 64 / -40";
                 case MOUSE_TRACKER -> "MOUSE TRACKER";
                 case CPS -> "LMB  0 CPS  ·  RMB  0 CPS";
                 case KEYSTROKES -> "W  A  S  D  ·  MOUSE / SPRINT / SNEAK";

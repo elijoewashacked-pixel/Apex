@@ -13,7 +13,17 @@ public enum HudElementId {
     KEYSTROKES("keystrokes", "KEYSTROKES", 178, 44, true, Section.PVP),
     LMB("lmb", "LMB INDICATOR", 178, 120, true, Section.PVP),
     RMB("rmb", "RMB INDICATOR", 220, 120, true, Section.PVP),
-    ATTACK_COOLDOWN("attackCooldown", "ATTACK COOLDOWN", 178, 158, false, Section.PVP);
+    ATTACK_COOLDOWN("attackCooldown", "ATTACK COOLDOWN", 178, 158, false, Section.PVP),
+    HEALTH("health", "HEALTH", 14, 154, false, Section.QUALITY_OF_LIFE),
+    HUNGER("hunger", "HUNGER", 14, 174, false, Section.QUALITY_OF_LIFE),
+    MEMORY_USAGE("memoryUsage", "MEMORY USAGE", 14, 194, false, Section.QUALITY_OF_LIFE),
+    DAY_COUNTER("dayCounter", "DAY COUNTER", 14, 214, false, Section.QUALITY_OF_LIFE),
+    DIMENSION("dimension", "DIMENSION", 14, 234, false, Section.QUALITY_OF_LIFE),
+    LIGHT_LEVEL("lightLevel", "LIGHT LEVEL", 14, 254, false, Section.QUALITY_OF_LIFE),
+    WEATHER("weather", "WEATHER", 14, 274, false, Section.QUALITY_OF_LIFE),
+    SPEED("speed", "SPEED", 14, 294, false, Section.QUALITY_OF_LIFE),
+    PITCH("pitch", "PITCH", 14, 314, false, Section.QUALITY_OF_LIFE),
+    NETHER_COORDINATES("netherCoordinates", "NETHER COORDINATES", 14, 334, false, Section.QUALITY_OF_LIFE);
 
     public enum Section {
         PVP("PVP HUD"), QUALITY_OF_LIFE("QUALITY OF LIFE");

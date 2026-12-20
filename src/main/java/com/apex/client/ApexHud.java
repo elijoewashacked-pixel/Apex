@@ -7,6 +7,8 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.EnumMap;
@@ -39,6 +41,16 @@ public final class ApexHud {
     private static String cachedCpsLine = "LMB  0 CPS     RMB  0 CPS";
     private static String cachedDirectionLine = "DIR  --";
     private static String cachedArmorLine = "ARMOR  --";
+    private static String cachedHealthLine = "HEALTH  --";
+    private static String cachedHungerLine = "HUNGER  --";
+    private static String cachedMemoryLine = "MEMORY  --";
+    private static String cachedDayLine = "DAY  --";
+    private static String cachedDimensionLine = "DIMENSION  --";
+    private static String cachedLightLine = "LIGHT  --";
+    private static String cachedWeatherLine = "WEATHER  --";
+    private static String cachedSpeedLine = "SPEED  --";
+    private static String cachedPitchLine = "PITCH  --";
+    private static String cachedNetherCoordinatesLine = "NETHER  --";
 
     static {
         for (HudElementId id : HudElementId.values()) VISIBILITY.put(id, 0.0f);
@@ -218,6 +230,67 @@ public final class ApexHud {
                     + "  " + armorPercent(client.player.getItemBySlot(EquipmentSlot.LEGS))
                     + "  " + armorPercent(client.player.getItemBySlot(EquipmentSlot.FEET));
         }
+        if (needsTelemetry(HudElementId.HEALTH, selectedForPreview)) {
+            float health = Math.max(0.0f, client.player.getHealth());
+            float maxHealth = Math.max(1.0f, client.player.getMaxHealth());
+            cachedHealthLine = String.format(java.util.Locale.ROOT, "HEALTH  %.1f / %.1f",
+                    health, maxHealth);
+        }
+        if (needsTelemetry(HudElementId.HUNGER, selectedForPreview)) {
+            var food = client.player.getFoodData();
+            cachedHungerLine = "HUNGER  " + food.getFoodLevel()
+                    + "  ·  SAT " + String.format(java.util.Locale.ROOT, "%.1f", food.getSaturationLevel());
+        }
+        if (needsTelemetry(HudElementId.MEMORY_USAGE, selectedForPreview)) {
+            Runtime runtime = Runtime.getRuntime();
+            long used = runtime.totalMemory() - runtime.freeMemory();
+            long maximum = runtime.maxMemory();
+            cachedMemoryLine = "MEMORY  " + formatMemory(used) + " / " + formatMemory(maximum)
+                    + "  (" + Math.round(used * 100.0 / Math.max(1L, maximum)) + "%)";
+        }
+        if (needsTelemetry(HudElementId.DAY_COUNTER, selectedForPreview)) {
+            cachedDayLine = client.level == null ? "DAY  --"
+                    : "DAY  " + (Math.max(0L, client.level.getDayTime()) / 24_000L + 1L);
+        }
+        if (needsTelemetry(HudElementId.DIMENSION, selectedForPreview)) {
+            cachedDimensionLine = client.level == null ? "DIMENSION  --"
+                    : "DIMENSION  " + client.level.dimension().location().getPath()
+                    .replace('_', ' ').toUpperCase(java.util.Locale.ROOT);
+        }
+        if (needsTelemetry(HudElementId.LIGHT_LEVEL, selectedForPreview)) {
+            cachedLightLine = client.level == null ? "LIGHT  --"
+                    : "LIGHT  " + client.level.getBrightness(LightLayer.BLOCK, client.player.blockPosition());
+        }
+        if (needsTelemetry(HudElementId.WEATHER, selectedForPreview)) {
+            cachedWeatherLine = client.level == null ? "WEATHER  --"
+                    : client.level.isThundering() ? "WEATHER  THUNDER"
+                    : client.level.isRaining() ? "WEATHER  RAIN" : "WEATHER  CLEAR";
+        }
+        if (needsTelemetry(HudElementId.SPEED, selectedForPreview)) {
+            var velocity = client.player.getDeltaMovement();
+            double horizontal = Math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z) * 20.0;
+            cachedSpeedLine = String.format(java.util.Locale.ROOT, "SPEED  %.2f m/s", horizontal);
+        }
+        if (needsTelemetry(HudElementId.PITCH, selectedForPreview)) {
+            cachedPitchLine = String.format(java.util.Locale.ROOT, "PITCH  %.1f°", client.player.getXRot());
+        }
+        if (needsTelemetry(HudElementId.NETHER_COORDINATES, selectedForPreview)) {
+            if (client.level == null) {
+                cachedNetherCoordinatesLine = "NETHER  --";
+            } else if (client.level.dimension() == Level.OVERWORLD) {
+                cachedNetherCoordinatesLine = "NETHER  "
+                        + Math.floor(client.player.getX() / 8.0) + "  /  "
+                        + Math.floor(client.player.getY()) + "  /  "
+                        + Math.floor(client.player.getZ() / 8.0);
+            } else if (client.level.dimension() == Level.NETHER) {
+                cachedNetherCoordinatesLine = "OVERWORLD  "
+                        + Math.floor(client.player.getX() * 8.0) + "  /  "
+                        + Math.floor(client.player.getY()) + "  /  "
+                        + Math.floor(client.player.getZ() * 8.0);
+            } else {
+                cachedNetherCoordinatesLine = "NETHER  N/A";
+            }
+        }
         lastTextUpdateNanos = now;
     }
 
@@ -247,6 +320,16 @@ public final class ApexHud {
             case ATTACK_COOLDOWN -> "ATTACK COOLDOWN";
             case DIRECTION -> cachedDirectionLine;
             case ARMOR_STATUS -> cachedArmorLine;
+            case HEALTH -> cachedHealthLine;
+            case HUNGER -> cachedHungerLine;
+            case MEMORY_USAGE -> cachedMemoryLine;
+            case DAY_COUNTER -> cachedDayLine;
+            case DIMENSION -> cachedDimensionLine;
+            case LIGHT_LEVEL -> cachedLightLine;
+            case WEATHER -> cachedWeatherLine;
+            case SPEED -> cachedSpeedLine;
+            case PITCH -> cachedPitchLine;
+            case NETHER_COORDINATES -> cachedNetherCoordinatesLine;
         };
     }
 
@@ -570,6 +653,11 @@ public final class ApexHud {
 
     private static String twoDigits(int value) {
         return value < 10 ? "0" + value : Integer.toString(value);
+    }
+
+    private static String formatMemory(long bytes) {
+        double gib = bytes / (1024.0 * 1024.0 * 1024.0);
+        return String.format(java.util.Locale.ROOT, "%.2f GiB", gib);
     }
 
     private static String formatCoordinate(double value) {
