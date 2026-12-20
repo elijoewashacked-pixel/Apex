@@ -2,6 +2,8 @@ package com.apex.client.gui;
 
 import com.apex.client.ApexHud;
 import com.apex.client.ApexArmorHud;
+import com.apex.client.ArmorHudSlotId;
+import com.apex.client.ArmorHudSlotSettings;
 import com.apex.client.HudElementId;
 import com.apex.client.HudElementSettings;
 import com.apex.client.HudAnchorMode;
@@ -48,6 +50,9 @@ public final class ApexHudEditorScreen extends Screen {
     private boolean editingArmorHud;
     private boolean editingScoreboardHud;
     private boolean draggingArmorHud;
+    private boolean draggingArmorPiece;
+    private ArmorHudSlotId selectedArmorPiece;
+    private double armorPieceDragOffsetX, armorPieceDragOffsetY;
     private boolean draggingScoreboardHud;
     private double scoreboardDragOffsetX, scoreboardDragOffsetY;
     private int panelX, panelY, panelW, panelH;
@@ -305,8 +310,16 @@ public final class ApexHudEditorScreen extends Screen {
         y += 29;
         drawQuickToggle(g, new Rect(inspectorX + 10, y, colW, 24), "MAIN-HAND ROW", VisualSettings.armorHudMainHandEnabled);
         drawQuickToggle(g, new Rect(inspectorX + 19 + colW, y, colW, 24), "OFFHAND ROW", VisualSettings.armorHudOffhandEnabled);
-        drawQuickToggle(g, new Rect(inspectorX + 28 + colW * 2, y, colW, 24), "BACKGROUND", VisualSettings.armorHudBackground);
+        drawQuickToggle(g, new Rect(inspectorX + 28 + colW * 2, y, colW, 24),
+                "MOVE PIECES", VisualSettings.armorHudIndependentPiecesEnabled);
+        drawQuickToggle(g, armorBackgroundToggleRect(), "BACKGROUND", VisualSettings.armorHudBackground);
 
+        if (VisualSettings.armorHudIndependentPiecesEnabled && selectedArmorPiece != null) {
+            String selectedName = selectedArmorPiece.name().replace('_', ' ');
+            ApexEditorComponents.drawText(g, font, "EDITING PIECE  ·  " + selectedName,
+                    inspectorX + 10, armorLayoutRect().y() - 14,
+                    ApexTheme.current().textSecondary(), ApexTheme.current());
+        }
         Rect layout = armorLayoutRect();
         ApexEditorComponents.drawPill(g, font, layout.x(), layout.y(), layout.w(), layout.h(),
                 "LAYOUT  " + (VisualSettings.armorHudVerticalLayout ? "VERTICAL" : "HORIZONTAL"),
@@ -375,6 +388,9 @@ public final class ApexHudEditorScreen extends Screen {
 
     private Property[] activeProperties() {
         if (editingScoreboardHud) return new Property[]{Property.X, Property.Y, Property.SCALE};
+        if (editingArmorHud && selectedArmorPiece != null) {
+            return new Property[]{Property.X, Property.Y, Property.SCALE};
+        }
         if (editingArmorHud) return new Property[]{Property.X, Property.Y, Property.SCALE,
                 Property.ARMOR_SPACING, Property.ARMOR_VERTICAL_SPACING, Property.ARMOR_ICON_SIZE,
                 Property.ARMOR_BAR_WIDTH, Property.ARMOR_BAR_THICKNESS,
@@ -391,6 +407,12 @@ public final class ApexHudEditorScreen extends Screen {
             case X -> "SCOREBOARD X OFFSET";
             case Y -> "SCOREBOARD Y OFFSET";
             case SCALE -> "SCOREBOARD SCALE";
+            default -> property.name();
+        };
+        if (editingArmorHud && selectedArmorPiece != null) return switch (property) {
+            case X -> "COMPONENT X POSITION";
+            case Y -> "COMPONENT Y POSITION";
+            case SCALE -> "COMPONENT SCALE";
             default -> property.name();
         };
         return switch (property) {
@@ -444,17 +466,22 @@ public final class ApexHudEditorScreen extends Screen {
         return new Rect(inspectorX + 10, armorTogglesY() + 28, columnW, 24);
     }
 
+    private Rect armorBackgroundToggleRect() {
+        return new Rect(inspectorX + 10, armorTogglesY() + 145,
+                Math.max(1, inspectorW - 20), 23);
+    }
+
     private Rect armorLayoutRect() {
-        return new Rect(inspectorX + 10, armorTogglesY() + 145, 180, 23);
+        return new Rect(inspectorX + 10, armorTogglesY() + 174, 180, 23);
     }
 
     private Rect armorNumberPositionRect() {
-        return new Rect(inspectorX + 198, armorTogglesY() + 145,
+        return new Rect(inspectorX + 198, armorTogglesY() + 174,
                 Math.max(1, inspectorW - 218), 23);
     }
 
     private int armorColorRowY(int row) {
-        return armorTogglesY() + 174 + row * 28;
+        return armorTogglesY() + 203 + row * 28;
     }
 
     private void drawArmorColorPalette(GuiGraphics g, String label, int y, int selectedColor) {
@@ -480,6 +507,7 @@ public final class ApexHudEditorScreen extends Screen {
         editingScoreboardHud = false;
         draggingWorldElement = false;
         draggingArmorHud = false;
+        draggingArmorPiece = false;
         draggingScoreboardHud = false;
         draggingProperty = null;
         for (HudElementId id : HudElementId.values()) {
@@ -620,7 +648,7 @@ public final class ApexHudEditorScreen extends Screen {
 
     private Rect resetRect() {
         int y = editingScoreboardHud ? baseY() + activeProperties().length * SLIDER_STEP + 10
-                : editingArmorHud ? armorTogglesY() + 258 : paletteY() + 29;
+                : editingArmorHud ? armorTogglesY() + 287 : paletteY() + 29;
         int buttonWidth = (editingArmorHud || editingScoreboardHud)
                 ? 124 : Math.min(112, Math.max(1, inspectorW - 20));
         return new Rect(inspectorX + 10, y, Math.min(buttonWidth, Math.max(1, inspectorW - 20)), 24);
@@ -632,6 +660,13 @@ public final class ApexHudEditorScreen extends Screen {
     }
 
     private double valueOf(Property property) {
+        if (editingArmorHud && selectedArmorPiece != null) {
+            ArmorHudSlotSettings piece = VisualSettings.armorHudPiece(selectedArmorPiece);
+            if (property == Property.SCALE) return piece.scale;
+            ApexArmorHud.Bounds bounds = ApexArmorHud.getSlotBounds(Minecraft.getInstance(), selectedArmorPiece);
+            if (!piece.positionConfigured && bounds != null) return property == Property.X ? bounds.x() : bounds.y();
+            return property == Property.X ? piece.x : piece.y;
+        }
         if (editingScoreboardHud) return switch (property) {
             case X -> VisualSettings.scoreboardX;
             case Y -> VisualSettings.scoreboardY;
@@ -712,6 +747,30 @@ public final class ApexHudEditorScreen extends Screen {
         double amount = Math.max(0.0, Math.min(1.0,
                 (mouseX - rect.x() - 9) / Math.max(1, rect.w() - 18)));
         double value = min + (max - min) * amount;
+        if (editingArmorHud && selectedArmorPiece != null) {
+            ArmorHudSlotSettings piece = VisualSettings.armorHudPiece(selectedArmorPiece);
+            if (property == Property.SCALE) {
+                piece.scale = (float) value;
+            } else {
+                if (!piece.positionConfigured) {
+                    ApexArmorHud.Bounds current = ApexArmorHud.getSlotBounds(Minecraft.getInstance(), selectedArmorPiece);
+                    if (current != null) {
+                        piece.x = current.x();
+                        piece.y = current.y();
+                    }
+                    piece.positionConfigured = true;
+                    piece.horizontalAnchor = HudAnchorMode.START;
+                    piece.verticalAnchor = HudAnchorMode.START;
+                    piece.resolvedHorizontalAnchor = HudAnchorMode.START;
+                    piece.resolvedVerticalAnchor = HudAnchorMode.START;
+                }
+                if (property == Property.X) piece.x = (int) Math.round(value);
+                if (property == Property.Y) piece.y = (int) Math.round(value);
+            }
+            piece.sanitize();
+            VisualSettings.sanitize();
+            return;
+        }
         if (editingScoreboardHud) {
             switch (property) {
                 case X -> VisualSettings.scoreboardX = (int) Math.round(value);
@@ -802,6 +861,26 @@ public final class ApexHudEditorScreen extends Screen {
             return;
         }
         int boundsX, boundsY, boundsWidth, boundsHeight;
+        if (editingArmorHud && VisualSettings.armorHudIndependentPiecesEnabled) {
+            for (ArmorHudSlotId id : ArmorHudSlotId.values()) {
+                ApexArmorHud.Bounds bounds = ApexArmorHud.getSlotBounds(client, id);
+                if (bounds == null) continue;
+                int line = ApexEditorComponents.withAlpha(VisualSettings.accentColor,
+                        id == selectedArmorPiece ? 230 : 90);
+                drawSelectionOutline(g, bounds.x(), bounds.y(), bounds.renderWidth(), bounds.renderHeight(), line);
+                if (id == selectedArmorPiece) {
+                    String label = id.name().replace('_', ' ') + "  ·  DRAG TO MOVE";
+                    int labelY = Math.max(3, bounds.y() - 13);
+                    ApexEditorComponents.drawGlassSurface(g, bounds.x(), labelY - 2,
+                            bounds.x() + font.width(label) + 10, labelY + 10, 4,
+                            0xD50A1422, 70, 36, VisualSettings.accentColor);
+                    ApexEditorComponents.drawText(g, font, label, bounds.x() + 5, labelY,
+                            ApexTheme.current().textPrimary(), ApexTheme.current());
+                }
+            }
+            drawAlignmentGuides(g);
+            return;
+        }
         if (editingArmorHud) {
             ApexArmorHud.Bounds bounds = ApexArmorHud.getBounds(client);
             if (bounds == null) { drawAlignmentGuides(g); return; }
@@ -822,10 +901,7 @@ public final class ApexHudEditorScreen extends Screen {
         int right = boundsX + boundsWidth + 2;
         int bottom = boundsY + boundsHeight + 2;
         int line = ApexEditorComponents.withAlpha(VisualSettings.accentColor, 220);
-        g.fill(left, top, right, top + 1, line);
-        g.fill(left, bottom - 1, right, bottom, line);
-        g.fill(left, top, left + 1, bottom, line);
-        g.fill(right - 1, top, right, bottom, line);
+        drawSelectionOutline(g, boundsX, boundsY, boundsWidth, boundsHeight, line);
         ApexEditorComponents.drawRounded(g, left - 1, top - 1, left + 3, top + 3, 1, ApexTheme.current().sliderKnob());
         ApexEditorComponents.drawRounded(g, right - 3, top - 1, right + 1, top + 3, 1, ApexTheme.current().sliderKnob());
         ApexEditorComponents.drawRounded(g, left - 1, bottom - 3, left + 3, bottom + 1, 1, ApexTheme.current().sliderKnob());
@@ -837,6 +913,14 @@ public final class ApexHudEditorScreen extends Screen {
                 0xD50A1422, 70, 36, VisualSettings.accentColor);
         ApexEditorComponents.drawText(g, font, label, left + 5, labelY, ApexTheme.current().textPrimary(), ApexTheme.current());
         drawAlignmentGuides(g);
+    }
+
+    private void drawSelectionOutline(GuiGraphics g, int x, int y, int w, int h, int color) {
+        int left = x - 2, top = y - 2, right = x + w + 2, bottom = y + h + 2;
+        g.fill(left, top, right, top + 1, color);
+        g.fill(left, bottom - 1, right, bottom, color);
+        g.fill(left, top, left + 1, bottom, color);
+        g.fill(right - 1, top, right, bottom, color);
     }
 
     private void drawAlignmentGuides(GuiGraphics g) {
@@ -885,6 +969,47 @@ public final class ApexHudEditorScreen extends Screen {
         VisualSettings.scoreboardX = (int) Math.round(mx - scoreboardDragOffsetX);
         VisualSettings.scoreboardY = (int) Math.round(my - scoreboardDragOffsetY);
         VisualSettings.sanitize();
+    }
+
+    private void beginArmorPieceDrag(double mx, double my, ArmorHudSlotId id) {
+        selectedArmorPiece = id;
+        ArmorHudSlotSettings piece = VisualSettings.armorHudPiece(id);
+        ApexArmorHud.Bounds bounds = ApexArmorHud.getSlotBounds(Minecraft.getInstance(), id);
+        if (bounds == null) return;
+        if (!piece.positionConfigured) {
+            piece.positionConfigured = true;
+            piece.x = bounds.x();
+            piece.y = bounds.y();
+            piece.horizontalAnchor = HudAnchorMode.START;
+            piece.verticalAnchor = HudAnchorMode.START;
+            piece.resolvedHorizontalAnchor = HudAnchorMode.START;
+            piece.resolvedVerticalAnchor = HudAnchorMode.START;
+        }
+        draggingArmorPiece = true;
+        armorPieceDragOffsetX = mx - bounds.x();
+        armorPieceDragOffsetY = my - bounds.y();
+        updateContentHeight();
+    }
+
+    private void updateArmorPieceDrag(double mx, double my) {
+        if (selectedArmorPiece == null) return;
+        ArmorHudSlotSettings piece = VisualSettings.armorHudPiece(selectedArmorPiece);
+        ApexArmorHud.Bounds bounds = ApexArmorHud.getSlotBounds(Minecraft.getInstance(), selectedArmorPiece);
+        if (bounds == null) return;
+        int screenW = Minecraft.getInstance().getWindow().getGuiScaledWidth();
+        int screenH = Minecraft.getInstance().getWindow().getGuiScaledHeight();
+        int left = snap((int) Math.round(mx - armorPieceDragOffsetX),
+                Math.max(0, screenW - bounds.renderWidth()), screenW / 2, true);
+        int top = snap((int) Math.round(my - armorPieceDragOffsetY),
+                Math.max(0, screenH - bounds.renderHeight()), screenH / 2, false);
+        piece.positionConfigured = true;
+        piece.horizontalAnchor = HudAnchorMode.START;
+        piece.verticalAnchor = HudAnchorMode.START;
+        piece.resolvedHorizontalAnchor = HudAnchorMode.START;
+        piece.resolvedVerticalAnchor = HudAnchorMode.START;
+        piece.x = Math.max(0, Math.min(screenW - bounds.renderWidth(), left));
+        piece.y = Math.max(0, Math.min(screenH - bounds.renderHeight(), top));
+        piece.sanitize();
     }
 
     private void beginArmorWorldDrag(double mx, double my) {
@@ -1013,7 +1138,7 @@ public final class ApexHudEditorScreen extends Screen {
                     case 4 -> {
                         if (col == 0) VisualSettings.armorHudMainHandEnabled = !VisualSettings.armorHudMainHandEnabled;
                         else if (col == 1) VisualSettings.armorHudOffhandEnabled = !VisualSettings.armorHudOffhandEnabled;
-                        else VisualSettings.armorHudBackground = !VisualSettings.armorHudBackground;
+                        else VisualSettings.armorHudIndependentPiecesEnabled = !VisualSettings.armorHudIndependentPiecesEnabled;
                     }
                 }
                 return true;
@@ -1147,6 +1272,12 @@ public final class ApexHudEditorScreen extends Screen {
                     updateContentHeight();
                     return true;
                 }
+                if (ApexEditorComponents.contains(mx, my, armorBackgroundToggleRect().x(),
+                        armorBackgroundToggleRect().y(), armorBackgroundToggleRect().w(), armorBackgroundToggleRect().h())) {
+                    VisualSettings.armorHudBackground = !VisualSettings.armorHudBackground;
+                    commitEdit();
+                    return true;
+                }
                 if (ApexEditorComponents.contains(mx, my, armorLayoutRect().x(),
                         armorLayoutRect().y(), armorLayoutRect().w(), armorLayoutRect().h())) {
                     VisualSettings.armorHudVerticalLayout = !VisualSettings.armorHudVerticalLayout;
@@ -1262,6 +1393,16 @@ public final class ApexHudEditorScreen extends Screen {
                 return true;
             }
         }
+        if (editingArmorHud && VisualSettings.armorHudIndependentPiecesEnabled) {
+            for (ArmorHudSlotId id : ArmorHudSlotId.values()) {
+                ApexArmorHud.Bounds pieceBounds = ApexArmorHud.getSlotBounds(Minecraft.getInstance(), id);
+                if (pieceBounds != null && ApexEditorComponents.contains(mx, my, pieceBounds.x(),
+                        pieceBounds.y(), pieceBounds.renderWidth(), pieceBounds.renderHeight())) {
+                    beginArmorPieceDrag(mx, my, id);
+                    return true;
+                }
+            }
+        }
         ApexArmorHud.Bounds armorBounds = editingArmorHud || (VisualSettings.hudEnabled && VisualSettings.armorHudEnabled)
                 ? ApexArmorHud.getBounds(Minecraft.getInstance()) : null;
         if (armorBounds != null && ApexEditorComponents.contains(mx, my,
@@ -1284,6 +1425,10 @@ public final class ApexHudEditorScreen extends Screen {
             updateScoreboardDrag(event.x(), event.y());
             return true;
         }
+        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && draggingArmorPiece) {
+            updateArmorPieceDrag(event.x(), event.y());
+            return true;
+        }
         if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && draggingArmorHud) {
             updateArmorWorldDrag(event.x(), event.y());
             return true;
@@ -1302,9 +1447,10 @@ public final class ApexHudEditorScreen extends Screen {
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
         if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT
-                && (draggingWorldElement || draggingArmorHud || draggingScoreboardHud || draggingProperty != null)) {
+                && (draggingWorldElement || draggingArmorHud || draggingArmorPiece || draggingScoreboardHud || draggingProperty != null)) {
             draggingWorldElement = false;
             draggingArmorHud = false;
+            draggingArmorPiece = false;
             draggingScoreboardHud = false;
             draggingProperty = null;
             guideX = -1;
