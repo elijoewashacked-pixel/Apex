@@ -112,7 +112,7 @@ public final class CustomHudTextParser {
             case "player.hunger" -> Integer.toString(food.getFoodLevel());
             case "player.saturation" -> String.format(Locale.ROOT, "%.1f", food.getSaturationLevel());
             case "player.armor" -> Integer.toString(player.getArmorValue());
-            case "world.name" -> client.level == null ? "--" : client.level.dimension().location().toString();
+            case "world.name" -> client.level == null ? "--" : client.level.dimension().toString();
             case "world.biome" -> client.level == null ? "--" :
                     client.level.getBiome(player.blockPosition()).getRegisteredName();
             case "world.dimension" -> client.level == null ? "--" : client.level.dimension().toString();
