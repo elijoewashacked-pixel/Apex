@@ -57,6 +57,19 @@ public final class VisualSettings {
     public static boolean armorHudBootsEnabled = true;
     public static boolean armorHudMainHandEnabled = true;
     public static boolean armorHudOffhandEnabled = false;
+    public static boolean armorHudIndependentPiecesEnabled = false;
+    public static final EnumMap<ArmorHudSlotId, ArmorHudSlotSettings> ARMOR_HUD_PIECES =
+            new EnumMap<>(ArmorHudSlotId.class);
+
+    static {
+        for (ArmorHudSlotId id : ArmorHudSlotId.values()) {
+            ARMOR_HUD_PIECES.put(id, new ArmorHudSlotSettings());
+        }
+    }
+
+    public static ArmorHudSlotSettings armorHudPiece(ArmorHudSlotId id) {
+        return ARMOR_HUD_PIECES.get(id);
+    }
     /** Scale and screen-space offsets for the live vanilla sidebar. */
     public static float scoreboardScale = 1.0f;
     public static int scoreboardX = 0;
@@ -216,6 +229,8 @@ public final class VisualSettings {
         armorHudBootsEnabled = true;
         armorHudMainHandEnabled = true;
         armorHudOffhandEnabled = false;
+        armorHudIndependentPiecesEnabled = false;
+        for (ArmorHudSlotSettings settings : ARMOR_HUD_PIECES.values()) settings.reset();
     }
 
     public static void resetCrosshairPixels() {
