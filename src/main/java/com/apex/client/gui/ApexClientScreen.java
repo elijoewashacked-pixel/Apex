@@ -44,7 +44,7 @@ public final class ApexClientScreen extends Screen {
     private static final int HUD_CONTROL_VIEW_TOP = 197;
     private static final int HUD_CONTROL_ROW_HEIGHT = 21;
     private static final int HUD_CONTROL_ROW_GAP = 1;
-    private static final int HUD_CONTROL_COUNT = 17;
+    private static final int HUD_CONTROL_COUNT = 18;
     private static final int MAX_CACHED_CORNER_RADIUS = 64;
     private static final int[][] ROUND_CORNER_INSETS = buildRoundCornerInsets();
     private static final int[][] CENTER_DISC_OUTER = buildDiscSpans(INNER_RADIUS - 5);
@@ -778,6 +778,9 @@ public final class ApexClientScreen extends Screen {
                 y += h + gap;
                 addActionControl(x, y, w, h, "EDIT HUD ELEMENTS",
                         () -> Minecraft.getInstance().setScreen(new ApexHudEditorScreen(this)));
+                y += h + gap;
+                addActionControl(x, y, w, h, "CUSTOM HUD CREATOR",
+                        () -> Minecraft.getInstance().setScreen(new ApexCustomHudCreatorScreen(this)));
             }
             case 2 -> {
                 addSlider(x, y, w, h, "Position X", VisualSettings.viewmodelX, -0.5, 0.5,
