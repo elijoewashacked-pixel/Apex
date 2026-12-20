@@ -253,9 +253,16 @@ public final class ApexHud {
                     : "DAY  " + (Math.max(0L, client.level.getDayTime()) / 24_000L + 1L);
         }
         if (needsTelemetry(HudElementId.DIMENSION, selectedForPreview)) {
-            cachedDimensionLine = client.level == null ? "DIMENSION  --"
-                    : "DIMENSION  " + client.level.dimension().location().getPath()
-                    .replace('_', ' ').toUpperCase(java.util.Locale.ROOT);
+            if (client.level == null) {
+                cachedDimensionLine = "DIMENSION  --";
+            } else {
+                String dimensionId = client.level.dimension().toString();
+                int separator = dimensionId.lastIndexOf('/');
+                if (separator >= 0) dimensionId = dimensionId.substring(separator + 1);
+                dimensionId = dimensionId.replace("]", "").trim().replace('_', ' ')
+                        .toUpperCase(java.util.Locale.ROOT);
+                cachedDimensionLine = "DIMENSION  " + dimensionId;
+            }
         }
         if (needsTelemetry(HudElementId.LIGHT_LEVEL, selectedForPreview)) {
             cachedLightLine = client.level == null ? "LIGHT  --"
