@@ -201,6 +201,40 @@ public final class ClientConfig {
         loadFrom(FILE);
     }
 
+    /** Capture the complete current JSON state for editor undo/discard transactions. */
+    public static String captureSnapshot() {
+        save();
+        try {
+            return Files.isRegularFile(FILE) ? Files.readString(FILE, StandardCharsets.UTF_8) : null;
+        } catch (IOException exception) {
+            System.err.println("[Apex] Could not capture settings snapshot: " + exception.getMessage());
+            return null;
+        }
+    }
+
+    /** Restore a previously captured, validated JSON snapshot without resetting defaults. */
+    public static boolean restoreSnapshot(String snapshot) {
+        if (snapshot == null || snapshot.isBlank()) return false;
+        Path temporary = FILE.resolveSibling(FILE.getFileName() + ".snapshot");
+        try {
+            var parsed = JsonParser.parseString(snapshot);
+            if (!parsed.isJsonObject()) return false;
+            writeAtomically(temporary, snapshot);
+            loadFrom(temporary);
+            writeAtomically(FILE, snapshot);
+            return true;
+        } catch (Exception exception) {
+            System.err.println("[Apex] Could not restore settings snapshot: " + exception.getMessage());
+            return false;
+        } finally {
+            try {
+                Files.deleteIfExists(temporary);
+            } catch (IOException ignored) {
+                // The actual configuration remains intact if temporary cleanup fails.
+            }
+        }
+    }
+
     public static boolean hasPreset(int slot) {
         if (!validSlot(slot)) return false;
         if (!PRESET_CHECKED[slot]) {
