@@ -787,6 +787,11 @@ public final class ApexHud {
                             int renderWidth, int renderHeight,
                             int anchorX, int anchorY) {}
 
+    private static String direction(float yaw) {
+        String[] directions = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"};
+        return directions[Math.floorMod(Math.round(yaw / 45.0f), directions.length)];
+    }
+
     private static String twoDigits(int value) {
         return value < 10 ? "0" + value : Integer.toString(value);
     }

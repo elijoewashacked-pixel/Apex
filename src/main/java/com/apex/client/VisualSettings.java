@@ -39,6 +39,7 @@ public final class VisualSettings {
     public static boolean armorHudShowItems = true;
     public static boolean armorHudShowMainHand = true;
     public static boolean armorHudShowOffhand = false;
+    public static boolean armorHudShowArrows = false;
     public static boolean armorHudHideEmptySlots = true;
     public static boolean armorHudAutoColors = true;
     public static boolean armorHudLowWarnings = true;
