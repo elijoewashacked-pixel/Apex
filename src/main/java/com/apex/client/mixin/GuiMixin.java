@@ -39,18 +39,21 @@ public abstract class GuiMixin {
     private void apex$scaleVanillaScoreboard(GuiGraphics graphics, DeltaTracker tickCounter,
                                              CallbackInfo ci) {
         float scale = VisualSettings.scoreboardScale;
-        if (Math.abs(scale - 1.0f) < 0.001f) return;
+        if (Math.abs(scale - 1.0f) < 0.001f
+                && VisualSettings.scoreboardX == 0 && VisualSettings.scoreboardY == 0) return;
 
         float screenWidth = Minecraft.getInstance().getWindow().getGuiScaledWidth();
         graphics.pose().pushMatrix();
-        graphics.pose().translate(screenWidth * (1.0f - scale), 0.0f);
+        graphics.pose().translate(screenWidth * (1.0f - scale) + VisualSettings.scoreboardX,
+                VisualSettings.scoreboardY);
         graphics.pose().scale(scale, scale);
     }
 
     @Inject(method = "renderScoreboardSidebar", at = @At("RETURN"))
     private void apex$restoreScoreboardMatrix(GuiGraphics graphics, DeltaTracker tickCounter,
                                               CallbackInfo ci) {
-        if (Math.abs(VisualSettings.scoreboardScale - 1.0f) >= 0.001f) {
+        if (Math.abs(VisualSettings.scoreboardScale - 1.0f) >= 0.001f
+                || VisualSettings.scoreboardX != 0 || VisualSettings.scoreboardY != 0) {
             graphics.pose().popMatrix();
         }
     }

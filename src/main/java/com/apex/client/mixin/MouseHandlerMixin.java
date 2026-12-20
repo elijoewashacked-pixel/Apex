@@ -19,4 +19,9 @@ public abstract class MouseHandlerMixin {
             ApexHud.recordMouseClick(button.button());
         }
     }
+
+    @Inject(method = "onMove", at = @At("TAIL"))
+    private void apex$trackMouseMovement(long window, double x, double y, CallbackInfo ci) {
+        ApexHud.recordMouseMovement(x, y);
+    }
 }

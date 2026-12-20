@@ -33,8 +33,13 @@ public final class VisualSettings {
     public static boolean armorHudDurabilityNumbers = true;
     public static boolean armorHudBackground = true;
     public static float armorHudBackgroundOpacity = 0.66f;
-    /** Scale for the vanilla right-side scoreboard; 1.0 preserves vanilla size. */
+    /** Scale and screen-space offsets for the live vanilla sidebar. */
     public static float scoreboardScale = 1.0f;
+    public static int scoreboardX = 0;
+    public static int scoreboardY = 0;
+    /** Keep mouse indicators independent in config while optionally combining them with keys. */
+    public static boolean combineMouseButtonsWithKeystrokes = true;
+    public static float mouseTrackerSensitivity = 1.0f;
     public static boolean freelookEnabled = true;
     /** GLFW key code; Left Alt by default. */
     public static int freelookKeyCode = 342;
@@ -172,6 +177,9 @@ public final class VisualSettings {
         armorHudSpacing = Math.max(0, Math.min(12, armorHudSpacing));
         armorHudBackgroundOpacity = clamp(armorHudBackgroundOpacity, 0.0f, 1.0f);
         scoreboardScale = clamp(scoreboardScale, 0.5f, 2.0f);
+        scoreboardX = Math.max(-10000, Math.min(10000, scoreboardX));
+        scoreboardY = Math.max(-10000, Math.min(10000, scoreboardY));
+        mouseTrackerSensitivity = clamp(mouseTrackerSensitivity, 0.0f, 2.5f);
         hudScale = clamp(hudScale, 0.5f, 2.5f);
         hudX = Math.max(0, Math.min(10000, hudX));
         hudY = Math.max(0, Math.min(10000, hudY));
@@ -190,9 +198,7 @@ public final class VisualSettings {
         hudBiomeX = Math.max(0, Math.min(10000, hudBiomeX));
         hudBiomeY = Math.max(0, Math.min(10000, hudBiomeY));
         hudBiomeScale = clamp(hudBiomeScale, 0.5f, 2.5f);
-        for (HudElementSettings settings : HUD_ELEMENTS.values()) {
-            settings.sanitize();
-        }
+        for (HudElementId id : HudElementId.values()) HUD_ELEMENTS.get(id).sanitize(id);
         crosshairStyle = Math.max(0, Math.min(3, crosshairStyle));
         crosshairSize = clamp(crosshairSize, 3.0f, 14.0f);
         crosshairGap = clamp(crosshairGap, 0.0f, 8.0f);

@@ -42,6 +42,10 @@ public final class ClientConfig {
             root.addProperty("armorHudBackground", VisualSettings.armorHudBackground);
             root.addProperty("armorHudBackgroundOpacity", VisualSettings.armorHudBackgroundOpacity);
             root.addProperty("scoreboardScale", VisualSettings.scoreboardScale);
+            root.addProperty("scoreboardX", VisualSettings.scoreboardX);
+            root.addProperty("scoreboardY", VisualSettings.scoreboardY);
+            root.addProperty("combineMouseButtonsWithKeystrokes", VisualSettings.combineMouseButtonsWithKeystrokes);
+            root.addProperty("mouseTrackerSensitivity", VisualSettings.mouseTrackerSensitivity);
             root.addProperty("freelookEnabled", VisualSettings.freelookEnabled);
             root.addProperty("freelookKeyCode", VisualSettings.freelookKeyCode);
             root.addProperty("fullbrightEnabled", VisualSettings.fullbrightEnabled);
@@ -198,6 +202,12 @@ public final class ClientConfig {
             VisualSettings.armorHudBackground = bool(root, "armorHudBackground", VisualSettings.armorHudBackground);
             VisualSettings.armorHudBackgroundOpacity = decimal(root, "armorHudBackgroundOpacity", VisualSettings.armorHudBackgroundOpacity);
             VisualSettings.scoreboardScale = decimal(root, "scoreboardScale", VisualSettings.scoreboardScale);
+            VisualSettings.scoreboardX = integer(root, "scoreboardX", VisualSettings.scoreboardX);
+            VisualSettings.scoreboardY = integer(root, "scoreboardY", VisualSettings.scoreboardY);
+            VisualSettings.combineMouseButtonsWithKeystrokes = bool(root, "combineMouseButtonsWithKeystrokes",
+                    VisualSettings.combineMouseButtonsWithKeystrokes);
+            VisualSettings.mouseTrackerSensitivity = decimal(root, "mouseTrackerSensitivity",
+                    VisualSettings.mouseTrackerSensitivity);
             VisualSettings.freelookEnabled = bool(root, "freelookEnabled", VisualSettings.freelookEnabled);
             VisualSettings.freelookKeyCode = integer(root, "freelookKeyCode", VisualSettings.freelookKeyCode);
             VisualSettings.fullbrightEnabled = bool(root, "fullbrightEnabled", VisualSettings.fullbrightEnabled);
@@ -302,7 +312,7 @@ public final class ClientConfig {
                     settings.textColor = VisualSettings.accentColor;
                     settings.fade = VisualSettings.hudFade;
                 }
-                settings.sanitize();
+                settings.sanitize(id);
             }
 
             VisualSettings.animationsEnabled = bool(root, "animationsEnabled", VisualSettings.animationsEnabled);

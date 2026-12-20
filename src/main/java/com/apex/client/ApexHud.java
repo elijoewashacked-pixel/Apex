@@ -2,6 +2,7 @@ package com.apex.client;
 
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -25,6 +26,9 @@ public final class ApexHud {
     private static int leftWrite, rightWrite, leftCount, rightCount;
     private static long lastLeftClickNanos, lastRightClickNanos;
     private static int cachedLeftCps, cachedRightCps;
+    private static double lastMouseX, lastMouseY;
+    private static boolean hasLastMousePosition;
+    private static float trackerOffsetX, trackerOffsetY;
     private static long lastFrameNanos;
     private static long lastTextUpdateNanos;
     private static String cachedFpsLine = "FPS  --";
@@ -52,8 +56,8 @@ public final class ApexHud {
     /** Called by the mouse input mixin; menu clicks are deliberately excluded. */
     public static void recordMouseClick(int button) {
         Minecraft client = Minecraft.getInstance();
-        if (!VisualSettings.hudEnabled || !VisualSettings.hudElement(HudElementId.CPS).enabled
-                || client.player == null || client.screen != null || client.isPaused()) return;
+        if (!VisualSettings.hudEnabled || client.player == null
+                || client.screen != null || client.isPaused()) return;
         long now = System.nanoTime();
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             LEFT_CLICKS[leftWrite] = now;
@@ -66,6 +70,32 @@ public final class ApexHud {
             rightCount = Math.min(CLICK_CAPACITY, rightCount + 1);
             lastRightClickNanos = now;
         }
+    }
+
+    /** Raw cursor movement is sampled by MouseHandlerMixin; this indicator eases back to center. */
+    public static void recordMouseMovement(double cursorX, double cursorY) {
+        Minecraft client = Minecraft.getInstance();
+        if (!VisualSettings.hudEnabled
+                || !VisualSettings.hudElement(HudElementId.MOUSE_TRACKER).enabled
+                || client.player == null || client.screen != null || client.isPaused()
+                || !client.mouseHandler.isMouseGrabbed()) {
+            hasLastMousePosition = false;
+            return;
+        }
+        if (!hasLastMousePosition) {
+            lastMouseX = cursorX;
+            lastMouseY = cursorY;
+            hasLastMousePosition = true;
+            return;
+        }
+        double dx = cursorX - lastMouseX;
+        double dy = cursorY - lastMouseY;
+        lastMouseX = cursorX;
+        lastMouseY = cursorY;
+        if (Math.abs(dx) > 80.0 || Math.abs(dy) > 80.0) return;
+        float sensitivity = VisualSettings.mouseTrackerSensitivity;
+        trackerOffsetX = VisualSettings.clamp(trackerOffsetX + (float) dx * sensitivity * 0.055f, -7.0f, 7.0f);
+        trackerOffsetY = VisualSettings.clamp(trackerOffsetY + (float) dy * sensitivity * 0.055f, -7.0f, 7.0f);
     }
 
     private static int recentClicks(long[] samples, int write, int count, long now) {
@@ -97,8 +127,16 @@ public final class ApexHud {
         if (masterVisible) updateTelemetry(client, now);
 
         float phase = now / 5_000_000_000.0f;
+        float trackerDecay = (float) Math.exp(-delta * 5.5f);
+        trackerOffsetX *= trackerDecay;
+        trackerOffsetY *= trackerDecay;
         for (HudElementId id : HudElementId.values()) {
             HudElementSettings settings = VisualSettings.hudElement(id);
+            if (VisualSettings.combineMouseButtonsWithKeystrokes
+                    && (id == HudElementId.LMB || id == HudElementId.RMB)) {
+                VISIBILITY.put(id, 0.0f);
+                continue;
+            }
             boolean targetVisible = masterVisible && settings.enabled;
             boolean animate = settings.fade && VisualSettings.hudFade
                     && VisualSettings.animationsEnabled && !VisualSettings.reducedMotion
@@ -203,6 +241,9 @@ public final class ApexHud {
             case BIOME -> cachedBiomeLine;
             case CPS -> cachedCpsLine;
             case KEYSTROKES -> "KEYSTROKES";
+            case LMB -> "LMB";
+            case RMB -> "RMB";
+            case MOUSE_TRACKER -> "";
             case ATTACK_COOLDOWN -> "ATTACK COOLDOWN";
             case DIRECTION -> cachedDirectionLine;
             case ARMOR_STATUS -> cachedArmorLine;
@@ -216,9 +257,15 @@ public final class ApexHud {
         float scale = VisualSettings.clamp(settings.scale, 0.5f, 2.5f);
         int width;
         int height;
-        if (id == HudElementId.KEYSTROKES) {
-            width = 60;
-            height = 54;
+        if (id == HudElementId.MOUSE_TRACKER) {
+            width = 12;
+            height = 12;
+        } else if (id == HudElementId.KEYSTROKES) {
+            width = 70;
+            height = VisualSettings.combineMouseButtonsWithKeystrokes ? 64 : 47;
+        } else if (id == HudElementId.LMB || id == HudElementId.RMB) {
+            width = 36;
+            height = 16;
         } else if (id == HudElementId.CPS) {
             width = 60;
             height = 13;
@@ -231,7 +278,7 @@ public final class ApexHud {
         } else {
             String line = visibleText(client, id, settings);
             if (line.isEmpty()) return null;
-            int paddingX = settings.backgroundEnabled ? 6 : 0;
+            int paddingX = settings.backgroundEnabled ? 6 : 4;
             int paddingY = settings.backgroundEnabled ? 4 : 0;
             width = Math.max(1, client.font.width(line) + paddingX * 2
                     + (settings.backgroundEnabled ? 1 : 2));
@@ -245,13 +292,16 @@ public final class ApexHud {
         int renderHeight = Math.max(1, (int) Math.ceil(height * scale));
         int maxLeft = Math.max(0, screenWidth - renderWidth);
         int maxTop = Math.max(0, screenHeight - renderHeight);
-        int desiredLeft = switch (settings.alignment) {
-            case 1 -> settings.x - renderWidth / 2;
-            case 2 -> settings.x - renderWidth;
-            default -> settings.x;
-        };
+        boolean trackerAutoCentered = id == HudElementId.MOUSE_TRACKER && (settings.x < 0 || settings.y < 0);
+        int desiredLeft = trackerAutoCentered ? (screenWidth - renderWidth) / 2
+                : switch (settings.alignment) {
+                    case 1 -> settings.x - renderWidth / 2;
+                    case 2 -> settings.x - renderWidth;
+                    default -> settings.x;
+                };
         int left = Math.max(0, Math.min(desiredLeft, maxLeft));
-        int top = Math.max(0, Math.min(settings.y, maxTop));
+        int top = trackerAutoCentered ? Math.max(0, (screenHeight - renderHeight) / 2)
+                : Math.max(0, Math.min(settings.y, maxTop));
         int anchorX = switch (settings.alignment) {
             case 1 -> left + renderWidth / 2;
             case 2 -> left + renderWidth;
@@ -278,6 +328,8 @@ public final class ApexHud {
         updateTelemetry(client, now, selected);
         float phase = now / 5_000_000_000.0f;
         for (HudElementId id : HudElementId.values()) {
+            if (VisualSettings.combineMouseButtonsWithKeystrokes
+                    && (id == HudElementId.LMB || id == HudElementId.RMB)) continue;
             HudElementSettings settings = VisualSettings.hudElement(id);
             boolean enabledInGame = VisualSettings.hudEnabled && settings.enabled;
             if (!enabledInGame && id != selected) continue;
@@ -298,7 +350,7 @@ public final class ApexHud {
         float textVisibility = visibility * previewOpacity;
         float backgroundVisibility = visibility * previewBackgroundOpacity;
         int textAlpha = Math.round(textVisibility * 255.0f);
-        int paddingX = settings.backgroundEnabled ? 6 : 0;
+        int paddingX = settings.backgroundEnabled ? 6 : 4;
         int paddingY = settings.backgroundEnabled ? 4 : 0;
 
         int baseColor;
@@ -321,7 +373,11 @@ public final class ApexHud {
                     backgroundVisibility, baseColor);
         }
 
-        if (id == HudElementId.CPS) {
+        if (id == HudElementId.MOUSE_TRACKER) {
+            drawMouseTracker(graphics, baseColor, textAlpha);
+        } else if (id == HudElementId.LMB || id == HudElementId.RMB) {
+            drawMouseButtonWidget(graphics, client, id, baseColor, textAlpha);
+        } else if (id == HudElementId.CPS) {
             drawCpsWidget(graphics, client, baseColor, textAlpha);
         } else if (id == HudElementId.KEYSTROKES) {
             drawKeystrokes(graphics, client, baseColor, textAlpha);
@@ -333,6 +389,11 @@ public final class ApexHud {
             String line = visibleText(client, id, settings);
             if (textAlpha > 0) {
                 int shadowAlpha = Math.round(textVisibility * 145.0f);
+                if (!settings.backgroundEnabled) {
+                    com.apex.client.gui.ApexEditorComponents.drawRounded(graphics, 0, 3,
+                            2, Math.max(7, bounds.height() - 3), 1,
+                            withAlpha(baseColor, Math.round(textAlpha * 0.85f)));
+                }
                 graphics.drawString(client.font, line, paddingX + 1, paddingY + 1,
                         withAlpha(0xFF000000, shadowAlpha), false);
                 graphics.drawString(client.font, line, paddingX, paddingY,
@@ -363,36 +424,82 @@ public final class ApexHud {
     }
 
     private static void drawKeystrokes(GuiGraphics g, Minecraft client, int baseColor, int alpha) {
-        // Compact 3-column / 4-row layout. Individual keys animate independently.
-        drawKey(g, client, "W",   1, 0, client.options.keyUp.isDown(), baseColor, alpha);
-        drawKey(g, client, "A",   0, 1, client.options.keyLeft.isDown(), baseColor, alpha);
-        drawKey(g, client, "S",   1, 1, client.options.keyDown.isDown(), baseColor, alpha);
-        drawKey(g, client, "D",   2, 1, client.options.keyRight.isDown(), baseColor, alpha);
-        drawKey(g, client, "LMB", 0, 2, client.mouseHandler.isLeftPressed(), baseColor, alpha);
-        drawKey(g, client, "RMB", 2, 2, client.mouseHandler.isRightPressed(), baseColor, alpha);
-        drawKey(g, client, "SHF", 0, 3, client.options.keyShift.isDown(), baseColor, alpha);
-        drawKey(g, client, "SPC", 2, 3, client.options.keyJump.isDown(), baseColor, alpha);
+        // Captions and down states always come from the user's live KeyMappings.
+        drawKey(g, client, keyLabel(client.options.keyUp), 26, 1, 18, 14,
+                client.options.keyUp.isDown(), baseColor, alpha);
+        drawKey(g, client, keyLabel(client.options.keyLeft), 5, 17, 18, 14,
+                client.options.keyLeft.isDown(), baseColor, alpha);
+        drawKey(g, client, keyLabel(client.options.keyDown), 26, 17, 18, 14,
+                client.options.keyDown.isDown(), baseColor, alpha);
+        drawKey(g, client, keyLabel(client.options.keyRight), 47, 17, 18, 14,
+                client.options.keyRight.isDown(), baseColor, alpha);
+        if (VisualSettings.combineMouseButtonsWithKeystrokes) {
+            drawKey(g, client, "LMB", 2, 34, 32, 13,
+                    client.mouseHandler.isLeftPressed(), baseColor, alpha);
+            drawKey(g, client, "RMB", 36, 34, 32, 13,
+                    client.mouseHandler.isRightPressed(), baseColor, alpha);
+            drawKey(g, client, keyLabel(client.options.keySprint), 2, 50, 32, 13,
+                    client.options.keySprint.isDown(), baseColor, alpha);
+            drawKey(g, client, keyLabel(client.options.keyShift), 36, 50, 32, 13,
+                    client.options.keyShift.isDown(), baseColor, alpha);
+        } else {
+            drawKey(g, client, keyLabel(client.options.keySprint), 2, 34, 32, 13,
+                    client.options.keySprint.isDown(), baseColor, alpha);
+            drawKey(g, client, keyLabel(client.options.keyShift), 36, 34, 32, 13,
+                    client.options.keyShift.isDown(), baseColor, alpha);
+        }
     }
 
-    private static void drawKey(GuiGraphics g, Minecraft client, String label, int column, int row,
-                                boolean down, int activeColor, int alpha) {
-        int x = 2 + column * 20;
-        int y = 2 + row * 13;
+    private static String keyLabel(KeyMapping mapping) {
+        if (mapping.isUnbound()) return "UNBND";
+        String label = mapping.getTranslatedKeyMessage().getString()
+                .toUpperCase(java.util.Locale.ROOT).trim();
+        label = label.replace("LEFT CONTROL", "LCTRL").replace("RIGHT CONTROL", "RCTRL")
+                .replace("LEFT SHIFT", "LSHFT").replace("RIGHT SHIFT", "RSHFT")
+                .replace("LEFT ALT", "LALT").replace("RIGHT ALT", "RALT")
+                .replace("BUTTON ", "M");
+        return label.length() > 5 ? label.substring(0, 5) : label;
+    }
+
+    private static void drawKey(GuiGraphics g, Minecraft client, String label,
+                                int x, int y, int width, int height, boolean down,
+                                int activeColor, int alpha) {
         int fill = down ? withAlpha(activeColor, Math.round(alpha * 0.88f))
                 : withAlpha(0xFF172433, Math.round(alpha * 0.70f));
         int rim = down ? withAlpha(activeColor, Math.round(alpha * 0.95f))
                 : withAlpha(0xFF8495A8, Math.round(alpha * 0.30f));
-        com.apex.client.gui.ApexEditorComponents.drawRounded(g, x, y, x + 18, y + 11, 3, fill);
-        com.apex.client.gui.ApexEditorComponents.drawRounded(g, x, y, x + 18, y + 2, 3, rim);
-        if (down) {
-            g.fill(x + 4, y + 2, x + 14, y + 3,
-                    withAlpha(0xFFFFFFFF, Math.round(alpha * 0.25f)));
-        }
+        com.apex.client.gui.ApexEditorComponents.drawRounded(g, x, y, x + width, y + height, 3, fill);
+        com.apex.client.gui.ApexEditorComponents.drawRounded(g, x, y, x + width, y + 2, 3, rim);
+        if (down) g.fill(x + 4, y + 2, x + Math.max(5, width - 4), y + 3,
+                withAlpha(0xFFFFFFFF, Math.round(alpha * 0.25f)));
         int text = down ? withAlpha(0xFFFFFFFF, alpha)
-                : withAlpha(0xFFE0EAF4, Math.round(alpha * 0.78f));
-        int labelWidth = client.font.width(label);
-        g.drawString(client.font, label, x + Math.max(0, (18 - labelWidth) / 2),
-                y + 2, text, false);
+                : withAlpha(0xFFE0EAF4, Math.round(alpha * 0.84f));
+        int maxChars = Math.max(1, (width - 4) / 6);
+        String visible = label.length() > maxChars ? label.substring(0, maxChars) : label;
+        int labelWidth = client.font.width(visible);
+        g.drawString(client.font, visible, x + Math.max(1, (width - labelWidth) / 2),
+                y + Math.max(2, (height - client.font.lineHeight) / 2), text, false);
+    }
+
+    private static void drawMouseButtonWidget(GuiGraphics g, Minecraft client,
+                                               HudElementId id, int color, int alpha) {
+        boolean left = id == HudElementId.LMB;
+        boolean down = left ? client.mouseHandler.isLeftPressed() : client.mouseHandler.isRightPressed();
+        long lastClick = left ? lastLeftClickNanos : lastRightClickNanos;
+        boolean flash = System.nanoTime() - lastClick <= CLICK_FLASH_NANOS;
+        drawKey(g, client, left ? "LMB" : "RMB", 1, 1, 34, 14,
+                down || flash, color, alpha);
+    }
+
+    private static void drawMouseTracker(GuiGraphics g, int color, int alpha) {
+        long lastClick = Math.max(lastLeftClickNanos, lastRightClickNanos);
+        boolean clickPulse = System.nanoTime() - lastClick <= CLICK_FLASH_NANOS;
+        int x = Math.round(1.0f + trackerOffsetX);
+        int y = Math.round(1.0f + trackerOffsetY);
+        int halo = withAlpha(color, Math.round(alpha * (clickPulse ? 0.48f : 0.20f)));
+        int core = withAlpha(clickPulse ? 0xFFFFFFFF : color, alpha);
+        com.apex.client.gui.ApexEditorComponents.drawRounded(g, x, y, x + 10, y + 10, 5, halo);
+        com.apex.client.gui.ApexEditorComponents.drawRounded(g, x + 3, y + 3, x + 7, y + 7, 2, core);
     }
 
     private static void drawAttackCooldown(GuiGraphics g, Minecraft client, int color, int alpha) {
