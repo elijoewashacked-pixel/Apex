@@ -231,7 +231,8 @@ public final class ApexCrosshairEditorScreen extends Screen {
 
     private void redoEdit() {
         if (redo.isEmpty()) return;
-        pushUndo(snapshot());
+        undo.addLast(snapshot());
+        while (undo.size() > MAX_HISTORY) undo.removeFirst();
         restore(redo.removeLast());
         ClientConfig.save();
     }
