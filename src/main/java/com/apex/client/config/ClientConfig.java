@@ -104,6 +104,11 @@ public final class ClientConfig {
                 element.addProperty("textColor", settings.textColor);
                 element.addProperty("fade", settings.fade);
                 element.addProperty("alignment", settings.alignment);
+                element.addProperty("horizontalAnchor", settings.horizontalAnchor.name());
+                element.addProperty("verticalAnchor", settings.verticalAnchor.name());
+                element.addProperty("resolvedHorizontalAnchor", settings.resolvedHorizontalAnchor.name());
+                element.addProperty("resolvedVerticalAnchor", settings.resolvedVerticalAnchor.name());
+                element.addProperty("anchorSettingsConfigured", settings.anchorSettingsConfigured);
                 hudElements.add(id.configKey(), element);
             }
             root.add("hudElements", hudElements);
@@ -346,6 +351,16 @@ public final class ClientConfig {
                     settings.textColor = integer(element, "textColor", settings.textColor);
                     settings.fade = bool(element, "fade", settings.fade);
                     settings.alignment = integer(element, "alignment", settings.alignment);
+                    settings.horizontalAnchor = enumValue(element, "horizontalAnchor",
+                            HudAnchorMode.class, settings.horizontalAnchor);
+                    settings.verticalAnchor = enumValue(element, "verticalAnchor",
+                            HudAnchorMode.class, settings.verticalAnchor);
+                    settings.resolvedHorizontalAnchor = enumValue(element, "resolvedHorizontalAnchor",
+                            HudAnchorMode.class, settings.resolvedHorizontalAnchor);
+                    settings.resolvedVerticalAnchor = enumValue(element, "resolvedVerticalAnchor",
+                            HudAnchorMode.class, settings.resolvedVerticalAnchor);
+                    settings.anchorSettingsConfigured = bool(element, "anchorSettingsConfigured",
+                            settings.anchorSettingsConfigured);
                 } else {
                     // Migration from previous versions which stored HUD properties as flat keys.
                     switch (id) {
@@ -515,5 +530,15 @@ public final class ClientConfig {
 
     private static float decimal(JsonObject root, String key, float fallback) {
         return root.has(key) && !root.get(key).isJsonNull() ? root.get(key).getAsFloat() : fallback;
+    }
+
+    private static <E extends Enum<E>> E enumValue(JsonObject root, String key,
+                                                    Class<E> type, E fallback) {
+        if (!root.has(key) || root.get(key).isJsonNull()) return fallback;
+        try {
+            return Enum.valueOf(type, root.get(key).getAsString());
+        } catch (IllegalArgumentException exception) {
+            return fallback;
+        }
     }
 }

@@ -9,8 +9,14 @@ public final class HudElementSettings {
     public boolean useThemeColor, dynamicColor;
     public int textColor;
     public boolean fade;
-    /** 0 = left anchor, 1 = center anchor, 2 = right anchor. */
+    /** Legacy horizontal alignment retained for existing configurations. */
     public int alignment;
+    public HudAnchorMode horizontalAnchor = HudAnchorMode.AUTO;
+    public HudAnchorMode verticalAnchor = HudAnchorMode.AUTO;
+    public HudAnchorMode resolvedHorizontalAnchor = HudAnchorMode.START;
+    public HudAnchorMode resolvedVerticalAnchor = HudAnchorMode.START;
+    /** False until the user changes anchors; keeps pre-anchor coordinates pixel-identical. */
+    public boolean anchorSettingsConfigured;
 
     public HudElementSettings(HudElementId id) { reset(id); }
 
@@ -27,6 +33,11 @@ public final class HudElementSettings {
         textColor = 0xFFFFFFFF;
         fade = true;
         alignment = 0;
+        horizontalAnchor = HudAnchorMode.AUTO;
+        verticalAnchor = HudAnchorMode.AUTO;
+        resolvedHorizontalAnchor = HudAnchorMode.START;
+        resolvedVerticalAnchor = HudAnchorMode.START;
+        anchorSettingsConfigured = false;
     }
 
     public void sanitize() { sanitize(null); }
@@ -40,5 +51,11 @@ public final class HudElementSettings {
         backgroundOpacity = VisualSettings.clamp(backgroundOpacity, 0.0f, 1.0f);
         textColor |= 0xFF000000;
         alignment = Math.max(0, Math.min(2, alignment));
+        if (horizontalAnchor == null) horizontalAnchor = HudAnchorMode.AUTO;
+        if (verticalAnchor == null) verticalAnchor = HudAnchorMode.AUTO;
+        if (resolvedHorizontalAnchor == null || resolvedHorizontalAnchor == HudAnchorMode.AUTO)
+            resolvedHorizontalAnchor = HudAnchorMode.START;
+        if (resolvedVerticalAnchor == null || resolvedVerticalAnchor == HudAnchorMode.AUTO)
+            resolvedVerticalAnchor = HudAnchorMode.START;
     }
 }

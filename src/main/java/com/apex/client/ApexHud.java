@@ -292,19 +292,46 @@ public final class ApexHud {
         int renderHeight = Math.max(1, (int) Math.ceil(height * scale));
         int maxLeft = Math.max(0, screenWidth - renderWidth);
         int maxTop = Math.max(0, screenHeight - renderHeight);
-        boolean trackerAutoCentered = id == HudElementId.MOUSE_TRACKER && (settings.x < 0 || settings.y < 0);
-        int desiredLeft = trackerAutoCentered ? (screenWidth - renderWidth) / 2
-                : switch (settings.alignment) {
-                    case 1 -> settings.x - renderWidth / 2;
-                    case 2 -> settings.x - renderWidth;
-                    default -> settings.x;
-                };
+        boolean trackerAutoCentered = id == HudElementId.MOUSE_TRACKER
+                && (settings.x < 0 || settings.y < 0);
+        int desiredLeft;
+        int desiredTop;
+        if (!settings.anchorSettingsConfigured) {
+            // Compatibility path for old configurations that stored absolute coordinates.
+            desiredLeft = trackerAutoCentered ? (screenWidth - renderWidth) / 2
+                    : switch (settings.alignment) {
+                        case 1 -> settings.x - renderWidth / 2;
+                        case 2 -> settings.x - renderWidth;
+                        default -> settings.x;
+                    };
+            desiredTop = trackerAutoCentered ? (screenHeight - renderHeight) / 2 : settings.y;
+        } else {
+            HudAnchorMode horizontal = HudAnchorLayout.resolved(
+                    settings.horizontalAnchor, settings.resolvedHorizontalAnchor);
+            HudAnchorMode vertical = HudAnchorLayout.resolved(
+                    settings.verticalAnchor, settings.resolvedVerticalAnchor);
+            desiredLeft = (int) Math.round(HudAnchorLayout.position(
+                    settings.x, horizontal, renderWidth, screenWidth));
+            desiredTop = (int) Math.round(HudAnchorLayout.position(
+                    settings.y, vertical, renderHeight, screenHeight));
+            if (trackerAutoCentered && settings.horizontalAnchor == HudAnchorMode.AUTO
+                    && settings.verticalAnchor == HudAnchorMode.AUTO) {
+                desiredLeft = (screenWidth - renderWidth) / 2;
+                desiredTop = (screenHeight - renderHeight) / 2;
+            }
+        }
         int left = Math.max(0, Math.min(desiredLeft, maxLeft));
-        int top = trackerAutoCentered ? Math.max(0, (screenHeight - renderHeight) / 2)
-                : Math.max(0, Math.min(settings.y, maxTop));
-        int anchorX = switch (settings.alignment) {
-            case 1 -> left + renderWidth / 2;
-            case 2 -> left + renderWidth;
+        int top = Math.max(0, Math.min(desiredTop, maxTop));
+        HudAnchorMode resolvedX = settings.anchorSettingsConfigured
+                ? HudAnchorLayout.resolved(settings.horizontalAnchor, settings.resolvedHorizontalAnchor)
+                : switch (settings.alignment) {
+                    case 1 -> HudAnchorMode.CENTER;
+                    case 2 -> HudAnchorMode.END;
+                    default -> HudAnchorMode.START;
+                };
+        int anchorX = switch (resolvedX) {
+            case CENTER -> left + renderWidth / 2;
+            case END -> left + renderWidth;
             default -> left;
         };
         return new HudBounds(left, top, width, height, renderWidth, renderHeight, anchorX, top);
