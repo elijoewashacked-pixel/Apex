@@ -118,8 +118,16 @@ public final class ApexHudEditorScreen extends Screen {
 
         g.fill(panelX + 12, panelY + 43, panelX + panelW - 12,
                 panelY + 44, ApexEditorComponents.withAlpha(ApexTheme.current().specularColor(), Math.max(14, ApexTheme.current().specularAlpha() / 4)));
-        ApexEditorComponents.drawText(g, font, editingArmorHud ? "SELECTED HUD ELEMENT" : "SELECTED HUD ELEMENT",
-                inspectorX + 2, panelY + 54, ApexTheme.current().textSecondary(), ApexTheme.current());
+        ApexEditorComponents.drawPill(g, font, sectionRect(HudElementId.Section.PVP).x(),
+                sectionRect(HudElementId.Section.PVP).y(), sectionRect(HudElementId.Section.PVP).w(),
+                sectionRect(HudElementId.Section.PVP).h(), "PVP HUD",
+                !editingArmorHud && selected.section() == HudElementId.Section.PVP, VisualSettings.accentColor);
+        ApexEditorComponents.drawPill(g, font, sectionRect(HudElementId.Section.QUALITY_OF_LIFE).x(),
+                sectionRect(HudElementId.Section.QUALITY_OF_LIFE).y(),
+                sectionRect(HudElementId.Section.QUALITY_OF_LIFE).w(),
+                sectionRect(HudElementId.Section.QUALITY_OF_LIFE).h(), "QOL HUD",
+                !editingArmorHud && selected.section() == HudElementId.Section.QUALITY_OF_LIFE,
+                VisualSettings.accentColor);
         ApexEditorComponents.drawText(g, font, editingArmorHud ? "ARMOR HUD" : selected.label(),
                 inspectorX + 2, panelY + 70, ApexTheme.current().textPrimary(), ApexTheme.current());
         Rect enabled = toggleRect(Toggle.ENABLED);
@@ -208,8 +216,15 @@ public final class ApexHudEditorScreen extends Screen {
                 alignLabel, false, VisualSettings.accentColor);
 
         int colorY = paletteY();
-        ApexEditorComponents.drawText(g, font, "TEXT COLOR", inspectorX + 10, colorY - 16, ApexTheme.current().textSecondary(), ApexTheme.current());
         String mode = settings().useThemeColor ? "USING THEME" : "CUSTOM COLOR";
+        String colorLabel = selected == HudElementId.KEYSTROKES ? "PRESSED KEY COLOR"
+                : selected == HudElementId.CPS ? "CLICK FLASH COLOR" : "TEXT COLOR";
+        ApexEditorComponents.drawText(g, font, colorLabel, inspectorX + 10, colorY - 16,
+                ApexTheme.current().textSecondary(), ApexTheme.current());
+        String colorLabel = selected == HudElementId.KEYSTROKES ? "PRESSED KEY COLOR"
+                : selected == HudElementId.CPS ? "CLICK FLASH COLOR" : "TEXT COLOR";
+        ApexEditorComponents.drawText(g, font, colorLabel, inspectorX + 10, colorY - 16,
+                ApexTheme.current().textSecondary(), ApexTheme.current());
         ApexEditorComponents.drawText(g, font, mode,
                 inspectorX + inspectorW - font.width(mode) - 10, colorY - 16,
                 ApexTheme.current().textPrimary(), ApexTheme.current());
@@ -297,6 +312,27 @@ public final class ApexHudEditorScreen extends Screen {
     private Rect armorBackgroundRect() {
         int columnW = Math.max(1, (inspectorW - 31) / 2);
         return new Rect(inspectorX + 21 + columnW, armorTogglesY(), columnW, 24);
+    }
+
+    private Rect sectionRect(HudElementId.Section section) {
+        return section == HudElementId.Section.PVP
+                ? new Rect(panelX + 14, panelY + 51, 82, 22)
+                : new Rect(panelX + 101, panelY + 51, 82, 22);
+    }
+
+    private void selectSection(HudElementId.Section section) {
+        editingArmorHud = false;
+        draggingWorldElement = false;
+        draggingArmorHud = false;
+        draggingProperty = null;
+        for (HudElementId id : HudElementId.values()) {
+            if (id.section() == section) {
+                selected = id;
+                break;
+            }
+        }
+        scroll = 0;
+        updateContentHeight();
     }
 
     private Rect modeRect() {
@@ -671,6 +707,20 @@ public final class ApexHudEditorScreen extends Screen {
             ClientConfig.save();
             return true;
         }
+        Rect pvpSection = sectionRect(HudElementId.Section.PVP);
+        if (ApexEditorComponents.contains(mx, my, pvpSection.x(), pvpSection.y(),
+                pvpSection.w(), pvpSection.h())) {
+            selectSection(HudElementId.Section.PVP);
+            ClientConfig.save();
+            return true;
+        }
+        Rect qolSection = sectionRect(HudElementId.Section.QUALITY_OF_LIFE);
+        if (ApexEditorComponents.contains(mx, my, qolSection.x(), qolSection.y(),
+                qolSection.w(), qolSection.h())) {
+            selectSection(HudElementId.Section.QUALITY_OF_LIFE);
+            ClientConfig.save();
+            return true;
+        }
         if (ApexEditorComponents.contains(mx, my, modeRect().x(), modeRect().y(),
                 modeRect().w(), modeRect().h())) {
             editingArmorHud = !editingArmorHud;
@@ -850,8 +900,14 @@ public final class ApexHudEditorScreen extends Screen {
                 editingArmorHud = false;
             } else {
                 int direction = (event.modifiers() & GLFW.GLFW_MOD_SHIFT) != 0 ? -1 : 1;
-                selected = HudElementId.values()[Math.floorMod(selected.ordinal() + direction,
-                        HudElementId.values().length)];
+                HudElementId[] inSection = java.util.Arrays.stream(HudElementId.values())
+                        .filter(id -> id.section() == selected.section())
+                        .toArray(HudElementId[]::new);
+                int current = 0;
+                for (int i = 0; i < inSection.length; i++) {
+                    if (inSection[i] == selected) { current = i; break; }
+                }
+                selected = inSection[Math.floorMod(current + direction, inSection.length)];
             }
             scroll = 0;
             updateContentHeight();
