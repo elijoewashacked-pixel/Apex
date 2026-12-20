@@ -39,7 +39,7 @@ public final class ApexClientScreen extends Screen {
     private static final int PERFORMANCE_CONTROLS_TOP = 280;
     private static final int PERFORMANCE_ROW_HEIGHT = 23;
     private static final int PERFORMANCE_ROW_GAP = ApexUiMetrics.DENSE_CONTROL_GAP;
-    private static final int PERFORMANCE_CONTROL_COUNT = 14;
+    private static final int PERFORMANCE_CONTROL_COUNT = 15;
     private static final int HUD_CONTROL_TOP = 205;
     private static final int HUD_CONTROL_VIEW_TOP = 197;
     private static final int HUD_CONTROL_ROW_HEIGHT = 21;
@@ -575,17 +575,34 @@ public final class ApexClientScreen extends Screen {
                 hudPreviewCanvasX + 9, hudPreviewCanvasY + 20,
                 ApexTheme.current().textSecondary(), ApexTheme.current());
 
-        String[] values = {hudPreviewFpsText, hudPreviewCoordinatesText, hudPreviewPingText,
-                hudPreviewTimeText, hudPreviewBiomeText};
         HudElementId[] ids = HudElementId.values();
         int rowY = hudPreviewCanvasY + 42;
         int maxWidth = Math.max(36, hudPreviewCanvasW - 24);
-        for (int i = 0; i < ids.length; i++) {
-            HudElementSettings element = VisualSettings.hudElement(ids[i]);
-            if (!element.enabled) continue;
-            drawMiniHudItem(g, ids[i].label(), values[i], rowY, maxWidth, element);
+        int rowsDrawn = 0;
+        int maxRows = Math.max(1, (hudPreviewCanvasH - 48) / 16);
+        g.enableScissor(hudPreviewCanvasX + 3, hudPreviewCanvasY + 38,
+                hudPreviewCanvasX + hudPreviewCanvasW - 3,
+                hudPreviewCanvasY + hudPreviewCanvasH - 5);
+        for (HudElementId id : ids) {
+            HudElementSettings element = VisualSettings.hudElement(id);
+            if (!element.enabled || rowsDrawn >= maxRows) continue;
+            String value = switch (id) {
+                case FPS -> hudPreviewFpsText;
+                case COORDINATES -> hudPreviewCoordinatesText;
+                case PING -> hudPreviewPingText;
+                case WORLD_TIME -> hudPreviewTimeText;
+                case BIOME -> hudPreviewBiomeText;
+                case DIRECTION -> "DIR  N  ·  0°";
+                case ARMOR_STATUS -> "ARMOR  --";
+                case CPS -> "LMB  0 CPS  ·  RMB  0 CPS";
+                case KEYSTROKES -> "W  A  S  D  ·  LMB / RMB";
+                case ATTACK_COOLDOWN -> "ATTACK  100%";
+            };
+            drawMiniHudItem(g, id.label(), value, rowY, maxWidth, element);
             rowY += 16;
+            rowsDrawn++;
         }
+        g.disableScissor();
         if (rowY == hudPreviewCanvasY + 42) {
             ApexEditorComponents.drawText(g, font, "No HUD elements enabled.", hudPreviewCanvasX + 9, hudPreviewCanvasY + 52, ApexTheme.current().textSecondary(), ApexTheme.current());
         }
@@ -819,6 +836,23 @@ public final class ApexClientScreen extends Screen {
             }
             case 5 -> {
                 Minecraft client = Minecraft.getInstance();
+                addActionControl(x, y, w, h, "APPLY PVP FPS PRESET", () -> {
+                    client.options.renderDistance().set(Math.min(8, client.options.renderDistance().get()));
+                    client.options.simulationDistance().set(Math.min(5, client.options.simulationDistance().get()));
+                    client.options.entityDistanceScaling().set(Math.min(0.75, client.options.entityDistanceScaling().get()));
+                    client.options.entityShadows().set(false);
+                    client.options.ambientOcclusion().set(false);
+                    client.options.cloudStatus().set(CloudStatus.OFF);
+                    client.options.particles().set(ParticleStatus.MINIMAL);
+                    VisualSettings.glassBlur = false;
+                    VisualSettings.animationsEnabled = false;
+                    VisualSettings.reducedMotion = true;
+                    VisualSettings.selfAuraEnabled = false;
+                    VisualSettings.lightweightUi = true;
+                    client.options.save();
+                    ClientConfig.save();
+                });
+                y += h + gap;
                 addToggle(x, y, w, h, "Connection diagnostics", VisualSettings.connectionEnabled,
                         value -> VisualSettings.connectionEnabled = value);
                 y += h + gap;
