@@ -71,6 +71,7 @@ public final class VisualSettings {
         return ARMOR_HUD_PIECES.get(id);
     }
     /** Scale and screen-space offsets for the live vanilla sidebar. */
+    public static boolean scoreboardEnabled = true;
     public static float scoreboardScale = 1.0f;
     public static int scoreboardX = 0;
     public static int scoreboardY = 0;

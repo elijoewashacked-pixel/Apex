@@ -97,6 +97,7 @@ public final class ClientConfig {
                 armorHudPieces.add(id.configKey(), piece);
             }
             root.add("armorHudPieces", armorHudPieces);
+            root.addProperty("scoreboardEnabled", VisualSettings.scoreboardEnabled);
             root.addProperty("scoreboardScale", VisualSettings.scoreboardScale);
             root.addProperty("scoreboardX", VisualSettings.scoreboardX);
             root.addProperty("scoreboardY", VisualSettings.scoreboardY);
@@ -380,6 +381,7 @@ public final class ClientConfig {
                     settings.sanitize();
                 }
             }
+            VisualSettings.scoreboardEnabled = bool(root, "scoreboardEnabled", VisualSettings.scoreboardEnabled);
             VisualSettings.scoreboardScale = decimal(root, "scoreboardScale", VisualSettings.scoreboardScale);
             VisualSettings.scoreboardX = integer(root, "scoreboardX", VisualSettings.scoreboardX);
             VisualSettings.scoreboardY = integer(root, "scoreboardY", VisualSettings.scoreboardY);

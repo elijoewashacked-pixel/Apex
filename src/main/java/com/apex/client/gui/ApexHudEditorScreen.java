@@ -349,6 +349,7 @@ public final class ApexHudEditorScreen extends Screen {
                     minOf(property), maxOf(property), VisualSettings.accentColor,
                     true, hovered);
         }
+        drawQuickToggle(g, scoreboardEnabledRect(), "SHOW VANILLA SCOREBOARD", VisualSettings.scoreboardEnabled);
         Rect reset = resetRect();
         ApexEditorComponents.drawPill(g, font, reset.x(), reset.y(),
                 reset.w(), reset.h(), "RESET SCOREBOARD", false, VisualSettings.accentColor);
@@ -372,6 +373,12 @@ public final class ApexHudEditorScreen extends Screen {
                 0xD50A1422, 70, 36, VisualSettings.accentColor);
         ApexEditorComponents.drawText(g, font, label, b.x() + 5, labelY,
                 ApexTheme.current().textPrimary(), ApexTheme.current());
+    }
+
+    private Rect scoreboardEnabledRect() {
+        return new Rect(inspectorX + 10,
+                baseY() + activeProperties().length * SLIDER_STEP + 8,
+                Math.max(1, inspectorW - 20), 24);
     }
 
     private Rect scoreboardEditBounds() {
@@ -653,7 +660,7 @@ public final class ApexHudEditorScreen extends Screen {
     }
 
     private Rect resetRect() {
-        int y = editingScoreboardHud ? baseY() + activeProperties().length * SLIDER_STEP + 10
+        int y = editingScoreboardHud ? baseY() + activeProperties().length * SLIDER_STEP + 40
                 : editingArmorHud ? armorTogglesY() + 287 : paletteY() + 29;
         int buttonWidth = (editingArmorHud || editingScoreboardHud)
                 ? 124 : Math.min(112, Math.max(1, inspectorW - 20));
@@ -1243,6 +1250,13 @@ public final class ApexHudEditorScreen extends Screen {
 
         if (inPanel(mx, my)) {
             if (editingScoreboardHud) {
+                Rect showScoreboard = scoreboardEnabledRect();
+                if (ApexEditorComponents.contains(mx, my, showScoreboard.x(), showScoreboard.y(),
+                        showScoreboard.w(), showScoreboard.h())) {
+                    VisualSettings.scoreboardEnabled = !VisualSettings.scoreboardEnabled;
+                    commitEdit();
+                    return true;
+                }
                 Rect scoreboardReset = resetRect();
                 if (ApexEditorComponents.contains(mx, my, scoreboardReset.x(), scoreboardReset.y(),
                         scoreboardReset.w(), scoreboardReset.h())) {

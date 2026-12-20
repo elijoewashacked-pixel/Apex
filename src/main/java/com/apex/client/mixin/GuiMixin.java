@@ -6,6 +6,7 @@ import net.minecraft.client.gui.Gui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -13,6 +14,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Suppresses the vanilla crosshair only while Apex's optional reticle is enabled. */
 @Mixin(Gui.class)
 public abstract class GuiMixin {
+    @Unique
+    private boolean apex$scoreboardMatrixPushed;
     /**
      * Hide Minecraft's 2D HUD while the live viewmodel editor is open.
      * This runs in Gui.render, after GameRenderer has already drawn the first-person
@@ -35,9 +38,14 @@ public abstract class GuiMixin {
         }
     }
 
-    @Inject(method = "renderScoreboardSidebar", at = @At("HEAD"))
+    @Inject(method = "renderScoreboardSidebar", at = @At("HEAD"), cancellable = true)
     private void apex$scaleVanillaScoreboard(GuiGraphics graphics, DeltaTracker tickCounter,
                                              CallbackInfo ci) {
+        apex$scoreboardMatrixPushed = false;
+        if (!VisualSettings.scoreboardEnabled) {
+            ci.cancel();
+            return;
+        }
         float scale = VisualSettings.scoreboardScale;
         if (Math.abs(scale - 1.0f) < 0.001f
                 && VisualSettings.scoreboardX == 0 && VisualSettings.scoreboardY == 0) return;
@@ -47,14 +55,15 @@ public abstract class GuiMixin {
         graphics.pose().translate(screenWidth * (1.0f - scale) + VisualSettings.scoreboardX,
                 VisualSettings.scoreboardY);
         graphics.pose().scale(scale, scale);
+        apex$scoreboardMatrixPushed = true;
     }
 
     @Inject(method = "renderScoreboardSidebar", at = @At("RETURN"))
     private void apex$restoreScoreboardMatrix(GuiGraphics graphics, DeltaTracker tickCounter,
                                               CallbackInfo ci) {
-        if (Math.abs(VisualSettings.scoreboardScale - 1.0f) >= 0.001f
-                || VisualSettings.scoreboardX != 0 || VisualSettings.scoreboardY != 0) {
+        if (apex$scoreboardMatrixPushed) {
             graphics.pose().popMatrix();
+            apex$scoreboardMatrixPushed = false;
         }
     }
 }
