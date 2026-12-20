@@ -2,7 +2,7 @@
 
 - Target Minecraft: 1.21.11
 - Java: 21
-- Current version: 0.7.8
+- Current version: 0.7.9
 - Working branch: `third-person-freelook-fullbright`
 - The `main` branch is not modified by this work.
 
