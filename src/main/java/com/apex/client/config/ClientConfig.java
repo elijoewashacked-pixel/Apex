@@ -38,6 +38,7 @@ public final class ClientConfig {
             root.addProperty("armorHudScale", VisualSettings.armorHudScale);
             root.addProperty("armorHudSpacing", VisualSettings.armorHudSpacing);
             root.addProperty("armorHudDurability", VisualSettings.armorHudDurability);
+            root.addProperty("armorHudDurabilityNumbers", VisualSettings.armorHudDurabilityNumbers);
             root.addProperty("armorHudBackground", VisualSettings.armorHudBackground);
             root.addProperty("armorHudBackgroundOpacity", VisualSettings.armorHudBackgroundOpacity);
             root.addProperty("freelookEnabled", VisualSettings.freelookEnabled);
@@ -192,6 +193,7 @@ public final class ClientConfig {
             VisualSettings.armorHudScale = decimal(root, "armorHudScale", VisualSettings.armorHudScale);
             VisualSettings.armorHudSpacing = integer(root, "armorHudSpacing", VisualSettings.armorHudSpacing);
             VisualSettings.armorHudDurability = bool(root, "armorHudDurability", VisualSettings.armorHudDurability);
+            VisualSettings.armorHudDurabilityNumbers = bool(root, "armorHudDurabilityNumbers", VisualSettings.armorHudDurabilityNumbers);
             VisualSettings.armorHudBackground = bool(root, "armorHudBackground", VisualSettings.armorHudBackground);
             VisualSettings.armorHudBackgroundOpacity = decimal(root, "armorHudBackgroundOpacity", VisualSettings.armorHudBackgroundOpacity);
             VisualSettings.freelookEnabled = bool(root, "freelookEnabled", VisualSettings.freelookEnabled);
