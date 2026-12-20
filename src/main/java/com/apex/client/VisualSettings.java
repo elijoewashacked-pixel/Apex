@@ -31,8 +31,32 @@ public final class VisualSettings {
     public static int armorHudSpacing = 2;
     public static boolean armorHudDurability = true;
     public static boolean armorHudDurabilityNumbers = true;
-    public static boolean armorHudBackground = true;
-    public static float armorHudBackgroundOpacity = 0.66f;
+    public static boolean armorHudBackground = false;
+    public static float armorHudBackgroundOpacity = 0.44f;
+    public static boolean armorHudVerticalLayout = true;
+    public static boolean armorHudVerticalNumbersLeft = true;
+    public static boolean armorHudHorizontalNumbersAbove = true;
+    public static boolean armorHudShowItems = true;
+    public static boolean armorHudShowMainHand = true;
+    public static boolean armorHudShowOffhand = false;
+    public static boolean armorHudHideEmptySlots = true;
+    public static boolean armorHudAutoColors = true;
+    public static boolean armorHudLowWarnings = true;
+    public static boolean armorHudBarTrack = true;
+    public static int armorHudVerticalSpacing = 3;
+    public static int armorHudIconSize = 16;
+    public static int armorHudBarWidth = 16;
+    public static int armorHudBarThickness = 2;
+    public static float armorHudTextScale = 1.0f;
+    public static int armorHudTextColor = 0xFFFFFFFF;
+    public static int armorHudDurabilityColor = 0xFF55D98A;
+    public static int armorHudBackgroundColor = 0xAA101724;
+    public static boolean armorHudHelmetEnabled = true;
+    public static boolean armorHudChestEnabled = true;
+    public static boolean armorHudLeggingsEnabled = true;
+    public static boolean armorHudBootsEnabled = true;
+    public static boolean armorHudMainHandEnabled = true;
+    public static boolean armorHudOffhandEnabled = false;
     /** Scale and screen-space offsets for the live vanilla sidebar. */
     public static float scoreboardScale = 1.0f;
     public static int scoreboardX = 0;
@@ -114,7 +138,27 @@ public final class VisualSettings {
     public static float viewmodelRotationY = 0.0f;
     public static float viewmodelRotationZ = 0.0f;
     public static float viewmodelScale = 1.0f;
+    /** Original swing defaults preserve the existing compact forward/back animation. */
     public static float swingIntensity = 0.75f;
+    public static float swingSpeed = 1.0f;
+    public static float swingDuration = 1.0f;
+    public static float swingDepth = 0.115f;
+    public static float swingPitch = 7.5f;
+    public static float swingSmoothness = 0.5f;
+    public static float swingTransitionSpeed = 1.0f;
+
+    /** Entity hurt tint is a local rendering effect only; it does not alter damage or hitboxes. */
+    public static boolean hitColorEnabled = false;
+    public static int hitColor = 0xFF4FB8FF;
+    public static float hitColorCoverage = 100.0f;
+    public static float hitColorOpacity = 80.0f;
+    public static float hitColorIntensity = 85.0f;
+    public static int hitColorFadeInMs = 40;
+    public static int hitColorDurationMs = 120;
+    public static int hitColorFadeOutMs = 180;
+    public static boolean hitColorSmoothTransitions = true;
+    /** 0 = tint blend, 1 = additive color shift, 2 = multiply. */
+    public static int hitColorBlendMode = 0;
 
     /** Transient editor state. This flag is not written to configuration. */
     public static boolean viewmodelEditorActive = false;
@@ -141,8 +185,55 @@ public final class VisualSettings {
         armorHudSpacing = 2;
         armorHudDurability = true;
         armorHudDurabilityNumbers = true;
-        armorHudBackground = true;
-        armorHudBackgroundOpacity = 0.66f;
+        armorHudBackground = false;
+        armorHudBackgroundOpacity = 0.44f;
+        armorHudVerticalLayout = true;
+        armorHudVerticalNumbersLeft = true;
+        armorHudHorizontalNumbersAbove = true;
+        armorHudShowItems = true;
+        armorHudShowMainHand = true;
+        armorHudShowOffhand = false;
+        armorHudHideEmptySlots = true;
+        armorHudAutoColors = true;
+        armorHudLowWarnings = true;
+        armorHudBarTrack = true;
+        armorHudVerticalSpacing = 3;
+        armorHudIconSize = 16;
+        armorHudBarWidth = 16;
+        armorHudBarThickness = 2;
+        armorHudTextScale = 1.0f;
+        armorHudTextColor = 0xFFFFFFFF;
+        armorHudDurabilityColor = 0xFF55D98A;
+        armorHudBackgroundColor = 0xAA101724;
+        armorHudHelmetEnabled = true;
+        armorHudChestEnabled = true;
+        armorHudLeggingsEnabled = true;
+        armorHudBootsEnabled = true;
+        armorHudMainHandEnabled = true;
+        armorHudOffhandEnabled = false;
+    }
+
+    public static void resetHitColor() {
+        hitColorEnabled = false;
+        hitColor = 0xFF4FB8FF;
+        hitColorCoverage = 100.0f;
+        hitColorOpacity = 80.0f;
+        hitColorIntensity = 85.0f;
+        hitColorFadeInMs = 40;
+        hitColorDurationMs = 120;
+        hitColorFadeOutMs = 180;
+        hitColorSmoothTransitions = true;
+        hitColorBlendMode = 0;
+    }
+
+    public static void resetHitSwingAnimation() {
+        swingIntensity = 0.75f;
+        swingSpeed = 1.0f;
+        swingDuration = 1.0f;
+        swingDepth = 0.115f;
+        swingPitch = 7.5f;
+        swingSmoothness = 0.5f;
+        swingTransitionSpeed = 1.0f;
     }
 
     public static void resetHudElements() {
@@ -176,6 +267,15 @@ public final class VisualSettings {
         armorHudScale = clamp(armorHudScale, 0.5f, 2.0f);
         armorHudSpacing = Math.max(0, Math.min(12, armorHudSpacing));
         armorHudBackgroundOpacity = clamp(armorHudBackgroundOpacity, 0.0f, 1.0f);
+        armorHudVerticalSpacing = Math.max(0, Math.min(16, armorHudVerticalSpacing));
+        armorHudIconSize = Math.max(12, Math.min(24, armorHudIconSize));
+        armorHudBarWidth = Math.max(6, Math.min(32, armorHudBarWidth));
+        armorHudBarThickness = Math.max(1, Math.min(5, armorHudBarThickness));
+        armorHudTextScale = clamp(armorHudTextScale, 0.6f, 1.8f);
+        armorHudTextColor |= 0xFF000000;
+        armorHudDurabilityColor |= 0xFF000000;
+        armorHudBackgroundColor = ((Math.round(armorHudBackgroundOpacity * 255.0f) << 24)
+                | (armorHudBackgroundColor & 0x00FFFFFF));
         scoreboardScale = clamp(scoreboardScale, 0.5f, 2.0f);
         scoreboardX = Math.max(-10000, Math.min(10000, scoreboardX));
         scoreboardY = Math.max(-10000, Math.min(10000, scoreboardY));
@@ -229,6 +329,20 @@ public final class VisualSettings {
         offhandViewmodelRotationZ = clamp(offhandViewmodelRotationZ, -45.0f, 45.0f);
         offhandViewmodelScale = clamp(offhandViewmodelScale, 0.5f, 1.6f);
         swingIntensity = clamp(swingIntensity, 0.0f, 1.5f);
+        swingSpeed = clamp(swingSpeed, 0.25f, 2.5f);
+        swingDuration = clamp(swingDuration, 0.25f, 2.0f);
+        swingDepth = clamp(swingDepth, 0.0f, 0.35f);
+        swingPitch = clamp(swingPitch, 0.0f, 25.0f);
+        swingSmoothness = clamp(swingSmoothness, 0.0f, 1.0f);
+        swingTransitionSpeed = clamp(swingTransitionSpeed, 0.25f, 2.5f);
+        hitColor |= 0xFF000000;
+        hitColorCoverage = clamp(hitColorCoverage, 0.0f, 100.0f);
+        hitColorOpacity = clamp(hitColorOpacity, 0.0f, 100.0f);
+        hitColorIntensity = clamp(hitColorIntensity, 0.0f, 100.0f);
+        hitColorFadeInMs = Math.max(0, Math.min(1000, hitColorFadeInMs));
+        hitColorDurationMs = Math.max(0, Math.min(3000, hitColorDurationMs));
+        hitColorFadeOutMs = Math.max(0, Math.min(2000, hitColorFadeOutMs));
+        hitColorBlendMode = Math.max(0, Math.min(2, hitColorBlendMode));
     }
 
     public static float clamp(float value, float min, float max) {
