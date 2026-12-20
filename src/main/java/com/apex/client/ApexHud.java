@@ -61,6 +61,7 @@ public final class ApexHud {
     private static String cachedInventoryStatusLine = "INVENTORY  --";
     private static String cachedSprintStatusLine = "SPRINT  --";
     private static String cachedSneakStatusLine = "SNEAK  --";
+    private static String cachedCompassLine = "COMPASS  --";
     private static long playSessionStartNanos;
 
     static {
@@ -374,6 +375,10 @@ public final class ApexHud {
         if (needsTelemetry(HudElementId.SNEAK_STATUS, selectedForPreview)) {
             cachedSneakStatusLine = client.player.isShiftKeyDown() ? "SNEAK  ON" : "SNEAK  OFF";
         }
+        if (needsTelemetry(HudElementId.COMPASS, selectedForPreview)) {
+            cachedCompassLine = "COMPASS  " + direction(client.player.getYRot())
+                    + "  ·  " + Math.floorMod(Math.round(client.player.getYRot()), 360) + "°";
+        }
         lastTextUpdateNanos = now;
     }
 
@@ -423,6 +428,7 @@ public final class ApexHud {
             case INVENTORY_STATUS -> cachedInventoryStatusLine;
             case SPRINT_STATUS -> cachedSprintStatusLine;
             case SNEAK_STATUS -> cachedSneakStatusLine;
+            case COMPASS -> cachedCompassLine;
         };
     }
 
@@ -436,6 +442,9 @@ public final class ApexHud {
         if (id == HudElementId.MOUSE_TRACKER) {
             width = 12;
             height = 12;
+        } else if (id == HudElementId.COMPASS) {
+            width = 112;
+            height = 30;
         } else if (id == HudElementId.KEYSTROKES) {
             width = 70;
             height = VisualSettings.combineMouseButtonsWithKeystrokes ? 80 : 64;
@@ -578,6 +587,8 @@ public final class ApexHud {
 
         if (id == HudElementId.MOUSE_TRACKER) {
             drawMouseTracker(graphics, baseColor, textAlpha);
+        } else if (id == HudElementId.COMPASS) {
+            drawCompass(graphics, client, baseColor, textAlpha);
         } else if (id == HudElementId.LMB || id == HudElementId.RMB) {
             drawMouseButtonWidget(graphics, client, id, baseColor, textAlpha);
         } else if (id == HudElementId.CPS) {
@@ -604,6 +615,38 @@ public final class ApexHud {
             }
         }
         graphics.pose().popMatrix();
+    }
+
+    private static void drawCompass(GuiGraphics g, Minecraft client, int color, int alpha) {
+        if (client.player == null) return;
+        float yaw = client.player.getYRot();
+        int heading = Math.floorMod(Math.round(yaw), 360);
+        String[] labels = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
+        float degreesPerStep = 45.0f;
+        int center = 56;
+        int baseline = 17;
+        int band = withAlpha(0xFF172433, Math.round(alpha * 0.52f));
+        g.fill(3, baseline, 109, baseline + 1, band);
+        for (int index = -4; index <= 4; index++) {
+            float relative = index * degreesPerStep;
+            int x = center + Math.round(relative * 0.48f);
+            int yBottom = index == 0 ? baseline - 2 : baseline - 5;
+            int tickColor = withAlpha(index == 0 ? color : 0xFFE7EFF7,
+                    Math.round(alpha * (index == 0 ? 1.0f : 0.55f)));
+            g.fill(x, yBottom, x + 1, baseline + 2, tickColor);
+            if (index % 2 == 0) {
+                int worldIndex = Math.floorMod(Math.round((yaw + relative) / 45.0f), 8);
+                String label = labels[worldIndex];
+                g.drawString(client.font, label, x - client.font.width(label) / 2,
+                        5, withAlpha(0xFFFFFFFF, Math.round(alpha * 0.88f)), false);
+            }
+        }
+        int marker = withAlpha(color, alpha);
+        com.apex.client.gui.ApexEditorComponents.drawRounded(g, center - 3, baseline - 1,
+                center + 4, baseline + 7, 3, marker);
+        String degrees = heading + "°";
+        g.drawString(client.font, degrees, center - client.font.width(degrees) / 2,
+                21, withAlpha(0xFFEAF3FB, alpha), false);
     }
 
     private static void drawCpsWidget(GuiGraphics g, Minecraft client, int color, int alpha) {

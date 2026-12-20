@@ -617,6 +617,7 @@ public final class ApexClientScreen extends Screen {
                 case INVENTORY_STATUS -> "INVENTORY  SPACE AVAILABLE";
                 case SPRINT_STATUS -> "SPRINT  OFF";
                 case SNEAK_STATUS -> "SNEAK  OFF";
+                case COMPASS -> "N  ·  000°";
             };
             drawMiniHudItem(g, id.label(), value, rowY, maxWidth, element);
             rowY += 16;
