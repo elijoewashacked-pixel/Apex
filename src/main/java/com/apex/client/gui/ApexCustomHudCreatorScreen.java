@@ -200,7 +200,7 @@ public final class ApexCustomHudCreatorScreen extends Screen {
         if (text.length() + token.length() > 512) return;
         templateField.setValue(text + token);
         templateField.setFocused(true);
-        templateField.setCursorPositionEnd();
+        templateField.setCursorPosition(templateField.getValue().length());
     }
 
     @Override

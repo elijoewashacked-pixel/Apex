@@ -15,8 +15,8 @@ public final class CustomHudModule {
     public int backgroundColor;
     public float backgroundOpacity;
 
-    transient String cachedText = "";
-    transient long lastUpdateNanos;
+    public transient String cachedText = "";
+    public transient long lastUpdateNanos;
 
     public CustomHudModule(String id, String name, String template) {
         this.id = id;
