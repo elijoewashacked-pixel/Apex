@@ -23,6 +23,9 @@ dependencies {
     mappings loom.officialMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+    testImplementation "org.junit.jupiter:junit-jupiter:5.11.4"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 }
 
 processResources {
@@ -40,17 +43,12 @@ java {
     withSourcesJar()
 }
 
-// Apex Client is a Fabric client project. The repository checkout previously
-// contained stale Apex AC (Paper plugin) tests under src/test/java/com/apexac.
-// Those tests belong to a separate project and reference classes/dependencies
-// that are not part of this client. Keep the client test source set empty.
-sourceSets {
-    test {
-        java.setSrcDirs([])
-    }
-}
 
 tasks.withType(JavaCompile).configureEach {
     options.release = 21
     options.encoding = 'UTF-8'
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
 }
