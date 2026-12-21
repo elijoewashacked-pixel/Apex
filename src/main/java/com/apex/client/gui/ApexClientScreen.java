@@ -1247,7 +1247,7 @@ public final class ApexClientScreen extends Screen {
                 theme.textSecondary(), theme);
         ApexEditorComponents.drawText(g, font,
                 "PRIMARY DRIVES ACTIVE UI · SECONDARY DRIVES SUPPORTING HIGHLIGHTS",
-                detailX + 20, resetY + 39, theme.textMuted(), theme);
+                detailX + 20, resetY + 54, theme.textMuted(), theme);
     }
 
     private void drawColorPreview(GuiGraphics g, int x, int y, int w, int h,
@@ -1905,7 +1905,13 @@ public final class ApexClientScreen extends Screen {
 
         int page = pageAt(mouseX, mouseY);
         if (page >= 0) {
-            if (page != selectedPage) hexInputFocused = false;
+            if (page != selectedPage) {
+                hexInputFocused = false;
+                if (colorDragMode != ColorDragMode.NONE) {
+                    colorDragMode = ColorDragMode.NONE;
+                    saveCustomColors();
+                }
+            }
             selectedPage = page;
             if (selectedPage == 1) syncActiveColorModel();
             return true;
