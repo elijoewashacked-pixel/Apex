@@ -1,6 +1,6 @@
 # APEX — Visual Client
 
-**Current version: 0.11.0**  
+**Current version: 0.12.0**  
 Minecraft **1.21.11** · Fabric · Java **21**
 
 Apex is a visual-first Fabric client with customizable HUDs, first-person presentation, camera tools, and client-side quality-of-life features. Its interface and render-facing features are designed to use Minecraft's GUI/rendering APIs rather than relying on a single custom shader backend.
@@ -19,7 +19,7 @@ Some features, such as the Crystal Optimizer, interact with local client predict
 ### Install the client
 
 1. Install Fabric for Minecraft 1.21.11 and launch it once.
-2. Download the **Apex Client 0.11.0** JAR from the repository's successful GitHub Actions build artifact, or build it yourself using the instructions below.
+2. Download the **Apex 0.12.0** JAR from the repository's successful GitHub Actions build artifact, or build it yourself using the instructions below.
 3. Open the Minecraft mods folder:
    - Press `Win + R`
    - Enter `%appdata%\\.minecraft\\mods`
@@ -144,7 +144,7 @@ From the repository root:
 gradle clean build --no-daemon --stacktrace
 ```
 
-The remapped runtime JAR is produced under `build/libs/`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex Client 0.11.0** when the build succeeds.
+The remapped runtime JAR is produced under `build/libs/` as `apex-0.12.0.jar`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex 0.12.0** when the build succeeds.
 
 ## Compatibility
 
@@ -157,9 +157,17 @@ The remapped runtime JAR is produced under `build/libs/`. The GitHub Actions wor
 
 Apex is a client-side Fabric mod. Optional integrations such as Flashback are not bundled. VulkanMod and other renderer combinations should be tested with the exact versions used by the player; Apex does not bundle, patch, or replace those renderers.
 
+## 0.12.0 update notes
+
+- Bumps the client release and Fabric mod metadata to **0.12.0**.
+- Refines Freelook with separate hold and toggle inputs: Left Alt holds Freelook, while Right Control latches it on or off. Snaplook remains separate on Right Alt.
+- Keeps the player's body direction independent from the detached camera while Freelook is active.
+- Adds a configurable horizontal shoulder-angle limit (100 degrees by default, adjustable from 30 to 180 degrees), normal vertical pitch limits, and optional smooth return to the player's facing direction (0.20 seconds by default).
+- Adds settings in **Motion & UI** for the Freelook toggle key, horizontal look limit, and smooth-return behaviour/duration. The keys remain independently rebindable and conflict-protected.
+
 ## 0.11.0 update notes
 
-The 0.11.0 UI update replaces the visible radial/top-tab navigation with a shared sidebar layout, keeps the existing HUD, viewmodel, motion, tools, and performance pages, and introduces the unified Soft Dark/Soft Light surfaces. It also adds independently editable, live Primary and Secondary colors plus the shared continuously moving slider reflection. The Freelook update adds a separate toggle-state key, configurable shoulder-angle limit, and a short smooth return to the player's original facing direction. These UI and camera changes do not remove or replace the existing HUD modules or their settings. The rest of the documented feature set includes persistent Fullbright, zoom/cinematic camera tools, HUD and armor customization, configurable food/saturation outlines, Crystal Optimizer controls and server opt-out handling, and screenshot/optional Flashback integration.
+The 0.11.0 UI update replaces the visible radial/top-tab navigation with a shared sidebar layout, keeps the existing HUD, viewmodel, motion, tools, and performance pages, and introduces the unified Soft Dark/Soft Light surfaces. It also adds independently editable, live Primary and Secondary colors plus the shared continuously moving slider reflection. These UI changes do not remove or replace the existing HUD modules or their settings. The rest of the documented feature set includes persistent Fullbright, zoom/cinematic camera tools, HUD and armor customization, configurable food/saturation outlines, Crystal Optimizer controls and server opt-out handling, and screenshot/optional Flashback integration.
 
 ## Development and release notes
 
