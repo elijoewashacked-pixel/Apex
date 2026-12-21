@@ -184,7 +184,9 @@ public final class ApexHudEditorScreen extends Screen {
                 panelY + panelH, 16, 0xD50A1422, 66, 42, VisualSettings.accentColor);
         ApexEditorComponents.drawText(g, font, "APEX  /  HUD STUDIO", panelX + 15, panelY + 12,
                 ApexTheme.current().textPrimary(), ApexTheme.current());
-        ApexEditorComponents.drawText(g, font, "LIVE ELEMENT EDITOR  ·  GTA-STYLE RADIAL NAVIGATION",
+        ApexEditorComponents.drawText(g, font, panelW < 560
+                        ? "LIVE HUD EDITOR  ·  DRAG TO POSITION"
+                        : "LIVE ELEMENT EDITOR  ·  GTA-STYLE RADIAL NAVIGATION",
                 panelX + 15, panelY + 29, ApexTheme.current().textSecondary(), ApexTheme.current());
         ApexEditorComponents.drawPill(g, font, panelX + panelW - 76,
                 panelY + 10, 62, 22, "SAVE", false, VisualSettings.accentColor);

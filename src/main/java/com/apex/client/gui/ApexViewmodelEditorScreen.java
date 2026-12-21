@@ -134,7 +134,7 @@ public final class ApexViewmodelEditorScreen extends Screen {
                 15, 0xD50A1422, 66, 42);
         ApexEditorComponents.drawText(graphics, font, "APEX  /  VIEWMODEL STUDIO", panelX + 15, panelY + 13,
                 ApexTheme.current().textPrimary(), ApexTheme.current());
-        ApexEditorComponents.drawText(graphics, font, "LIVE FIRST-PERSON RENDER  ·  HUD HIDDEN  ·  INSTANT APPLY",
+        ApexEditorComponents.drawText(graphics, font, "LIVE PREVIEW  ·  HUD HIDDEN",
                 panelX + 15, panelY + 30, ApexTheme.current().textSecondary(), ApexTheme.current());
 
         int doneX = panelX + panelW - 75;
@@ -162,7 +162,11 @@ public final class ApexViewmodelEditorScreen extends Screen {
         if (maxScroll() > 0) drawScrollbar(graphics);
         graphics.fill(panelX + 12, panelY + panelH - 33, panelX + panelW - 12,
                 panelY + panelH - 32, withAlpha(ApexTheme.current().specularColor(), Math.max(14, ApexTheme.current().specularAlpha() / 4)));
-        ApexEditorComponents.drawText(graphics, font, "Drag a track to adjust  ·  HAND REMAINS VISIBLE  ·  ESC TO EXIT",
+        String footerHint = "Drag sliders to adjust  ·  ESC TO EXIT";
+        if (font.width(footerHint) > panelW - 30) {
+            footerHint = font.plainSubstrByWidth(footerHint, Math.max(1, panelW - 30));
+        }
+        ApexEditorComponents.drawText(graphics, font, footerHint,
                 panelX + 15, panelY + panelH - 22, ApexTheme.current().textSecondary(), ApexTheme.current());
     }
 

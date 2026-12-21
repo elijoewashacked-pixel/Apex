@@ -64,10 +64,28 @@ public final class ApexCrosshairEditorScreen extends Screen {
         previewX = gridX + GRID * cellSize + 22;
         previewY = panelY + 150;
         int previewWidth = Math.max(1, panelX + panelW - 18 - previewX + 12);
-        clearRect = new Rect(panelX + 24, panelY + panelH - 48, 82, 26);
-        resetRect = new Rect(panelX + 114, panelY + panelH - 48, 144, 26);
-        saveRect = new Rect(panelX + panelW - 170, panelY + panelH - 48, 72, 26);
-        cancelRect = new Rect(panelX + panelW - 90, panelY + panelH - 48, 66, 26);
+        int footerY = panelY + panelH - 48;
+        if (panelW >= 436) {
+            clearRect = new Rect(panelX + 24, footerY, 82, 26);
+            resetRect = new Rect(panelX + 114, footerY, 144, 26);
+            saveRect = new Rect(panelX + panelW - 170, footerY, 72, 26);
+            cancelRect = new Rect(panelX + panelW - 90, footerY, 66, 26);
+        } else {
+            int usableButtonWidth = Math.max(4, panelW - 72);
+            float buttonScale = Math.min(1.0f, usableButtonWidth / 364.0f);
+            int clearWidth = Math.max(1, Math.round(82 * buttonScale));
+            int resetWidth = Math.max(1, Math.round(144 * buttonScale));
+            int saveWidth = Math.max(1, Math.round(72 * buttonScale));
+            int cancelWidth = Math.max(1, Math.round(66 * buttonScale));
+            int nextX = panelX + 24;
+            clearRect = new Rect(nextX, footerY, clearWidth, 26);
+            nextX += clearWidth + 8;
+            resetRect = new Rect(nextX, footerY, resetWidth, 26);
+            nextX += resetWidth + 8;
+            saveRect = new Rect(nextX, footerY, saveWidth, 26);
+            nextX += saveWidth + 8;
+            cancelRect = new Rect(nextX, footerY, cancelWidth, 26);
+        }
         scaleRect = new Rect(previewX, panelY + 345, previewWidth, 36);
         opacityRect = new Rect(previewX, panelY + 390, previewWidth, 36);
     }
@@ -113,9 +131,14 @@ public final class ApexCrosshairEditorScreen extends Screen {
         drawButton(g, resetRect, "RESET PIXELS", false);
         drawButton(g, saveRect, "SAVE", true);
         drawButton(g, cancelRect, "CANCEL", false);
-        ApexEditorComponents.drawText(g, font,
-                "Edits are saved only when you press SAVE. Cancel restores the previous crosshair.",
-                panelX + 270, panelY + panelH - 39, theme.textMuted(), theme);
+        String footerHint = "SAVE applies edits  ·  CANCEL restores the previous crosshair.";
+        int footerHintX = panelW >= 436 ? panelX + 270 : panelX + 24;
+        int footerHintWidth = panelW >= 436 ? panelW - 300 : panelW - 48;
+        if (font.width(footerHint) > footerHintWidth) {
+            footerHint = font.plainSubstrByWidth(footerHint, Math.max(1, footerHintWidth));
+        }
+        ApexEditorComponents.drawText(g, font, footerHint,
+                footerHintX, panelY + panelH - 68, theme.textMuted(), theme);
     }
 
     private void drawGrid(GuiGraphics g, int mouseX, int mouseY) {

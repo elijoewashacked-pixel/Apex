@@ -78,7 +78,12 @@ public final class ApexCinematicCameraScreen extends Screen {
                 inside(mouseX, mouseY, panelX + 18, panelY + 315, panelW - 36, 34));
 
         drawButton(g, mouseX, mouseY, panelW - 84, panelH - 38, 66, 22, "DONE", true);
-        ApexEditorComponents.drawText(g, font, "F8-style angle paths can be saved with your Apex profile.",
+        String footerHint = "Angle paths can be saved with your Apex profile.";
+        int footerMaxWidth = Math.max(1, panelW - 120);
+        if (font.width(footerHint) > footerMaxWidth) {
+            footerHint = font.plainSubstrByWidth(footerHint, footerMaxWidth);
+        }
+        ApexEditorComponents.drawText(g, font, footerHint,
                 panelX + 18, panelY + panelH - 28, theme.textSecondary(), theme);
         super.render(g, mouseX, mouseY, delta);
     }
