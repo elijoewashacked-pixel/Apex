@@ -540,7 +540,7 @@ public final class ApexEditorComponents {
         // Layer 1: soft track. Layer 2: value fill. Layer 3: moving reflection.
         drawRounded(g, trackX, trackY, trackRight, trackY + 3, 2, theme.sliderTrack());
         drawRounded(g, trackX, trackY, Math.max(trackX + 1, knobX), trackY + 3, 2,
-                withAlpha(blendRgb(theme.sliderFill(), accent, 0.22f), enabled ? 255 : 100));
+                withAlpha(blendRgb(theme.sliderFill(), accent, 0.68f), enabled ? 255 : 100));
         g.enableScissor(trackX, trackY, trackRight, trackY + 3);
         drawSliderShine(g, trackX, trackRight, trackY, accent);
         g.disableScissor();
@@ -569,8 +569,11 @@ public final class ApexEditorComponents {
     private static void drawSliderShine(GuiGraphics g, int left, int right, int y, int accent) {
         boolean moving = VisualSettings.animationsEnabled && !VisualSettings.reducedMotion;
         long now = System.nanoTime();
-        double frameDelta = sliderShineLastNanos == 0L ? 0.0
-                : Math.max(0.0, Math.min(0.05, (now - sliderShineLastNanos) / 1_000_000_000.0));
+        long elapsedNanos = sliderShineLastNanos == 0L ? 0L
+                : Math.max(0L, now - sliderShineLastNanos);
+        // Keep real elapsed time at low FPS, but discard the closed-screen pause on reopen.
+        double frameDelta = elapsedNanos > 250_000_000L
+                ? 0.0 : elapsedNanos / 1_000_000_000.0;
         // Updating the clock on each draw makes multiple sliders share one frame step.
         // When the screen is closed or Reduced Motion is active, elapsed animation time pauses.
         sliderShineLastNanos = now;
