@@ -121,15 +121,22 @@ public final class ApexHudEditorScreen extends Screen {
                     : Math.max(8, (height - panelH) / 2);
         inspectorX = panelX + 14;
         inspectorW = Math.max(1, panelW - 28);
-        contentTop = panelY + 119;
+        contentTop = panelY + (browsingModules
+                ? (compactModuleBrowserHeader() ? 155 : 134) : 119);
         viewportBottom = panelY + panelH - 43;
         viewportHeight = Math.max(1, viewportBottom - contentTop);
         updateContentHeight();
         scroll = Math.max(0, Math.min(scroll, maxScroll()));
         if (browsingModules) {
-            int searchWidth = Math.max(160, Math.min(280, panelW - 420));
-            browserSearchBox = new EditBox(font, panelX + panelW - searchWidth - 20,
-                    panelY + 51, searchWidth, 22, Component.empty());
+            if (compactModuleBrowserHeader()) {
+                int searchWidth = Math.max(1, panelW - 126);
+                browserSearchBox = new EditBox(font, panelX + 14,
+                        panelY + 78, searchWidth, 22, Component.empty());
+            } else {
+                int searchWidth = Math.max(160, Math.min(280, panelW - 420));
+                browserSearchBox = new EditBox(font, panelX + panelW - searchWidth - 20,
+                        panelY + 51, searchWidth, 22, Component.empty());
+            }
             browserSearchBox.setHint(Component.literal("Search HUD modules"));
             browserSearchBox.setMaxLength(64);
             browserSearchBox.setBordered(false);
@@ -244,9 +251,11 @@ public final class ApexHudEditorScreen extends Screen {
         ApexEditorComponents.drawText(g, font, browsingModules
                         ? "Choose any HUD element from the complete list."
                         : "Drag an item to move it.  ·  TAB cycles widgets.",
-                panelX + 215, panelY + 106, ApexTheme.current().textSecondary(), ApexTheme.current());
-        g.fill(panelX + 12, panelY + 113, panelX + panelW - 12,
-                panelY + 114, ApexEditorComponents.withAlpha(ApexTheme.current().specularColor(), Math.max(12, ApexTheme.current().specularAlpha() / 5)));
+                panelX + 215, browsingModules ? browserToolbarY() + 25 : panelY + 106,
+                ApexTheme.current().textSecondary(), ApexTheme.current());
+        int toolbarDividerY = browsingModules ? browserToolbarDividerY() : panelY + 113;
+        g.fill(panelX + 12, toolbarDividerY, panelX + panelW - 12,
+                toolbarDividerY + 1, ApexEditorComponents.withAlpha(ApexTheme.current().specularColor(), Math.max(12, ApexTheme.current().specularAlpha() / 5)));
 
         updateContentHeight();
         g.enableScissor(inspectorX + 2, contentTop,
@@ -755,6 +764,20 @@ public final class ApexHudEditorScreen extends Screen {
     }
     private static boolean isInfoCategory(HudElementId id) { return !isHudCategory(id) && !isVisualCategory(id); }
 
+    private boolean compactModuleBrowserHeader() { return panelW < 736; }
+
+    private int browserToolbarY() {
+        return panelY + (compactModuleBrowserHeader() ? 108 : 87);
+    }
+
+    private int browserToolbarDividerY() {
+        return browserToolbarY() + 39;
+    }
+
+    private int moduleBrowserColumns() {
+        return panelW < 560 ? 2 : panelW < 850 ? 3 : 4;
+    }
+
     private Rect browserCategoryRect(int index) {
         int[] widths = {48, 58, 68, 52, 80};
         int x = panelX + 14;
@@ -762,8 +785,11 @@ public final class ApexHudEditorScreen extends Screen {
         return new Rect(x, panelY + 51, widths[index], 22);
     }
     private Rect browserIconTintRect() {
-        int x = browserSearchBox == null ? panelX + panelW - 190 : browserSearchBox.getX() - 92;
-        return new Rect(x, panelY + 51, 84, 22);
+        int x = compactModuleBrowserHeader()
+                ? panelX + panelW - 98
+                : browserSearchBox == null ? panelX + panelW - 190 : browserSearchBox.getX() - 92;
+        int y = panelY + (compactModuleBrowserHeader() ? 78 : 51);
+        return new Rect(x, y, 84, 22);
     }
     private int currentModuleIconTint() {
         return VisualSettings.moduleIconColorMode == 0 ? 0xFFFFFFFF : 0xFF9CA3AF;
@@ -775,7 +801,7 @@ public final class ApexHudEditorScreen extends Screen {
     }
 
     private Rect browserCardRect(int index) {
-        int columns = 4, gap = 8;
+        int columns = moduleBrowserColumns(), gap = 8;
         int cardW = Math.max(1, (inspectorW - 20 - gap * 3) / 4);
         int cardH = 78;
         return new Rect(inspectorX + 10 + (index % columns) * (cardW + gap),
@@ -835,7 +861,7 @@ public final class ApexHudEditorScreen extends Screen {
     }
 
     private Rect moduleBrowserRect() {
-        return new Rect(panelX + 215, panelY + 87, Math.max(1, panelW - 229), 21);
+        return new Rect(panelX + 215, browserToolbarY(), Math.max(1, panelW - 229), 21);
     }
 
     private void drawModuleBrowser(GuiGraphics g, int mouseX, int mouseY) {
@@ -885,11 +911,11 @@ public final class ApexHudEditorScreen extends Screen {
     }
 
     private Rect masterHudRect() {
-        return new Rect(panelX + 14, panelY + 87, 88, 21);
+        return new Rect(panelX + 14, browserToolbarY(), 88, 21);
     }
 
     private Rect armorHudRect() {
-        return new Rect(panelX + 108, panelY + 87, 98, 21);
+        return new Rect(panelX + 108, browserToolbarY(), 98, 21);
     }
 
     private void drawQuickToggle(GuiGraphics g, Rect rect, String label, boolean enabled) {
@@ -1024,7 +1050,8 @@ public final class ApexHudEditorScreen extends Screen {
 
     private void updateContentHeight() {
         if (browsingModules) {
-            int rows = (filteredHudElements().size() + 3) / 4;
+            int columns = moduleBrowserColumns();
+            int rows = (filteredHudElements().size() + columns - 1) / columns;
             contentHeight = Math.max(1, rows * 86 + 12);
             return;
         }

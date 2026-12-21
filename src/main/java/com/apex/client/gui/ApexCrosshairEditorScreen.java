@@ -56,17 +56,20 @@ public final class ApexCrosshairEditorScreen extends Screen {
         panelH = Math.min(520, height - 20);
         panelX = (width - panelW) / 2;
         panelY = (height - panelH) / 2;
-        cellSize = Math.max(8, Math.min(15, (panelH - 150) / GRID));
+        int widthLimitedCell = Math.max(5, (panelW - 224) / GRID);
+        int heightLimitedCell = Math.max(5, (panelH - 150) / GRID);
+        cellSize = Math.max(5, Math.min(15, Math.min(widthLimitedCell, heightLimitedCell)));
         gridX = panelX + 24;
         gridY = panelY + 94;
-        previewX = panelX + 390;
+        previewX = gridX + GRID * cellSize + 22;
         previewY = panelY + 150;
+        int previewWidth = Math.max(1, panelX + panelW - 18 - previewX + 12);
         clearRect = new Rect(panelX + 24, panelY + panelH - 48, 82, 26);
         resetRect = new Rect(panelX + 114, panelY + panelH - 48, 144, 26);
         saveRect = new Rect(panelX + panelW - 170, panelY + panelH - 48, 72, 26);
         cancelRect = new Rect(panelX + panelW - 90, panelY + panelH - 48, 66, 26);
-        scaleRect = new Rect(previewX, panelY + 345, panelW - 420, 36);
-        opacityRect = new Rect(previewX, panelY + 390, panelW - 420, 36);
+        scaleRect = new Rect(previewX, panelY + 345, previewWidth, 36);
+        opacityRect = new Rect(previewX, panelY + 390, previewWidth, 36);
     }
 
     @Override
@@ -89,9 +92,10 @@ public final class ApexCrosshairEditorScreen extends Screen {
 
         ApexEditorComponents.drawText(g, font, "LIVE PREVIEW",
                 previewX, panelY + 110, theme.textPrimary(), theme);
+        int previewWidth = scaleRect.w();
         ApexEditorComponents.drawCard(g, previewX - 12, previewY - 12,
-                panelW - 410, 172, theme, false, false);
-        ApexCrosshair.drawPixelPreview(g, previewX + Math.max(45, (panelW - 440) / 4),
+                previewWidth, 172, theme, false, false);
+        ApexCrosshair.drawPixelPreview(g, previewX + previewWidth / 2,
                 previewY + 68);
 
         ApexEditorComponents.drawSlider(g, font, "PIXEL SCALE",
@@ -139,7 +143,7 @@ public final class ApexCrosshairEditorScreen extends Screen {
     private void drawPalette(GuiGraphics g, int mouseX, int mouseY) {
         ApexEditorComponents.drawText(g, font, "BRUSH COLOR",
                 previewX, panelY + 220, ApexTheme.current().textPrimary(), ApexTheme.current());
-        int swatchW = Math.max(18, Math.min(28, (panelW - 425) / 4));
+        int swatchW = Math.max(18, Math.min(28, (scaleRect.w() - 18) / 4));
         int swatchH = 24;
         for (int i = 0; i < PALETTE.length; i++) {
             int col = i % 4, row = i / 4;

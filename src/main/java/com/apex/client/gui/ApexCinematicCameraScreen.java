@@ -51,12 +51,13 @@ public final class ApexCinematicCameraScreen extends Screen {
         ApexEditorComponents.drawText(g, font, status, panelX + 18, panelY + 69,
                 theme.textPrimary(), theme);
 
-        drawButton(g, mouseX, mouseY, 18, 92, 112, 30,
+        int actionWidth = actionButtonWidth();
+        drawButton(g, mouseX, mouseY, actionButtonX(0), 92, actionWidth, 30,
                 ApexCinematicCamera.isRecording() ? "STOP RECORD" : "RECORD PATH", true);
-        drawButton(g, mouseX, mouseY, 140, 92, 112, 30,
+        drawButton(g, mouseX, mouseY, actionButtonX(1), 92, actionWidth, 30,
                 ApexCinematicCamera.isPlaybackActive() ? "STOP PLAY" : "PLAY PATH",
                 ApexCinematicCamera.isPlaybackActive() || ApexCinematicCamera.frameCount() >= 2);
-        drawButton(g, mouseX, mouseY, 262, 92, 112, 30, "CLEAR PATH",
+        drawButton(g, mouseX, mouseY, actionButtonX(2), 92, actionWidth, 30, "CLEAR PATH",
                 ApexCinematicCamera.frameCount() > 0);
 
         drawToggle(g, mouseX, mouseY, panelY + 151, "CAMERA SMOOTHING",
@@ -80,6 +81,14 @@ public final class ApexCinematicCameraScreen extends Screen {
         ApexEditorComponents.drawText(g, font, "F8-style angle paths can be saved with your Apex profile.",
                 panelX + 18, panelY + panelH - 28, theme.textSecondary(), theme);
         super.render(g, mouseX, mouseY, delta);
+    }
+
+    private int actionButtonWidth() {
+        return Math.max(1, Math.min(112, (panelW - 52) / 3));
+    }
+
+    private int actionButtonX(int index) {
+        return 18 + index * (actionButtonWidth() + 8);
     }
 
     private void drawToggle(GuiGraphics g, int mx, int my, int y, String label,
@@ -107,15 +116,15 @@ public final class ApexCinematicCameraScreen extends Screen {
         if (inside(mx, my, panelX + panelW - 84, panelY + panelH - 38, 66, 22)) {
             onClose(); return true;
         }
-        if (inside(mx, my, panelX + 18, panelY + 92, 112, 30)) {
+        if (inside(mx, my, panelX + actionButtonX(0), panelY + 92, actionButtonWidth(), 30)) {
             if (ApexCinematicCamera.isRecording()) ApexCinematicCamera.stopRecording();
             else ApexCinematicCamera.startRecording();
             ClientConfig.save(); return true;
         }
-        if (inside(mx, my, panelX + 140, panelY + 92, 112, 30)) {
+        if (inside(mx, my, panelX + actionButtonX(1), panelY + 92, actionButtonWidth(), 30)) {
             ApexCinematicCamera.togglePlayback(); return true;
         }
-        if (inside(mx, my, panelX + 262, panelY + 92, 112, 30)) {
+        if (inside(mx, my, panelX + actionButtonX(2), panelY + 92, actionButtonWidth(), 30)) {
             ApexCinematicCamera.clearPath(); ClientConfig.save(); return true;
         }
         int x = panelX + 18, w = panelW - 36;

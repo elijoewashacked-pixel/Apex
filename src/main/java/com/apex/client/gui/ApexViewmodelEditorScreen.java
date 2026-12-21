@@ -48,10 +48,10 @@ public final class ApexViewmodelEditorScreen extends Screen {
         // GuiMixin independently cancels the vanilla HUD pass while this editor is active.
         Minecraft client = Minecraft.getInstance();
         client.options.hideGui = false;
-        panelW = Math.min(PANEL_WIDTH, Math.max(260, width - 16));
-        panelH = Math.min(MAX_PANEL_HEIGHT, Math.max(180, height - 16));
-        panelX = Math.max(8, width - panelW - 8);
-        panelY = Math.max(8, (height - panelH) / 2);
+        panelW = Math.max(1, Math.min(PANEL_WIDTH, width - 16));
+        panelH = Math.max(1, Math.min(MAX_PANEL_HEIGHT, height - 16));
+        panelX = Math.max(0, width - panelW - 8);
+        panelY = Math.max(0, (height - panelH) / 2);
         contentTop = panelY + 64;
         viewportBottom = panelY + panelH - 43;
         viewportHeight = Math.max(1, viewportBottom - contentTop);
