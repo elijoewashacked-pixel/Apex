@@ -58,6 +58,8 @@ public final class ApexLayoutEngine {
 
     public record Text(String value, Rect bounds) {}
 
+    public enum Kind { SCREEN, PANEL, COLUMN, ROW, GRID, SCROLL, LEAF }
+
     /**
      * contentBounds is normally bounds. For a Scroll node, it is the full content
      * extent and may be taller than bounds; clipViewport is the visible viewport.
@@ -70,12 +72,20 @@ public final class ApexLayoutEngine {
             int scrollOffset,
             int maxScroll,
             List<Text> texts,
-            List<Widget> children
+            List<Widget> children,
+            Kind kind
     ) {
         public Widget {
             texts = List.copyOf(texts);
             children = List.copyOf(children);
             if (contentBounds == null) contentBounds = bounds;
+            if (kind == null) kind = Kind.LEAF;
+        }
+
+        public Widget(String name, Rect bounds, Rect contentBounds, Rect clipViewport,
+                      int scrollOffset, int maxScroll, List<Text> texts, List<Widget> children) {
+            this(name, bounds, contentBounds, clipViewport, scrollOffset, maxScroll,
+                    texts, children, Kind.LEAF);
         }
     }
 
@@ -92,11 +102,39 @@ public final class ApexLayoutEngine {
             Rect scrollContent,
             int rowHeight,
             int rowGap,
+            int maxScroll,
+            List<Rect> controlRows,
             Widget root
-    ) {}
+    ) {
+        public Layout {
+            controlRows = List.copyOf(controlRows);
+        }
+    }
 
     private ApexLayoutEngine() {
         throw new UnsupportedOperationException("Utility class");
+    }
+
+    /** Horizontal row container: children are measured and arranged without overlap. */
+    public static Widget row(String name, Rect bounds, List<Text> texts, List<Widget> children) {
+        return new Widget(name, bounds, bounds, null, 0, 0, texts, children, Kind.ROW);
+    }
+
+    /** Vertical column container. */
+    public static Widget column(String name, Rect bounds, List<Text> texts, List<Widget> children) {
+        return new Widget(name, bounds, bounds, null, 0, 0, texts, children, Kind.COLUMN);
+    }
+
+    /** Equal-cell grid container. */
+    public static Widget grid(String name, Rect bounds, List<Widget> children) {
+        return new Widget(name, bounds, bounds, null, 0, 0, List.of(), children, Kind.GRID);
+    }
+
+    /** Scroll viewport with an independently measured content rectangle. */
+    public static Widget scroll(String name, Rect viewport, Rect content,
+                                int scrollOffset, int maxScroll, List<Widget> children) {
+        return new Widget(name, viewport, content, viewport, scrollOffset,
+                maxScroll, List.of(), children, Kind.SCROLL);
     }
 
     /** Production entry point. The supplied screen size is already Minecraft GUI-scaled. */
@@ -138,10 +176,27 @@ public final class ApexLayoutEngine {
                 Math.max(1, contentBottom - contentY));
 
         int headerHeight = 40;
-        int viewportY = content.y + headerHeight + 14;
+        int rowStartOffset = switch (tab) {
+            case HUD -> 205;
+            case VIEWMODEL -> 211;
+            case MOTION -> 124;
+            case FREELOOK -> 63;
+            case PRESETS -> 76;
+            case PERFORMANCE -> 280;
+            case STYLE -> 143;
+        };
+        int viewportStartOffset = switch (tab) {
+            case HUD -> 197;
+            case VIEWMODEL -> 200;
+            case MOTION -> 114;
+            case FREELOOK, PRESETS, PERFORMANCE -> 55;
+            case STYLE -> 126;
+        };
+        int viewportY = content.y + viewportStartOffset;
         int viewportHeight = Math.max(1, content.bottom() - 12 - viewportY);
         Rect viewport = new Rect(content.x + CONTENT_PADDING, viewportY,
                 Math.max(1, content.width - CONTENT_PADDING * 2), viewportHeight);
+        int rowStartInset = Math.max(0, rowStartOffset - viewportStartOffset);
 
         int scaledFontHeight = Math.max(1,
                 (int) Math.ceil(font.lineHeight() * textSize.factor()));
@@ -152,6 +207,7 @@ public final class ApexLayoutEngine {
         List<Widget> rootChildren = new ArrayList<>();
         List<Widget> panelChildren = new ArrayList<>();
         List<Widget> sidebarRows = new ArrayList<>();
+        List<Rect> controlRows = new ArrayList<>();
         for (Tab navTab : Tab.values()) {
             int index = navTab.ordinal();
             int rowY = sidebar.y + index * (44 + 8);
@@ -160,48 +216,47 @@ public final class ApexLayoutEngine {
             String label = truncate(full, Math.max(4, rowBounds.width - 50), font);
             Rect textBounds = new Rect(rowBounds.x + 40, rowBounds.y + 6,
                     Math.max(4, rowBounds.width - 50), Math.max(1, rowBounds.height - 12));
-            sidebarRows.add(new Widget("sidebar." + navTab.name().toLowerCase(Locale.ROOT),
-                    rowBounds, rowBounds, null, 0, 0,
-                    List.of(new Text(label, textBounds)), List.of()));
+            sidebarRows.add(row("sidebar." + navTab.name().toLowerCase(Locale.ROOT),
+                    rowBounds, List.of(new Text(label, textBounds)), List.of()));
         }
-        Widget sidebarWidget = new Widget("sidebar", sidebar, sidebar,
-                null, 0, 0, List.of(), sidebarRows);
+        Widget sidebarWidget = column("sidebar", sidebar, List.of(), sidebarRows);
 
         Rect header = new Rect(content.x + CONTENT_PADDING, content.y + 8,
                 Math.max(1, content.width - CONTENT_PADDING * 2), headerHeight);
         Widget headerWidget = new Widget("content.header", header, header,
-                null, 0, 0, List.of(), List.of());
+                null, 0, 0, List.of(), List.of(), Kind.LEAF);
 
         List<String> labels = rowsFor(tab);
-        int contentHeight = labels.size() * (rowHeight + rowGap) - rowGap;
+        int rowStackHeight = labels.isEmpty() ? 0
+                : labels.size() * (rowHeight + rowGap) - rowGap;
+        int contentHeight = rowStartInset + rowStackHeight;
         Rect scrollContent = new Rect(viewport.x, viewport.y, viewport.width,
                 Math.max(viewport.height, Math.max(1, contentHeight)));
         int maxScroll = Math.max(0, scrollContent.height - viewport.height);
         List<Widget> rows = new ArrayList<>();
         for (int i = 0; i < labels.size(); i++) {
-            int rowY = scrollContent.y + i * (rowHeight + rowGap);
-            Rect row = new Rect(scrollContent.x, rowY, scrollContent.width, rowHeight);
-            int availableTextWidth = Math.max(4, row.width - 24);
+            int rowY = scrollContent.y + rowStartInset + i * (rowHeight + rowGap);
+            Rect rowRect = new Rect(scrollContent.x, rowY, scrollContent.width, rowHeight);
+            controlRows.add(rowRect);
+            int availableTextWidth = Math.max(4, rowRect.width - 24);
             String display = truncate(labels.get(i), availableTextWidth, font);
-            Rect text = new Rect(row.x + 12, row.y + 4,
-                    availableTextWidth, Math.max(1, row.height - 8));
-            rows.add(new Widget("content.row." + i, row, row,
-                    null, 0, 0, List.of(new Text(display, text)), List.of()));
+            Rect text = new Rect(rowRect.x + 12, rowRect.y + 4,
+                    availableTextWidth, Math.max(1, rowRect.height - 8));
+            rows.add(row("content.row." + i, rowRect,
+                    List.of(new Text(display, text)), List.of()));
         }
-        Widget scroll = new Widget("content.scroll", viewport, scrollContent,
-                viewport, 0, maxScroll, List.of(), rows);
+        Widget scroll = scroll("content.scroll", viewport, scrollContent, 0, maxScroll, rows);
 
         panelChildren.add(sidebarWidget);
-        panelChildren.add(new Widget("content", content, content,
-                null, 0, 0, List.of(), List.of(headerWidget, scroll)));
+        panelChildren.add(column("content", content, List.of(), List.of(headerWidget, scroll)));
         Widget panelWidget = new Widget("panel", panel, panel, null, 0, 0,
-                List.of(), panelChildren);
+                List.of(), panelChildren, Kind.PANEL);
         rootChildren.add(panelWidget);
-        Widget root = new Widget("screen", screen, screen, null, 0, 0,
-                List.of(), rootChildren);
+        Widget root = column("screen", screen, List.of(), rootChildren);
 
         return new Layout(virtualWidth, virtualHeight, scale, tab, screen, panel,
-                sidebar, content, viewport, scrollContent, rowHeight, rowGap, root);
+                sidebar, content, viewport, scrollContent, rowHeight, rowGap,
+                maxScroll, controlRows, root);
     }
 
     /** Deterministic GUI-scale model used by exhaustive layout tests. */
