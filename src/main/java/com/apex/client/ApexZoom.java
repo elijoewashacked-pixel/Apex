@@ -98,10 +98,14 @@ public final class ApexZoom {
      */
     public static float factor(float tickProgress) {
         if (!VisualSettings.zoomSmooth) return targetFactor;
-        return factor(clamp(tickProgress, 0.0f, 1.0f));
+        return factorAtProgress((double) clamp(tickProgress, 0.0f, 1.0f));
     }
 
-    private static float factor(double tickProgress) {
+    /**
+     * Internal frame-progress calculation. Kept under a distinct name so the
+     * public float API cannot accidentally resolve back to itself via overloads.
+     */
+    private static float factorAtProgress(double tickProgress) {
         if (!transitioning && progress >= 1.0) return targetFactor;
 
         double interpolated = previousProgress
