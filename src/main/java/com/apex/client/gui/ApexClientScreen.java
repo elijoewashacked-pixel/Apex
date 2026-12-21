@@ -40,7 +40,9 @@ public final class ApexClientScreen extends Screen {
     private enum ColorDragMode { NONE, SATURATION_BRIGHTNESS, HUE, RED, GREEN, BLUE }
 
     private static final int PERFORMANCE_BODY_TOP = 55;
+    private static final int PERFORMANCE_CONTENT_TOP = 61;
     private static final int PERFORMANCE_PROFILE_TOP = 228;
+    private static final int PERFORMANCE_CONTROL_COUNT = 14;
     private static final int PERFORMANCE_CONTROLS_TOP = 280;
     private static final int PERFORMANCE_ROW_HEIGHT = 23;
     private static final int PERFORMANCE_ROW_GAP = ApexUiMetrics.DENSE_CONTROL_GAP;
@@ -48,6 +50,7 @@ public final class ApexClientScreen extends Screen {
     private static final int HUD_CONTROL_VIEW_TOP = 197;
     private static final int HUD_CONTROL_ROW_HEIGHT = 21;
     private static final int HUD_CONTROL_ROW_GAP = 1;
+    private static final int HUD_CONTROL_COUNT = 19;
     private static final int MOTION_CONTROL_TOP = 124;
     private static final int MOTION_CONTROL_ROW_HEIGHT = 23;
     private static final int MOTION_CONTROL_ROW_GAP = 2;
