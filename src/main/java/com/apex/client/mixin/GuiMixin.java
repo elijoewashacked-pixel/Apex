@@ -1,6 +1,7 @@
 package com.apex.client.mixin;
 
 import com.apex.client.VisualSettings;
+import com.apex.client.HudElementId;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.Minecraft;
@@ -26,6 +27,21 @@ public abstract class GuiMixin {
                                                        DeltaTracker tickCounter,
                                                        CallbackInfo ci) {
         if (VisualSettings.viewmodelEditorActive) {
+            ci.cancel();
+        }
+    }
+
+    /**
+     * Replace the vanilla status-effect overlay only while Apex's own Potion Effects
+     * widget is enabled. When the widget or master HUD is disabled, vanilla rendering
+     * remains untouched.
+     */
+    @Inject(method = "renderEffects", at = @At("HEAD"), cancellable = true)
+    private void apex$hideVanillaPotionEffects(GuiGraphics graphics,
+                                                DeltaTracker tickCounter,
+                                                CallbackInfo ci) {
+        if (VisualSettings.hudEnabled
+                && VisualSettings.hudElement(HudElementId.POTION_EFFECTS).enabled) {
             ci.cancel();
         }
     }
