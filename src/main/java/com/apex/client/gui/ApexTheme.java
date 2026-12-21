@@ -98,7 +98,7 @@ public record ApexTheme(
         float lightness = switch (VisualSettings.surfaceTone) {
             case 0 -> 0.88f;
             case 1 -> 0.18f;
-            default -> VisualSettings.surfaceLightness;
+            default -> contrastSafeLightness(VisualSettings.surfaceLightness);
         };
         int surface = hsl(hue, 0.19f, lightness);
         boolean dark = lightness < 0.42f;
@@ -134,6 +134,19 @@ public record ApexTheme(
                 depth, highlight, shadow,
                 surface, selected
         );
+    }
+
+    /**
+     * Normal text is required to retain at least 7:1 contrast. Mid-luminance
+     * neumorphic surfaces cannot satisfy that with either dark or light text,
+     * so custom lightness is mapped to the nearest dark/light accessible band.
+     */
+    private static float contrastSafeLightness(float requested) {
+        float value = Math.max(0.10f, Math.min(0.90f, requested));
+        if (value < 0.50f) {
+            return 0.12f + ((value - 0.10f) / 0.40f) * 0.16f;
+        }
+        return 0.72f + ((value - 0.50f) / 0.40f) * 0.18f;
     }
 
     private static int hsl(float hue, float saturation, float lightness) {
