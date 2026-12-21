@@ -184,7 +184,7 @@ public final class ApexSelfAura {
                                     PoseStack.Pose pose, double time, float alpha,
                                     float intensity, float lx, float ly, float lz,
                                     float ux, float uy, float uz, boolean firstPerson) {
-        float pulse = 1.0f + 0.07f * (float) Math.sin(time * 2.4);
+        float pulse = 1.0f + 0.15f * (float) Math.sin(time * 5.2);
         int accent = VisualSettings.accentColor | 0xFF000000;
         int secondary = VisualSettings.secondaryColor | 0xFF000000;
         drawFloorBloom(radial, pose, 0.88f * pulse, 0.30f, 0.018f,
@@ -211,8 +211,8 @@ public final class ApexSelfAura {
                                    float intensity, float lx, float ly, float lz,
                                    float ux, float uy, float uz, boolean firstPerson) {
         int gold = 0xFFFFC24D, orange = 0xFFFF7E25, white = 0xFFFFF4D8;
-        float flicker = 0.92f + 0.08f * (float) Math.sin(time * 19.0);
-        float expand = fract((float) (time * 0.42));
+        float flicker = 0.92f + 0.08f * (float) Math.sin(time * 42.0);
+        float expand = fract((float) (time * 0.95));
         drawFloorBloom(radial, pose, 0.74f, 0.20f, 0.022f,
                 gold, Math.round(176 * alpha * flicker), lx, ly, lz, ux, uy, uz);
         drawCylinderRing(glow, pose, 0.74f, 0.038f, 0.045f,
@@ -295,13 +295,13 @@ public final class ApexSelfAura {
         }
         lastTrailIntensity = intensity;
         for (int ribbon = 0; ribbon < RIBBON_COUNT; ribbon++) {
-            float phase = (float) (time * 1.55 + ribbon * TAU / RIBBON_COUNT);
-            float chaos = (float) Math.sin(time * 0.61 + ribbon * 1.77);
+            float phase = (float) (time * 3.45 + ribbon * TAU / RIBBON_COUNT);
+            float chaos = (float) Math.sin(time * 1.35 + ribbon * 1.77);
             float x = 0.39f * (float) Math.cos(phase + chaos * 0.54f)
-                    + 0.12f * (float) Math.sin(time * 0.87 + ribbon * 2.1);
+                    + 0.12f * (float) Math.sin(time * 1.90 + ribbon * 2.1);
             float z = 0.39f * (float) Math.sin(phase + chaos * 0.54f)
-                    + 0.12f * (float) Math.cos(time * 0.73 + ribbon * 1.3);
-            float y = 0.12f + (0.5f + 0.5f * (float) Math.sin(time * 0.49 + ribbon * 1.22)) * 1.78f;
+                    + 0.12f * (float) Math.cos(time * 1.60 + ribbon * 1.3);
+            float y = 0.12f + (0.5f + 0.5f * (float) Math.sin(time * 1.08 + ribbon * 1.22)) * 1.78f;
             int next = TRAIL_COUNT[ribbon] == 0 ? 0 : (TRAIL_HEAD[ribbon] + 1) % TRAIL_SAMPLES;
             TRAIL_HEAD[ribbon] = next;
             TRAILS[ribbon][next][0] = x;
@@ -447,7 +447,7 @@ public final class ApexSelfAura {
                                          float lx, float ly, float lz,
                                          float ux, float uy, float uz) {
         for (int i = 0; i < count; i++) {
-            float phase = fract((float) (time * 0.23 + i / (float) count));
+            float phase = fract((float) (time * 0.50 + i / (float) count));
             float angle = (float) (time * 0.46 + i * TAU / count);
             float radius = 0.49f + 0.12f * (float) Math.sin(i * 2.37 + time * 0.6);
             float x = (float) Math.cos(angle) * radius;
@@ -455,7 +455,7 @@ public final class ApexSelfAura {
             float y = 0.34f + phase * 1.86f;
             int color = mix(first, second, i / (float) Math.max(1, count - 1));
             int alphaNow = clamp8(Math.round(alpha * 176 * (1.0f - phase * 0.42f)));
-            float size = 0.038f + 0.018f * (float) Math.sin(time * 3.2 + i);
+            float size = 0.038f + 0.018f * (float) Math.sin(time * 7.0 + i);
             drawSprite(radial, pose, x, y, z, size * 2.4f, size * 2.4f,
                     color, alphaNow, lx, ly, lz, ux, uy, uz);
             drawSprite(star, pose, x, y, z, size, size,
@@ -468,8 +468,8 @@ public final class ApexSelfAura {
                                          double time, float alpha, int first, int second,
                                          float lx, float ly, float lz, float ux, float uy, float uz) {
         for (int i = 0; i < 12; i++) {
-            float phase = fract((float) (time * 0.28 + i * 0.083));
-            float angle = (float) (time * 0.55 + i * TAU / 12.0);
+            float phase = fract((float) (time * 0.62 + i * 0.083));
+            float angle = (float) (time * 1.20 + i * TAU / 12.0);
             float radius = 0.72f + 0.08f * (float) Math.sin(time + i);
             float x = (float) Math.cos(angle) * radius;
             float z = (float) Math.sin(angle) * radius;
@@ -489,8 +489,8 @@ public final class ApexSelfAura {
                                        float lx, float ly, float lz, float ux, float uy, float uz) {
         float tilt = 0.27f;
         for (int i = 0; i < RING_SEGMENTS; i++) {
-            float a0 = (float) (time * 0.55 + TAU * i / RING_SEGMENTS);
-            float a1 = (float) (time * 0.55 + TAU * (i + 1) / RING_SEGMENTS);
+            float a0 = (float) (time * 1.20 + TAU * i / RING_SEGMENTS);
+            float a1 = (float) (time * 1.20 + TAU * (i + 1) / RING_SEGMENTS);
             float x0 = (float) Math.cos(a0) * radius;
             float z0 = (float) Math.sin(a0) * radius;
             float y0 = y + (float) Math.sin(a0) * radius * tilt;
@@ -514,13 +514,13 @@ public final class ApexSelfAura {
         for (int yBand = 0; yBand < 12; yBand++) {
             float y0 = 0.06f + yBand * 0.15f;
             float y1 = y0 + 0.17f;
-            float pulse = 0.92f + 0.08f * (float) Math.sin(time * 1.7 + yBand);
-            float v0 = yBand / 12.0f * 0.55f + fract((float) (time * 0.035)) * 0.35f;
+            float pulse = 0.92f + 0.08f * (float) Math.sin(time * 3.8 + yBand);
+            float v0 = yBand / 12.0f * 0.55f + fract((float) (time * 0.08)) * 0.35f;
             float v1 = v0 + 0.045f;
             for (int segment = 0; segment < 32; segment++) {
-                float a0 = (float) (TAU * segment / 32.0 + time * 0.09 + yBand * 0.05);
-                float a1 = (float) (TAU * (segment + 1) / 32.0 + time * 0.09 + yBand * 0.05);
-                float r0 = (0.46f + 0.035f * (float) Math.sin(time * 2.0 + segment * 0.8 + yBand)) * pulse;
+                float a0 = (float) (TAU * segment / 32.0 + time * 0.20 + yBand * 0.05);
+                float a1 = (float) (TAU * (segment + 1) / 32.0 + time * 0.20 + yBand * 0.05);
+                float r0 = (0.46f + 0.035f * (float) Math.sin(time * 4.4 + segment * 0.8 + yBand)) * pulse;
                 float r1 = (0.46f + 0.035f * (float) Math.sin(time * 2.0 + (segment + 1) * 0.8 + yBand)) * pulse;
                 int c = mix(black, violet, 0.09f + 0.05f * (float) Math.sin(time + segment));
                 int a = clamp8(Math.round(alpha * 104 * (float) Math.sin(Math.PI * (yBand + 0.5f) / 12.0f)));
@@ -549,9 +549,9 @@ public final class ApexSelfAura {
             float angle = TAU * bar / SOUND_BARS + (float) time * 0.12f;
             float ca = (float) Math.cos(angle), sa = (float) Math.sin(angle);
             float tx = -sa, tz = ca;
-            float beat = (float) Math.sin(time * Math.PI * 4.0 + bar * 0.57);
-            float overtone = (float) Math.sin(time * Math.PI * 2.0 + bar * 1.19 + 0.7);
-            float transientWave = (float) Math.sin(time * Math.PI * 6.0 + bar * 0.23);
+            float beat = (float) Math.sin(time * Math.PI * 8.8 + bar * 0.57);
+            float overtone = (float) Math.sin(time * Math.PI * 4.4 + bar * 1.19 + 0.7);
+            float transientWave = (float) Math.sin(time * Math.PI * 13.2 + bar * 0.23);
             float level = Math.max(0.05f, 0.5f + 0.23f * beat + 0.18f * overtone + 0.09f * transientWave);
             float height = 0.10f + level * 0.56f;
             float inner = 0.60f, outer = 0.72f;
@@ -586,8 +586,8 @@ public final class ApexSelfAura {
                                        int first, int second, float lx, float ly, float lz,
                                        float ux, float uy, float uz) {
         for (int i = 0; i < 8; i++) {
-            float phase = fract((float) (time * 0.16 + i * 0.13));
-            float a = (float) (time * 0.21 + i * TAU / 8.0);
+            float phase = fract((float) (time * 0.35 + i * 0.13));
+            float a = (float) (time * 0.46 + i * TAU / 8.0);
             float x = (float) Math.cos(a) * (0.75f + 0.08f * (float) Math.sin(i));
             float z = (float) Math.sin(a) * (0.75f + 0.08f * (float) Math.sin(i));
             float y = 0.12f + phase * 1.1f;
@@ -617,7 +617,7 @@ public final class ApexSelfAura {
                 particle.active = false;
                 continue;
             }
-            particle.vy -= 0.10f * (float) dt;
+            particle.vy -= 0.22f * (float) dt;
             particle.x += particle.vx * (float) dt;
             particle.y += particle.vy * (float) dt;
             particle.z += particle.vz * (float) dt;
@@ -637,9 +637,9 @@ public final class ApexSelfAura {
             particle.x = (float) Math.cos(angle) * radius;
             particle.z = (float) Math.sin(angle) * radius;
             particle.y = 0.08f + RANDOM.nextFloat() * 0.5f;
-            particle.vx = (float) Math.cos(angle + 1.3f) * (0.08f + RANDOM.nextFloat() * 0.15f);
-            particle.vy = 0.34f + RANDOM.nextFloat() * 0.62f;
-            particle.vz = (float) Math.sin(angle + 1.3f) * (0.08f + RANDOM.nextFloat() * 0.15f);
+            particle.vx = (float) Math.cos(angle + 1.3f) * (0.18f + RANDOM.nextFloat() * 0.34f);
+            particle.vy = 0.75f + RANDOM.nextFloat() * 1.36f;
+            particle.vz = (float) Math.sin(angle + 1.3f) * (0.18f + RANDOM.nextFloat() * 0.34f);
             particle.age = 0.0f;
             particle.lifetime = 0.85f + RANDOM.nextFloat() * 1.55f;
             particle.size = 0.035f + RANDOM.nextFloat() * 0.055f;
