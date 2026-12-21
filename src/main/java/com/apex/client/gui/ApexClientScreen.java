@@ -1815,7 +1815,7 @@ public final class ApexClientScreen extends Screen {
         if (inside(mouseX, mouseY, x, resetY, w - 116, 52)) {
             VisualSettings.setTheme(0);
             VisualSettings.neonHudEnabled = true;
-            VisualSettings.neonHudDynamic = false;
+            VisualSettings.neonHudDynamic = true;
             VisualSettings.neonHudBackgrounds = false;
             VisualSettings.neonHudGlow = 0.68f;
             VisualSettings.crosshairColor = 0xFFFF4FCB;
