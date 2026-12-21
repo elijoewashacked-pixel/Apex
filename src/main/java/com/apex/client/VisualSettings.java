@@ -79,6 +79,9 @@ public final class VisualSettings {
     /** Keep mouse indicators independent in config while optionally combining them with keys. */
     public static boolean combineMouseButtonsWithKeystrokes = true;
     public static float mouseTrackerSensitivity = 1.0f;
+    public static int keystrokesIdleColor = 0xFF4B535F;
+    public static int keystrokesPressedColor = 0xFF22C55E;
+    public static boolean keystrokesUseThemeColor = false;
     public static boolean freelookEnabled = true;
     /** GLFW key code; Left Alt by default. */
     public static int freelookKeyCode = 342;
@@ -324,6 +327,8 @@ public final class VisualSettings {
         scoreboardX = Math.max(-10000, Math.min(10000, scoreboardX));
         scoreboardY = Math.max(-10000, Math.min(10000, scoreboardY));
         mouseTrackerSensitivity = clamp(mouseTrackerSensitivity, 0.0f, 2.5f);
+        keystrokesIdleColor |= 0xFF000000;
+        keystrokesPressedColor |= 0xFF000000;
         for (ArmorHudSlotSettings settings : ARMOR_HUD_PIECES.values()) settings.sanitize();
         hudScale = clamp(hudScale, 0.5f, 2.5f);
         hudX = Math.max(0, Math.min(10000, hudX));

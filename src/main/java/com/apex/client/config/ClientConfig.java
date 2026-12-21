@@ -105,6 +105,9 @@ public final class ClientConfig {
             root.addProperty("scoreboardY", VisualSettings.scoreboardY);
             root.addProperty("combineMouseButtonsWithKeystrokes", VisualSettings.combineMouseButtonsWithKeystrokes);
             root.addProperty("mouseTrackerSensitivity", VisualSettings.mouseTrackerSensitivity);
+            root.addProperty("keystrokesIdleColor", VisualSettings.keystrokesIdleColor);
+            root.addProperty("keystrokesPressedColor", VisualSettings.keystrokesPressedColor);
+            root.addProperty("keystrokesUseThemeColor", VisualSettings.keystrokesUseThemeColor);
             root.addProperty("freelookEnabled", VisualSettings.freelookEnabled);
             root.addProperty("freelookKeyCode", VisualSettings.freelookKeyCode);
             root.addProperty("fullbrightEnabled", VisualSettings.fullbrightEnabled);
@@ -393,6 +396,12 @@ public final class ClientConfig {
                     VisualSettings.combineMouseButtonsWithKeystrokes);
             VisualSettings.mouseTrackerSensitivity = decimal(root, "mouseTrackerSensitivity",
                     VisualSettings.mouseTrackerSensitivity);
+            VisualSettings.keystrokesIdleColor = integer(root, "keystrokesIdleColor",
+                    VisualSettings.keystrokesIdleColor);
+            VisualSettings.keystrokesPressedColor = integer(root, "keystrokesPressedColor",
+                    VisualSettings.keystrokesPressedColor);
+            VisualSettings.keystrokesUseThemeColor = bool(root, "keystrokesUseThemeColor",
+                    VisualSettings.keystrokesUseThemeColor);
             VisualSettings.freelookEnabled = bool(root, "freelookEnabled", VisualSettings.freelookEnabled);
             VisualSettings.freelookKeyCode = integer(root, "freelookKeyCode", VisualSettings.freelookKeyCode);
             VisualSettings.fullbrightEnabled = bool(root, "fullbrightEnabled", VisualSettings.fullbrightEnabled);

@@ -118,8 +118,9 @@ public final class ApexHud {
         lastMouseY = cursorY;
         if (Math.abs(dx) > 80.0 || Math.abs(dy) > 80.0) return;
         float sensitivity = VisualSettings.mouseTrackerSensitivity;
-        trackerOffsetX = VisualSettings.clamp(trackerOffsetX + (float) dx * sensitivity * 0.055f, -7.0f, 7.0f);
-        trackerOffsetY = VisualSettings.clamp(trackerOffsetY + (float) dy * sensitivity * 0.055f, -7.0f, 7.0f);
+        // The tracker is a real HUD widget with a wide movement field, not a 12px centre dot.
+        trackerOffsetX = VisualSettings.clamp(trackerOffsetX + (float) dx * sensitivity * 0.42f, -32.0f, 32.0f);
+        trackerOffsetY = VisualSettings.clamp(trackerOffsetY + (float) dy * sensitivity * 0.42f, -7.0f, 7.0f);
     }
 
     private static int recentClicks(long[] samples, int write, int count, long now) {
@@ -151,7 +152,7 @@ public final class ApexHud {
         if (masterVisible) updateTelemetry(client, now);
 
         float phase = now / 5_000_000_000.0f;
-        float trackerDecay = (float) Math.exp(-delta * 5.5f);
+        float trackerDecay = (float) Math.exp(-delta * 3.2f);
         trackerOffsetX *= trackerDecay;
         trackerOffsetY *= trackerDecay;
         for (HudElementId id : HudElementId.values()) {
@@ -441,8 +442,8 @@ public final class ApexHud {
         int width;
         int height;
         if (id == HudElementId.MOUSE_TRACKER) {
-            width = 12;
-            height = 12;
+            width = 76;
+            height = 24;
         } else if (id == HudElementId.COMPASS) {
             width = 112;
             height = 30;
@@ -450,8 +451,8 @@ public final class ApexHud {
             width = 166;
             height = 76;
         } else if (id == HudElementId.KEYSTROKES) {
-            width = 70;
-            height = VisualSettings.combineMouseButtonsWithKeystrokes ? 80 : 64;
+            width = 104;
+            height = 90;
         } else if (id == HudElementId.LMB || id == HudElementId.RMB) {
             width = 36;
             height = 16;
@@ -699,33 +700,39 @@ public final class ApexHud {
         g.drawString(client.font, value, textX, 2, textColor, false);
     }
 
-    private static void drawKeystrokes(GuiGraphics g, Minecraft client, int baseColor, int alpha) {
-        // Every caption and pressed state is read from the user's live control binding.
-        drawKey(g, client, keyLabel(client.options.keyUp), 26, 1, 18, 14,
-                client.options.keyUp.isDown(), baseColor, alpha);
-        drawKey(g, client, keyLabel(client.options.keyLeft), 5, 17, 18, 14,
-                client.options.keyLeft.isDown(), baseColor, alpha);
-        drawKey(g, client, keyLabel(client.options.keyDown), 26, 17, 18, 14,
-                client.options.keyDown.isDown(), baseColor, alpha);
-        drawKey(g, client, keyLabel(client.options.keyRight), 47, 17, 18, 14,
-                client.options.keyRight.isDown(), baseColor, alpha);
-        drawKey(g, client, keyLabel(client.options.keyJump), 2, 34, 66, 13,
-                client.options.keyJump.isDown(), baseColor, alpha);
-        if (VisualSettings.combineMouseButtonsWithKeystrokes) {
-            drawKey(g, client, "LMB", 2, 50, 32, 13,
-                    client.mouseHandler.isLeftPressed(), baseColor, alpha);
-            drawKey(g, client, "RMB", 36, 50, 32, 13,
-                    client.mouseHandler.isRightPressed(), baseColor, alpha);
-            drawKey(g, client, keyLabel(client.options.keySprint), 2, 66, 32, 13,
-                    client.options.keySprint.isDown(), baseColor, alpha);
-            drawKey(g, client, keyLabel(client.options.keyShift), 36, 66, 32, 13,
-                    client.options.keyShift.isDown(), baseColor, alpha);
-        } else {
-            drawKey(g, client, keyLabel(client.options.keySprint), 2, 50, 32, 13,
-                    client.options.keySprint.isDown(), baseColor, alpha);
-            drawKey(g, client, keyLabel(client.options.keyShift), 36, 50, 32, 13,
-                    client.options.keyShift.isDown(), baseColor, alpha);
-        }
+    private static void drawKeystrokes(GuiGraphics g, Minecraft client, int themeColor, int alpha) {
+        // Compact WASD + space layout matching the requested five-key reference.
+        int pressedColor = VisualSettings.keystrokesUseThemeColor
+                ? themeColor : VisualSettings.keystrokesPressedColor;
+        int idleColor = VisualSettings.keystrokesIdleColor;
+
+        drawKeystrokeKey(g, client, keyLabel(client.options.keyUp),
+                36, 0, 32, 30, client.options.keyUp.isDown(), idleColor, pressedColor, alpha);
+        drawKeystrokeKey(g, client, keyLabel(client.options.keyLeft),
+                0, 34, 32, 30, client.options.keyLeft.isDown(), idleColor, pressedColor, alpha);
+        drawKeystrokeKey(g, client, keyLabel(client.options.keyDown),
+                36, 34, 32, 30, client.options.keyDown.isDown(), idleColor, pressedColor, alpha);
+        drawKeystrokeKey(g, client, keyLabel(client.options.keyRight),
+                72, 34, 32, 30, client.options.keyRight.isDown(), idleColor, pressedColor, alpha);
+        drawKeystrokeKey(g, client, "SPACE",
+                0, 68, 104, 22, client.options.keyJump.isDown(), idleColor, pressedColor, alpha);
+    }
+
+    private static void drawKeystrokeKey(GuiGraphics g, Minecraft client, String label,
+                                          int x, int y, int width, int height, boolean pressed,
+                                          int idleColor, int pressedColor, int alpha) {
+        int fill = pressed ? pressedColor : idleColor;
+        int border = pressed ? blend(pressedColor, 0xFFFFFFFF, 0.22f) : 0xFF9AA4B2;
+        com.apex.client.gui.ApexEditorComponents.drawRounded(g, x, y,
+                x + width, y + height, 5, withAlpha(border, Math.round(alpha * 0.82f)));
+        com.apex.client.gui.ApexEditorComponents.drawRounded(g, x + 1, y + 1,
+                x + width - 1, y + height - 1, 4, withAlpha(fill, alpha));
+
+        int textWidth = client.font.width(label);
+        int textX = x + Math.max(2, (width - textWidth) / 2);
+        int textY = y + Math.max(1, (height - client.font.lineHeight) / 2);
+        g.drawString(client.font, label, textX, textY,
+                withAlpha(0xFFFFFFFF, alpha), true);
     }
 
     private static String keyLabel(KeyMapping mapping) {
@@ -772,12 +779,27 @@ public final class ApexHud {
     private static void drawMouseTracker(GuiGraphics g, int color, int alpha) {
         long lastClick = Math.max(lastLeftClickNanos, lastRightClickNanos);
         boolean clickPulse = System.nanoTime() - lastClick <= CLICK_FLASH_NANOS;
-        int x = Math.round(1.0f + trackerOffsetX);
-        int y = Math.round(1.0f + trackerOffsetY);
-        int halo = withAlpha(color, Math.round(alpha * (clickPulse ? 0.48f : 0.20f)));
+        int centerX = 38;
+        int centerY = 12;
+
+        // A visible bounded tracking field with a stable centre reference.
+        int fieldBorder = withAlpha(0xFF9AA9BC, Math.round(alpha * 0.34f));
+        int fieldFill = withAlpha(0xFF111B29, Math.round(alpha * 0.30f));
+        com.apex.client.gui.ApexEditorComponents.drawRounded(g, 1, 1, 75, 23, 8, fieldBorder);
+        com.apex.client.gui.ApexEditorComponents.drawRounded(g, 2, 2, 74, 22, 7, fieldFill);
+        int guide = withAlpha(color, Math.round(alpha * 0.28f));
+        g.fill(10, centerY, 66, centerY + 1, guide);
+        g.fill(centerX, 5, centerX + 1, 19, guide);
+        com.apex.client.gui.ApexEditorComponents.drawRounded(g,
+                centerX - 3, centerY - 3, centerX + 3, centerY + 3, 3,
+                withAlpha(color, Math.round(alpha * 0.22f)));
+
+        int x = Math.round(centerX + trackerOffsetX);
+        int y = Math.round(centerY + trackerOffsetY);
+        int halo = withAlpha(color, Math.round(alpha * (clickPulse ? 0.60f : 0.26f)));
         int core = withAlpha(clickPulse ? 0xFFFFFFFF : color, alpha);
-        com.apex.client.gui.ApexEditorComponents.drawRounded(g, x, y, x + 10, y + 10, 5, halo);
-        com.apex.client.gui.ApexEditorComponents.drawRounded(g, x + 3, y + 3, x + 7, y + 7, 2, core);
+        com.apex.client.gui.ApexEditorComponents.drawRounded(g, x - 5, y - 5, x + 5, y + 5, 5, halo);
+        com.apex.client.gui.ApexEditorComponents.drawRounded(g, x - 2, y - 2, x + 2, y + 2, 2, core);
     }
 
     private static void drawAttackCooldown(GuiGraphics g, Minecraft client, int color, int alpha) {

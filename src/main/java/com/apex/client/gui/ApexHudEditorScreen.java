@@ -264,8 +264,11 @@ public final class ApexHudEditorScreen extends Screen {
                 false, VisualSettings.accentColor);
 
         int colorY = paletteY();
-        String mode = settings().useThemeColor ? "USING THEME" : "CUSTOM COLOR";
-        String colorLabel = selected == HudElementId.KEYSTROKES ? "PRESSED KEY COLOR"
+        boolean keystrokes = selected == HudElementId.KEYSTROKES;
+        String mode = keystrokes
+                ? (VisualSettings.keystrokesUseThemeColor ? "USING THEME" : "CUSTOM COLORS")
+                : (settings().useThemeColor ? "USING THEME" : "CUSTOM COLOR");
+        String colorLabel = keystrokes ? "PRESSED KEY COLOR"
                 : selected == HudElementId.CPS ? "CLICK FLASH COLOR" : "TEXT COLOR";
         ApexEditorComponents.drawText(g, font, colorLabel, inspectorX + 10, colorY - 16,
                 ApexTheme.current().textSecondary(), ApexTheme.current());
@@ -273,6 +276,12 @@ public final class ApexHudEditorScreen extends Screen {
                 inspectorX + inspectorW - font.width(mode) - 10, colorY - 16,
                 ApexTheme.current().textPrimary(), ApexTheme.current());
         drawColorPalette(g, colorY, mouseX, mouseY);
+        if (keystrokes) {
+            int idleY = idlePaletteY();
+            ApexEditorComponents.drawText(g, font, "IDLE KEY COLOR", inspectorX + 10, idleY - 14,
+                    ApexTheme.current().textSecondary(), ApexTheme.current());
+            drawPaletteRow(g, idleY, mouseX, mouseY, VisualSettings.keystrokesIdleColor);
+        }
 
         Rect reset = resetRect();
         ApexEditorComponents.drawPill(g, font, reset.x(), reset.y(),
@@ -666,9 +675,14 @@ public final class ApexHudEditorScreen extends Screen {
         return alignmentY() + 42;
     }
 
+    private int idlePaletteY() {
+        return paletteY() + 34;
+    }
+
     private Rect resetRect() {
         int y = editingScoreboardHud ? baseY() + activeProperties().length * SLIDER_STEP + 40
-                : editingArmorHud ? armorTogglesY() + (selectedArmorPiece == null ? 287 : 316) : paletteY() + 29;
+                : editingArmorHud ? armorTogglesY() + (selectedArmorPiece == null ? 287 : 316)
+                : paletteY() + (selected == HudElementId.KEYSTROKES ? 61 : 29);
         int buttonWidth = (editingArmorHud || editingScoreboardHud)
                 ? 124 : Math.min(112, Math.max(1, inspectorW - 20));
         return new Rect(inspectorX + 10, y, Math.min(buttonWidth, Math.max(1, inspectorW - 20)), 24);
@@ -838,7 +852,8 @@ public final class ApexHudEditorScreen extends Screen {
         return switch (toggle) {
             case ENABLED -> settings().enabled;
             case BACKGROUND -> settings().backgroundEnabled;
-            case THEME -> settings().useThemeColor;
+            case THEME -> selected == HudElementId.KEYSTROKES
+                    ? VisualSettings.keystrokesUseThemeColor : settings().useThemeColor;
             case DYNAMIC -> settings().dynamicColor;
             case FADE -> settings().fade;
         };
@@ -848,7 +863,13 @@ public final class ApexHudEditorScreen extends Screen {
         switch (toggle) {
             case ENABLED -> settings().enabled = !settings().enabled;
             case BACKGROUND -> settings().backgroundEnabled = !settings().backgroundEnabled;
-            case THEME -> settings().useThemeColor = !settings().useThemeColor;
+            case THEME -> {
+                if (selected == HudElementId.KEYSTROKES) {
+                    VisualSettings.keystrokesUseThemeColor = !VisualSettings.keystrokesUseThemeColor;
+                } else {
+                    settings().useThemeColor = !settings().useThemeColor;
+                }
+            }
             case DYNAMIC -> settings().dynamicColor = !settings().dynamicColor;
             case FADE -> settings().fade = !settings().fade;
         }
@@ -857,6 +878,28 @@ public final class ApexHudEditorScreen extends Screen {
     }
 
     private void drawColorPalette(GuiGraphics g, int y, int mouseX, int mouseY) {
+        int selectedColor = selected == HudElementId.KEYSTROKES
+                ? VisualSettings.keystrokesPressedColor : settings().textColor;
+        boolean customColor = selected == HudElementId.KEYSTROKES
+                ? !VisualSettings.keystrokesUseThemeColor : !settings().useThemeColor;
+        drawPaletteRow(g, y, mouseX, mouseY, selectedColor, customColor);
+    }
+
+    private void drawPaletteRow(GuiGraphics g, int y, int mouseX, int mouseY, int selectedColor) {
+        drawPaletteRow(g, y, mouseX, mouseY, selectedColor, true);
+    }
+
+    private Rect paletteCell(int index, int y) {
+        int count = COLORS.length;
+        int available = Math.max(1, inspectorW - 20);
+        int startX = inspectorX + 10;
+        int left = startX + index * available / count;
+        int right = startX + (index + 1) * available / count;
+        return new Rect(left + 1, y, Math.max(1, right - left - 2), 20);
+    }
+
+    private void drawPaletteRow(GuiGraphics g, int y, int mouseX, int mouseY,
+                                int selectedColor, boolean customColor) {
         int count = COLORS.length;
         int available = Math.max(1, inspectorW - 20);
         int startX = inspectorX + 10;
@@ -866,7 +909,7 @@ public final class ApexHudEditorScreen extends Screen {
             int x = left + 1;
             int cellW = Math.max(1, right - left - 2);
             int color = COLORS[i];
-            boolean active = !settings().useThemeColor && settings().textColor == color;
+            boolean active = customColor && selectedColor == color;
             boolean hovered = ApexEditorComponents.contains(mouseX, mouseY, x, y, cellW, 20);
             ApexEditorComponents.drawSwatch(g, x, y + 1, cellW, 18,
                     color, ApexTheme.current(), active, hovered);
@@ -1410,21 +1453,38 @@ public final class ApexHudEditorScreen extends Screen {
             Rect reset = resetRect();
             if (ApexEditorComponents.contains(mx, my, reset.x(), reset.y(), reset.w(), reset.h())) {
                 settings().reset(selected);
+                if (selected == HudElementId.KEYSTROKES) {
+                    VisualSettings.keystrokesIdleColor = 0xFF4B535F;
+                    VisualSettings.keystrokesPressedColor = 0xFF22C55E;
+                    VisualSettings.keystrokesUseThemeColor = false;
+                }
                 commitEdit();
                 updateContentHeight();
                 return true;
             }
 
-            int cellGap = 5;
-            int cellW = Math.max(12, (inspectorW - 20 - cellGap * 7) / 8);
             for (int i = 0; i < COLORS.length; i++) {
-                int x = inspectorX + 10 + i * (cellW + cellGap);
-                int y = paletteY();
-                if (ApexEditorComponents.contains(mx, my, x, y, cellW, 20)) {
-                    settings().textColor = COLORS[i];
-                    settings().useThemeColor = false;
+                Rect pressedSwatch = paletteCell(i, paletteY());
+                if (ApexEditorComponents.contains(mx, my, pressedSwatch.x(), pressedSwatch.y(),
+                        pressedSwatch.w(), pressedSwatch.h())) {
+                    if (selected == HudElementId.KEYSTROKES) {
+                        VisualSettings.keystrokesPressedColor = COLORS[i];
+                        VisualSettings.keystrokesUseThemeColor = false;
+                    } else {
+                        settings().textColor = COLORS[i];
+                        settings().useThemeColor = false;
+                    }
                     commitEdit();
                     return true;
+                }
+                if (selected == HudElementId.KEYSTROKES) {
+                    Rect idleSwatch = paletteCell(i, idlePaletteY());
+                    if (ApexEditorComponents.contains(mx, my, idleSwatch.x(), idleSwatch.y(),
+                            idleSwatch.w(), idleSwatch.h())) {
+                        VisualSettings.keystrokesIdleColor = COLORS[i];
+                        commitEdit();
+                        return true;
+                    }
                 }
             }
 
