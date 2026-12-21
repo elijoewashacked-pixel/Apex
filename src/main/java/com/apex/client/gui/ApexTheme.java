@@ -136,6 +136,8 @@ public record ApexTheme(
 
     /** Warning color chosen for the luminance of the active material. */
     public int textWarning() {
+        if (this == SOFT_LIGHT) return 0xFF704800;
+        if (this == SOFT_DARK) return 0xFFFFD58F;
         return switch (index()) {
             case 1, 3, 7 -> 0xFF704800;
             default -> 0xFFFFD58F;
