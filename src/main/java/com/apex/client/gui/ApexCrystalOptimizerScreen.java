@@ -62,6 +62,9 @@ public final class ApexCrystalOptimizerScreen extends Screen {
         ApexEditorComponents.drawText(g, font, status,
                 panelX + 30, statusY + 23,
                 ApexCrystalOptimizer.isServerOptedOut() ? 0xFFFF8585 : 0xFF9BE7BD, theme);
+        ApexEditorComponents.drawText(g, font,
+                "Crystal cleanup stays client-side; compatible server opt-out is always respected.",
+                panelX + 20, panelY + 207, theme.textSecondary(), theme);
 
         ApexEditorComponents.drawText(g, font, "FOOD BAR PREVIEW",
                 panelX + 20, panelY + 220, theme.textPrimary(), theme);

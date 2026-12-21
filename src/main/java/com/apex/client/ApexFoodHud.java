@@ -39,11 +39,12 @@ public final class ApexFoodHud {
 
         FoodData foodData = player.getFoodData();
         int foodLevel = clamp(foodData.getFoodLevel(), 0, 20);
+        float currentSaturation = Math.max(0.0f, Math.min(20.0f, foodData.getSaturationLevel()));
         boolean hungerEffect = player.hasEffect(MobEffects.HUNGER);
 
-        // Saturation is rendered with the same pack-provided food silhouette at low alpha.
+        // Show the saturation already stored in the hunger bar.
         if (VisualSettings.foodHudShowSaturation) {
-            drawSaturation(graphics, top, right, foodData.getSaturationLevel(), hungerEffect);
+            drawSaturation(graphics, top, right, currentSaturation, hungerEffect);
         }
 
         // Read the active item component instead of maintaining a vanilla-only food list.
@@ -53,6 +54,14 @@ public final class ApexFoodHud {
             if (properties != null && (foodLevel < 20 || properties.canAlwaysEat())) {
                 int restoredFood = Math.min(20, foodLevel + Math.max(0, properties.nutrition()));
                 drawFoodRestoration(graphics, top, right, foodLevel, restoredFood, hungerEffect);
+
+                // AppleSkin-style forecast: project the food's saturation onto the restored bar.
+                if (VisualSettings.foodHudShowSaturation) {
+                    float projectedSaturation = Math.min(restoredFood,
+                            currentSaturation + Math.max(0.0f, properties.saturation()));
+                    drawSaturationDelta(graphics, top, right, currentSaturation,
+                            projectedSaturation, hungerEffect);
+                }
             }
         }
     }
@@ -71,6 +80,27 @@ public final class ApexFoodHud {
             graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite,
                     x, top, SPRITE_SIZE, SPRITE_SIZE, 0.34f);
             remaining -= amount;
+        }
+    }
+
+    private static void drawSaturationDelta(GuiGraphics graphics, int top, int right,
+                                            float currentSaturation, float projectedSaturation,
+                                            boolean hungerEffect) {
+        Identifier full = hungerEffect ? FOOD_FULL_HUNGER : FOOD_FULL;
+        Identifier half = hungerEffect ? FOOD_HALF_HUNGER : FOOD_HALF;
+        float beforeValue = Math.max(0.0f, Math.min(20.0f, currentSaturation));
+        float afterValue = Math.max(beforeValue, Math.min(20.0f, projectedSaturation));
+
+        for (int slot = 0; slot < FOOD_SLOTS; slot++) {
+            float slotStart = slot * 2.0f;
+            float before = Math.max(0.0f, Math.min(2.0f, beforeValue - slotStart));
+            float after = Math.max(0.0f, Math.min(2.0f, afterValue - slotStart));
+            if (after <= before) continue;
+
+            int x = right - SPRITE_SIZE - slot * SPRITE_STEP;
+            Identifier sprite = after >= 1.999f ? full : half;
+            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite,
+                    x, top, SPRITE_SIZE, SPRITE_SIZE, 0.56f);
         }
     }
 
