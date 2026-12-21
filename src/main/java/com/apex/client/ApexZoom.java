@@ -76,7 +76,10 @@ public final class ApexZoom {
                 || client.screen != null || !client.isWindowActive()) {
             return false;
         }
-        return updateTransition(System.nanoTime()) > 1.001f;
+        updateTransition(System.nanoTime());
+        // Keep the FOV hook active from the first frame of zoom-in, even before
+        // the interpolated magnification crosses the small visual-change threshold.
+        return currentFactor > 1.001f || targetFactor > 1.001f;
     }
 
     /**
