@@ -529,15 +529,58 @@ public final class ApexEditorComponents {
                 (value - min) / Math.max(0.000001, max - min)));
         int knobX = trackX + (int) Math.round(trackW * amount);
         int knobLeft = Math.max(trackX, Math.min(trackRight - 7, knobX - 4));
+        // Layer 1: soft track. Layer 2: value fill. Layer 3: moving reflection.
         drawRounded(g, trackX, trackY, trackRight, trackY + 3, 2, theme.sliderTrack());
         drawRounded(g, trackX, trackY, Math.max(trackX + 1, knobX), trackY + 3, 2,
                 withAlpha(blendRgb(theme.sliderFill(), accent, 0.22f), enabled ? 255 : 100));
+        g.enableScissor(trackX, trackY, trackRight, trackY + 3);
+        drawSliderShine(g, trackX, trackRight, trackY, accent);
+        g.disableScissor();
+
+        // Layer 4: the thumb always sits above the reflection and remains easy to grab.
         drawRounded(g, knobLeft, trackY - ApexUiMetrics.SLIDER_KNOB_HALF + 1,
                 knobLeft + ApexUiMetrics.SLIDER_KNOB_SIZE, trackY + ApexUiMetrics.SLIDER_KNOB_HALF + 1, 4,
                 withAlpha(theme.outerShadowColor(), 90));
         drawRounded(g, knobLeft, trackY - ApexUiMetrics.SLIDER_KNOB_HALF,
                 knobLeft + ApexUiMetrics.SLIDER_KNOB_SIZE, trackY + ApexUiMetrics.SLIDER_KNOB_HALF, 4,
                 hovered ? theme.textPrimary() : theme.sliderKnob());
+        // Layer 5: small hover feedback is kept separate from the animated shine.
+        if (hovered) {
+            drawRounded(g, knobLeft - 1, trackY - ApexUiMetrics.SLIDER_KNOB_HALF - 1,
+                    knobLeft + ApexUiMetrics.SLIDER_KNOB_SIZE + 1,
+                    trackY + ApexUiMetrics.SLIDER_KNOB_HALF + 1, 5,
+                    withAlpha(accent, 42));
+        }
+    }
+
+    /**
+     * A monotonic-clock sine reflection keeps every slider moving at the same rate regardless
+     * of dragging, frame rate, or the current numeric value. Reduced Motion replaces it with
+     * a restrained stationary highlight. The caller clips this to the actual track.
+     */
+    private static void drawSliderShine(GuiGraphics g, int left, int right, int y, int accent) {
+        boolean moving = VisualSettings.animationsEnabled && !VisualSettings.reducedMotion;
+        double position = 0.5;
+        if (moving) {
+            double seconds = System.nanoTime() / 1_000_000_000.0;
+            double angularSpeed = (Math.PI * 2.0 / 2.8)
+                    * Math.max(0.15, Math.min(2.5, VisualSettings.animationSpeed));
+            position = 0.5 - 0.5 * Math.cos(seconds * angularSpeed);
+        }
+
+        int trackWidth = Math.max(1, right - left);
+        int center = left + (int) Math.round((trackWidth - 1) * position);
+        int radius = Math.max(4, Math.min(8, trackWidth / 12));
+        for (int offset = -radius; offset <= radius; offset++) {
+            float distance = Math.abs(offset) / (float) radius;
+            float falloff = 1.0f - distance;
+            int alpha = moving
+                    ? Math.round(18.0f + 126.0f * falloff * falloff)
+                    : Math.round(42.0f + 34.0f * falloff);
+            int color = blendRgb(accent, 0xFFFFFFFF, 0.18f + 0.62f * falloff);
+            g.fill(center + offset, y, center + offset + 1, y + 3,
+                    withAlpha(color, alpha));
+        }
     }
 
     public static void drawCard(GuiGraphics g, int x, int y, int w, int h,
