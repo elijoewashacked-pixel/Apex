@@ -38,6 +38,7 @@ public final class ClientConfig {
             root.addProperty("themeIndex", VisualSettings.themeIndex);
             root.addProperty("accentColor", VisualSettings.accentColor);
             root.addProperty("secondaryColor", VisualSettings.secondaryColor);
+            root.addProperty("moduleIconColorMode", VisualSettings.moduleIconColorMode);
 
             root.addProperty("hudEnabled", VisualSettings.hudEnabled);
             root.addProperty("armorHudEnabled", VisualSettings.armorHudEnabled);
@@ -326,6 +327,7 @@ public final class ClientConfig {
             VisualSettings.themeIndex = integer(root, "themeIndex", VisualSettings.themeIndex);
             VisualSettings.accentColor = integer(root, "accentColor", VisualSettings.accentColor);
             VisualSettings.secondaryColor = integer(root, "secondaryColor", VisualSettings.secondaryColor);
+            VisualSettings.moduleIconColorMode = Math.max(0, Math.min(1, integer(root, "moduleIconColorMode", VisualSettings.moduleIconColorMode)));
 
             VisualSettings.hudEnabled = bool(root, "hudEnabled", VisualSettings.hudEnabled);
             VisualSettings.armorHudEnabled = bool(root, "armorHudEnabled", VisualSettings.armorHudEnabled);

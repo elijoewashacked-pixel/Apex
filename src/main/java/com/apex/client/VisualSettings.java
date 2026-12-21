@@ -191,6 +191,8 @@ public final class VisualSettings {
 
     public static final EnumMap<HudElementId, HudElementSettings> HUD_ELEMENTS =
             new EnumMap<>(HudElementId.class);
+    /** 0 = white module glyphs, 1 = gray module glyphs. */
+    public static int moduleIconColorMode = 0;
     /** Persistent favorites used by HUD Studio's module browser. */
     public static final Set<String> favoriteHudElements = new LinkedHashSet<>();
 

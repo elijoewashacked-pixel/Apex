@@ -190,6 +190,10 @@ public final class ApexHudEditorScreen extends Screen {
                 ApexEditorComponents.drawPill(g, font, tab.x(), tab.y(), tab.w(), tab.h(),
                         tabs[i], browserCategory == i || hovered, VisualSettings.accentColor);
             }
+            Rect tintChoice = browserIconTintRect();
+            ApexEditorComponents.drawPill(g, font, tintChoice.x(), tintChoice.y(), tintChoice.w(), tintChoice.h(),
+                    VisualSettings.moduleIconColorMode == 0 ? "ICONS: WHITE" : "ICONS: GRAY",
+                    false, VisualSettings.accentColor);
             if (browserSearchBox != null) {
                 ApexEditorComponents.drawGlassSurface(g, browserSearchBox.getX() - 8,
                         browserSearchBox.getY() - 3,
@@ -679,6 +683,19 @@ public final class ApexHudEditorScreen extends Screen {
         for (int i = 0; i < index; i++) x += widths[i] + 6;
         return new Rect(x, panelY + 51, widths[index], 22);
     }
+    private Rect browserIconTintRect() {
+        int x = browserSearchBox == null ? panelX + panelW - 190 : browserSearchBox.getX() - 92;
+        return new Rect(x, panelY + 51, 84, 22);
+    }
+    private int currentModuleIconTint() {
+        return VisualSettings.moduleIconColorMode == 0 ? 0xFFFFFFFF : 0xFF9CA3AF;
+    }
+    private void toggleModuleIconTint() {
+        VisualSettings.moduleIconColorMode = VisualSettings.moduleIconColorMode == 0 ? 1 : 0;
+        ClientConfig.save();
+        commitEdit();
+    }
+
     private Rect browserCardRect(int index) {
         int columns = 4, gap = 8;
         int cardW = Math.max(1, (inspectorW - 20 - gap * 3) / 4);
@@ -751,7 +768,7 @@ public final class ApexHudEditorScreen extends Screen {
                     card.x() + card.w(), card.y() + card.h(), 9,
                     active ? 0xD82A4056 : hovered ? 0xB91D2B3A : 0x85121C29,
                     active ? 78 : hovered ? 48 : 25, 16, VisualSettings.accentColor);
-            drawModuleIcon(g, id, card.x() + 12, card.y() + 21, 32, active ? 0xFFFFFFFF : 0xFFCDD5DF);
+            drawModuleIcon(g, id, card.x() + 12, card.y() + 21, 32, currentModuleIconTint());
             ApexEditorComponents.drawText(g, font, id.label(), card.x() + 53, card.y() + 17,
                     ApexTheme.current().textPrimary(), ApexTheme.current());
             String group = isHudCategory(id) ? "HUD" : isVisualCategory(id) ? "VISUAL" : "INFO";
@@ -759,7 +776,7 @@ public final class ApexHudEditorScreen extends Screen {
                     ApexTheme.current().textSecondary(), ApexTheme.current());
 
             Rect gear = browserSettingsRect(card);
-            drawModuleIconIndex(g, 38, gear.x() + 2, gear.y() + 2, 14, ApexTheme.current().textSecondary());
+            drawModuleIconIndex(g, 38, gear.x() + 2, gear.y() + 2, 14, currentModuleIconTint());
             Rect favorite = browserFavoriteRect(card);
             boolean isFavorite = VisualSettings.favoriteHudElements.contains(id.configKey());
             g.drawString(font, isFavorite ? "♥" : "♡", favorite.x() + 4, favorite.y() + 3,
@@ -1561,6 +1578,11 @@ public final class ApexHudEditorScreen extends Screen {
             return true;
         }
         if (browsingModules) {
+            Rect tintChoice = browserIconTintRect();
+            if (ApexEditorComponents.contains(mx, my, tintChoice.x(), tintChoice.y(), tintChoice.w(), tintChoice.h())) {
+                toggleModuleIconTint();
+                return true;
+            }
             for (int tabIndex = 0; tabIndex < 5; tabIndex++) {
                 Rect tab = browserCategoryRect(tabIndex);
                 if (ApexEditorComponents.contains(mx, my, tab.x(), tab.y(), tab.w(), tab.h())) {
