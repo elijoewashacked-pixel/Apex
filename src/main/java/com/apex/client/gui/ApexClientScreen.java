@@ -532,6 +532,37 @@ public final class ApexClientScreen extends Screen {
         controlsPage = selectedPage;
         controlsDirty = false;
         buildControls();
+        applyMeasuredControlRows();
+    }
+
+    /** Repositions the real controls using the exact rectangles measured by ApexLayoutEngine. */
+    private void applyMeasuredControlRows() {
+        if (activeLayout == null || controls.isEmpty()) return;
+        List<ApexLayoutEngine.Rect> rows = activeLayout.controlRows();
+        if (rows.size() != controls.size()) {
+            System.err.println("[ApexLayout] Control count mismatch on " + activeLayout.tab()
+                    + ": " + controls.size() + " controls vs " + rows.size() + " measured rows");
+            return;
+        }
+
+        int scrollOffset = switch (selectedPage) {
+            case 0 -> hudScroll;
+            case 1, 2, 3 -> genericScroll;
+            case 5 -> performanceScroll;
+            case 6 -> styleScroll;
+            default -> 0;
+        };
+        List<Control> positioned = new ArrayList<>(controls.size());
+        for (int i = 0; i < controls.size(); i++) {
+            Control control = controls.get(i);
+            ApexLayoutEngine.Rect rect = rows.get(i);
+            positioned.add(new Control(rect.x(), rect.y() - scrollOffset,
+                    rect.width(), rect.height(), control.label(), control.value(),
+                    control.current(), control.min(), control.max(),
+                    control.slider(), control.action()));
+        }
+        controls.clear();
+        controls.addAll(positioned);
     }
 
     private void buildControls() {
