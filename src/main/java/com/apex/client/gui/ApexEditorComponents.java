@@ -61,8 +61,7 @@ public final class ApexEditorComponents {
     /** Logs each text pair once when contrast falls below the Soft UI target. */
     private static void warnIfLowContrast(String text, int foreground, ApexTheme theme) {
         int backingAlpha = theme.textBackingAlpha();
-        // Frosted Glass uses a panel-wide 32% milky haze over a nearly opaque blurred snapshot;
-        // model that material in the diagnostic without drawing per-label chips.
+        // All labels are measured against the active, opaque Soft surface.
         int backing = backingAlpha > 0 ? theme.textBackingColor() : theme.surfaceColor();
         int alpha = backingAlpha > 0 ? backingAlpha : 255;
         int overBlack = composite(backing, 0xFF000000, alpha);
