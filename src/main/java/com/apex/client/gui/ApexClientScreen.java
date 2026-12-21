@@ -164,39 +164,7 @@ public final class ApexClientScreen extends Screen {
 
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        // No blur or backdrop capture: the in-world scene remains unprocessed.
-    }
-
-    @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
-        // Blur is optional because it costs GPU time on lower-end systems.
-        // Liquid Glass and Glassmorphism blur inside their own shaders, so the extra full-screen
-        // vanilla blur pass is skipped for them. Frosted keeps it, capped to a moderate radius.
-        int themeIndex = ApexTheme.current().index();
-        boolean vanillaBlur = VisualSettings.glassBlur && themeIndex != 0 && themeIndex != 2;
-        if (vanillaBlur) {
-            Minecraft client = Minecraft.getInstance();
-            var blurOption = client.options.menuBackgroundBlurriness();
-            int previousBlur = blurOption.get();
-            try {
-                blurOption.set(Math.min(6, Math.round(VisualSettings.glassBlurStrength / 10.0f)));
-                super.renderBackground(graphics, mouseX, mouseY, delta);
-            } finally {
-                blurOption.set(previousBlur);
-            }
-        }
-        // Keep the sampled world visible through transparent materials; dense themes get a darker base.
-        int tint = switch (ApexTheme.current().index()) {
-            case 1 -> 0x26050A14; // Frosted haze remains the material's primary backing.
-            case 2 -> 0x20050A14; // Glassmorphism deliberately exposes most of the scene.
-            case 8 -> 0x4D050A14; // Aurora has a darker, but still visible, world base.
-            case 9 -> 0x52050A14;
-            case 5 -> 0x8C050A14;
-            default -> VisualSettings.glassBlur && VisualSettings.glassBlurStrength > 0
-                    ? 0x79050A14 : 0x9A050A14;
-        };
-        graphics.fill(0, 0, width, height, tint);
-        ApexLiquidGlass.captureBackdrop();
+        // The Soft UI never adds blur or samples the scene; let Minecraft draw its normal background.
     }
 
     @Override
@@ -529,7 +497,7 @@ public final class ApexClientScreen extends Screen {
                 : selectedPage == 1 ? detailY + 211
                 : selectedPage == 2 ? detailY + 124
                 : selectedPage == 5 ? detailY + PERFORMANCE_CONTROLS_TOP - performanceScroll
-                : selectedPage == 6 ? detailY + 63 - styleScroll : detailY + 63;
+                : selectedPage == 6 ? detailY + 143 - styleScroll : detailY + 63;
         int h = selectedPage == 5 ? PERFORMANCE_ROW_HEIGHT
                 : selectedPage == 0 ? HUD_CONTROL_ROW_HEIGHT : 27;
         int gap = selectedPage == 5 ? PERFORMANCE_ROW_GAP
@@ -1031,6 +999,51 @@ public final class ApexClientScreen extends Screen {
         }
     }
 
+    private void drawStylePalette(GuiGraphics g, int mouseX, int mouseY) {
+        int x = detailX + 16;
+        int width = detailW - 32;
+        ApexTheme theme = ApexTheme.current();
+        ApexEditorComponents.drawText(g, font, "ACCENT COLOR", x, detailY + 53,
+                theme.textPrimary(), theme);
+        drawPaletteRow(g, mouseX, mouseY, x, detailY + 68, width, VisualSettings.accentColor);
+        ApexEditorComponents.drawText(g, font, "SECONDARY COLOR", x, detailY + 91,
+                theme.textPrimary(), theme);
+        drawPaletteRow(g, mouseX, mouseY, x, detailY + 106, width, VisualSettings.secondaryColor);
+    }
+
+    private boolean clickStylePalette(double mouseX, double mouseY) {
+        int x = detailX + 16;
+        int width = detailW - 32;
+        int cellGap = 4;
+        int cellW = Math.max(1, (width - cellGap * (PALETTE.length - 1)) / PALETTE.length);
+        int[] ys = {detailY + 68, detailY + 106};
+        for (int row = 0; row < 2; row++) {
+            for (int i = 0; i < PALETTE.length; i++) {
+                int cellX = x + i * (cellW + cellGap);
+                if (inside(mouseX, mouseY, cellX, ys[row], cellW, 22)) {
+                    if (row == 0) VisualSettings.accentColor = PALETTE[i];
+                    else VisualSettings.secondaryColor = PALETTE[i];
+                    ClientConfig.save();
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private int maxStyleScroll() {
+        int controlsHeight = 12 * (27 + 4);
+        int visibleHeight = Math.max(1, detailH - 147);
+        return Math.max(0, 143 + controlsHeight - (detailH - 9));
+    }
+
+    private void drawStyleScrollbar(GuiGraphics g) {
+        ApexEditorComponents.drawScrollbar(g, detailX + detailW - 5,
+                detailY + 139, detailY + detailH - 10,
+                Math.max(1, detailH - 149), Math.max(detailH - 149, 143 + 12 * 31),
+                styleScroll, VisualSettings.accentColor);
+    }
+
     private void drawPresets(GuiGraphics g, int mouseX, int mouseY) {
         int x = detailX + 14;
         int y = detailY + 76;
@@ -1241,6 +1254,23 @@ public final class ApexClientScreen extends Screen {
     }
 
     @Override
+    public boolean keyPressed(KeyEvent event) {
+        if (rebindingFreelookKey) {
+            if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
+                rebindingFreelookKey = false;
+                controlsDirty = true;
+                return true;
+            }
+            ApexFreelook.setKeyCode(event.key());
+            rebindingFreelookKey = false;
+            controlsDirty = true;
+            ClientConfig.save();
+            return true;
+        }
+        return super.keyPressed(event);
+    }
+
+    @Override
     public boolean mouseScrolled(double mouseX, double mouseY,
                                  double horizontalAmount, double verticalAmount) {
         double virtualMouseX = mouseX / uiScale;
@@ -1249,6 +1279,13 @@ public final class ApexClientScreen extends Screen {
                 detailX, detailY + HUD_CONTROL_VIEW_TOP, detailW, detailH - (HUD_CONTROL_VIEW_TOP + 9))) {
             hudScroll = Math.max(0, Math.min(maxHudScroll(),
                     hudScroll - (int) Math.round(verticalAmount * 24.0)));
+            controlsDirty = true;
+            return true;
+        }
+        if (selectedPage == 6 && inside(virtualMouseX, virtualMouseY,
+                detailX, detailY + 138, detailW, detailH - 147)) {
+            styleScroll = Math.max(0, Math.min(maxStyleScroll(),
+                    styleScroll - (int) Math.round(verticalAmount * 24.0)));
             controlsDirty = true;
             return true;
         }
@@ -1280,14 +1317,14 @@ public final class ApexClientScreen extends Screen {
                 detailX, detailY + 55, detailW, detailH - 64)) {
             return super.mouseClicked(event, doubleClick);
         }
-        if (selectedPage == 2 && clickViewmodelEditor(mouseX, mouseY)) return true;
+        if (selectedPage == 1 && clickViewmodelEditor(mouseX, mouseY)) return true;
         if (selectedPage == 0 && clickHudEditorPreview(mouseX, mouseY)) return true;
         if (selectedPage == 0 && !inside(mouseX, mouseY,
                 detailX, detailY + HUD_CONTROL_VIEW_TOP, detailW,
                 detailH - (HUD_CONTROL_VIEW_TOP + 9))) {
             return super.mouseClicked(event, doubleClick);
         }
-        if (selectedPage == 1 && clickTheme(mouseX, mouseY)) return true;
+        if (selectedPage == 6 && clickStylePalette(mouseX, mouseY)) return true;
         if (selectedPage == 4 && clickPreset(mouseX, mouseY)) return true;
         if (selectedPage == 5 && clickPerformanceProfile(mouseX, mouseY)) return true;
 
@@ -1455,11 +1492,17 @@ public final class ApexClientScreen extends Screen {
             VisualSettings.resetHudElements();
             VisualSettings.animationsEnabled = true;
             VisualSettings.reducedMotion = false;
-            VisualSettings.glassBlur = true;
-            VisualSettings.glassBlurStrength = 50;
-            VisualSettings.liquidGlassEnabled = true;
-            VisualSettings.liquidGlassStrength = 0.88f;
+            VisualSettings.surfaceTone = 1;
+            VisualSettings.surfaceHue = 214.0f;
+            VisualSettings.surfaceLightness = 0.20f;
+            VisualSettings.cornerRadiusMode = 1;
+            VisualSettings.shadowDepth = 0.75f;
+            VisualSettings.textSizeMode = 1;
+            VisualSettings.uiDensity = 1;
+            VisualSettings.uiScaleAuto = true;
+            VisualSettings.uiScale = 1.0f;
             VisualSettings.selfAuraEnabled = false;
+            VisualSettings.auraAnimationSpeed = 1.5f;
             VisualSettings.selfAuraIntensity = 0.65f;
             VisualSettings.animationSpeed = 1.0f;
             VisualSettings.adaptiveRenderDistance = false;
