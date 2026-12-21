@@ -1,6 +1,6 @@
 package com.apex.client.gui;
 
-import com.apex.client.ApexLiquidGlass;
+import com.apex.client.ApexFreelook;
 import com.apex.client.ApexAuraStyle;
 import com.apex.client.VisualSettings;
 import com.apex.client.HudElementId;
@@ -16,6 +16,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -29,8 +30,12 @@ import java.util.List;
 import java.util.function.DoubleConsumer;
 
 public final class ApexClientScreen extends Screen {
-    private static final int OUTER_RADIUS = ApexUiMetrics.RADIAL_OUTER_RADIUS;
-    private static final int INNER_RADIUS = ApexUiMetrics.RADIAL_INNER_RADIUS;
+    private static final int SIDEBAR_WIDTH = 168;
+    private static final int SIDEBAR_TOP = 72;
+    private static final int SIDEBAR_ROW_HEIGHT = 44;
+    private static final int SIDEBAR_ROW_GAP = 8;
+    private static final int CONTENT_PADDING = 16;
+    private static final int PERFORMANCE_BODY_TOP = 55;
     private static final int PERFORMANCE_BODY_TOP = 55;
     private static final int PERFORMANCE_CONTENT_TOP = 61;
     private static final int PERFORMANCE_PROFILE_TOP = 228;
@@ -43,11 +48,7 @@ public final class ApexClientScreen extends Screen {
     private static final int HUD_CONTROL_ROW_HEIGHT = 21;
     private static final int HUD_CONTROL_ROW_GAP = 1;
     private static final int HUD_CONTROL_COUNT = 14;
-    private static final int MAX_CACHED_CORNER_RADIUS = 24;
-    private static final int[][] ROUND_CORNER_INSETS = buildRoundCornerInsets();
-    private static final int[][] CENTER_DISC_OUTER = buildDiscSpans(INNER_RADIUS - 5);
-    private static final int[][] CENTER_DISC_INNER = buildDiscSpans(INNER_RADIUS - 8);
-    private static final String[][] PERFORMANCE_MODS = {
+    private static final String[][] PERFORMANCE_MODS = {    private static final String[][] PERFORMANCE_MODS = {
             {"Sodium", "sodium"},
             {"Lithium", "lithium"},
             {"FerriteCore", "ferritecore"},
@@ -58,24 +59,19 @@ public final class ApexClientScreen extends Screen {
             {"VulkanMod", "vulkanmod"}
     };
     private static final boolean[] PERFORMANCE_MODS_INSTALLED = detectPerformanceMods();
-    private static final String[] THEME_LABELS = {
-            "LIQUID GLASS", "FROSTED GLASS", "GLASSMORPHISM", "NEUMORPHISM",
-            "SKEUOMORPHIC", "FLAT DESIGN", "MATERIAL DESIGN", "CLAYMORPHISM",
-            "AURORA UI", "HOLOGRAPHIC UI"
-    };
-
-    private static final int[] PALETTE = {
+    private static final int[] PALETTE = {    private static final int[] PALETTE = {
             0xFF8BE9FF, 0xFFB9A4FF, 0xFFFF9EC7, 0xFF83E6B2,
             0xFFFFCA7A, 0xFF86AFFF, 0xFF80E8E0, 0xFFFFFFFF
     };
 
     private static final Page[] PAGES = {
-            new Page("HUD", "Shape every on-screen detail", Items.COMPASS),
-            new Page("THEMES", "Choose the client's material language", Items.AMETHYST_SHARD),
+            new Page("HUD", "Customize heads-up display elements", Items.COMPASS),
             new Page("VIEWMODEL", "Tune the first-person hand and item", Items.SPYGLASS),
-            new Page("MOTION", "Control movement, easing and swing feel", Items.CLOCK),
+            new Page("MOTION", "Aura visuals and motion presentation", Items.CLOCK),
+            new Page("FREELOOK", "Independent client-side camera rotation", Items.ENDER_EYE),
             new Page("PRESETS", "Save or restore your visual setup", Items.BOOK),
-            new Page("PERFORMANCE", "Tune render load and inspect optimization support", Items.REDSTONE)
+            new Page("PERFORMANCE", "Tune render load and inspect optimizations", Items.REDSTONE),
+            new Page("STYLE", "Customize the Soft Neumorphic interface", Items.AMETHYST_SHARD)
     };
 
     private static final ItemStack[] PAGE_ICON_STACKS = createPageIconStacks();
@@ -88,27 +84,21 @@ public final class ApexClientScreen extends Screen {
         return stacks;
     }
 
-    // Precomputed immutable scanlines keep expensive geometry math out of the render loop.
-    private static final int[][][] SEGMENT_SPANS = buildSegmentSpans();
-    private static final int[][][] SEGMENT_EDGE_POINTS = buildSegmentEdgePoints();
-
-    private record Page(String title, String subtitle, Item icon) {}
+    private record Page(    private record Page(String title, String subtitle, Item icon) {}
     private record Control(int x, int y, int w, int h, String label, String value,
                            double current, double min, double max,
                            DoubleConsumer slider, Runnable action) {}
 
     private final List<Control> controls = new ArrayList<>();
-    private final float[] segmentHover = new float[PAGES.length];
     private boolean controlsDirty = true;
     private int controlsPage = -1;
     private int selectedPage;
     private float uiScale = 1.0f;
     private int panelX, panelY, panelW, panelH;
-    private int wheelX, wheelY;
     private int detailX, detailY, detailW, detailH;
-    private int studioTabsX, studioTabsY, studioTabsW, studioTabGap;
-    private int themeGridY;
-    private int themePaletteY;
+    private int sidebarX, sidebarY, sidebarW;
+    private int styleScroll;
+    private boolean rebindingFreelookKey;
     private long lastFrameNanos;
     private float transition = 1.0f;
     private float pageTransition = 1.0f;
@@ -128,49 +118,53 @@ public final class ApexClientScreen extends Screen {
     private int hudScroll;
 
     public ApexClientScreen() {
-        super(Component.literal("Apex Visual Client"));
+        super(Component.literal("The Apex"));
     }
 
     @Override
     protected void init() {
-        float availableWidth = Math.max(1.0f, width - 16.0f);
-        float availableHeight = Math.max(1.0f, height - 16.0f);
-        uiScale = Math.max(0.10f, Math.min(1.0f,
-                Math.min(availableWidth / 1040.0f, availableHeight / 660.0f)));
+        float desiredUiScale = VisualSettings.uiScaleAuto ? 1.0f
+                : VisualSettings.clamp(VisualSettings.uiScale, 0.75f, 1.50f);
+        float targetPanelW = Math.max(760.0f, Math.min(1180.0f, width * 0.86f));
+        float targetPanelH = Math.max(460.0f, Math.min(720.0f, height * 0.86f));
+        float fitScale = Math.min(1.0f, Math.min(
+                Math.max(1.0f, width - 16.0f) / targetPanelW,
+                Math.max(1.0f, height - 16.0f) / targetPanelH));
+        uiScale = Math.max(0.10f, Math.min(desiredUiScale, fitScale));
 
         int virtualWidth = Math.max(1, (int) Math.ceil(width / uiScale));
         int virtualHeight = Math.max(1, (int) Math.ceil(height / uiScale));
-        panelW = Math.min(1040, virtualWidth - 28);
-        panelH = Math.min(660, virtualHeight - 28);
-        panelX = (virtualWidth - panelW) / 2;
-        panelY = (virtualHeight - panelH) / 2;
-        if (VisualSettings.gtaInterface) {
-            wheelX = panelX + 238;
-            wheelY = panelY + panelH / 2 - 3;
-            detailX = panelX + 470;
-            detailY = panelY + 76;
-            detailW = panelW - 490;
-            detailH = panelH - 98;
-            if (detailW < 250) {
-                detailX = panelX + 450;
-                detailW = panelW - 470;
-            }
-        } else {
-            studioTabsX = panelX + 24;
-            studioTabsY = panelY + 70;
-            studioTabsW = panelW - 48;
-            studioTabGap = 7;
-            detailX = panelX + 18;
-            detailY = panelY + 116;
-            detailW = panelW - 36;
-            detailH = panelH - 138;
-        }
+        panelW = Math.max(1, Math.min(Math.round(targetPanelW), virtualWidth - 16));
+        panelH = Math.max(1, Math.min(Math.round(targetPanelH), virtualHeight - 16));
+        panelX = Math.max(0, (virtualWidth - panelW) / 2);
+        panelY = Math.max(0, (virtualHeight - panelH) / 2);
+
+        sidebarX = panelX + CONTENT_PADDING;
+        sidebarY = panelY + SIDEBAR_TOP;
+        sidebarW = SIDEBAR_WIDTH;
+        detailX = sidebarX + sidebarW + CONTENT_PADDING;
+        detailY = panelY + 72;
+        detailW = Math.max(1, panelX + panelW - CONTENT_PADDING - detailX);
+        detailH = Math.max(1, panelY + panelH - 56 - detailY);
+
         performanceScroll = Math.min(performanceScroll, maxPerformanceScroll());
         hudScroll = Math.min(hudScroll, maxHudScroll());
+        styleScroll = Math.min(styleScroll, maxStyleScroll());
         controlsDirty = true;
         controlsPage = -1;
         lastFrameNanos = System.nanoTime();
         transition = 0.0f;
+        ApexLayoutValidator.validateScreenBounds(
+                "ApexClientScreen",
+                new ApexLayoutValidator.Rect(panelX, panelY, panelW, panelH),
+                new ApexLayoutValidator.Rect(0, 0, virtualWidth, virtualHeight),
+                ApexClientScreen.class.desiredAssertionStatus()
+        );
+    }
+
+    @Override
+    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        // No blur or backdrop capture: the in-world scene remains unprocessed.
     }
 
     @Override
@@ -213,156 +207,80 @@ public final class ApexClientScreen extends Screen {
         graphics.pose().scale(uiScale, uiScale);
 
         long now = System.nanoTime();
-        float frameDelta = Math.max(0.0f, Math.min(0.05f, (now - lastFrameNanos) / 1_000_000_000.0f));
+        float frameDelta = Math.max(0.0f, Math.min(0.05f,
+                (now - lastFrameNanos) / 1_000_000_000.0f));
         frameDeltaSeconds = frameDelta;
         lastFrameNanos = now;
         float speed = (!VisualSettings.animationsEnabled || VisualSettings.reducedMotion)
-                ? 20.0f : 9.0f * VisualSettings.animationSpeed;
+                ? 100.0f : 9.0f * VisualSettings.animationSpeed;
         transition = Math.min(1.0f, transition + frameDelta * speed);
 
-        // Hover is visual-only. A page changes only in mouseClicked().
         if (lastSelectedPage != selectedPage) {
             if (lastSelectedPage >= 0 && VisualSettings.animationsEnabled
-                    && !VisualSettings.reducedMotion) {
-                pageTransition = 0.0f;
-            }
+                    && !VisualSettings.reducedMotion) pageTransition = 0.0f;
             lastSelectedPage = selectedPage;
         }
-        float pageSpeed = (!VisualSettings.animationsEnabled || VisualSettings.reducedMotion)
-                ? 100.0f : 8.5f * VisualSettings.animationSpeed;
-        pageTransition = Math.min(1.0f, pageTransition + frameDelta * pageSpeed);
+        pageTransition = Math.min(1.0f, pageTransition + frameDelta
+                * ((!VisualSettings.animationsEnabled || VisualSettings.reducedMotion)
+                ? 100.0f : 8.5f * VisualSettings.animationSpeed));
 
         drawBackdrop(graphics, now);
         drawHeader(graphics, now);
-        if (VisualSettings.gtaInterface) {
-            drawWheel(graphics, virtualMouseX, virtualMouseY, frameDelta, now);
-        } else {
-            drawStudioTabs(graphics, virtualMouseX, virtualMouseY);
-        }
+        drawSidebar(graphics, virtualMouseX, virtualMouseY, frameDelta);
         drawDetailPanel(graphics, virtualMouseX, virtualMouseY, now);
         if (pageTransition < 1.0f) {
-            int coverAlpha = Math.round((1.0f - pageTransition) * (1.0f - pageTransition) * 125.0f);
-            round(graphics, detailX, detailY, detailX + detailW, detailY + detailH,
-                    15, withAlpha(0xFF050A14, coverAlpha));
+            int coverAlpha = Math.round((1.0f - pageTransition) * (1.0f - pageTransition) * 52.0f);
+            ApexEditorComponents.drawRounded(graphics, detailX, detailY,
+                    detailX + detailW, detailY + detailH, ApexTheme.current().cornerRadius(),
+                    withAlpha(ApexTheme.current().surfaceColor(), coverAlpha));
         }
         drawFooter(graphics);
-
-        if (transition < 1.0f && !VisualSettings.reducedMotion) {
-            graphics.fill(panelX, panelY, panelX + panelW, panelY + panelH,
-                    withAlpha(0xFF050A14, Math.round((1.0f - transition) * 90.0f)));
-        }
         graphics.pose().popMatrix();
     }
 
     private void drawBackdrop(GuiGraphics g, long now) {
         ApexTheme theme = ApexTheme.current();
-        int surface = theme.surfaceColor();
         ApexEditorComponents.drawSurface(g, panelX, panelY, panelX + panelW, panelY + panelH,
                 theme, VisualSettings.accentColor, VisualSettings.secondaryColor,
-                false, false, false, false);
-        int separator = withAlpha(theme.specularColor(),
-                Math.max(18, Math.min(78, theme.specularAlpha() / 3)));
-        if (theme.index() != 8) {
-            g.fill(panelX + 24, panelY + 57, panelX + panelW - 24, panelY + 58, separator);
-            g.fill(panelX + 24, panelY + 57, panelX + 150, panelY + 58,
-                    withAlpha(VisualSettings.accentColor, theme.index() == 5 ? 210 : 160));
-        }
-        if (theme.index() == 0 || theme.index() == 8 || theme.index() == 9) {
-            boolean animated = VisualSettings.animationsEnabled && !VisualSettings.reducedMotion;
-            float pulse = animated
-                    ? 0.5f + 0.5f * (float) Math.sin(now / 1_100_000_000.0) : 0.5f;
-            int glow = withAlpha(VisualSettings.accentColor, Math.round(22 + pulse * 20));
-            g.fill(panelX + 3, panelY + 4, panelX + 5, panelY + panelH - 4, glow);
-            g.fill(panelX + panelW - 5, panelY + 4, panelX + panelW - 3, panelY + panelH - 4,
-                    withAlpha(VisualSettings.secondaryColor, Math.round(14 + pulse * 14)));
-            int sweepWidth = Math.min(112, Math.max(24, panelW / 8));
-            int sweepRange = Math.max(1, panelW - sweepWidth - 48);
-            float sweepPhase = animated ? (now % 3_200_000_000L) / 3_200_000_000.0f : 0.5f;
-            int sweepX = panelX + 24 + Math.round(sweepPhase * sweepRange);
-            round(g, sweepX, panelY + 1, sweepX + sweepWidth, panelY + 3, 2,
-                    withAlpha(theme.specularColor(), Math.round(42 + pulse * 24)));
-        }
+                false, false, false, true);
+        int separator = withAlpha(theme.specularColor(), 80);
+        g.fill(panelX + 20, panelY + 56, panelX + panelW - 20, panelY + 57, separator);
     }
 
     private void drawHeader(GuiGraphics g, long now) {
         ApexTheme theme = ApexTheme.current();
-        ApexEditorComponents.drawTextScaled(g, font, "APEX", panelX + 24, panelY + 15,
-                1.24f, theme.textPrimary(), theme);
-        ApexEditorComponents.drawTextScaled(g, font, "VISUAL CLIENT", panelX + 80, panelY + 18,
-                1.14f, theme.textPrimary(), theme);
-        ApexEditorComponents.drawText(g, font, "1.21.11  /  PERSONALIZATION STUDIO",
-                panelX + 24, panelY + 39, theme.textSecondary(), theme);
-        String state = (VisualSettings.gtaInterface ? "GTA RADIAL  ·  " : "STUDIO TABS  ·  ")
-                + THEME_LABELS[VisualSettings.themeIndex];
-        int stateX = panelX + panelW - font.width(state) - 26;
-        ApexEditorComponents.drawText(g, font, state, stateX, panelY + 20,
+        ApexEditorComponents.drawTextScaled(g, font, "THE APEX", panelX + 20, panelY + 14,
+                1.30f, theme.textPrimary(), theme);
+        String version = "v" + FabricLoader.getInstance().getModContainer("apex")
+                .map(container -> container.getMetadata().getVersion().getFriendlyString())
+                .orElse("0.0.0");
+        ApexEditorComponents.drawText(g, font, version,
+                panelX + panelW - font.width(version) - 20, panelY + 22,
                 theme.textPrimary(), theme);
-        ApexEditorComponents.drawText(g, font, "RIGHT SHIFT  ·  CLOSE",
-                panelX + panelW - 150, panelY + 39, theme.textMuted(), theme);
     }
 
-    private void drawWheel(GuiGraphics g, int mouseX, int mouseY, float delta, long now) {
+    private void drawSidebar(GuiGraphics g, int mouseX, int mouseY, float delta) {
         ApexTheme theme = ApexTheme.current();
-        int hovered = pageAt(mouseX, mouseY);
-        float animationRate = (!VisualSettings.animationsEnabled || VisualSettings.reducedMotion)
-                ? 1.0f : 1.0f - (float) Math.pow(0.001, delta * 7.0);
         for (int i = 0; i < PAGES.length; i++) {
-            // Hover lightens a wedge but cannot promote it to a second selected wedge.
-            float target = i == hovered && i != selectedPage ? 0.62f : 0.0f;
-            segmentHover[i] += (target - segmentHover[i]) * animationRate;
-            int start = -122 + i * 60;
-            int end = start + 56;
-            ApexEditorComponents.drawRadialSegment(g, wheelX, wheelY,
-                    SEGMENT_SPANS[i], theme, VisualSettings.accentColor,
-                    VisualSettings.secondaryColor, segmentHover[i], i == selectedPage);
-            if (i == selectedPage) {
-                drawArcEdges(g, wheelX, wheelY, INNER_RADIUS, OUTER_RADIUS,
-                        start, end, withAlpha(VisualSettings.accentColor, 225));
-            }
-
-            double angle = Math.toRadians(-94 + i * 60);
-            int iconX = wheelX + (int) Math.round(Math.cos(angle) * 116);
-            int iconY = wheelY + (int) Math.round(Math.sin(angle) * 116);
+            int y = sidebarY + i * (SIDEBAR_ROW_HEIGHT + SIDEBAR_ROW_GAP);
+            boolean selected = selectedPage == i;
+            boolean hovered = inside(mouseX, mouseY, sidebarX, y, sidebarW, SIDEBAR_ROW_HEIGHT);
+            ApexEditorComponents.drawSurface(g, sidebarX, y, sidebarX + sidebarW,
+                    y + SIDEBAR_ROW_HEIGHT, theme, VisualSettings.accentColor,
+                    VisualSettings.secondaryColor, hovered && !selected, selected, selected);
+            int iconSize = 16;
             g.pose().pushMatrix();
-            g.pose().translate(iconX - 8, iconY - 8);
+            g.pose().translate(sidebarX + 12, y + (SIDEBAR_ROW_HEIGHT - iconSize) / 2);
             g.renderItem(PAGE_ICON_STACKS[i], 0, 0);
             g.pose().popMatrix();
-
-            String label = PAGES[i].title();
-            int labelX = iconX - font.width(label) / 2;
-            ApexEditorComponents.drawText(g, font, label, labelX, iconY + 13,
-                    i == selectedPage ? theme.textPrimary() : theme.textSecondary(), theme);
-        }
-
-        int disc = withAlpha(theme.surfaceColor(), Math.max(218, theme.surfaceAlpha()));
-        drawDisc(g, wheelX, wheelY, INNER_RADIUS - 5, disc);
-        drawDisc(g, wheelX, wheelY, INNER_RADIUS - 8,
-                withAlpha(VisualSettings.accentColor, theme.index() == 5 ? 42 : 28));
-        String top = "APEX";
-        ApexEditorComponents.drawText(g, font, top, wheelX - font.width(top) / 2,
-                wheelY - 19, theme.textPrimary(), theme);
-        String selected = PAGES[selectedPage].title();
-        ApexEditorComponents.drawText(g, font, selected,
-                wheelX - font.width(selected) / 2, wheelY - 3,
-                theme.textPrimary(), theme);
-        String hint = "SELECT";
-        ApexEditorComponents.drawText(g, font, hint, wheelX - font.width(hint) / 2,
-                wheelY + 15, theme.textMuted(), theme);
-        ApexEditorComponents.drawText(g, font, "CLICK A SEGMENT TO OPEN",
-                wheelX - 85, wheelY + OUTER_RADIUS + 19, theme.textSecondary(), theme);
-    }
-
-    private void drawStudioTabs(GuiGraphics g, int mouseX, int mouseY) {
-        ApexTheme theme = ApexTheme.current();
-        int gap = studioTabGap;
-        int tabWidth = Math.max(1, (studioTabsW - gap * (PAGES.length - 1)) / PAGES.length);
-        for (int i = 0; i < PAGES.length; i++) {
-            int x = studioTabsX + i * (tabWidth + gap);
-            boolean active = i == selectedPage;
-            boolean hovered = inside(mouseX, mouseY, x, studioTabsY, tabWidth, 32);
-            ApexEditorComponents.drawTab(g, font, x, studioTabsY, tabWidth, 32,
-                    PAGES[i].title(), theme, VisualSettings.accentColor,
-                    VisualSettings.secondaryColor, active, hovered);
+            int textX = sidebarX + 38;
+            int maxTextWidth = sidebarW - 48;
+            String label = font.width(PAGES[i].title()) > maxTextWidth
+                    ? font.plainSubstrByWidth(PAGES[i].title(), maxTextWidth)
+                    : PAGES[i].title();
+            ApexEditorComponents.drawText(g, font, label, textX,
+                    y + (SIDEBAR_ROW_HEIGHT - font.lineHeight) / 2,
+                    selected ? theme.textPrimary() : theme.textSecondary(), theme);
         }
     }
 
