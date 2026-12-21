@@ -4,5 +4,7 @@
   "key.apex.capture_copy": "Capture screenshot and copy image",
   "key.apex.flashback_toggle": "Start or finish Flashback recording",
   "key.apex.flashback_pause": "Pause or resume Flashback recording",
-  "key.apex.zoom": "Hold to zoom"
+  "key.apex.zoom": "Hold to zoom",
+  "key.apex.snaplook": "Hold to Snaplook (third-person follow)",
+  "key.apex.freelook": "Hold to Freelook (detached camera)"
 }

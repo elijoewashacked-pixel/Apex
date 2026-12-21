@@ -140,6 +140,8 @@ public final class ClientConfig {
             root.addProperty("keystrokesIdleColor", VisualSettings.keystrokesIdleColor);
             root.addProperty("keystrokesPressedColor", VisualSettings.keystrokesPressedColor);
             root.addProperty("keystrokesUseThemeColor", VisualSettings.keystrokesUseThemeColor);
+            root.addProperty("snaplookEnabled", VisualSettings.snaplookEnabled);
+            root.addProperty("snaplookKeyCode", VisualSettings.snaplookKeyCode);
             root.addProperty("freelookEnabled", VisualSettings.freelookEnabled);
             root.addProperty("freelookKeyCode", VisualSettings.freelookKeyCode);
             root.addProperty("fullbrightEnabled", VisualSettings.fullbrightEnabled);
@@ -479,8 +481,14 @@ public final class ClientConfig {
                     VisualSettings.keystrokesPressedColor);
             VisualSettings.keystrokesUseThemeColor = bool(root, "keystrokesUseThemeColor",
                     VisualSettings.keystrokesUseThemeColor);
+            VisualSettings.snaplookEnabled = bool(root, "snaplookEnabled", VisualSettings.snaplookEnabled);
+            VisualSettings.snaplookKeyCode = integer(root, "snaplookKeyCode", VisualSettings.snaplookKeyCode);
             VisualSettings.freelookEnabled = bool(root, "freelookEnabled", VisualSettings.freelookEnabled);
             VisualSettings.freelookKeyCode = integer(root, "freelookKeyCode", VisualSettings.freelookKeyCode);
+            if (VisualSettings.snaplookKeyCode == VisualSettings.freelookKeyCode) {
+                VisualSettings.snaplookKeyCode = 346;
+                VisualSettings.freelookKeyCode = 342;
+            }
             VisualSettings.fullbrightEnabled = bool(root, "fullbrightEnabled", VisualSettings.fullbrightEnabled);
             VisualSettings.hudBackground = bool(root, "hudBackground", VisualSettings.hudBackground);
             VisualSettings.hudDynamicColor = bool(root, "hudDynamicColor", VisualSettings.hudDynamicColor);
