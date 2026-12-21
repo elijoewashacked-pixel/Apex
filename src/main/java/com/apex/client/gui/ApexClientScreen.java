@@ -1282,8 +1282,8 @@ public final class ApexClientScreen extends Screen {
         ApexEditorComponents.drawSurface(g, pickerX, hexY, pickerX + pickerW, hexY + 27,
                 theme, VisualSettings.accentColor, VisualSettings.secondaryColor,
                 hexHover, false, hexInputFocused, false);
-        String hexText = "#" + (hexInputBuffer.isEmpty()
-                ? ApexColorMath.toHex(active) : hexInputBuffer);
+        String hexText = "#" + (hexInputFocused
+                ? hexInputBuffer : ApexColorMath.toHex(active));
         ApexEditorComponents.drawText(g, font, "HEX", pickerX + 7, hexY + 7,
                 theme.textMuted(), theme);
         ApexEditorComponents.drawText(g, font, hexText, pickerX + 42, hexY + 7,
@@ -1364,7 +1364,7 @@ public final class ApexClientScreen extends Screen {
         for (int i = 0; i < rows; i++) {
             int top = y + i * h / rows;
             int bottom = y + (i + 1) * h / rows;
-            int alpha = Math.round(218.0f * (i + 0.5f) / rows);
+            int alpha = Math.round(255.0f * i / (rows - 1));
             g.fill(x, top, x + w, Math.max(top + 1, bottom), withAlpha(0xFF000000, alpha));
         }
     }
@@ -1473,7 +1473,7 @@ public final class ApexClientScreen extends Screen {
         int hexY = hueY + 20;
         if (inside(mouseX, mouseY, pickerX, hexY, pickerW, 27)) {
             hexInputFocused = true;
-            hexInputBuffer = ApexColorMath.toHex(activeColor());
+            hexInputBuffer = "";
             return true;
         }
 
