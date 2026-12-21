@@ -1,8 +1,8 @@
-# APEX Visual Client 0.7.8
+# APEX Visual Client 0.9.2
 
-Apex is a **visual-only Fabric client** for Minecraft Java 1.21.11.
+Apex is a **visual-first Fabric client** for Minecraft Java 1.21.11, with an optional crystal-removal prediction feature for supported PvP servers.
 
-The project focuses on interface design, HUD personalization, material themes, first-person presentation, and practical client-side performance controls. Gameplay automation and gameplay-manipulation modules are intentionally not part of this project.
+The project focuses on interface design, HUD personalization, material themes, first-person presentation, and practical client-side performance controls. The crystal optimizer is narrowly scoped to local entity cleanup after a successful hit; it does not automate aiming, clicking, or attacks.
 
 ## Current visual systems
 
@@ -14,6 +14,7 @@ The project focuses on interface design, HUD personalization, material themes, f
 - **Frosted HUD overlays:** each telemetry widget can use its own translucent overlay with a soft top sheen, bright upper rim, faint lower rim, and theme-colored side accent. The widget's individual background-opacity control drives the effect; no legacy active-module list is imported.
 
 - **Custom crosshair:** optional vanilla-crosshair replacement with dot, plus, ring, and square styles; size, gap, stroke thickness, opacity, and theme accent color are adjustable. It is disabled by default.
+- **Crystal Optimizer Studio:** optional client-side crystal cleanup prediction based on Marlow's Crystal Optimizer. After a hit that passes the attack-damage and world-border checks, the crystal is hidden locally so the next placement is not blocked while waiting for the server's removal update. Server block-sequence acknowledgements release the local tombstone early; a 30-client-tick timeout is the fallback. Compatible servers can opt Apex out for the connection, and Apex acknowledges the opt-out. The optional Keep Broken Crystal Visible setting leaves the entity rendered while still allowing local targeting/placement cleanup. No auto-aim, auto-clicking, or automated attacks are added. See [third-party notices](THIRD_PARTY_NOTICES.md) and the included MIT license.
 - **Live viewmodel studio:** the viewmodel page retains a larger, clipped 3D player-skin portrait that cannot overlap its controls and adds an **EDIT LIVE** action. The dedicated transparent editor overlays the actual first-person world render, temporarily suppresses the Apex telemetry HUD and crosshair, and exposes separate main-hand and off-hand X/Y/Z, rotation, and scale controls plus shared swing intensity. Adjustments apply live and are saved on slider release or when the editor closes. The editor temporarily sets Hide GUI off so GameRenderer continues drawing the first-person hand/item, while a Gui render mixin hides the 2D vanilla HUD only. The player's previous Hide GUI state is restored when the editor closes.
 - **Motion & UI controls:** animation speed, reduced-motion mode, interface animation toggle, swing intensity, menu background blur, shared UI surface opacity, corner roundness, and a Lightweight UI mode that skips decorative shadows and reduces selected animation work.
 - **Performance studio:** detects optional optimization mods already loaded in the instance, including VulkanMod, displays a 30-second in-world FPS history plus current/average/low FPS and derived frame-time readings, and provides editable render-distance, simulation-distance, entity-distance, FPS-cap, VSync, cloud-quality, particle-density, entity-shadow, and ambient-occlusion settings. The controls scroll inside their own panel, and unchanged control widgets are cached rather than rebuilt every frame.
@@ -57,7 +58,7 @@ The interface takes UX inspiration from open-source Minecraft projects such as [
 - No bottom-right floating action button is included.
 - The HUD defaults to text-only with no background.
 - The radial selector is a navigation interface for visual settings, not a gameplay inventory.
-- Apex does not bundle optional optimizer mods; it only detects compatible mods already loaded by Fabric.
+- Apex does not bundle unrelated optimizer mods; it includes the adapted Marlow crystal-cleanup implementation under its MIT license.
 - In-game rendering, the first-person mixin, and actual performance gains still need manual testing in a Minecraft instance before release.
 
 

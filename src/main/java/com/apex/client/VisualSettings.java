@@ -42,6 +42,10 @@ public final class VisualSettings {
     public static float zoomStrength = 4.0f;
     public static boolean zoomSmooth = true;
 
+    // Optional crystal cleanup prediction; always disabled when a compatible server opts out.
+    public static boolean crystalOptimizerEnabled = true;
+    public static boolean crystalOptimizerKeepRender = false;
+
     public static boolean hudEnabled = true;
     public static boolean armorHudEnabled = true;
     /** Negative X keeps the armor HUD centered until the user repositions it. */

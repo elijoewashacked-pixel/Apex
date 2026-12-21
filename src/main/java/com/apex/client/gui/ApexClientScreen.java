@@ -1262,8 +1262,10 @@ public final class ApexClientScreen extends Screen {
         }
 
         int resetY = y + 3 * 72 + 8;
-        drawActionCard(g, x, resetY, w - 218, 52, "RESET VISUAL SETTINGS",
-                "Restore the default theme, HUD, zoom, motion and viewmodel values.", false);
+        drawActionCard(g, x, resetY, w - 322, 52, "RESET VISUAL SETTINGS",
+                "Restore the default theme, HUD, zoom, crystal, motion and viewmodel values.", false);
+        drawPresetButton(g, mouseX, mouseY, x + w - 310, resetY + 13, 96, 26,
+                "CRYSTAL STUDIO", true);
         drawPresetButton(g, mouseX, mouseY, x + w - 208, resetY + 13, 96, 26,
                 "ZOOM STUDIO", true);
         drawPresetButton(g, mouseX, mouseY, x + w - 106, resetY + 13, 96, 26,
@@ -1810,6 +1812,10 @@ public final class ApexClientScreen extends Screen {
         }
 
         int resetY = y + 3 * 72 + 8;
+        if (inside(mouseX, mouseY, x + w - 310, resetY + 13, 96, 26)) {
+            Minecraft.getInstance().setScreen(new ApexCrystalOptimizerScreen(this));
+            return true;
+        }
         if (inside(mouseX, mouseY, x + w - 208, resetY + 13, 96, 26)) {
             Minecraft.getInstance().setScreen(new ApexZoomSettingsScreen(this));
             return true;
@@ -1818,7 +1824,7 @@ public final class ApexClientScreen extends Screen {
             Minecraft.getInstance().setScreen(new ApexCinematicCameraScreen(this));
             return true;
         }
-        if (inside(mouseX, mouseY, x, resetY, w - 218, 52)) {
+        if (inside(mouseX, mouseY, x, resetY, w - 322, 52)) {
             VisualSettings.setTheme(0);
             VisualSettings.neonHudEnabled = true;
             VisualSettings.neonHudDynamic = true;
@@ -1832,6 +1838,8 @@ public final class ApexClientScreen extends Screen {
             VisualSettings.zoomEnabled = true;
             VisualSettings.zoomStrength = 4.0f;
             VisualSettings.zoomSmooth = true;
+            VisualSettings.crystalOptimizerEnabled = true;
+            VisualSettings.crystalOptimizerKeepRender = false;
             ApexCinematicCamera.clearPath();
             VisualSettings.hudEnabled = true;
             VisualSettings.hudBackground = false;

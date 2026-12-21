@@ -3,6 +3,7 @@ package com.apex.client;
 import com.apex.client.config.ClientConfig;
 import com.apex.client.gui.ApexClientScreen;
 import com.apex.client.optimization.AdaptiveOptimizer;
+import com.apex.client.network.ApexCrystalNetwork;
 import com.apex.client.optimization.PerformanceMonitor;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -48,6 +49,7 @@ public final class ApexClient implements ClientModInitializer {
         ));
 
         ClientConfig.load();
+        ApexCrystalNetwork.register();
         ApexFreeLook.register(category);
         ApexZoom.register(category);
         ApexFullbright.register(category);

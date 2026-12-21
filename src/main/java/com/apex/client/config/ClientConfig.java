@@ -23,7 +23,7 @@ import java.nio.file.AtomicMoveNotSupportedException;
 
 public final class ClientConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final int CURRENT_CONFIG_VERSION = 7;
+    private static final int CURRENT_CONFIG_VERSION = 8;
     private static final Path CONFIG_DIR = Minecraft.getInstance().gameDirectory.toPath().resolve("config");
     private static final Path FILE = CONFIG_DIR.resolve("apex-visuals.json");
     private static final Path PRESET_DIR = CONFIG_DIR.resolve("apex-presets");
@@ -51,6 +51,8 @@ public final class ClientConfig {
             root.addProperty("zoomEnabled", VisualSettings.zoomEnabled);
             root.addProperty("zoomStrength", VisualSettings.zoomStrength);
             root.addProperty("zoomSmooth", VisualSettings.zoomSmooth);
+            root.addProperty("crystalOptimizerEnabled", VisualSettings.crystalOptimizerEnabled);
+            root.addProperty("crystalOptimizerKeepRender", VisualSettings.crystalOptimizerKeepRender);
             root.add("cinematicKeyframes", ApexCinematicCamera.toJsonArray());
             root.addProperty("moduleIconColorMode", VisualSettings.moduleIconColorMode);
 
@@ -364,6 +366,8 @@ public final class ClientConfig {
             VisualSettings.zoomEnabled = bool(root, "zoomEnabled", VisualSettings.zoomEnabled);
             VisualSettings.zoomStrength = decimal(root, "zoomStrength", VisualSettings.zoomStrength);
             VisualSettings.zoomSmooth = bool(root, "zoomSmooth", VisualSettings.zoomSmooth);
+            VisualSettings.crystalOptimizerEnabled = bool(root, "crystalOptimizerEnabled", VisualSettings.crystalOptimizerEnabled);
+            VisualSettings.crystalOptimizerKeepRender = bool(root, "crystalOptimizerKeepRender", VisualSettings.crystalOptimizerKeepRender);
             ApexCinematicCamera.loadKeyframes(root.has("cinematicKeyframes")
                     && root.get("cinematicKeyframes").isJsonArray()
                     ? root.getAsJsonArray("cinematicKeyframes") : null);

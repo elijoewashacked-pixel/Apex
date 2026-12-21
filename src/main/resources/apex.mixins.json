@@ -11,6 +11,12 @@
     "EntityFreelookMixin",
     "CameraFreelookMixin",
     "GameRendererZoomMixin",
+    "crystal.ApexClientLevelMixin",
+    "crystal.ApexEndCrystalItemMixin",
+    "crystal.ApexEndCrystalMixin",
+    "crystal.ApexLevelMixin",
+    "crystal.ApexMinecraftMixin",
+    "crystal.ApexMultiPlayerGameModeMixin",
     "LightTextureMixin"
   ],
   "injectors": {
