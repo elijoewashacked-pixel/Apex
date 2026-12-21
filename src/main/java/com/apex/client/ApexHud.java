@@ -784,7 +784,7 @@ public final class ApexHud {
             int center = (layout.width() - 104) / 2;
             if (VisualSettings.inputHudShowW) {
                 drawInputKey(g, client, keyLabel(client.options.keyUp), center + 36, layout.movementY(), 32, 30,
-                        client.options.keyUp.isDown(), idle, alpha);
+                        client.options.keyUp.isDown(), idle, VisualSettings.inputHudWShape, alpha);
             }
             int count = (VisualSettings.inputHudShowA ? 1 : 0) + (VisualSettings.inputHudShowS ? 1 : 0)
                     + (VisualSettings.inputHudShowD ? 1 : 0);
@@ -794,15 +794,15 @@ public final class ApexHud {
                 int rowY = layout.movementY() + (VisualSettings.inputHudShowW ? 34 : 0);
                 if (VisualSettings.inputHudShowA) {
                     drawInputKey(g, client, keyLabel(client.options.keyLeft), x, rowY, 32, 30,
-                            client.options.keyLeft.isDown(), idle, alpha); x += 36;
+                            client.options.keyLeft.isDown(), idle, VisualSettings.inputHudAShape, alpha); x += 36;
                 }
                 if (VisualSettings.inputHudShowS) {
                     drawInputKey(g, client, keyLabel(client.options.keyDown), x, rowY, 32, 30,
-                            client.options.keyDown.isDown(), idle, alpha); x += 36;
+                            client.options.keyDown.isDown(), idle, VisualSettings.inputHudSShape, alpha); x += 36;
                 }
                 if (VisualSettings.inputHudShowD) {
                     drawInputKey(g, client, keyLabel(client.options.keyRight), x, rowY, 32, 30,
-                            client.options.keyRight.isDown(), idle, alpha);
+                            client.options.keyRight.isDown(), idle, VisualSettings.inputHudDShape, alpha);
                 }
             }
         }
@@ -825,8 +825,8 @@ public final class ApexHud {
             String cps = cachedLeftCps + "  ·  " + cachedRightCps;
             int tw = client.font.width(cps);
             int x = (layout.width() - 104) / 2;
-            com.apex.client.gui.ApexEditorComponents.drawRounded(g, x, layout.cpsY(), x + 104,
-                    layout.cpsY() + 16, 6, idle);
+            drawStyledSurface(g, x, layout.cpsY(), 104, 16,
+                    VisualSettings.inputHudCpsShape, idle, idle, 6);
             int c = leftActive || rightActive ? VisualSettings.inputHudPressedColor : 0xFFE8F0E8;
             g.drawString(client.font, cps, x + Math.max(2, (104 - tw) / 2), layout.cpsY() + 4,
                     withAlpha(c, alpha), false);
@@ -834,17 +834,16 @@ public final class ApexHud {
         if (layout.spaceY() >= 0) {
             int x = (layout.width() - 104) / 2;
             drawInputKey(g, client, keyLabel(client.options.keyJump), x, layout.spaceY(), 104, 22,
-                    client.options.keyJump.isDown(), idle, alpha);
+                    client.options.keyJump.isDown(), idle, VisualSettings.inputHudSpaceShape, alpha);
         }
     }
 
     private static void drawInputKey(GuiGraphics g, Minecraft client, String label, int x, int y,
-                                     int w, int h, boolean down, int idle, int alpha) {
+                                     int w, int h, boolean down, int idle, int shape, int alpha) {
         int fill = withAlpha(down ? VisualSettings.inputHudPressedColor : VisualSettings.inputHudIdleColor, alpha);
         int rim = withAlpha(blend(down ? VisualSettings.inputHudPressedColor : VisualSettings.inputHudIdleColor,
                 0xFFFFFFFF, down ? 0.24f : 0.16f), alpha);
-        com.apex.client.gui.ApexEditorComponents.drawRounded(g, x, y, x + w, y + h, 9, rim);
-        com.apex.client.gui.ApexEditorComponents.drawRounded(g, x + 1, y + 1, x + w - 1, y + h - 1, 8, fill);
+        drawStyledSurface(g, x, y, w, h, shape, fill, rim, 9);
         String shown = client.font.width(label) > w - 6 ? client.font.plainSubstrByWidth(label, w - 6) : label;
         int textColor = down ? 0xFF092014 : 0xFFF2F5F2;
         g.drawString(client.font, shown, x + Math.max(2, (w - client.font.width(shown)) / 2),
@@ -859,8 +858,9 @@ public final class ApexHud {
         int fill = withAlpha(down ? VisualSettings.inputHudPressedColor : VisualSettings.inputHudIdleColor, alpha);
         int rim = withAlpha(blend(down ? VisualSettings.inputHudPressedColor : VisualSettings.inputHudIdleColor,
                 0xFFFFFFFF, 0.16f), alpha);
-        com.apex.client.gui.ApexEditorComponents.drawRounded(g, x, y, x + 32, y + 30, 9, rim);
-        com.apex.client.gui.ApexEditorComponents.drawRounded(g, x + 1, y + 1, x + 31, y + 29, 8, fill);
+        drawStyledSurface(g, x, y, 32, 30,
+                left ? VisualSettings.inputHudLmbShape : VisualSettings.inputHudRmbShape,
+                fill, rim, 9);
         String label = left ? "LMB" : "RMB";
         int textColor = down ? 0xFF092014 : 0xFFF2F5F2;
         if (VisualSettings.inputHudShowCps) {
@@ -878,9 +878,9 @@ public final class ApexHud {
     }
 
     private static void drawInputMouseSensor(GuiGraphics g, int x, int y, int idle, int alpha) {
-        com.apex.client.gui.ApexEditorComponents.drawRounded(g, x, y, x + 32, y + 30, 9,
-                withAlpha(blend(VisualSettings.inputHudIdleColor, 0xFFFFFFFF, 0.16f), alpha));
-        com.apex.client.gui.ApexEditorComponents.drawRounded(g, x + 1, y + 1, x + 31, y + 29, 8, idle);
+        int rim = withAlpha(blend(VisualSettings.inputHudIdleColor, 0xFFFFFFFF, 0.16f), alpha);
+        drawStyledSurface(g, x, y, 32, 30, VisualSettings.inputHudMouseSensorShape,
+                idle, rim, 9);
         int centerX = x + 16, centerY = y + 15;
         int dotX = centerX + Math.round(trackerOffsetX * 0.30f);
         int dotY = centerY + Math.round(trackerOffsetY * 0.85f);
@@ -890,10 +890,39 @@ public final class ApexHud {
                 withAlpha(0xFFE8F0E8, Math.round(alpha * 0.16f)));
         boolean clickPulse = System.nanoTime() - Math.max(lastLeftClickNanos, lastRightClickNanos) <= CLICK_FLASH_NANOS;
         int dotColor = clickPulse ? VisualSettings.inputHudPressedColor : 0xFFE8F0E8;
-        com.apex.client.gui.ApexEditorComponents.drawRounded(g, dotX - 4, dotY - 4, dotX + 4, dotY + 4, 4,
-                withAlpha(dotColor, Math.round(alpha * (clickPulse ? 0.55f : 0.28f))));
-        com.apex.client.gui.ApexEditorComponents.drawRounded(g, dotX - 2, dotY - 2, dotX + 2, dotY + 2, 2,
-                withAlpha(dotColor, alpha));
+        int halo = withAlpha(dotColor, Math.round(alpha * (clickPulse ? 0.55f : 0.28f)));
+        drawStyledSurface(g, dotX - 4, dotY - 4, 8, 8,
+                VisualSettings.inputHudMouseDotShape, withAlpha(dotColor, alpha), halo, 4);
+    }
+
+    /**
+     * Draws a component with a selectable silhouette.
+     * 0 keeps the original APEX shape, 1 is sharp square, 2 soft square,
+     * 3 capsule, and 4 is an unfilled outline.
+     */
+    private static void drawStyledSurface(GuiGraphics g, int x, int y, int width, int height,
+                                          int style, int fill, int border, int classicRadius) {
+        if (style == 4) {
+            g.fill(x, y, x + width, y + 1, border);
+            g.fill(x, y + height - 1, x + width, y + height, border);
+            g.fill(x, y + 1, x + 1, y + height - 1, border);
+            g.fill(x + width - 1, y + 1, x + width, y + height - 1, border);
+            return;
+        }
+        int radius = switch (style) {
+            case 1 -> 0;
+            case 2 -> Math.min(8, Math.max(1, height / 3));
+            case 3 -> Math.min(width, height) / 2;
+            default -> classicRadius;
+        };
+        if (radius <= 0) g.fill(x, y, x + width, y + height, border);
+        else com.apex.client.gui.ApexEditorComponents.drawRounded(
+                g, x, y, x + width, y + height, radius, border);
+        if (width <= 2 || height <= 2) return;
+        int innerRadius = Math.max(0, radius - 1);
+        if (innerRadius <= 0) g.fill(x + 1, y + 1, x + width - 1, y + height - 1, fill);
+        else com.apex.client.gui.ApexEditorComponents.drawRounded(
+                g, x + 1, y + 1, x + width - 1, y + height - 1, innerRadius, fill);
     }
 
     private static final int POTION_ROW_HEIGHT = 35;
