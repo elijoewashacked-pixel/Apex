@@ -164,11 +164,28 @@ jobs:
           test -s "build/artifacts/apex-client-$mod_version.jar"
           ls -lh "build/artifacts/apex-client-$mod_version.jar"
 
+      - name: Prepare complete source archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/artifacts
+          git archive --format=zip --output "build/artifacts/apex-source-${MOD_VERSION}.zip" HEAD
+          test -s "build/artifacts/apex-source-${MOD_VERSION}.zip"
+          ls -lh "build/artifacts/apex-source-${MOD_VERSION}.zip"
+
       - name: Upload Apex Client artifact
         uses: actions/upload-artifact@v4
         with:
           name: ApexClient-${{ env.MOD_VERSION }}
           path: build/artifacts/apex-client-*.jar
+          if-no-files-found: error
+          compression-level: 0
+
+      - name: Upload complete source archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: ApexSource-${{ env.MOD_VERSION }}
+          path: build/artifacts/apex-source-*.zip
           if-no-files-found: error
           compression-level: 0
 
