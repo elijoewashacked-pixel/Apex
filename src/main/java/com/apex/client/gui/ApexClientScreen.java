@@ -1285,6 +1285,7 @@ public final class ApexClientScreen extends Screen {
             ApexFreelook.setKeyCode(event.key());
             rebindingFreelookKey = false;
             controlsDirty = true;
+            Minecraft.getInstance().options.save();
             ClientConfig.save();
             return true;
         }
