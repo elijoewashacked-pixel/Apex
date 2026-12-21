@@ -212,9 +212,11 @@ public final class ApexHud {
         graphics.pose().scale(scale, scale);
 
         if (settings.backgroundEnabled && backgroundVisibility > 0.005f) {
-            com.apex.client.gui.ApexEditorComponents.drawFrostedOverlay(
+            com.apex.client.gui.ApexEditorComponents.drawRounded(
                     graphics, 0, 0, bounds.width(), bounds.height(),
-                    backgroundVisibility, baseColor);
+                    com.apex.client.gui.ApexTheme.current().cornerRadius(),
+                    withAlpha(com.apex.client.gui.ApexTheme.current().surfaceColor(),
+                            Math.round(backgroundVisibility * 255.0f)));
         }
 
         if (textAlpha > 0) {
