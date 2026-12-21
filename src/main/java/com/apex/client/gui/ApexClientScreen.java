@@ -99,6 +99,8 @@ public final class ApexClientScreen extends Screen {
     private int detailX, detailY, detailW, detailH;
     private int sidebarX, sidebarY, sidebarW;
     private int styleScroll;
+    private int layoutRowHeight = 28;
+    private int layoutRowGap = 8;
     private boolean rebindingFreelookKey;
     private long lastFrameNanos;
     private float transition = 1.0f;
@@ -155,6 +157,8 @@ public final class ApexClientScreen extends Screen {
         detailY = layout.content().y();
         detailW = layout.content().width();
         detailH = layout.content().height();
+        layoutRowHeight = layout.rowHeight();
+        layoutRowGap = layout.rowGap();
 
         performanceScroll = Math.min(performanceScroll, maxPerformanceScroll());
         hudScroll = Math.min(hudScroll, maxHudScroll());
@@ -507,15 +511,10 @@ public final class ApexClientScreen extends Screen {
                 : selectedPage == 2 ? detailY + 124
                 : selectedPage == 5 ? detailY + PERFORMANCE_CONTROLS_TOP - performanceScroll
                 : selectedPage == 6 ? detailY + 143 - styleScroll : detailY + 63;
-        int densityExtra = switch (VisualSettings.uiDensity) {
-            case 0 -> -4;
-            case 2 -> 6;
-            default -> 0;
-        };
-        int h = selectedPage == 5 ? PERFORMANCE_ROW_HEIGHT
-                : selectedPage == 0 ? HUD_CONTROL_ROW_HEIGHT : Math.max(22, 27 + densityExtra);
-        int gap = selectedPage == 5 ? PERFORMANCE_ROW_GAP
-                : selectedPage == 0 ? HUD_CONTROL_ROW_GAP : Math.max(2, 4 + densityExtra / 2);
+        int h = Math.max(layoutRowHeight, selectedPage == 5 ? PERFORMANCE_ROW_HEIGHT
+                : selectedPage == 0 ? HUD_CONTROL_ROW_HEIGHT : layoutRowHeight);
+        int gap = Math.max(layoutRowGap, selectedPage == 5 ? PERFORMANCE_ROW_GAP
+                : selectedPage == 0 ? HUD_CONTROL_ROW_GAP : layoutRowGap);
 
         switch (selectedPage) {
             case 0 -> {
@@ -1054,14 +1053,15 @@ public final class ApexClientScreen extends Screen {
         };
         int rowHeight = Math.max(22, 27 + densityExtra);
         int rowGap = Math.max(2, 4 + densityExtra / 2);
-        int controlsHeight = 12 * (rowHeight + rowGap);
+        int controlsHeight = 12 * (layoutRowHeight + layoutRowGap);
         return Math.max(0, 143 + controlsHeight - (detailH - 9));
     }
 
     private void drawStyleScrollbar(GuiGraphics g) {
         ApexEditorComponents.drawScrollbar(g, detailX + detailW - 5,
                 detailY + 139, detailY + detailH - 10,
-                Math.max(1, detailH - 149), Math.max(detailH - 149, 143 + 12 * 31),
+                Math.max(1, detailH - 149),
+                Math.max(detailH - 149, 143 + 12 * (layoutRowHeight + layoutRowGap)),
                 styleScroll, VisualSettings.accentColor);
     }
 
@@ -1218,8 +1218,8 @@ public final class ApexClientScreen extends Screen {
 
     private int hudContentBottom() {
         return HUD_CONTROL_TOP
-                + (HUD_CONTROL_COUNT - 1) * (HUD_CONTROL_ROW_HEIGHT + HUD_CONTROL_ROW_GAP)
-                + HUD_CONTROL_ROW_HEIGHT;
+                + (HUD_CONTROL_COUNT - 1) * (layoutRowHeight + Math.max(layoutRowGap, HUD_CONTROL_ROW_GAP))
+                + layoutRowHeight;
     }
 
     private int maxHudScroll() {
@@ -1245,8 +1245,8 @@ public final class ApexClientScreen extends Screen {
 
     private int performanceContentBottom() {
         return PERFORMANCE_CONTROLS_TOP
-                + (PERFORMANCE_CONTROL_COUNT - 1) * (PERFORMANCE_ROW_HEIGHT + PERFORMANCE_ROW_GAP)
-                + PERFORMANCE_ROW_HEIGHT;
+                + (PERFORMANCE_CONTROL_COUNT - 1) * (layoutRowHeight + Math.max(layoutRowGap, PERFORMANCE_ROW_GAP))
+                + layoutRowHeight;
     }
 
     private int maxPerformanceScroll() {
