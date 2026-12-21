@@ -50,6 +50,8 @@ public final class VisualSettings {
     public static boolean foodHudEnabled = true;
     public static boolean foodHudShowFoodPreview = true;
     public static boolean foodHudShowSaturation = true;
+    /** Opaque RGB tint applied to every food HUD preview sprite. */
+    public static int foodHudColor = 0xFFFFFFFF;
 
     public static boolean hudEnabled = true;
     public static boolean armorHudEnabled = true;

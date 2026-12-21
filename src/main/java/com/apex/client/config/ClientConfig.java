@@ -23,7 +23,7 @@ import java.nio.file.AtomicMoveNotSupportedException;
 
 public final class ClientConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final int CURRENT_CONFIG_VERSION = 9;
+    private static final int CURRENT_CONFIG_VERSION = 10;
     private static final Path CONFIG_DIR = Minecraft.getInstance().gameDirectory.toPath().resolve("config");
     private static final Path FILE = CONFIG_DIR.resolve("apex-visuals.json");
     private static final Path PRESET_DIR = CONFIG_DIR.resolve("apex-presets");
@@ -56,6 +56,7 @@ public final class ClientConfig {
             root.addProperty("foodHudEnabled", VisualSettings.foodHudEnabled);
             root.addProperty("foodHudShowFoodPreview", VisualSettings.foodHudShowFoodPreview);
             root.addProperty("foodHudShowSaturation", VisualSettings.foodHudShowSaturation);
+            root.addProperty("foodHudColor", VisualSettings.foodHudColor);
             root.add("cinematicKeyframes", ApexCinematicCamera.toJsonArray());
             root.addProperty("moduleIconColorMode", VisualSettings.moduleIconColorMode);
 
@@ -374,6 +375,7 @@ public final class ClientConfig {
             VisualSettings.foodHudEnabled = bool(root, "foodHudEnabled", VisualSettings.foodHudEnabled);
             VisualSettings.foodHudShowFoodPreview = bool(root, "foodHudShowFoodPreview", VisualSettings.foodHudShowFoodPreview);
             VisualSettings.foodHudShowSaturation = bool(root, "foodHudShowSaturation", VisualSettings.foodHudShowSaturation);
+            VisualSettings.foodHudColor = integer(root, "foodHudColor", VisualSettings.foodHudColor) | 0xFF000000;
             ApexCinematicCamera.loadKeyframes(root.has("cinematicKeyframes")
                     && root.get("cinematicKeyframes").isJsonArray()
                     ? root.getAsJsonArray("cinematicKeyframes") : null);

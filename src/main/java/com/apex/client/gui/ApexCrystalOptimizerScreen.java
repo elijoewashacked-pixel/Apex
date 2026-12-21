@@ -12,6 +12,15 @@ import org.lwjgl.glfw.GLFW;
 
 /** Combined tool settings for crystal optimization and resource-pack-aware food previews. */
 public final class ApexCrystalOptimizerScreen extends Screen {
+    private static final int[] FOOD_COLORS = {
+            0xFFFFFFFF, 0xFFFF4FCB, 0xFFFF5C70, 0xFFFFA65C, 0xFFFFD166,
+            0xFFB7E65B, 0xFF55D98A, 0xFF55DDEB, 0xFF5C9DFF, 0xFFB68CFF
+    };
+    private static final String[] FOOD_COLOR_NAMES = {
+            "WHITE", "PINK", "RED", "ORANGE", "GOLD",
+            "LIME", "GREEN", "CYAN", "BLUE", "PURPLE"
+    };
+
     private final Screen parent;
     private int panelX, panelY, panelW, panelH;
 
@@ -75,15 +84,46 @@ public final class ApexCrystalOptimizerScreen extends Screen {
         drawToggle(g, mouseX, mouseY, "SATURATION COVERAGE PREVIEW",
                 VisualSettings.foodHudShowSaturation, panelY + 306);
 
+        ApexEditorComponents.drawText(g, font, "FOOD OVERLAY COLOR",
+                panelX + 20, panelY + 340, theme.textPrimary(), theme);
+        drawFoodColorPalette(g, mouseX, mouseY);
         ApexEditorComponents.drawText(g, font,
-                "Uses the active pack's hud/food sprites; no vanilla-only icon art is bundled.",
-                panelX + 20, panelY + 345, theme.textSecondary(), theme);
+                "ACTIVE: " + selectedFoodColorName(),
+                panelX + 20, panelY + 384, theme.textSecondary(), theme);
 
         int buttonY = panelY + panelH - 39;
         ApexEditorComponents.drawButton(g, font, panelX + panelW - 104, buttonY,
                 84, 24, "DONE", true,
                 inside(mouseX, mouseY, panelX + panelW - 104, buttonY, 84, 24), true);
         super.render(g, mouseX, mouseY, delta);
+    }
+
+    private void drawFoodColorPalette(GuiGraphics g, int mouseX, int mouseY) {
+        int startX = panelX + 20;
+        int y = panelY + 357;
+        int step = 29;
+        for (int i = 0; i < FOOD_COLORS.length; i++) {
+            int x = startX + i * step;
+            int color = FOOD_COLORS[i];
+            boolean selected = (VisualSettings.foodHudColor & 0x00FFFFFF)
+                    == (color & 0x00FFFFFF);
+            boolean hovered = inside(mouseX, mouseY, x - 2, y - 2, 24, 22);
+            int frame = selected ? VisualSettings.accentColor
+                    : hovered ? 0xFF71839D : 0xFF35445A;
+            g.fill(x - 2, y - 2, x + 22, y + 20, frame);
+            g.fill(x, y, x + 20, y + 18, color);
+            if (selected) {
+                g.fill(x + 3, y + 15, x + 17, y + 17, 0xFFFFFFFF);
+            }
+        }
+    }
+
+    private String selectedFoodColorName() {
+        int selected = VisualSettings.foodHudColor & 0x00FFFFFF;
+        for (int i = 0; i < FOOD_COLORS.length; i++) {
+            if ((FOOD_COLORS[i] & 0x00FFFFFF) == selected) return FOOD_COLOR_NAMES[i];
+        }
+        return "CUSTOM";
     }
 
     private void drawToggle(GuiGraphics g, int mx, int my, String label,
@@ -128,6 +168,17 @@ public final class ApexCrystalOptimizerScreen extends Screen {
             VisualSettings.foodHudShowSaturation = !VisualSettings.foodHudShowSaturation;
             ClientConfig.save();
             return true;
+        }
+
+        int paletteX = panelX + 20;
+        int paletteY = panelY + 355;
+        for (int i = 0; i < FOOD_COLORS.length; i++) {
+            int swatchX = paletteX + i * 29;
+            if (inside(mx, my, swatchX - 2, paletteY - 2, 24, 22)) {
+                VisualSettings.foodHudColor = FOOD_COLORS[i];
+                ClientConfig.save();
+                return true;
+            }
         }
 
         int buttonY = panelY + panelH - 39;

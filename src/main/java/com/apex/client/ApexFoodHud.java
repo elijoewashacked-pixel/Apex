@@ -77,8 +77,7 @@ public final class ApexFoodHud {
             float amount = Math.min(2.0f, remaining);
             Identifier sprite = amount >= 1.999f ? full : half;
             int x = right - SPRITE_SIZE - slot * SPRITE_STEP;
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite,
-                    x, top, SPRITE_SIZE, SPRITE_SIZE, 0.34f);
+            drawTintedSprite(graphics, sprite, x, top, 0.34f);
             remaining -= amount;
         }
     }
@@ -99,8 +98,7 @@ public final class ApexFoodHud {
 
             int x = right - SPRITE_SIZE - slot * SPRITE_STEP;
             Identifier sprite = after >= 1.999f ? full : half;
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite,
-                    x, top, SPRITE_SIZE, SPRITE_SIZE, 0.56f);
+            drawTintedSprite(graphics, sprite, x, top, 0.56f);
         }
     }
 
@@ -117,9 +115,16 @@ public final class ApexFoodHud {
 
             int x = right - SPRITE_SIZE - slot * SPRITE_STEP;
             Identifier sprite = after == 2 ? full : half;
-            graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite,
-                    x, top, SPRITE_SIZE, SPRITE_SIZE, 0.78f);
+            drawTintedSprite(graphics, sprite, x, top, 0.78f);
         }
+    }
+
+    private static void drawTintedSprite(GuiGraphics graphics, Identifier sprite,
+                                         int x, int y, float opacity) {
+        int alpha = Math.round(Math.max(0.0f, Math.min(1.0f, opacity)) * 255.0f);
+        int tint = (alpha << 24) | (VisualSettings.foodHudColor & 0x00FFFFFF);
+        graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite,
+                x, y, SPRITE_SIZE, SPRITE_SIZE, tint);
     }
 
     private static int clamp(int value, int min, int max) {

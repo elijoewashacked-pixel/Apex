@@ -1843,6 +1843,7 @@ public final class ApexClientScreen extends Screen {
             VisualSettings.foodHudEnabled = true;
             VisualSettings.foodHudShowFoodPreview = true;
             VisualSettings.foodHudShowSaturation = true;
+            VisualSettings.foodHudColor = 0xFFFFFFFF;
             ApexCinematicCamera.clearPath();
             VisualSettings.hudEnabled = true;
             VisualSettings.hudBackground = false;
