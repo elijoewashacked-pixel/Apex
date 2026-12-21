@@ -81,7 +81,7 @@ public final class ApexCrystalOptimizerScreen extends Screen {
                 VisualSettings.foodHudEnabled, panelY + 238);
         drawToggle(g, mouseX, mouseY, "HELD FOOD RESTORATION PREVIEW",
                 VisualSettings.foodHudShowFoodPreview, panelY + 272);
-        drawToggle(g, mouseX, mouseY, "SATURATION COVERAGE PREVIEW",
+        drawToggle(g, mouseX, mouseY, "SATURATION OUTLINE",
                 VisualSettings.foodHudShowSaturation, panelY + 306);
 
         ApexEditorComponents.drawText(g, font, "FOOD OVERLAY COLOR",
