@@ -50,6 +50,10 @@ public final class ApexClientScreen extends Screen {
     private static final int HUD_CONTROL_ROW_HEIGHT = 21;
     private static final int HUD_CONTROL_ROW_GAP = 1;
     private static final int HUD_CONTROL_COUNT = 19;
+    private static final int MOTION_CONTROL_TOP = 124;
+    private static final int MOTION_CONTROL_ROW_HEIGHT = 23;
+    private static final int MOTION_CONTROL_ROW_GAP = 2;
+    private static final int MOTION_CONTROL_COUNT = 18;
     private static final int MAX_CACHED_CORNER_RADIUS = 64;
     private static final int[][] ROUND_CORNER_INSETS = buildRoundCornerInsets();
     private static final int[][] CENTER_DISC_OUTER = buildDiscSpans(INNER_RADIUS - 5);
@@ -133,7 +137,11 @@ public final class ApexClientScreen extends Screen {
     private String hudPreviewBiomeText = "BIOME  --";
     private int performanceScroll;
     private int hudScroll;
+    private int motionScroll;
+    private boolean waitingForSnaplookKey;
     private boolean waitingForFreelookKey;
+    private boolean snaplookKeyConflict;
+    private boolean freelookKeyConflict;
 
     public ApexClientScreen() {
         super(Component.literal("Apex Visual Client"));
@@ -175,6 +183,7 @@ public final class ApexClientScreen extends Screen {
         }
         performanceScroll = Math.min(performanceScroll, maxPerformanceScroll());
         hudScroll = Math.min(hudScroll, maxHudScroll());
+        motionScroll = Math.min(motionScroll, maxMotionScroll());
         controlsDirty = true;
         controlsPage = -1;
         lastFrameNanos = System.nanoTime();
@@ -392,6 +401,7 @@ public final class ApexClientScreen extends Screen {
             drawAuraStylePreview(g, now);
             ensureControlsBuilt();
             drawControls(g, mouseX, mouseY);
+            drawMotionScrollbar(g);
         } else if (selectedPage == 1) {
             ensureControlsBuilt();
             g.enableScissor(detailX + 2, detailY + 55,
@@ -726,7 +736,7 @@ public final class ApexClientScreen extends Screen {
         int w = detailW - 28;
         int y = selectedPage == 0 ? detailY + HUD_CONTROL_TOP - hudScroll
                 : selectedPage == 2 ? detailY + 211
-                : selectedPage == 3 ? detailY + 124
+                : selectedPage == 3 ? detailY + MOTION_CONTROL_TOP - motionScroll
                 : selectedPage == 5 ? detailY + PERFORMANCE_CONTROLS_TOP - performanceScroll : detailY + 63;
         int h = selectedPage == 5 ? PERFORMANCE_ROW_HEIGHT
                 : selectedPage == 0 ? HUD_CONTROL_ROW_HEIGHT
@@ -874,15 +884,33 @@ public final class ApexClientScreen extends Screen {
                 addActionControl(x, y, w, h, "HIT COLOR SETTINGS",
                         () -> Minecraft.getInstance().setScreen(new ApexHitColorEditorScreen(this)));
                 y += h + gap;
-                addToggle(x, y, w, h, "Freelook", VisualSettings.freelookEnabled,
+                addToggle(x, y, w, h, "Snaplook · third-person follow", VisualSettings.snaplookEnabled,
+                        value -> {
+                            VisualSettings.snaplookEnabled = value;
+                            if (!value) ApexSnapLook.stop(Minecraft.getInstance());
+                        });
+                y += h + gap;
+                addCycleControl(x, y, w, h, "Snaplook key",
+                        waitingForSnaplookKey ? (snaplookKeyConflict ? "KEY IN USE" : "PRESS KEY") : ApexSnapLook.keyLabel(),
+                        () -> {
+                            waitingForFreelookKey = false;
+                            waitingForSnaplookKey = true;
+                            snaplookKeyConflict = false;
+                        });
+                y += h + gap;
+                addToggle(x, y, w, h, "Freelook · detached camera", VisualSettings.freelookEnabled,
                         value -> {
                             VisualSettings.freelookEnabled = value;
                             ApexFreeLook.stop();
                         });
                 y += h + gap;
                 addCycleControl(x, y, w, h, "Freelook key",
-                        waitingForFreelookKey ? "PRESS KEY" : ApexFreeLook.keyLabel(),
-                        () -> waitingForFreelookKey = true);
+                        waitingForFreelookKey ? (freelookKeyConflict ? "KEY IN USE" : "PRESS KEY") : ApexFreeLook.keyLabel(),
+                        () -> {
+                            waitingForSnaplookKey = false;
+                            waitingForFreelookKey = true;
+                            freelookKeyConflict = false;
+                        });
             }
             case 5 -> {
                 Minecraft client = Minecraft.getInstance();
@@ -1497,6 +1525,33 @@ public final class ApexClientScreen extends Screen {
                 2, withAlpha(VisualSettings.accentColor, 210));
     }
 
+    private int motionContentBottom() {
+        return MOTION_CONTROL_TOP
+                + (MOTION_CONTROL_COUNT - 1) * (MOTION_CONTROL_ROW_HEIGHT + MOTION_CONTROL_ROW_GAP)
+                + MOTION_CONTROL_ROW_HEIGHT;
+    }
+
+    private int maxMotionScroll() {
+        return Math.max(0, motionContentBottom() - (detailH - 8));
+    }
+
+    private void drawMotionScrollbar(GuiGraphics g) {
+        int maxScroll = maxMotionScroll();
+        if (maxScroll <= 0) return;
+        int trackX = detailX + detailW - 4;
+        int trackY = detailY + MOTION_CONTROL_TOP;
+        int trackBottom = detailY + detailH - 12;
+        int trackHeight = Math.max(1, trackBottom - trackY);
+        int contentHeight = motionContentBottom() - MOTION_CONTROL_TOP;
+        int thumbHeight = Math.max(22,
+                Math.min(trackHeight, Math.round(trackHeight * (trackHeight / (float) contentHeight))));
+        int travel = trackHeight - thumbHeight;
+        int thumbY = trackY + Math.round(travel * (motionScroll / (float) maxScroll));
+        g.fill(trackX, trackY, trackX + 2, trackBottom, 0x553D5065);
+        round(g, trackX - 1, thumbY, trackX + 3, thumbY + thumbHeight,
+                2, withAlpha(VisualSettings.accentColor, 210));
+    }
+
     private int performanceContentBottom() {
         return PERFORMANCE_CONTROLS_TOP
                 + (PERFORMANCE_CONTROL_COUNT - 1) * (PERFORMANCE_ROW_HEIGHT + PERFORMANCE_ROW_GAP)
@@ -1540,6 +1595,13 @@ public final class ApexClientScreen extends Screen {
             controlsDirty = true;
             return true;
         }
+        if (selectedPage == 3 && inside(virtualMouseX, virtualMouseY,
+                detailX, detailY + MOTION_CONTROL_TOP, detailW, detailH - (MOTION_CONTROL_TOP + 9))) {
+            motionScroll = Math.max(0, Math.min(maxMotionScroll(),
+                    motionScroll - (int) Math.round(verticalAmount * 24.0)));
+            controlsDirty = true;
+            return true;
+        }
         if (selectedPage == 5 && inside(virtualMouseX, virtualMouseY,
                 detailX, detailY + PERFORMANCE_BODY_TOP, detailW, detailH - (PERFORMANCE_BODY_TOP + 9))) {
             performanceScroll = Math.max(0, Math.min(maxPerformanceScroll(),
@@ -1552,6 +1614,25 @@ public final class ApexClientScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (waitingForSnaplookKey) {
+            if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
+                waitingForSnaplookKey = false;
+                snaplookKeyConflict = false;
+                controlsDirty = true;
+                return true;
+            }
+            if (event.key() == GLFW.GLFW_KEY_UNKNOWN || event.key() < 0) return true;
+            if (!ApexSnapLook.setKeyCode(event.key())) {
+                snaplookKeyConflict = true;
+                controlsDirty = true;
+                return true;
+            }
+            waitingForSnaplookKey = false;
+            snaplookKeyConflict = false;
+            ClientConfig.save();
+            controlsDirty = true;
+            return true;
+        }
         if (waitingForFreelookKey) {
             if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
                 waitingForFreelookKey = false;
@@ -1559,8 +1640,13 @@ public final class ApexClientScreen extends Screen {
                 return true;
             }
             if (event.key() == GLFW.GLFW_KEY_UNKNOWN || event.key() < 0) return true;
-            ApexFreeLook.setKeyCode(event.key());
+            if (!ApexFreeLook.setKeyCode(event.key())) {
+                freelookKeyConflict = true;
+                controlsDirty = true;
+                return true;
+            }
             waitingForFreelookKey = false;
+            freelookKeyConflict = false;
             ClientConfig.save();
             controlsDirty = true;
             return true;
