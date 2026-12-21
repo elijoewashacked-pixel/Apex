@@ -54,7 +54,7 @@ public final class ApexClientScreen extends Screen {
     private static final int MOTION_CONTROL_TOP = 124;
     private static final int MOTION_CONTROL_ROW_HEIGHT = 23;
     private static final int MOTION_CONTROL_ROW_GAP = 2;
-    private static final int MOTION_CONTROL_COUNT = 17;
+    private static final int MOTION_CONTROL_COUNT = 22;
     private static final int MAX_CACHED_CORNER_RADIUS = 64;
     private static final int[][] ROUND_CORNER_INSETS = buildRoundCornerInsets();
     private static final String[][] PERFORMANCE_MODS = {
@@ -133,8 +133,10 @@ public final class ApexClientScreen extends Screen {
     private int motionScroll;
     private boolean waitingForSnaplookKey;
     private boolean waitingForFreelookKey;
+    private boolean waitingForFreelookToggleKey;
     private boolean snaplookKeyConflict;
     private boolean freelookKeyConflict;
+    private boolean freelookToggleKeyConflict;
 
     public ApexClientScreen() {
         super(Component.literal("The Apex v" + FabricLoader.getInstance().getModContainer("apex")
@@ -838,6 +840,7 @@ public final class ApexClientScreen extends Screen {
                         waitingForSnaplookKey ? (snaplookKeyConflict ? "KEY IN USE" : "PRESS KEY") : ApexSnapLook.keyLabel(),
                         () -> {
                             waitingForFreelookKey = false;
+                            waitingForFreelookToggleKey = false;
                             waitingForSnaplookKey = true;
                             snaplookKeyConflict = false;
                         });
@@ -852,9 +855,34 @@ public final class ApexClientScreen extends Screen {
                         waitingForFreelookKey ? (freelookKeyConflict ? "KEY IN USE" : "PRESS KEY") : ApexFreeLook.keyLabel(),
                         () -> {
                             waitingForSnaplookKey = false;
+                            waitingForFreelookToggleKey = false;
                             waitingForFreelookKey = true;
                             freelookKeyConflict = false;
                         });
+                y += h + gap;
+                addCycleControl(x, y, w, h, "Freelook toggle key",
+                        waitingForFreelookToggleKey
+                                ? (freelookToggleKeyConflict ? "KEY IN USE" : "PRESS KEY")
+                                : ApexFreeLook.toggleKeyLabel(),
+                        () -> {
+                            waitingForSnaplookKey = false;
+                            waitingForFreelookKey = false;
+                            waitingForFreelookToggleKey = true;
+                            freelookToggleKeyConflict = false;
+                        });
+                y += h + gap;
+                addToggle(x, y, w, h, "Limit horizontal look", VisualSettings.freelookLimitYaw,
+                        value -> VisualSettings.freelookLimitYaw = value);
+                y += h + gap;
+                addSlider(x, y, w, h, "Freelook yaw limit", VisualSettings.freelookYawLimit, 30, 180,
+                        value -> VisualSettings.freelookYawLimit = (float) value);
+                y += h + gap;
+                addToggle(x, y, w, h, "Smooth camera return", VisualSettings.freelookSmoothReturn,
+                        value -> VisualSettings.freelookSmoothReturn = value);
+                y += h + gap;
+                addSlider(x, y, w, h, "Return duration (seconds)",
+                        VisualSettings.freelookReturnDuration, 0.05, 0.60,
+                        value -> VisualSettings.freelookReturnDuration = (float) value);
             }
             case 5 -> {
                 Minecraft client = Minecraft.getInstance();
@@ -1892,6 +1920,25 @@ public final class ApexClientScreen extends Screen {
             }
             waitingForFreelookKey = false;
             freelookKeyConflict = false;
+            ClientConfig.save();
+            controlsDirty = true;
+            return true;
+        }
+        if (waitingForFreelookToggleKey) {
+            if (event.key() == GLFW.GLFW_KEY_ESCAPE) {
+                waitingForFreelookToggleKey = false;
+                freelookToggleKeyConflict = false;
+                controlsDirty = true;
+                return true;
+            }
+            if (event.key() == GLFW.GLFW_KEY_UNKNOWN || event.key() < 0) return true;
+            if (!ApexFreeLook.setToggleKeyCode(event.key())) {
+                freelookToggleKeyConflict = true;
+                controlsDirty = true;
+                return true;
+            }
+            waitingForFreelookToggleKey = false;
+            freelookToggleKeyConflict = false;
             ClientConfig.save();
             controlsDirty = true;
             return true;
