@@ -88,11 +88,13 @@ public final class ApexProfileManagerScreen extends Screen {
                     panelX + 22, listTop + 12, theme.textSecondary(), theme);
         }
         int buttonsY = panelY + panelH - 66;
-        drawButton(g, mouseX, mouseY, panelX + 18, buttonsY, 100, 26, "SAVE NEW", true);
-        drawButton(g, mouseX, mouseY, panelX + 126, buttonsY, 82, 26, "OVERWRITE", selected != null);
-        drawButton(g, mouseX, mouseY, panelX + 216, buttonsY, 72, 26, "LOAD", selected != null);
-        drawButton(g, mouseX, mouseY, panelX + 296, buttonsY, 82, 26, "DELETE", selected != null);
-        drawButton(g, mouseX, mouseY, panelX + 386, buttonsY, 86, 26, "OPEN FOLDER", true);
+        drawButton(g, mouseX, mouseY, panelX + 18, buttonsY, 72, 26, "SAVE NEW", true);
+        drawButton(g, mouseX, mouseY, panelX + 96, buttonsY, 78, 26, "OVERWRITE", selected != null);
+        drawButton(g, mouseX, mouseY, panelX + 180, buttonsY, 52, 26, "LOAD", selected != null);
+        drawButton(g, mouseX, mouseY, panelX + 238, buttonsY, 58, 26, "DELETE", selected != null);
+        drawButton(g, mouseX, mouseY, panelX + 302, buttonsY, 58, 26, "EXPORT", selected != null);
+        drawButton(g, mouseX, mouseY, panelX + 366, buttonsY, 58, 26, "IMPORT", true);
+        drawButton(g, mouseX, mouseY, panelX + 430, buttonsY, 70, 26, "FOLDER", true);
         drawButton(g, mouseX, mouseY, panelX + panelW - 84, panelY + 16, 66, 22, "DONE", true);
         super.render(g, mouseX, mouseY, delta);
     }
@@ -111,7 +113,7 @@ public final class ApexProfileManagerScreen extends Screen {
             onClose(); return true;
         }
         int buttonsY = panelY + panelH - 66;
-        if (inside(mx, my, panelX + 18, buttonsY, 100, 26)) {
+        if (inside(mx, my, panelX + 18, buttonsY, 72, 26)) {
             if (ApexProfileManager.save(nameBox.getValue())) {
                 selected = nameBox.getValue().trim();
                 refreshProfiles();
@@ -119,25 +121,40 @@ public final class ApexProfileManagerScreen extends Screen {
             } else status = "INVALID NAME OR SAVE FAILED";
             return true;
         }
-        if (inside(mx, my, panelX + 126, buttonsY, 82, 26)) {
+        if (inside(mx, my, panelX + 96, buttonsY, 78, 26)) {
             if (selected != null && ApexProfileManager.save(selected)) status = "PROFILE OVERWRITTEN";
             else status = "SAVE FAILED";
             refreshProfiles(); return true;
         }
-        if (inside(mx, my, panelX + 216, buttonsY, 72, 26)) {
+        if (inside(mx, my, panelX + 180, buttonsY, 52, 26)) {
             if (selected != null && ApexProfileManager.load(selected)) {
                 status = "PROFILE LOADED";
                 ClientConfig.save();
             } else status = "LOAD FAILED";
             return true;
         }
-        if (inside(mx, my, panelX + 296, buttonsY, 82, 26)) {
+        if (inside(mx, my, panelX + 238, buttonsY, 58, 26)) {
             if (selected != null && ApexProfileManager.delete(selected)) {
                 status = "PROFILE DELETED"; selected = null; refreshProfiles();
             } else status = "DELETE FAILED";
             return true;
         }
-        if (inside(mx, my, panelX + 386, buttonsY, 86, 26)) {
+        if (inside(mx, my, panelX + 302, buttonsY, 58, 26)) {
+            status = selected != null && ApexProfileManager.exportToDialog(selected)
+                    ? "PROFILE EXPORTED" : "EXPORT CANCELLED OR FAILED";
+            return true;
+        }
+        if (inside(mx, my, panelX + 366, buttonsY, 58, 26)) {
+            String imported = ApexProfileManager.importFromDialog();
+            if (imported != null) {
+                selected = imported;
+                nameBox.setValue(imported);
+                status = "IMPORTED  ·  " + imported;
+                refreshProfiles();
+            } else status = "IMPORT CANCELLED OR INVALID JSON";
+            return true;
+        }
+        if (inside(mx, my, panelX + 430, buttonsY, 70, 26)) {
             status = ApexProfileManager.openFolder() ? "OPENED PROFILE FOLDER" : "FOLDER UNAVAILABLE";
             return true;
         }
