@@ -38,6 +38,12 @@ public final class ApexLayoutEngine {
     public interface FontMetrics {
         int width(String text);
         default int lineHeight() { return 9; }
+        default int scaledWidth(String text, float scale) {
+            return (int) Math.ceil(width(text) * scale);
+        }
+        default int scaledLineHeight(float scale) {
+            return (int) Math.ceil(lineHeight() * scale);
+        }
     }
 
     public record Rect(int x, int y, int width, int height) {
@@ -56,7 +62,11 @@ public final class ApexLayoutEngine {
         }
     }
 
-    public record Text(String value, Rect bounds) {}
+    public record Text(String value, Rect bounds, int measuredWidth) {
+        public Text(String value, Rect bounds) {
+            this(value, bounds, -1);
+        }
+    }
 
     public enum Kind { SCREEN, PANEL, COLUMN, ROW, GRID, SCROLL, LEAF }
 
@@ -198,8 +208,7 @@ public final class ApexLayoutEngine {
                 Math.max(1, content.width - CONTENT_PADDING * 2), viewportHeight);
         int rowStartInset = Math.max(0, rowStartOffset - viewportStartOffset);
 
-        int scaledFontHeight = Math.max(1,
-                (int) Math.ceil(font.lineHeight() * textSize.factor()));
+        int scaledFontHeight = Math.max(1, font.scaledLineHeight(textSize.factor()));
         int rowHeight = snapUp(Math.max(scaledFontHeight + 14, scaledFontHeight + 14
                 + density.rowAdjustment()));
         int rowGap = snapUp(density.gap());
@@ -213,11 +222,13 @@ public final class ApexLayoutEngine {
             int rowY = sidebar.y + index * (44 + 8);
             Rect rowBounds = new Rect(sidebar.x, rowY, sidebar.width, 44);
             String full = navTab.name();
-            String label = truncate(full, Math.max(4, rowBounds.width - 50), font);
+            int textWidth = Math.max(4, rowBounds.width - 50);
+            String label = truncate(full, textWidth, font, textSize.factor());
             Rect textBounds = new Rect(rowBounds.x + 40, rowBounds.y + 6,
-                    Math.max(4, rowBounds.width - 50), Math.max(1, rowBounds.height - 12));
+                    textWidth, Math.max(1, rowBounds.height - 12));
             sidebarRows.add(row("sidebar." + navTab.name().toLowerCase(Locale.ROOT),
-                    rowBounds, List.of(new Text(label, textBounds)), List.of()));
+                    rowBounds, List.of(new Text(label, textBounds,
+                            font.scaledWidth(label, textSize.factor()))), List.of()));
         }
         Widget sidebarWidget = column("sidebar", sidebar, List.of(), sidebarRows);
 
@@ -239,11 +250,12 @@ public final class ApexLayoutEngine {
             Rect rowRect = new Rect(scrollContent.x, rowY, scrollContent.width, rowHeight);
             controlRows.add(rowRect);
             int availableTextWidth = Math.max(4, rowRect.width - 24);
-            String display = truncate(labels.get(i), availableTextWidth, font);
+            String display = truncate(labels.get(i), availableTextWidth, font, textSize.factor());
             Rect text = new Rect(rowRect.x + 12, rowRect.y + 4,
                     availableTextWidth, Math.max(1, rowRect.height - 8));
             rows.add(row("content.row." + i, rowRect,
-                    List.of(new Text(display, text)), List.of()));
+                    List.of(new Text(display, text,
+                            font.scaledWidth(display, textSize.factor()))), List.of()));
         }
         Widget scroll = scroll("content.scroll", viewport, scrollContent, 0, maxScroll, rows);
 
@@ -287,14 +299,18 @@ public final class ApexLayoutEngine {
     }
 
     public static String truncate(String text, int maxWidth, FontMetrics font) {
-        if (text == null || font.width(text) <= maxWidth) return text == null ? "" : text;
+        return truncate(text, maxWidth, font, 1.0f);
+    }
+
+    public static String truncate(String text, int maxWidth, FontMetrics font, float scale) {
+        if (text == null || font.scaledWidth(text, scale) <= maxWidth) return text == null ? "" : text;
         String ellipsis = "…";
-        if (font.width(ellipsis) > maxWidth) return "";
+        if (font.scaledWidth(ellipsis, scale) > maxWidth) return "";
         int low = 0, high = text.length();
         while (low < high) {
             int mid = (low + high + 1) >>> 1;
             String candidate = text.substring(0, mid) + ellipsis;
-            if (font.width(candidate) <= maxWidth) low = mid;
+            if (font.scaledWidth(candidate, scale) <= maxWidth) low = mid;
             else high = mid - 1;
         }
         // Avoid leaving a dangling UTF-16 high surrogate.
