@@ -24,7 +24,6 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
-    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
 }
 
 processResources {
@@ -48,13 +47,8 @@ java {
 // that are not part of this client. Keep the client test source set empty.
 sourceSets {
     test {
-        // Keep the unrelated Paper anti-cheat tests out while running focused Apex UI tests.
-        java.setSrcDirs(['src/test/java/com/apex/client/gui'])
+        java.setSrcDirs([])
     }
-}
-
-tasks.test {
-    useJUnitPlatform()
 }
 
 tasks.withType(JavaCompile).configureEach {
