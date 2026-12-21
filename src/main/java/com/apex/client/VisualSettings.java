@@ -3,24 +3,26 @@ package com.apex.client;
 import java.util.EnumMap;
 
 public final class VisualSettings {
-    public static final String[] MATERIAL_NAMES = {
-            "Liquid Glass", "Frosted Glass", "Glassmorphism", "Neumorphism",
-            "Skeuomorphism", "Flat Design", "Material Design", "Claymorphism",
-            "Aurora UI", "Holographic UI"
-    };
+    /** Legacy theme index retained only so existing JSON files remain readable. */
+    public static int themeIndex = 3;
+    public static int accentColor = 0xFF8BE9FF;
+    public static int secondaryColor = 0xFFB9A4FF;
 
-    private static final int[] THEME_ACCENTS = {
-            0xFF8BE9FF, 0xFFB9D9FF, 0xFF78C9F4, 0xFF8EA6C9, 0xFFFFC98B,
-            0xFF66D9C4, 0xFF8CAEFF, 0xFFFFA6C9, 0xFFB89CFF, 0xFF80F0E5
-    };
-    private static final int[] THEME_SECONDARIES = {
-            0xFFB9A4FF, 0xFF8AAEFF, 0xFFB9A4FF, 0xFF667B9A, 0xFFFF8F80,
-            0xFF7EE7A9, 0xFFB5C8FF, 0xFFB59AFF, 0xFF72E3D5, 0xFFFF82D7
-    };
-
-    public static int themeIndex = 0;
-    public static int accentColor = THEME_ACCENTS[0];
-    public static int secondaryColor = THEME_SECONDARIES[0];
+    // One Soft Neumorphic style with live customization, not a theme collection.
+    /** 0 = Soft Light, 1 = Soft Dark, 2 = Custom HSL surface. */
+    public static int surfaceTone = 1;
+    public static float surfaceHue = 214.0f;
+    /** HSL lightness, normalized 0..1. */
+    public static float surfaceLightness = 0.20f;
+    /** 0 = sharp, 1 = soft, 2 = pill. */
+    public static int cornerRadiusMode = 1;
+    public static float shadowDepth = 0.75f;
+    /** 0 = small, 1 = medium, 2 = large. */
+    public static int textSizeMode = 1;
+    /** 0 = compact, 1 = comfortable, 2 = roomy. */
+    public static int uiDensity = 1;
+    public static boolean uiScaleAuto = true;
+    public static float uiScale = 1.0f;
 
     public static boolean hudEnabled = true;
     public static boolean hudBackground = false;
@@ -70,18 +72,14 @@ public final class VisualSettings {
     /** 0 = off, 1 = fast, 2 = smooth. */
     public static int freelookReturnSmoothing = 2;
     public static boolean freelookStayThirdPerson = false;
-    public static boolean glassBlur = true;
-    /** 0 = no blur, 100 = maximum vanilla menu background blur. */
-    public static int glassBlurStrength = 50;
-    public static boolean liquidGlassEnabled = true;
-    public static float liquidGlassStrength = 0.88f;
     /** Decorative aura around the local player only. */
     public static boolean selfAuraEnabled = false;
     public static float selfAuraIntensity = 0.65f;
+    /** Real-time aura animation multiplier; 0.5..3.0, default 1.5. */
+    public static float auraAnimationSpeed = 1.5f;
     /** 0 = Rings, 1 = Gold Redemption, 2 = Dark Celestia, 3 = SoundPhile Heaven. */
     public static int selfAuraStyle = 0;
-    /** False keeps the Studio tab navigation; true switches to the GTA-style radial wheel. */
-    public static boolean gtaInterface = false;
+    /** Legacy global interface animation speed, retained for old config compatibility. */
     public static float animationSpeed = 1.0f;
 
     public static boolean adaptiveRenderDistance = false;
@@ -130,14 +128,22 @@ public final class VisualSettings {
 
     private VisualSettings() {}
 
+    /** Legacy API retained for preset migrations; all old theme selections map to Soft. */
     public static void setTheme(int index) {
-        themeIndex = Math.floorMod(index, MATERIAL_NAMES.length);
-        accentColor = THEME_ACCENTS[themeIndex];
-        secondaryColor = THEME_SECONDARIES[themeIndex];
+        themeIndex = 3;
     }
 
     public static void sanitize() {
-        themeIndex = Math.max(0, Math.min(MATERIAL_NAMES.length - 1, themeIndex));
+        // Any saved legacy theme index migrates to the single Soft UI style.
+        themeIndex = 3;
+        surfaceTone = Math.max(0, Math.min(2, surfaceTone));
+        surfaceHue = ((surfaceHue % 360.0f) + 360.0f) % 360.0f;
+        surfaceLightness = clamp(surfaceLightness, 0.10f, 0.90f);
+        cornerRadiusMode = Math.max(0, Math.min(2, cornerRadiusMode));
+        shadowDepth = clamp(shadowDepth, 0.0f, 1.0f);
+        textSizeMode = Math.max(0, Math.min(2, textSizeMode));
+        uiDensity = Math.max(0, Math.min(2, uiDensity));
+        uiScale = clamp(uiScale, 0.75f, 1.50f);
         freelookSensitivity = clamp(freelookSensitivity, 0.25f, 2.0f);
         freelookReturnSmoothing = Math.max(0, Math.min(2, freelookReturnSmoothing));
         accentColor |= 0xFF000000;
@@ -169,9 +175,8 @@ public final class VisualSettings {
         crosshairGap = clamp(crosshairGap, 0.0f, 8.0f);
         crosshairThickness = clamp(crosshairThickness, 1.0f, 4.0f);
         crosshairOpacity = clamp(crosshairOpacity, 0.10f, 1.0f);
-        glassBlurStrength = Math.max(0, Math.min(100, glassBlurStrength));
-        liquidGlassStrength = clamp(liquidGlassStrength, 0.25f, 1.35f);
         selfAuraIntensity = clamp(selfAuraIntensity, 0.0f, 1.0f);
+        auraAnimationSpeed = clamp(auraAnimationSpeed, 0.5f, 3.0f);
         selfAuraStyle = Math.max(0, Math.min(ApexAuraStyle.count() - 1, selfAuraStyle));
         animationSpeed = clamp(animationSpeed, 0.15f, 2.5f);
         adaptiveTargetFps = Math.max(30, Math.min(360, adaptiveTargetFps));
