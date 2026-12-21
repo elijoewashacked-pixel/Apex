@@ -38,7 +38,6 @@ public final class ApexClientScreen extends Screen {
     private static final int SIDEBAR_ROW_GAP = 8;
     private static final int CONTENT_PADDING = 16;
     private static final int PERFORMANCE_BODY_TOP = 55;
-    private static final int PERFORMANCE_BODY_TOP = 55;
     private static final int PERFORMANCE_CONTENT_TOP = 61;
     private static final int PERFORMANCE_PROFILE_TOP = 228;
     private static final int PERFORMANCE_CONTROLS_TOP = 280;
@@ -50,7 +49,7 @@ public final class ApexClientScreen extends Screen {
     private static final int HUD_CONTROL_ROW_HEIGHT = 21;
     private static final int HUD_CONTROL_ROW_GAP = 1;
     private static final int HUD_CONTROL_COUNT = 14;
-    private static final String[][] PERFORMANCE_MODS = {    private static final String[][] PERFORMANCE_MODS = {
+    private static final String[][] PERFORMANCE_MODS = {
             {"Sodium", "sodium"},
             {"Lithium", "lithium"},
             {"FerriteCore", "ferritecore"},
@@ -61,7 +60,7 @@ public final class ApexClientScreen extends Screen {
             {"VulkanMod", "vulkanmod"}
     };
     private static final boolean[] PERFORMANCE_MODS_INSTALLED = detectPerformanceMods();
-    private static final int[] PALETTE = {    private static final int[] PALETTE = {
+    private static final int[] PALETTE = {
             0xFF8BE9FF, 0xFFB9A4FF, 0xFFFF9EC7, 0xFF83E6B2,
             0xFFFFCA7A, 0xFF86AFFF, 0xFF80E8E0, 0xFFFFFFFF
     };
@@ -86,7 +85,7 @@ public final class ApexClientScreen extends Screen {
         return stacks;
     }
 
-    private record Page(    private record Page(String title, String subtitle, Item icon) {}
+    private record Page(String title, String subtitle, Item icon) {}
     private record Control(int x, int y, int w, int h, String label, String value,
                            double current, double min, double max,
                            DoubleConsumer slider, Runnable action) {}
@@ -998,7 +997,7 @@ public final class ApexClientScreen extends Screen {
         return true;
     }
 
-    private void drawPaletteRow(    private void drawPaletteRow(GuiGraphics g, int mouseX, int mouseY,
+    private void drawPaletteRow(GuiGraphics g, int mouseX, int mouseY,
                                 int x, int y, int width, int selectedColor) {
         int count = PALETTE.length;
         for (int i = 0; i < count; i++) {
@@ -1454,7 +1453,7 @@ public final class ApexClientScreen extends Screen {
         return true;
     }
 
-    private boolean clickPreset(    private boolean clickPreset(double mouseX, double mouseY) {
+    private boolean clickPreset(double mouseX, double mouseY) {
         int x = detailX + 14;
         int y = detailY + 76;
         int w = detailW - 28;
@@ -1567,7 +1566,7 @@ public final class ApexClientScreen extends Screen {
         return inside(mouseX, mouseY, sidebarX, rowY, sidebarW, SIDEBAR_ROW_HEIGHT) ? index : -1;
     }
 
-    private static boolean inside(    private static boolean inside(double mx, double my, int x, int y, int w, int h) {
+    private static boolean inside(double mx, double my, int x, int y, int w, int h) {
         return mx >= x && mx <= x + w && my >= y && my <= y + h;
     }
 
