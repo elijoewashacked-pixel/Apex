@@ -33,7 +33,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p build/mapped-api
+          mkdir -p mapped-api-artifact
           python3 - <<'PY'
           from pathlib import Path
           from zipfile import ZipFile
@@ -58,7 +58,7 @@ jobs:
                           names = set(archive.namelist())
                           for name in wanted - extracted:
                               if name in names:
-                                  target = Path("build/mapped-api") / name
+                                  target = Path("mapped-api-artifact") / name
                                   target.parent.mkdir(parents=True, exist_ok=True)
                                   target.write_bytes(archive.read(name))
                                   extracted.add(name)
@@ -118,6 +118,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Apex-Minecraft-1.21.11-Mapped-API
-          path: build/mapped-api/**
+          path: mapped-api-artifact/**
           if-no-files-found: error
           compression-level: 0
