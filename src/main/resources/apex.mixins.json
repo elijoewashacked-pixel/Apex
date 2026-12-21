@@ -6,7 +6,9 @@
     "ItemInHandRendererMixin",
     "GuiMixin",
     "GuiGraphicsAccessor",
-    "RenderPipelinesAccessor"
+    "RenderPipelinesAccessor",
+    "MouseHandlerFreelookMixin",
+    "CameraFreelookMixin"
   ],
   "injectors": {
     "defaultRequire": 1
