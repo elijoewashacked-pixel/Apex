@@ -1914,6 +1914,9 @@ public final class ApexClientScreen extends Screen {
                     colorDragMode = ColorDragMode.NONE;
                     saveCustomColors();
                 }
+                controls.clear();
+                controlsPage = -1;
+                controlsDirty = true;
             }
             selectedPage = page;
             if (selectedPage == 1) syncActiveColorModel();
