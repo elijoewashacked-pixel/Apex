@@ -1131,11 +1131,7 @@ public final class ApexClientScreen extends Screen {
     }
 
     private void drawStyleScrollbar(GuiGraphics g) {
-        ApexEditorComponents.drawScrollbar(g, detailX + detailW - 5,
-                detailY + 139, detailY + detailH - 10,
-                Math.max(1, detailH - 149),
-                Math.max(detailH - 149, 143 + 12 * (layoutRowHeight + layoutRowGap)),
-                styleScroll, VisualSettings.accentColor);
+        drawMeasuredScrollbar(g, styleScroll);
     }
 
     private void drawPresets(GuiGraphics g, int mouseX, int mouseY) {
@@ -1301,20 +1297,7 @@ public final class ApexClientScreen extends Screen {
     }
 
     private void drawHudScrollbar(GuiGraphics g) {
-        int maxScroll = maxHudScroll();
-        if (maxScroll <= 0) return;
-        int trackX = detailX + detailW - 4;
-        int trackY = detailY + HUD_CONTROL_VIEW_TOP + 2;
-        int trackBottom = detailY + detailH - 12;
-        int trackHeight = Math.max(1, trackBottom - trackY);
-        int contentHeight = hudContentBottom() - HUD_CONTROL_VIEW_TOP;
-        int thumbHeight = Math.max(22,
-                Math.min(trackHeight, Math.round(trackHeight * (trackHeight / (float) contentHeight))));
-        int travel = trackHeight - thumbHeight;
-        int thumbY = trackY + Math.round(travel * (hudScroll / (float) maxScroll));
-        g.fill(trackX, trackY, trackX + 2, trackBottom, 0x553D5065);
-        round(g, trackX - 1, thumbY, trackX + 3, thumbY + thumbHeight,
-                2, withAlpha(VisualSettings.accentColor, 210));
+        drawMeasuredScrollbar(g, hudScroll);
     }
 
     private int performanceContentBottom() {
@@ -1329,22 +1312,20 @@ public final class ApexClientScreen extends Screen {
     }
 
     private void drawPerformanceScrollbar(GuiGraphics g) {
-        int trackX = detailX + detailW - 4;
-        int trackY = detailY + 58;
-        int trackBottom = detailY + detailH - 12;
-        int trackHeight = Math.max(1, trackBottom - trackY);
-        int maxScroll = maxPerformanceScroll();
-        if (maxScroll <= 0) return;
+        drawMeasuredScrollbar(g, performanceScroll);
+    }
 
-        g.fill(trackX, trackY, trackX + 2, trackBottom, 0x553D5065);
-        int contentHeight = performanceContentBottom() - PERFORMANCE_BODY_TOP;
-        int viewportHeight = trackHeight;
-        int thumbHeight = Math.max(24,
-                Math.min(trackHeight, Math.round(trackHeight * (viewportHeight / (float) contentHeight))));
-        int travel = trackHeight - thumbHeight;
-        int thumbY = trackY + Math.round(travel * (performanceScroll / (float) maxScroll));
-        round(g, trackX - 1, thumbY, trackX + 3, thumbY + thumbHeight,
-                2, withAlpha(VisualSettings.accentColor, 210));
+    private void drawGenericScrollbar(GuiGraphics g) {
+        drawMeasuredScrollbar(g, genericScroll);
+    }
+
+    private void drawMeasuredScrollbar(GuiGraphics g, int scroll) {
+        if (activeLayout == null || activeLayout.maxScroll() <= 0) return;
+        ApexLayoutEngine.Rect viewport = activeLayout.contentViewport();
+        ApexLayoutEngine.Rect content = activeLayout.scrollContent();
+        ApexEditorComponents.drawScrollbar(g, detailX + detailW - 5,
+                viewport.y(), viewport.bottom(), viewport.height(),
+                content.height(), scroll, VisualSettings.accentColor);
     }
 
     @Override
@@ -1370,28 +1351,24 @@ public final class ApexClientScreen extends Screen {
                                  double horizontalAmount, double verticalAmount) {
         double virtualMouseX = mouseX / uiScale;
         double virtualMouseY = mouseY / uiScale;
-        if (selectedPage == 0 && inside(virtualMouseX, virtualMouseY,
-                detailX, detailY + HUD_CONTROL_VIEW_TOP, detailW, detailH - (HUD_CONTROL_VIEW_TOP + 9))) {
-            hudScroll = Math.max(0, Math.min(maxHudScroll(),
-                    hudScroll - (int) Math.round(verticalAmount * 24.0)));
-            controlsDirty = true;
-            return true;
+        if (activeLayout == null) return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+
+        ApexLayoutEngine.Rect viewport = activeLayout.contentViewport();
+        if (!inside(virtualMouseX, virtualMouseY, viewport.x(), viewport.y(),
+                viewport.width(), viewport.height())) {
+            return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
         }
-        if (selectedPage == 6 && inside(virtualMouseX, virtualMouseY,
-                detailX, detailY + 138, detailW, detailH - 147)) {
-            styleScroll = Math.max(0, Math.min(maxStyleScroll(),
-                    styleScroll - (int) Math.round(verticalAmount * 24.0)));
-            controlsDirty = true;
-            return true;
+
+        int delta = (int) Math.round(verticalAmount * 24.0);
+        switch (selectedPage) {
+            case 0 -> hudScroll = Math.max(0, Math.min(maxHudScroll(), hudScroll - delta));
+            case 1, 2, 3 -> genericScroll = Math.max(0, Math.min(maxGenericScroll(), genericScroll - delta));
+            case 5 -> performanceScroll = Math.max(0, Math.min(maxPerformanceScroll(), performanceScroll - delta));
+            case 6 -> styleScroll = Math.max(0, Math.min(maxStyleScroll(), styleScroll - delta));
+            default -> { return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount); }
         }
-        if (selectedPage == 5 && inside(virtualMouseX, virtualMouseY,
-                detailX, detailY + PERFORMANCE_BODY_TOP, detailW, detailH - (PERFORMANCE_BODY_TOP + 9))) {
-            performanceScroll = Math.max(0, Math.min(maxPerformanceScroll(),
-                    performanceScroll - (int) Math.round(verticalAmount * 24.0)));
-            controlsDirty = true;
-            return true;
-        }
-        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+        controlsDirty = true;
+        return true;
     }
 
     @Override
