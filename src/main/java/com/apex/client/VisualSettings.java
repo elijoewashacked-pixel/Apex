@@ -124,6 +124,9 @@ public final class VisualSettings {
     public static int keystrokesIdleColor = 0xFF4B535F;
     public static int keystrokesPressedColor = 0xFF22C55E;
     public static boolean keystrokesUseThemeColor = false;
+    public static boolean snaplookEnabled = true;
+    /** GLFW key code; Right Alt by default. */
+    public static int snaplookKeyCode = 346;
     public static boolean freelookEnabled = true;
     /** GLFW key code; Left Alt by default. */
     public static int freelookKeyCode = 342;
