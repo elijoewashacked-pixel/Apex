@@ -6,5 +6,6 @@
   "key.apex.flashback_pause": "Pause or resume Flashback recording",
   "key.apex.zoom": "Hold to zoom",
   "key.apex.snaplook": "Hold to Snaplook (third-person follow)",
-  "key.apex.freelook": "Hold to Freelook (detached camera)"
+  "key.apex.freelook": "Hold to Freelook (detached camera)",
+  "key.apex.freelook_toggle": "Toggle Freelook on or off"
 }
