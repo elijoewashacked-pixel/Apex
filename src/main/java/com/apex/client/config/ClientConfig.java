@@ -23,7 +23,7 @@ import java.nio.file.AtomicMoveNotSupportedException;
 
 public final class ClientConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final int CURRENT_CONFIG_VERSION = 13;
+    private static final int CURRENT_CONFIG_VERSION = 14;
     private static final Path CONFIG_DIR = Minecraft.getInstance().gameDirectory.toPath().resolve("config");
     private static final Path FILE = CONFIG_DIR.resolve("apex-visuals.json");
     private static final Path PRESET_DIR = CONFIG_DIR.resolve("apex-presets");
@@ -158,8 +158,12 @@ public final class ClientConfig {
             root.addProperty("freelookToggleKeyCode", VisualSettings.freelookToggleKeyCode);
             root.addProperty("freelookLimitYaw", VisualSettings.freelookLimitYaw);
             root.addProperty("freelookYawLimit", VisualSettings.freelookYawLimit);
-            root.addProperty("freelookSmoothReturn", VisualSettings.freelookSmoothReturn);
-            root.addProperty("freelookReturnDuration", VisualSettings.freelookReturnDuration);
+            root.addProperty("freecamEnabled", VisualSettings.freecamEnabled);
+            root.addProperty("freecamKeyCode", VisualSettings.freecamKeyCode);
+            root.addProperty("freecamMovementKeyCode", VisualSettings.freecamMovementKeyCode);
+            root.addProperty("freecamSpeed", VisualSettings.freecamSpeed);
+            root.remove("freelookSmoothReturn");
+            root.remove("freelookReturnDuration");
             root.addProperty("fullbrightEnabled", VisualSettings.fullbrightEnabled);
             root.addProperty("hudBackground", VisualSettings.hudBackground);
             root.addProperty("hudDynamicColor", VisualSettings.hudDynamicColor);
@@ -516,16 +520,26 @@ public final class ClientConfig {
                     VisualSettings.freelookToggleKeyCode);
             VisualSettings.freelookLimitYaw = bool(root, "freelookLimitYaw", VisualSettings.freelookLimitYaw);
             VisualSettings.freelookYawLimit = decimal(root, "freelookYawLimit", VisualSettings.freelookYawLimit);
-            VisualSettings.freelookSmoothReturn = bool(root, "freelookSmoothReturn",
-                    VisualSettings.freelookSmoothReturn);
-            VisualSettings.freelookReturnDuration = decimal(root, "freelookReturnDuration",
-                    VisualSettings.freelookReturnDuration);
-            if (VisualSettings.snaplookKeyCode == VisualSettings.freelookKeyCode
-                    || VisualSettings.snaplookKeyCode == VisualSettings.freelookToggleKeyCode
-                    || VisualSettings.freelookKeyCode == VisualSettings.freelookToggleKeyCode) {
+            VisualSettings.freecamEnabled = bool(root, "freecamEnabled", VisualSettings.freecamEnabled);
+            VisualSettings.freecamKeyCode = integer(root, "freecamKeyCode", VisualSettings.freecamKeyCode);
+            VisualSettings.freecamMovementKeyCode = integer(root, "freecamMovementKeyCode",
+                    VisualSettings.freecamMovementKeyCode);
+            VisualSettings.freecamSpeed = decimal(root, "freecamSpeed", VisualSettings.freecamSpeed);
+            int[] cameraKeys = { VisualSettings.snaplookKeyCode, VisualSettings.freelookKeyCode,
+                    VisualSettings.freelookToggleKeyCode, VisualSettings.freecamKeyCode,
+                    VisualSettings.freecamMovementKeyCode };
+            boolean duplicateCameraKey = false;
+            for (int i = 0; i < cameraKeys.length; i++) {
+                for (int j = i + 1; j < cameraKeys.length; j++) {
+                    if (cameraKeys[i] == cameraKeys[j]) duplicateCameraKey = true;
+                }
+            }
+            if (duplicateCameraKey) {
                 VisualSettings.snaplookKeyCode = 346;
                 VisualSettings.freelookKeyCode = 342;
                 VisualSettings.freelookToggleKeyCode = 345;
+                VisualSettings.freecamKeyCode = 72;
+                VisualSettings.freecamMovementKeyCode = 74;
             }
             VisualSettings.fullbrightEnabled = bool(root, "fullbrightEnabled", VisualSettings.fullbrightEnabled);
             VisualSettings.hudBackground = bool(root, "hudBackground", VisualSettings.hudBackground);

@@ -33,7 +33,9 @@ public final class ApexSnapLook {
     public static boolean setKeyCode(int keyCode) {
         if (key == null || keyCode < 0
                 || keyCode == VisualSettings.freelookKeyCode
-                || keyCode == VisualSettings.freelookToggleKeyCode) return false;
+                || keyCode == VisualSettings.freelookToggleKeyCode
+                || keyCode == VisualSettings.freecamKeyCode
+                || keyCode == VisualSettings.freecamMovementKeyCode) return false;
         VisualSettings.snaplookKeyCode = keyCode;
         key.setKey(InputConstants.Type.KEYSYM.getOrCreate(keyCode));
         KeyMapping.resetMapping();
@@ -49,6 +51,7 @@ public final class ApexSnapLook {
         boolean shouldBeActive = VisualSettings.snaplookEnabled
                 && key != null && key.isDown()
                 && !ApexFreeLook.isActive()
+                && !ApexFreecam.isActive()
                 && !ApexCinematicCamera.isPlaybackActive()
                 && client != null
                 && client.player != null

@@ -22,6 +22,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import com.apex.client.ApexFreeLook;
 import com.apex.client.ApexSnapLook;
+import com.apex.client.ApexFreecam;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -54,7 +55,7 @@ public final class ApexClientScreen extends Screen {
     private static final int MOTION_CONTROL_TOP = 124;
     private static final int MOTION_CONTROL_ROW_HEIGHT = 23;
     private static final int MOTION_CONTROL_ROW_GAP = 2;
-    private static final int MOTION_CONTROL_COUNT = 22;
+    private static final int MOTION_CONTROL_COUNT = 24;
     private static final int MAX_CACHED_CORNER_RADIUS = 64;
     private static final int[][] ROUND_CORNER_INSETS = buildRoundCornerInsets();
     private static final String[][] PERFORMANCE_MODS = {
@@ -134,13 +135,17 @@ public final class ApexClientScreen extends Screen {
     private boolean waitingForSnaplookKey;
     private boolean waitingForFreelookKey;
     private boolean waitingForFreelookToggleKey;
+    private boolean waitingForFreecamKey;
+    private boolean waitingForFreecamMovementKey;
     private boolean snaplookKeyConflict;
     private boolean freelookKeyConflict;
     private boolean freelookToggleKeyConflict;
+    private boolean freecamKeyConflict;
+    private boolean freecamMovementKeyConflict;
 
     public ApexClientScreen() {
         super(Component.literal("The Apex v" + FabricLoader.getInstance().getModContainer("apex")
-                .map(container -> container.getMetadata().getVersion().getFriendlyString()).orElse("0.11.0")));
+                .map(container -> container.getMetadata().getVersion().getFriendlyString()).orElse("0.12.1")));
     }
 
     @Override
@@ -285,7 +290,7 @@ public final class ApexClientScreen extends Screen {
         ApexEditorComponents.drawTextScaled(g, font, "THE APEX", panelX + 24, panelY + 17,
                 1.24f, theme.textPrimary(), theme);
         String version = "v" + FabricLoader.getInstance().getModContainer("apex")
-                .map(container -> container.getMetadata().getVersion().getFriendlyString()).orElse("0.11.0");
+                .map(container -> container.getMetadata().getVersion().getFriendlyString()).orElse("0.12.1");
         ApexEditorComponents.drawText(g, font, version,
                 panelX + panelW - font.width(version) - 26, panelY + 22,
                 theme.textSecondary(), theme);
@@ -841,6 +846,8 @@ public final class ApexClientScreen extends Screen {
                         () -> {
                             waitingForFreelookKey = false;
                             waitingForFreelookToggleKey = false;
+                            waitingForFreecamKey = false;
+                            waitingForFreecamMovementKey = false;
                             waitingForSnaplookKey = true;
                             snaplookKeyConflict = false;
                         });
@@ -856,6 +863,8 @@ public final class ApexClientScreen extends Screen {
                         () -> {
                             waitingForSnaplookKey = false;
                             waitingForFreelookToggleKey = false;
+                            waitingForFreecamKey = false;
+                            waitingForFreecamMovementKey = false;
                             waitingForFreelookKey = true;
                             freelookKeyConflict = false;
                         });
@@ -867,6 +876,8 @@ public final class ApexClientScreen extends Screen {
                         () -> {
                             waitingForSnaplookKey = false;
                             waitingForFreelookKey = false;
+                            waitingForFreecamKey = false;
+                            waitingForFreecamMovementKey = false;
                             waitingForFreelookToggleKey = true;
                             freelookToggleKeyConflict = false;
                         });
@@ -877,12 +888,37 @@ public final class ApexClientScreen extends Screen {
                 addSlider(x, y, w, h, "Freelook yaw limit", VisualSettings.freelookYawLimit, 30, 180,
                         value -> VisualSettings.freelookYawLimit = (float) value);
                 y += h + gap;
-                addToggle(x, y, w, h, "Smooth camera return", VisualSettings.freelookSmoothReturn,
-                        value -> VisualSettings.freelookSmoothReturn = value);
+                addToggle(x, y, w, h, "Freecam · independent camera", VisualSettings.freecamEnabled,
+                        value -> {
+                            VisualSettings.freecamEnabled = value;
+                            if (!value) ApexFreecam.stop(Minecraft.getInstance());
+                        });
                 y += h + gap;
-                addSlider(x, y, w, h, "Return duration (seconds)",
-                        VisualSettings.freelookReturnDuration, 0.05, 0.60,
-                        value -> VisualSettings.freelookReturnDuration = (float) value);
+                addCycleControl(x, y, w, h, "Freecam key",
+                        waitingForFreecamKey ? (freecamKeyConflict ? "KEY IN USE" : "PRESS KEY") : ApexFreecam.keyLabel(),
+                        () -> {
+                            waitingForSnaplookKey = false;
+                            waitingForFreelookKey = false;
+                            waitingForFreelookToggleKey = false;
+                            waitingForFreecamMovementKey = false;
+                            waitingForFreecamKey = true;
+                            freecamKeyConflict = false;
+                        });
+                y += h + gap;
+                addCycleControl(x, y, w, h, "Player / camera movement key",
+                        waitingForFreecamMovementKey
+                                ? (freecamMovementKeyConflict ? "KEY IN USE" : "PRESS KEY") : ApexFreecam.movementKeyLabel(),
+                        () -> {
+                            waitingForSnaplookKey = false;
+                            waitingForFreelookKey = false;
+                            waitingForFreelookToggleKey = false;
+                            waitingForFreecamKey = false;
+                            waitingForFreecamMovementKey = true;
+                            freecamMovementKeyConflict = false;
+                        });
+                y += h + gap;
+                addSlider(x, y, w, h, "Freecam movement speed", VisualSettings.freecamSpeed, 0.5, 30.0,
+                        value -> VisualSettings.freecamSpeed = (float) value);
             }
             case 5 -> {
                 Minecraft client = Minecraft.getInstance();
@@ -1942,6 +1978,18 @@ public final class ApexClientScreen extends Screen {
             ClientConfig.save();
             controlsDirty = true;
             return true;
+        }
+        if (waitingForFreecamKey) {
+            if (event.key() == GLFW.GLFW_KEY_ESCAPE) { waitingForFreecamKey = false; freecamKeyConflict = false; controlsDirty = true; return true; }
+            if (event.key() == GLFW.GLFW_KEY_UNKNOWN || event.key() < 0) return true;
+            if (!ApexFreecam.setToggleKeyCode(event.key())) { freecamKeyConflict = true; controlsDirty = true; return true; }
+            waitingForFreecamKey = false; freecamKeyConflict = false; ClientConfig.save(); controlsDirty = true; return true;
+        }
+        if (waitingForFreecamMovementKey) {
+            if (event.key() == GLFW.GLFW_KEY_ESCAPE) { waitingForFreecamMovementKey = false; freecamMovementKeyConflict = false; controlsDirty = true; return true; }
+            if (event.key() == GLFW.GLFW_KEY_UNKNOWN || event.key() < 0) return true;
+            if (!ApexFreecam.setMovementKeyCode(event.key())) { freecamMovementKeyConflict = true; controlsDirty = true; return true; }
+            waitingForFreecamMovementKey = false; freecamMovementKeyConflict = false; ClientConfig.save(); controlsDirty = true; return true;
         }
         return super.keyPressed(event);
     }

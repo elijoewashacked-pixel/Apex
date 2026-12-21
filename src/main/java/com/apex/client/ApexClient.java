@@ -50,6 +50,7 @@ public final class ApexClient implements ClientModInitializer {
 
         ClientConfig.load();
         ApexCrystalNetwork.register();
+        ApexFreecam.register(category);
         ApexSnapLook.register(category);
         ApexFreeLook.register(category);
         ApexZoom.register(category);
@@ -59,6 +60,7 @@ public final class ApexClient implements ClientModInitializer {
         CustomHudRegistry.register();
         ApexCrosshair.register();
         ApexSelfAura.register();
+        ClientTickEvents.START_CLIENT_TICK.register(ApexFreecam::tick);
         ClientTickEvents.END_CLIENT_TICK.register(ApexClient::onClientTick);
     }
 

@@ -1,6 +1,7 @@
 package com.apex.client.mixin;
 
 import com.apex.client.ApexFreeLook;
+import com.apex.client.ApexFreecam;
 import com.apex.client.ApexCinematicCamera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
@@ -18,6 +19,7 @@ public abstract class EntityFreelookMixin {
             ci.cancel();
             return;
         }
+        if (ApexFreecam.captureTurn(entity, deltaYaw, deltaPitch)) { ci.cancel(); return; }
         if (ApexFreeLook.captureTurn(entity, deltaYaw, deltaPitch)) {
             ci.cancel();
         }

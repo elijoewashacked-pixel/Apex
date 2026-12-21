@@ -152,10 +152,14 @@ public final class VisualSettings {
     public static boolean freelookLimitYaw = true;
     /** Maximum yaw offset from the player's original facing direction, in degrees. */
     public static float freelookYawLimit = 100.0f;
-    /** Blend the detached camera back to the player's facing direction after release. */
-    public static boolean freelookSmoothReturn = true;
-    /** Duration of the return blend, in seconds. */
-    public static float freelookReturnDuration = 0.20f;
+    /** Client-side independent free-flight camera. */
+    public static boolean freecamEnabled = true;
+    /** GLFW key code; H toggles Freecam by default. */
+    public static int freecamKeyCode = 72;
+    /** GLFW key code; J switches between camera and player movement. */
+    public static int freecamMovementKeyCode = 74;
+    /** Freecam movement speed, in blocks per second. */
+    public static float freecamSpeed = 10.0f;
     public static boolean fullbrightEnabled = false;
     public static boolean hudBackground = false;
     public static boolean hudDynamicColor = true;
@@ -469,7 +473,7 @@ public final class VisualSettings {
         selfAuraIntensity = clamp(selfAuraIntensity, 0.0f, 1.0f);
         selfAuraStyle = Math.max(0, Math.min(ApexAuraStyle.count() - 1, selfAuraStyle));
         freelookYawLimit = clamp(freelookYawLimit, 15.0f, 180.0f);
-        freelookReturnDuration = clamp(freelookReturnDuration, 0.05f, 1.0f);
+        freecamSpeed = clamp(freecamSpeed, 0.5f, 30.0f);
         animationSpeed = clamp(animationSpeed, 0.15f, 2.5f);
         uiSurfaceOpacity = clamp(uiSurfaceOpacity, 0.35f, 1.0f);
         uiCornerScale = clamp(uiCornerScale, 0.50f, 1.50f);

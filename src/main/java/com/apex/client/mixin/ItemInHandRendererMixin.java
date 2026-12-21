@@ -1,6 +1,7 @@
 package com.apex.client.mixin;
 
 import com.apex.client.VisualSettings;
+import com.apex.client.ApexFreecam;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
@@ -14,6 +15,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ItemInHandRenderer.class)
 public abstract class ItemInHandRendererMixin {
+    @Inject(method = "renderHandsWithItems", at = @At("HEAD"), cancellable = true)
+    private void apex$hideHandsInFreecam(CallbackInfo ci) {
+        if (ApexFreecam.isActive()) ci.cancel();
+    }
+
     @Inject(method = "applyItemArmTransform", at = @At("TAIL"))
     private void apex$applyViewmodel(PoseStack poseStack, HumanoidArm arm,
                                      float equipProgress, CallbackInfo ci) {

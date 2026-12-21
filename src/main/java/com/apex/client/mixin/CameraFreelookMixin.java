@@ -1,11 +1,17 @@
 package com.apex.client.mixin;
 
 import com.apex.client.ApexFreeLook;
+import com.apex.client.ApexFreecam;
 import com.apex.client.ApexCinematicCamera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Camera;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
@@ -16,6 +22,18 @@ import org.spongepowered.asm.mixin.injection.Redirect;
  */
 @Mixin(Camera.class)
 public abstract class CameraFreelookMixin {
+    @Shadow protected abstract void setPosition(Vec3 position);
+    @Shadow protected abstract void setRotation(float yaw, float pitch);
+
+    @Inject(method = "setup", at = @At("TAIL"))
+    private void apex$applyFreecamPose(BlockGetter level, Entity entity, boolean detached,
+                                       boolean mirrored, float partialTick, CallbackInfo ci) {
+        if (ApexFreecam.isActive() && !ApexCinematicCamera.isPlaybackActive()) {
+            setPosition(ApexFreecam.cameraPosition(partialTick));
+            setRotation(ApexFreecam.cameraYaw(), ApexFreecam.cameraPitch());
+        }
+    }
+
     @Redirect(
             method = "setup",
             at = @At(
@@ -25,7 +43,9 @@ public abstract class CameraFreelookMixin {
     )
     private float apex$useFreelookYaw(Entity entity, float partialTick) {
         float fallback = entity.getViewYRot(partialTick);
-        return ApexCinematicCamera.cameraYaw(entity, partialTick, fallback);
+        float cinematic = ApexCinematicCamera.cameraYaw(entity, partialTick, fallback);
+        return ApexFreecam.isActive() && !ApexCinematicCamera.isPlaybackActive()
+                ? ApexFreecam.cameraYaw() : cinematic;
     }
 
     @Redirect(
@@ -37,6 +57,8 @@ public abstract class CameraFreelookMixin {
     )
     private float apex$useFreelookPitch(Entity entity, float partialTick) {
         float fallback = entity.getViewXRot(partialTick);
-        return ApexCinematicCamera.cameraPitch(entity, partialTick, fallback);
+        float cinematic = ApexCinematicCamera.cameraPitch(entity, partialTick, fallback);
+        return ApexFreecam.isActive() && !ApexCinematicCamera.isPlaybackActive()
+                ? ApexFreecam.cameraPitch() : cinematic;
     }
 }

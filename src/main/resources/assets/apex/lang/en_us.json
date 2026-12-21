@@ -7,5 +7,7 @@
   "key.apex.zoom": "Hold to zoom",
   "key.apex.snaplook": "Hold to Snaplook (third-person follow)",
   "key.apex.freelook": "Hold to Freelook (detached camera)",
-  "key.apex.freelook_toggle": "Toggle Freelook on or off"
+  "key.apex.freelook_toggle": "Toggle Freelook on or off",
+  "key.apex.freecam": "Toggle Freecam",
+  "key.apex.freecam_movement": "Switch between camera and player movement"
 }
