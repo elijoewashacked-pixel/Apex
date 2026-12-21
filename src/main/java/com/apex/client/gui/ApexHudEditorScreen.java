@@ -665,7 +665,8 @@ public final class ApexHudEditorScreen extends Screen {
         return switch (id) {
             case ARMOR_STATUS, KEYSTROKES, MOUSE_TRACKER, CPS, LMB, RMB,
                     ATTACK_COOLDOWN, HEALTH, HUNGER, POTION_EFFECTS,
-                    INVENTORY_STATUS, INVENTORY_DISPLAY, SPRINT_STATUS, SNEAK_STATUS -> true;
+                    INVENTORY_STATUS, INVENTORY_DISPLAY, SPRINT_STATUS, SNEAK_STATUS,
+                    TOTEM_COUNTER, ITEM_COUNTER, SATURATION, BLOCK_INFO -> true;
             default -> false;
         };
     }
@@ -721,6 +722,10 @@ public final class ApexHudEditorScreen extends Screen {
             case MEMORY_USAGE -> 11;
             case POTION_EFFECTS -> 12;
             case INVENTORY_DISPLAY -> 13;
+            case TOTEM_COUNTER -> 32;
+            case ITEM_COUNTER -> 13;
+            case SATURATION -> 0;
+            case BLOCK_INFO -> 18;
             case ATTACK_COOLDOWN -> 33;
             case HEALTH, HUNGER -> 0;
             case BIOME, DIMENSION -> 18;

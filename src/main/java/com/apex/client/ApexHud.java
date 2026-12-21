@@ -9,6 +9,9 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import org.lwjgl.glfw.GLFW;
@@ -64,6 +67,10 @@ public final class ApexHud {
     private static String cachedSprintStatusLine = "SPRINT  --";
     private static String cachedSneakStatusLine = "SNEAK  --";
     private static String cachedCompassLine = "COMPASS  --";
+    private static String cachedTotemCounterLine = "TOTEMS  0";
+    private static String cachedItemCounterLine = "ITEM  --";
+    private static String cachedSaturationLine = "SATURATION  --";
+    private static String cachedBlockInfoLine = "BLOCK  --";
     private static long playSessionStartNanos;
 
     static {
@@ -364,6 +371,59 @@ public final class ApexHud {
                 cachedPotionEffectsLine = summary.toString();
             }
         }
+        if (needsTelemetry(HudElementId.TOTEM_COUNTER, selectedForPreview)) {
+            var inventory = client.player.getInventory();
+            int total = 0;
+            int limit = Math.min(36, inventory.getContainerSize());
+            for (int slot = 0; slot < limit; slot++) {
+                ItemStack stack = inventory.getItem(slot);
+                if (stack.is(Items.TOTEM_OF_UNDYING)) total += stack.getCount();
+            }
+            ItemStack offhand = client.player.getOffhandItem();
+            if (offhand.is(Items.TOTEM_OF_UNDYING)) total += offhand.getCount();
+            cachedTotemCounterLine = "TOTEMS  " + total;
+        }
+
+        if (needsTelemetry(HudElementId.ITEM_COUNTER, selectedForPreview)) {
+            ItemStack held = client.player.getMainHandItem();
+            if (held.isEmpty()) {
+                cachedItemCounterLine = "ITEM  --";
+            } else {
+                var inventory = client.player.getInventory();
+                int total = 0;
+                int limit = Math.min(36, inventory.getContainerSize());
+                for (int slot = 0; slot < limit; slot++) {
+                    ItemStack stack = inventory.getItem(slot);
+                    if (!stack.isEmpty() && stack.is(held.getItem())) total += stack.getCount();
+                }
+                ItemStack offhand = client.player.getOffhandItem();
+                if (!offhand.isEmpty() && offhand.is(held.getItem())) total += offhand.getCount();
+                String itemName = held.getHoverName().getString().toUpperCase(java.util.Locale.ROOT);
+                cachedItemCounterLine = itemName + "  × " + total;
+            }
+        }
+
+        if (needsTelemetry(HudElementId.SATURATION, selectedForPreview)) {
+            var food = client.player.getFoodData();
+            cachedSaturationLine = String.format(java.util.Locale.ROOT,
+                    "SATURATION  %.1f / 20  ·  FOOD %d / 20",
+                    food.getSaturationLevel(), food.getFoodLevel());
+        }
+
+        if (needsTelemetry(HudElementId.BLOCK_INFO, selectedForPreview)) {
+            if (client.level != null && client.hitResult instanceof BlockHitResult blockHit
+                    && blockHit.getType() == HitResult.Type.BLOCK) {
+                var pos = blockHit.getBlockPos();
+                var state = client.level.getBlockState(pos);
+                String blockName = state.getBlock().getName().getString()
+                        .toUpperCase(java.util.Locale.ROOT);
+                cachedBlockInfoLine = "BLOCK  " + blockName + "  ·  "
+                        + pos.getX() + " " + pos.getY() + " " + pos.getZ();
+            } else {
+                cachedBlockInfoLine = "BLOCK  --";
+            }
+        }
+
         if (needsTelemetry(HudElementId.INVENTORY_STATUS, selectedForPreview)) {
             var inventory = client.player.getInventory();
             boolean hasFreeSlot = false;
@@ -437,6 +497,10 @@ public final class ApexHud {
             case SNEAK_STATUS -> cachedSneakStatusLine;
             case COMPASS -> cachedCompassLine;
             case INVENTORY_DISPLAY -> "INVENTORY";
+            case TOTEM_COUNTER -> cachedTotemCounterLine;
+            case ITEM_COUNTER -> cachedItemCounterLine;
+            case SATURATION -> cachedSaturationLine;
+            case BLOCK_INFO -> cachedBlockInfoLine;
         };
     }
 
