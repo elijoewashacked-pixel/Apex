@@ -31,8 +31,8 @@ public final class ApexHud {
     private static int leftWrite, rightWrite, leftCount, rightCount;
     private static long lastLeftClickNanos, lastRightClickNanos;
     private static int cachedLeftCps, cachedRightCps;
-    private static double lastMouseX, lastMouseY;
-    private static boolean hasLastMousePosition;
+    private static float lastMouseYaw, lastMousePitch;
+    private static boolean hasLastMouseLook;
     private static float trackerOffsetX, trackerOffsetY;
     private static long lastFrameNanos;
     private static long lastTextUpdateNanos;
@@ -96,31 +96,35 @@ public final class ApexHud {
         }
     }
 
-    /** Raw cursor movement is sampled by MouseHandlerMixin; this indicator eases back to center. */
-    public static void recordMouseMovement(double cursorX, double cursorY) {
+    /** Camera-turn deltas keep the tracker responsive while Minecraft has the cursor locked. */
+    public static void recordMouseLook(float yaw, float pitch) {
         Minecraft client = Minecraft.getInstance();
         if (!VisualSettings.hudEnabled
                 || !VisualSettings.hudElement(HudElementId.MOUSE_TRACKER).enabled
                 || client.player == null || client.screen != null || client.isPaused()
                 || !client.mouseHandler.isMouseGrabbed()) {
-            hasLastMousePosition = false;
+            hasLastMouseLook = false;
             return;
         }
-        if (!hasLastMousePosition) {
-            lastMouseX = cursorX;
-            lastMouseY = cursorY;
-            hasLastMousePosition = true;
+        if (!hasLastMouseLook) {
+            lastMouseYaw = yaw;
+            lastMousePitch = pitch;
+            hasLastMouseLook = true;
             return;
         }
-        double dx = cursorX - lastMouseX;
-        double dy = cursorY - lastMouseY;
-        lastMouseX = cursorX;
-        lastMouseY = cursorY;
-        if (Math.abs(dx) > 80.0 || Math.abs(dy) > 80.0) return;
+
+        float yawDelta = yaw - lastMouseYaw;
+        // Handle the +/-180 degree seam without turning a small look movement into a full spin.
+        if (yawDelta > 180.0f) yawDelta -= 360.0f;
+        else if (yawDelta < -180.0f) yawDelta += 360.0f;
+        float pitchDelta = pitch - lastMousePitch;
+        lastMouseYaw = yaw;
+        lastMousePitch = pitch;
+        if (Math.abs(yawDelta) > 90.0f || Math.abs(pitchDelta) > 90.0f) return;
+
         float sensitivity = VisualSettings.mouseTrackerSensitivity;
-        // The tracker is a real HUD widget with a wide movement field, not a 12px centre dot.
-        trackerOffsetX = VisualSettings.clamp(trackerOffsetX + (float) dx * sensitivity * 0.42f, -32.0f, 32.0f);
-        trackerOffsetY = VisualSettings.clamp(trackerOffsetY + (float) dy * sensitivity * 0.42f, -7.0f, 7.0f);
+        trackerOffsetX = VisualSettings.clamp(trackerOffsetX + yawDelta * sensitivity * 0.70f, -32.0f, 32.0f);
+        trackerOffsetY = VisualSettings.clamp(trackerOffsetY + pitchDelta * sensitivity * 0.70f, -7.0f, 7.0f);
     }
 
     private static int recentClicks(long[] samples, int write, int count, long now) {

@@ -2,6 +2,7 @@ package com.apex.client.mixin;
 
 import com.apex.client.ApexHud;
 import net.minecraft.client.MouseHandler;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.MouseButtonInfo;
 import org.lwjgl.glfw.GLFW;
 import org.spongepowered.asm.mixin.Mixin;
@@ -20,8 +21,13 @@ public abstract class MouseHandlerMixin {
         }
     }
 
-    @Inject(method = "onMove", at = @At("TAIL"))
-    private void apex$trackMouseMovement(long window, double x, double y, CallbackInfo ci) {
-        ApexHud.recordMouseMovement(x, y);
+    @Inject(method = "turnPlayer", at = @At("TAIL"))
+    private void apex$trackMouseLook(double movementTime, CallbackInfo ci) {
+        Minecraft client = Minecraft.getInstance();
+        if (client.player == null) {
+            ApexHud.recordMouseLook(0.0f, 0.0f);
+            return;
+        }
+        ApexHud.recordMouseLook(client.player.getYRot(), client.player.getXRot());
     }
 }
