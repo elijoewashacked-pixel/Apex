@@ -27,9 +27,18 @@ public final class ClientConfig {
         try {
             Files.createDirectories(FILE.getParent());
             JsonObject root = new JsonObject();
-            root.addProperty("themeIndex", VisualSettings.themeIndex);
+            root.addProperty("themeIndex", 3);
             root.addProperty("accentColor", VisualSettings.accentColor);
             root.addProperty("secondaryColor", VisualSettings.secondaryColor);
+            root.addProperty("surfaceTone", VisualSettings.surfaceTone);
+            root.addProperty("surfaceHue", VisualSettings.surfaceHue);
+            root.addProperty("surfaceLightness", VisualSettings.surfaceLightness);
+            root.addProperty("cornerRadiusMode", VisualSettings.cornerRadiusMode);
+            root.addProperty("shadowDepth", VisualSettings.shadowDepth);
+            root.addProperty("textSizeMode", VisualSettings.textSizeMode);
+            root.addProperty("uiDensity", VisualSettings.uiDensity);
+            root.addProperty("uiScaleAuto", VisualSettings.uiScaleAuto);
+            root.addProperty("uiScale", VisualSettings.uiScale);
 
             root.addProperty("hudEnabled", VisualSettings.hudEnabled);
             root.addProperty("hudBackground", VisualSettings.hudBackground);
@@ -94,14 +103,10 @@ public final class ClientConfig {
             root.addProperty("freelookInvertY", VisualSettings.freelookInvertY);
             root.addProperty("freelookReturnSmoothing", VisualSettings.freelookReturnSmoothing);
             root.addProperty("freelookStayThirdPerson", VisualSettings.freelookStayThirdPerson);
-            root.addProperty("glassBlur", VisualSettings.glassBlur);
-            root.addProperty("glassBlurStrength", VisualSettings.glassBlurStrength);
-            root.addProperty("liquidGlassEnabled", VisualSettings.liquidGlassEnabled);
-            root.addProperty("liquidGlassStrength", VisualSettings.liquidGlassStrength);
             root.addProperty("selfAuraEnabled", VisualSettings.selfAuraEnabled);
             root.addProperty("selfAuraIntensity", VisualSettings.selfAuraIntensity);
             root.addProperty("selfAuraStyle", VisualSettings.selfAuraStyle);
-            root.addProperty("gtaInterface", VisualSettings.gtaInterface);
+            root.addProperty("auraAnimationSpeed", VisualSettings.auraAnimationSpeed);
             root.addProperty("animationSpeed", VisualSettings.animationSpeed);
             root.addProperty("adaptiveRenderDistance", VisualSettings.adaptiveRenderDistance);
             root.addProperty("adaptiveTargetFps", VisualSettings.adaptiveTargetFps);
@@ -174,9 +179,19 @@ public final class ClientConfig {
         if (!Files.exists(source)) return;
         try {
             JsonObject root = JsonParser.parseString(Files.readString(source)).getAsJsonObject();
+            // Old themeIndex values are intentionally read then migrated by sanitize() to Soft.
             VisualSettings.themeIndex = integer(root, "themeIndex", VisualSettings.themeIndex);
             VisualSettings.accentColor = integer(root, "accentColor", VisualSettings.accentColor);
             VisualSettings.secondaryColor = integer(root, "secondaryColor", VisualSettings.secondaryColor);
+            VisualSettings.surfaceTone = integer(root, "surfaceTone", VisualSettings.surfaceTone);
+            VisualSettings.surfaceHue = decimal(root, "surfaceHue", VisualSettings.surfaceHue);
+            VisualSettings.surfaceLightness = decimal(root, "surfaceLightness", VisualSettings.surfaceLightness);
+            VisualSettings.cornerRadiusMode = integer(root, "cornerRadiusMode", VisualSettings.cornerRadiusMode);
+            VisualSettings.shadowDepth = decimal(root, "shadowDepth", VisualSettings.shadowDepth);
+            VisualSettings.textSizeMode = integer(root, "textSizeMode", VisualSettings.textSizeMode);
+            VisualSettings.uiDensity = integer(root, "uiDensity", VisualSettings.uiDensity);
+            VisualSettings.uiScaleAuto = bool(root, "uiScaleAuto", VisualSettings.uiScaleAuto);
+            VisualSettings.uiScale = decimal(root, "uiScale", VisualSettings.uiScale);
 
             VisualSettings.hudEnabled = bool(root, "hudEnabled", VisualSettings.hudEnabled);
             VisualSettings.hudBackground = bool(root, "hudBackground", VisualSettings.hudBackground);
@@ -291,14 +306,11 @@ public final class ClientConfig {
             VisualSettings.freelookInvertY = bool(root, "freelookInvertY", VisualSettings.freelookInvertY);
             VisualSettings.freelookReturnSmoothing = integer(root, "freelookReturnSmoothing", VisualSettings.freelookReturnSmoothing);
             VisualSettings.freelookStayThirdPerson = bool(root, "freelookStayThirdPerson", VisualSettings.freelookStayThirdPerson);
-            VisualSettings.glassBlur = bool(root, "glassBlur", VisualSettings.glassBlur);
-            VisualSettings.glassBlurStrength = integer(root, "glassBlurStrength", VisualSettings.glassBlurStrength);
-            VisualSettings.liquidGlassEnabled = bool(root, "liquidGlassEnabled", VisualSettings.liquidGlassEnabled);
-            VisualSettings.liquidGlassStrength = decimal(root, "liquidGlassStrength", VisualSettings.liquidGlassStrength);
+            // Former blur and radial-navigation properties are intentionally ignored.
             VisualSettings.selfAuraEnabled = bool(root, "selfAuraEnabled", VisualSettings.selfAuraEnabled);
             VisualSettings.selfAuraIntensity = decimal(root, "selfAuraIntensity", VisualSettings.selfAuraIntensity);
             VisualSettings.selfAuraStyle = integer(root, "selfAuraStyle", VisualSettings.selfAuraStyle);
-            VisualSettings.gtaInterface = bool(root, "gtaInterface", VisualSettings.gtaInterface);
+            VisualSettings.auraAnimationSpeed = decimal(root, "auraAnimationSpeed", VisualSettings.auraAnimationSpeed);
             VisualSettings.animationSpeed = decimal(root, "animationSpeed", VisualSettings.animationSpeed);
             VisualSettings.adaptiveRenderDistance = bool(root, "adaptiveRenderDistance", VisualSettings.adaptiveRenderDistance);
             VisualSettings.adaptiveTargetFps = integer(root, "adaptiveTargetFps", VisualSettings.adaptiveTargetFps);
