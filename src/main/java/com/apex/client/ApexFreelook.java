@@ -26,6 +26,7 @@ public final class ApexFreelook {
     private static boolean returning;
 
     private static CameraType originalCameraType;
+    private static CameraType pendingCameraType;
     private static Entity owner;
     private static Level ownerLevel;
     private static Entity returnOwner;
@@ -78,7 +79,7 @@ public final class ApexFreelook {
             } else if (client.options.getCameraType() != CameraType.THIRD_PERSON_BACK) {
                 // Vanilla has already cycled the perspective (normally via F5).
                 // Do not overwrite the user's new camera type with our saved one.
-                stop(client, false, true);
+                stop(client, false, false);
                 suppressHoldUntilRelease = !VisualSettings.freelookToggleMode && key != null && key.isDown();
             }
         }
@@ -224,26 +225,36 @@ public final class ApexFreelook {
         }
 
         returning = false;
-        if (allowReturn && owner != null && client != null && client.player == owner
-                && client.level != null && owner.isAlive() && !owner.isSpectator()) {
-            int smoothing = Math.max(0, Math.min(2, VisualSettings.freelookReturnSmoothing));
-            if (smoothing > 0) {
-                returnOwner = owner;
-                returnLevel = client.level;
-                returnStartYaw = cameraYaw;
-                returnStartPitch = cameraPitch;
-                returnTargetYaw = owner.getYRot();
-                returnTargetPitch = owner.getXRot();
-                returnStartNanos = System.nanoTime();
-                returnDurationNanos = smoothing == 1 ? FAST_RETURN_NANOS : SMOOTH_RETURN_NANOS;
-                returning = true;
-            } else {
-                returnOwner = null;
-                returnLevel = null;
-            }
+        pendingCameraType = null;
+        int smoothing = Math.max(0, Math.min(2, VisualSettings.freelookReturnSmoothing));
+        boolean canEaseBack = allowReturn && smoothing > 0
+                && owner != null && client != null && client.player == owner
+                && client.level != null && owner.isAlive() && !owner.isSpectator()
+                && client.getCameraEntity() == owner;
+        if (canEaseBack) {
+            returnOwner = owner;
+            returnLevel = client.level;
+            returnStartYaw = cameraYaw;
+            returnStartPitch = cameraPitch;
+            returnTargetYaw = owner.getYRot();
+            returnTargetPitch = owner.getXRot();
+            returnStartNanos = System.nanoTime();
+            returnDurationNanos = smoothing == 1 ? FAST_RETURN_NANOS : SMOOTH_RETURN_NANOS;
+            returning = true;
         } else {
             returnOwner = null;
             returnLevel = null;
+        }
+
+        if (restorePerspective && client != null && client.options != null
+                && client.options.getCameraType() == CameraType.THIRD_PERSON_BACK) {
+            CameraType target = VisualSettings.freelookStayThirdPerson
+                    ? CameraType.THIRD_PERSON_BACK
+                    : originalCameraType;
+            if (target != null) {
+                if (returning) pendingCameraType = target;
+                else client.options.setCameraType(target);
+            }
         }
 
         owner = null;
@@ -256,9 +267,7 @@ public final class ApexFreelook {
         if (client == null || client.player == null || client.level == null
                 || client.player != returnOwner || client.level != returnLevel
                 || client.getCameraEntity() != client.player) {
-            returning = false;
-            returnOwner = null;
-            returnLevel = null;
+            finishReturn(client);
             return;
         }
 
@@ -266,10 +275,19 @@ public final class ApexFreelook {
         returnTargetYaw = client.player.getYRot();
         returnTargetPitch = client.player.getXRot();
         if (System.nanoTime() - returnStartNanos >= returnDurationNanos) {
-            returning = false;
-            returnOwner = null;
-            returnLevel = null;
+            finishReturn(client);
         }
+    }
+
+    private static void finishReturn(Minecraft client) {
+        returning = false;
+        returnOwner = null;
+        returnLevel = null;
+        if (client != null && client.options != null && pendingCameraType != null
+                && client.options.getCameraType() == CameraType.THIRD_PERSON_BACK) {
+            client.options.setCameraType(pendingCameraType);
+        }
+        pendingCameraType = null;
     }
 
     private static float returnProgress() {
