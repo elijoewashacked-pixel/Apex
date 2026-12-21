@@ -1840,6 +1840,9 @@ public final class ApexClientScreen extends Screen {
             VisualSettings.zoomSmooth = true;
             VisualSettings.crystalOptimizerEnabled = true;
             VisualSettings.crystalOptimizerKeepRender = false;
+            VisualSettings.foodHudEnabled = true;
+            VisualSettings.foodHudShowFoodPreview = true;
+            VisualSettings.foodHudShowSaturation = true;
             ApexCinematicCamera.clearPath();
             VisualSettings.hudEnabled = true;
             VisualSettings.hudBackground = false;
