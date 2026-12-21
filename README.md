@@ -61,9 +61,14 @@ These are separate camera modes and are designed not to override each other.
 | Feature | Default key | Behaviour |
 |---|---|---|
 | **Snaplook** | Right Alt | Temporarily switches to third-person while normal mouse movement can still turn the player's head/body. Releasing the key restores the previous perspective. |
-| **Freelook** | Left Alt | Detaches camera yaw and pitch from the player's body rotation, letting the camera look around without turning the character. |
+| **Freelook (hold)** | Left Alt | Detaches camera yaw and pitch from the player's body rotation while held. |
+| **Freelook (toggle)** | Right Control | Latches the detached camera on; press it again to return. Left Alt remains available as the normal hold input. |
 
-Both modes can be enabled or disabled and their keys can be changed in Apex settings. Snaplook waits while Freelook is active; Freelook does not start while Snaplook is active. Cinematic camera playback also takes priority over these manual camera modes.
+Freelook keeps the player's actual body direction unchanged while the camera orbits independently. Mouse sensitivity and invert-Y continue to use Minecraft's normal settings. Vertical look is clamped to the normal pitch range. Horizontal look is limited to a 100-degree shoulder arc by default; the limit can be disabled or adjusted from 30 to 180 degrees.
+
+When Freelook is released or toggled off, the camera eases back to the player's original facing direction. Smooth return is enabled by default and takes 0.20 seconds; its duration and the return effect can be customized in **Motion & UI**. The separate Freelook hold key and toggle key are both rebindable there.
+
+Snaplook waits while Freelook is active; Freelook does not start while Snaplook is active. Cinematic camera playback takes priority over both manual camera modes. Opening a menu, losing window focus, disabling Freelook, or starting a higher-priority camera mode cancels the detached state safely.
 
 ### Zoom and cinematic camera
 
@@ -154,7 +159,7 @@ Apex is a client-side Fabric mod. Optional integrations such as Flashback are no
 
 ## 0.11.0 update notes
 
-This 0.11.0 UI update replaces the visible radial/top-tab navigation with a shared sidebar layout, keeps the existing HUD, viewmodel, motion, tools, and performance pages, and introduces the unified Soft Dark/Soft Light surfaces. It also adds independently editable, live Primary and Secondary colors plus the shared continuously moving slider reflection. These UI changes do not remove or replace the existing HUD modules or their settings. The rest of the documented feature set includes separate Snaplook and Freelook behaviours, persistent Fullbright, zoom/cinematic camera tools, HUD and armor customization, configurable food/saturation outlines, Crystal Optimizer controls and server opt-out handling, and screenshot/optional Flashback integration.
+The 0.11.0 UI update replaces the visible radial/top-tab navigation with a shared sidebar layout, keeps the existing HUD, viewmodel, motion, tools, and performance pages, and introduces the unified Soft Dark/Soft Light surfaces. It also adds independently editable, live Primary and Secondary colors plus the shared continuously moving slider reflection. The Freelook update adds a separate toggle-state key, configurable shoulder-angle limit, and a short smooth return to the player's original facing direction. These UI and camera changes do not remove or replace the existing HUD modules or their settings. The rest of the documented feature set includes persistent Fullbright, zoom/cinematic camera tools, HUD and armor customization, configurable food/saturation outlines, Crystal Optimizer controls and server opt-out handling, and screenshot/optional Flashback integration.
 
 ## Development and release notes
 
