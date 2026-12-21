@@ -212,6 +212,11 @@ public final class ApexEditorComponents {
                 if (selected || pressed) {
                     drawInsetBevel(g, x1, y1, x2, y2, radius,
                             theme.innerShadowColor(), theme.specularColor());
+                    if (selected && w > radius * 2 + 8) {
+                        g.fillGradient(x1 + radius + 3, y2 - 2,
+                                x2 - radius - 3, y2 - 1,
+                                withAlpha(accent, 138), withAlpha(secondary, 170));
+                    }
                 } else {
                     drawRounded(g, x1 + 3, y1 + 2, x2 - 3, y1 + 3, 2,
                             withAlpha(theme.specularColor(), 64));
