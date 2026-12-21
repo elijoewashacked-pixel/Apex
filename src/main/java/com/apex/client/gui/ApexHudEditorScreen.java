@@ -388,13 +388,63 @@ public final class ApexHudEditorScreen extends Screen {
     }
     private int inputIdlePaletteY() { return inputPartsY() + 3 * 29 + 19; }
     private int inputPressedPaletteY() { return inputIdlePaletteY() + 37; }
+    private int inputShapeY() { return inputPressedPaletteY() + 32; }
+    private int inputShapeRows() { return (10 + 2) / 3; }
+    private Rect inputShapeRect(int index) {
+        int colW = Math.max(1, (inspectorW - 32) / 3);
+        int row = index / 3, col = index % 3;
+        return new Rect(inspectorX + 10 + col * (colW + 6), inputShapeY() + row * 29, colW, 24);
+    }
+    private static String shapeName(int shape) {
+        return switch (shape) {
+            case 1 -> "SQUARE";
+            case 2 -> "SOFT";
+            case 3 -> "PILL";
+            case 4 -> "OUTLINE";
+            default -> "CLASSIC";
+        };
+    }
+    private static final String[] INPUT_SHAPE_LABELS = {
+            "W KEY", "A KEY", "S KEY", "D KEY", "SPACE",
+            "LMB", "RMB", "MOUSE FIELD", "MOUSE DOT", "CPS"
+    };
+    private int inputShapeValue(int index) {
+        return switch (index) {
+            case 0 -> VisualSettings.inputHudWShape;
+            case 1 -> VisualSettings.inputHudAShape;
+            case 2 -> VisualSettings.inputHudSShape;
+            case 3 -> VisualSettings.inputHudDShape;
+            case 4 -> VisualSettings.inputHudSpaceShape;
+            case 5 -> VisualSettings.inputHudLmbShape;
+            case 6 -> VisualSettings.inputHudRmbShape;
+            case 7 -> VisualSettings.inputHudMouseSensorShape;
+            case 8 -> VisualSettings.inputHudMouseDotShape;
+            case 9 -> VisualSettings.inputHudCpsShape;
+            default -> 0;
+        };
+    }
+    private void cycleInputShape(int index) {
+        int next = (inputShapeValue(index) + 1) % 5;
+        switch (index) {
+            case 0 -> VisualSettings.inputHudWShape = next;
+            case 1 -> VisualSettings.inputHudAShape = next;
+            case 2 -> VisualSettings.inputHudSShape = next;
+            case 3 -> VisualSettings.inputHudDShape = next;
+            case 4 -> VisualSettings.inputHudSpaceShape = next;
+            case 5 -> VisualSettings.inputHudLmbShape = next;
+            case 6 -> VisualSettings.inputHudRmbShape = next;
+            case 7 -> VisualSettings.inputHudMouseSensorShape = next;
+            case 8 -> VisualSettings.inputHudMouseDotShape = next;
+            case 9 -> VisualSettings.inputHudCpsShape = next;
+        }
+    }
     private Rect inputColorCell(int index, int y) {
         int available = Math.max(1, inspectorW - 20), startX = inspectorX + 10;
         int left = startX + index * available / 8, right = startX + (index + 1) * available / 8;
         return new Rect(left + 1, y, Math.max(1, right - left - 2), 20);
     }
     private Rect inputResetRect() {
-        return new Rect(inspectorX + 10, inputPressedPaletteY() + 29,
+        return new Rect(inspectorX + 10, inputShapeY() + inputShapeRows() * 29 + 7,
                 Math.min(112, Math.max(1, inspectorW - 20)), 24);
     }
     private static String[] inputPartLabels() {
@@ -464,6 +514,17 @@ public final class ApexHudEditorScreen extends Screen {
                     INPUT_PRESSED_COLORS[i], ApexTheme.current(),
                     VisualSettings.inputHudPressedColor == INPUT_PRESSED_COLORS[i],
                     ApexEditorComponents.contains(mouseX, mouseY, cell.x(), cell.y(), cell.w(), cell.h()));
+        }
+        ApexEditorComponents.drawText(g, font, "COMPONENT SHAPES  ·  CLICK TO CYCLE",
+                inspectorX + 10, inputShapeY() - 13,
+                ApexTheme.current().textSecondary(), ApexTheme.current());
+        for (int i = 0; i < INPUT_SHAPE_LABELS.length; i++) {
+            Rect shape = inputShapeRect(i);
+            boolean hovered = ApexEditorComponents.contains(mouseX, mouseY,
+                    shape.x(), shape.y(), shape.w(), shape.h());
+            ApexEditorComponents.drawPill(g, font, shape.x(), shape.y(), shape.w(), shape.h(),
+                    INPUT_SHAPE_LABELS[i] + "  ·  " + shapeName(inputShapeValue(i)),
+                    hovered || inputShapeValue(i) != 0, VisualSettings.accentColor);
         }
         Rect reset = inputResetRect();
         ApexEditorComponents.drawPill(g, font, reset.x(), reset.y(), reset.w(), reset.h(),
@@ -1806,6 +1867,14 @@ public final class ApexHudEditorScreen extends Screen {
                         toggleInputPart(i); commitEdit(); updateContentHeight(); return true;
                     }
                 }
+                for (int i = 0; i < INPUT_SHAPE_LABELS.length; i++) {
+                    Rect shape = inputShapeRect(i);
+                    if (ApexEditorComponents.contains(mx, my, shape.x(), shape.y(), shape.w(), shape.h())) {
+                        cycleInputShape(i);
+                        commitEdit();
+                        return true;
+                    }
+                }
                 for (int i = 0; i < 8; i++) {
                     Rect idle = inputColorCell(i, inputIdlePaletteY());
                     if (ApexEditorComponents.contains(mx, my, idle.x(), idle.y(), idle.w(), idle.h())) {
@@ -1824,6 +1893,16 @@ public final class ApexHudEditorScreen extends Screen {
                     VisualSettings.inputHudShowCps = VisualSettings.inputHudShowMouseSensor = true;
                     VisualSettings.inputHudIdleColor = 0xFF101810;
                     VisualSettings.inputHudPressedColor = 0xFF22C55E;
+                    VisualSettings.inputHudWShape = 0;
+                    VisualSettings.inputHudAShape = 0;
+                    VisualSettings.inputHudSShape = 0;
+                    VisualSettings.inputHudDShape = 0;
+                    VisualSettings.inputHudSpaceShape = 0;
+                    VisualSettings.inputHudLmbShape = 0;
+                    VisualSettings.inputHudRmbShape = 0;
+                    VisualSettings.inputHudMouseSensorShape = 0;
+                    VisualSettings.inputHudMouseDotShape = 0;
+                    VisualSettings.inputHudCpsShape = 0;
                     commitEdit(); updateContentHeight(); return true;
                 }
                 for (Property property : activeProperties()) {
