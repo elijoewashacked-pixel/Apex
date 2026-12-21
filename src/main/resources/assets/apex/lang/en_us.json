@@ -1,4 +1,5 @@
 {
-  "key.categories.apex.client": "Apex Visual Client",
-  "key.apex.open_menu": "Open Apex Visual Studio"
+  "key.categories.apex.client": "Apex",
+  "key.apex.open_menu": "Open Apex Visual Studio",
+  "key.apex.freelook": "Apex Freelook"
 }
