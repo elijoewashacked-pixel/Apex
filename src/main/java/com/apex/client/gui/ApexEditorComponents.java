@@ -301,7 +301,7 @@ public final class ApexEditorComponents {
                 hovered, false, selected, false);
     }
 
-    public static void drawSwatch(    public static void drawSwatch(GuiGraphics g, int x, int y, int w, int h,
+    public static void drawSwatch(GuiGraphics g, int x, int y, int w, int h,
                                   int color, boolean selected, boolean hovered) {
         drawSwatch(g, x, y, w, h, color, ApexTheme.current(), selected, hovered);
     }
@@ -339,7 +339,7 @@ public final class ApexEditorComponents {
         drawRounded(g, x - 1, thumbY, x + 3, thumbY + thumbHeight, 2, theme.sliderFill());
     }
 
-    private static void drawSoftShadow(    private static void drawSoftShadow(GuiGraphics g, int x1, int y1, int x2, int y2,
+    private static void drawSoftShadow(GuiGraphics g, int x1, int y1, int x2, int y2,
                                         int radius, int color, int alpha, int spread) {
         drawSoftShadow(g, x1, y1, x2, y2, radius, color, alpha, spread, 1, 2);
     }
