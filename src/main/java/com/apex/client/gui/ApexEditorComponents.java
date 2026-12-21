@@ -371,37 +371,6 @@ public final class ApexEditorComponents {
         }
     }
 
-    private static void drawAuroraBlob(GuiGraphics g, float cx, float cy, float rx, float ry,
-                                       int color, int alpha) {
-        int layers = 8;
-        for (int layer = layers; layer >= 1; layer--) {
-            float t = layer / (float) layers;
-            int halfW = Math.max(1, Math.round(rx * t));
-            int halfH = Math.max(1, Math.round(ry * t));
-            int a = Math.round(alpha * (1.0f - t) * 0.28f);
-            drawEllipse(g, Math.round(cx), Math.round(cy), halfW, halfH, withAlpha(color, a));
-        }
-    }
-
-    private static void drawEllipse(GuiGraphics g, int cx, int cy, int rx, int ry, int color) {
-        for (int row = -ry; row <= ry; row++) {
-            float normalized = row / (float) Math.max(1, ry);
-            float curve = (float) Math.sqrt(Math.max(0.0f, 1.0f - normalized * normalized));
-            int half = Math.round(rx * curve);
-            if (half > 0) g.fill(cx - half, cy + row, cx + half + 1, cy + row + 1, color);
-        }
-    }
-
-    private static void drawRing(GuiGraphics g, int cx, int cy, int radius, int color) {
-        int segments = 48;
-        for (int i = 0; i < segments; i++) {
-            double angle = Math.PI * 2.0 * i / segments;
-            int px = cx + (int) Math.round(Math.cos(angle) * radius);
-            int py = cy + (int) Math.round(Math.sin(angle) * radius);
-            g.fill(px - 1, py - 1, px + 1, py + 1, color);
-        }
-    }
-
     public static void drawRounded(GuiGraphics g, int x1, int y1, int x2, int y2,
                                    int radius, int color) {
         ApexSoftShapes.drawRounded(g, x1, y1, x2, y2, radius, color);
