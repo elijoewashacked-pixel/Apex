@@ -1,4 +1,4 @@
-# APEX Visual Client 0.9.3
+# APEX Visual Client 0.9.4
 
 Apex is a **visual-first Fabric client** for Minecraft Java 1.21.11, with an optional crystal-removal prediction feature for supported PvP servers.
 
@@ -11,6 +11,7 @@ The project focuses on interface design, HUD personalization, material themes, f
 - **Self cosmetic aura:** optional, depth-tested dual rings and orbit sparks around the local player only; disabled by default.
 - **HUD editor:** toggle the HUD, remove its background entirely, enable animated two-color transitions, configure fade in/out, show FPS, coordinates, network ping, world time, and biome, and adjust scale and full-screen position with sliders or a live drag-and-drop preview with edge/center snapping. During editing, enabled widgets appear at their actual game positions and the selected disabled widget gets a dim editor-only preview. The HUD clamps its scaled bounds to the screen, and its settings list scrolls on shorter displays. The editor has separate **PvP HUD** and **Quality of Life** sections. PvP widgets include left/right CPS, press-reactive WASD/mouse/modifier keystrokes, and an attack-cooldown meter; QoL widgets include direction and per-piece armor durability alongside FPS, coordinates, ping, world time, and biome. CPS click flashes and pressed-key colors use each widget's theme/custom color and its dynamic-color toggle. Widgets remain independently draggable, resizable, recolorable, and saved in presets. The dedicated editor hides vanilla HUD overlays while retaining Apex's draggable telemetry elements, then restores the previous Hide GUI state on exit.
 
+- **Clean HUD edges:** no shared border is drawn around every HUD element. Neon glow remains available for text, while purpose-built widgets such as keystrokes keep their own individual keycap styling.
 - **Frosted HUD overlays:** each telemetry widget can use its own translucent overlay with a soft top sheen, bright upper rim, faint lower rim, and theme-colored side accent. The widget's individual background-opacity control drives the effect; no legacy active-module list is imported.
 
 - **Custom crosshair:** optional vanilla-crosshair replacement with dot, plus, ring, and square styles; size, gap, stroke thickness, opacity, and theme accent color are adjustable. It is disabled by default.
