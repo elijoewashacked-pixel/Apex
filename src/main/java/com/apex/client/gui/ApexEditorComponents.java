@@ -491,29 +491,7 @@ public final class ApexEditorComponents {
 
     public static void drawRounded(GuiGraphics g, int x1, int y1, int x2, int y2,
                                    int radius, int color) {
-        if (x2 <= x1 || y2 <= y1) return;
-        int r = Math.max(0, Math.min(radius, Math.min((x2 - x1) / 2, (y2 - y1) / 2)));
-        if (r == 0) {
-            g.fill(x1, y1, x2, y2, color);
-            return;
-        }
-        g.fill(x1 + r, y1, x2 - r, y2, color);
-        g.fill(x1, y1 + r, x2, y2 - r, color);
-        int rgb = color & 0x00FFFFFF;
-        int baseAlpha = color >>> 24;
-        for (int row = 0; row < r; row++) {
-            double dy = r - row - 0.5;
-            double exact = r - Math.sqrt(Math.max(0.0, r * r - dy * dy));
-            int inset = (int) Math.floor(exact);
-            int edgeAlpha = Math.round(baseAlpha * (float) Math.max(0.0, Math.min(1.0, 1.0 - (exact - inset))));
-            int edge = (edgeAlpha << 24) | rgb;
-            g.fill(x1 + inset + 1, y1 + row, x2 - inset - 1, y1 + row + 1, color);
-            g.fill(x1 + inset, y1 + row, x1 + inset + 1, y1 + row + 1, edge);
-            g.fill(x2 - inset - 1, y1 + row, x2 - inset, y1 + row + 1, edge);
-            g.fill(x1 + inset + 1, y2 - row - 1, x2 - inset - 1, y2 - row, color);
-            g.fill(x1 + inset, y2 - row - 1, x1 + inset + 1, y2 - row, edge);
-            g.fill(x2 - inset - 1, y2 - row - 1, x2 - inset, y2 - row, edge);
-        }
+        ApexSoftShapes.drawRounded(g, x1, y1, x2, y2, radius, color);
     }
 
     public static boolean contains(double mx, double my, int x, int y, int w, int h) {
