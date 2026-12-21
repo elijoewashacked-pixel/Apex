@@ -83,6 +83,21 @@ public final class ApexZoom {
         }
     }
 
+    /**
+     * Scales mouse-look input smoothly with the current magnification.
+     * At 1x the player's normal sensitivity is unchanged; at full zoom the
+     * configured zoom sensitivity is applied. The same curve is used while
+     * zooming out, so sensitivity returns smoothly instead of snapping.
+     */
+    public static float mouseSensitivityScale() {
+        if (!isZoomActive()) return 1.0f;
+        float maximum = clamp(VisualSettings.zoomStrength, 2.0f, 12.0f);
+        float current = Math.max(1.0f, factor(1.0f));
+        float amount = clamp((current - 1.0f) / (maximum - 1.0f), 0.0f, 1.0f);
+        float fullZoomSensitivity = clamp(VisualSettings.zoomSensitivity, 0.10f, 1.0f);
+        return 1.0f + (fullZoomSensitivity - 1.0f) * amount;
+    }
+
     public static boolean isZoomActive() {
         Minecraft client = Minecraft.getInstance();
         if (client.player == null || client.level == null
