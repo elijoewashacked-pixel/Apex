@@ -23,7 +23,7 @@ import java.nio.file.AtomicMoveNotSupportedException;
 
 public final class ClientConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final int CURRENT_CONFIG_VERSION = 11;
+    private static final int CURRENT_CONFIG_VERSION = 12;
     private static final Path CONFIG_DIR = Minecraft.getInstance().gameDirectory.toPath().resolve("config");
     private static final Path FILE = CONFIG_DIR.resolve("apex-visuals.json");
     private static final Path PRESET_DIR = CONFIG_DIR.resolve("apex-presets");
@@ -51,6 +51,7 @@ public final class ClientConfig {
             root.addProperty("zoomEnabled", VisualSettings.zoomEnabled);
             root.addProperty("zoomStrength", VisualSettings.zoomStrength);
             root.addProperty("zoomSmooth", VisualSettings.zoomSmooth);
+            root.addProperty("zoomSensitivity", VisualSettings.zoomSensitivity);
             root.addProperty("crystalOptimizerEnabled", VisualSettings.crystalOptimizerEnabled);
             root.addProperty("crystalOptimizerKeepRender", VisualSettings.crystalOptimizerKeepRender);
             root.addProperty("foodHudEnabled", VisualSettings.foodHudEnabled);
@@ -379,6 +380,7 @@ public final class ClientConfig {
             VisualSettings.zoomEnabled = bool(root, "zoomEnabled", VisualSettings.zoomEnabled);
             VisualSettings.zoomStrength = decimal(root, "zoomStrength", VisualSettings.zoomStrength);
             VisualSettings.zoomSmooth = bool(root, "zoomSmooth", VisualSettings.zoomSmooth);
+            VisualSettings.zoomSensitivity = decimal(root, "zoomSensitivity", VisualSettings.zoomSensitivity);
             VisualSettings.crystalOptimizerEnabled = bool(root, "crystalOptimizerEnabled", VisualSettings.crystalOptimizerEnabled);
             VisualSettings.crystalOptimizerKeepRender = bool(root, "crystalOptimizerKeepRender", VisualSettings.crystalOptimizerKeepRender);
             VisualSettings.foodHudEnabled = bool(root, "foodHudEnabled", VisualSettings.foodHudEnabled);
@@ -643,7 +645,10 @@ public final class ClientConfig {
             VisualSettings.selfAuraEnabled = bool(root, "selfAuraEnabled", VisualSettings.selfAuraEnabled);
             VisualSettings.selfAuraIntensity = decimal(root, "selfAuraIntensity", VisualSettings.selfAuraIntensity);
             VisualSettings.selfAuraStyle = integer(root, "selfAuraStyle", VisualSettings.selfAuraStyle);
-            VisualSettings.gtaInterface = bool(root, "gtaInterface", VisualSettings.gtaInterface);
+            // Existing v0.10 configs opened the tab layout by default. Upgrade those
+            // configs to the GTA-style radial navigation once; v12+ keeps the user's choice.
+            VisualSettings.gtaInterface = source.equals(FILE) && storedVersion < 12
+                    ? true : bool(root, "gtaInterface", VisualSettings.gtaInterface);
             VisualSettings.animationSpeed = decimal(root, "animationSpeed", VisualSettings.animationSpeed);
             VisualSettings.uiSurfaceOpacity = decimal(root, "uiSurfaceOpacity", VisualSettings.uiSurfaceOpacity);
             VisualSettings.uiCornerScale = decimal(root, "uiCornerScale", VisualSettings.uiCornerScale);
