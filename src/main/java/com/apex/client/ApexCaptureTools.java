@@ -59,6 +59,19 @@ public final class ApexCaptureTools {
         }
     }
 
+    public static boolean openScreenshotFolder() {
+        try {
+            Path screenshots = FabricLoader.getInstance().getGameDir().resolve("screenshots");
+            Files.createDirectories(screenshots);
+            if (!java.awt.Desktop.isDesktopSupported()) return false;
+            java.awt.Desktop.getDesktop().open(screenshots.toFile());
+            return true;
+        } catch (IOException | UnsupportedOperationException | SecurityException error) {
+            status = "Screenshot folder unavailable";
+            return false;
+        }
+    }
+
     private static void saveAndCopy(NativeImage image) {
         try {
             Path screenshots = FabricLoader.getInstance().getGameDir().resolve("screenshots");
