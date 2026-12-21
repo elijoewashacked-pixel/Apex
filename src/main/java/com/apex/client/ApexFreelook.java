@@ -216,14 +216,6 @@ public final class ApexFreelook {
         active = false;
         toggleLatch = false;
 
-        if (restorePerspective && client != null && client.options != null
-                && client.options.getCameraType() == CameraType.THIRD_PERSON_BACK) {
-            CameraType target = VisualSettings.freelookStayThirdPerson
-                    ? CameraType.THIRD_PERSON_BACK
-                    : originalCameraType;
-            if (target != null) client.options.setCameraType(target);
-        }
-
         returning = false;
         pendingCameraType = null;
         int smoothing = Math.max(0, Math.min(2, VisualSettings.freelookReturnSmoothing));
