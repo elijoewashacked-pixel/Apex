@@ -120,6 +120,20 @@ public final class VisualSettings {
     public static boolean inputHudShowRmb = true;
     public static boolean inputHudShowCps = true;
     public static boolean inputHudShowMouseSensor = true;
+
+    // Shape styles are independent per visible Input HUD component:
+    // 0 classic, 1 square, 2 soft square, 3 capsule, 4 outline.
+    public static int inputHudWShape = 0;
+    public static int inputHudAShape = 0;
+    public static int inputHudSShape = 0;
+    public static int inputHudDShape = 0;
+    public static int inputHudSpaceShape = 0;
+    public static int inputHudLmbShape = 0;
+    public static int inputHudRmbShape = 0;
+    public static int inputHudMouseSensorShape = 0;
+    public static int inputHudMouseDotShape = 0;
+    public static int inputHudCpsShape = 0;
+
     public static int inputHudIdleColor = 0xFF101810;
     public static int inputHudPressedColor = 0xFF22C55E;
     public static float mouseTrackerSensitivity = 1.0f;
@@ -355,6 +369,10 @@ public final class VisualSettings {
         secondaryColor = THEME_SECONDARIES[themeIndex];
     }
 
+    private static int clampShape(int shape) {
+        return Math.max(0, Math.min(4, shape));
+    }
+
     public static void sanitize() {
         themeIndex = Math.max(0, Math.min(MATERIAL_NAMES.length - 1, themeIndex));
         accentColor |= 0xFF000000;
@@ -365,6 +383,16 @@ public final class VisualSettings {
         cinematicFov = clamp(cinematicFov, 70.0f, 110.0f);
         zoomStrength = clamp(zoomStrength, 2.0f, 12.0f);
         zoomSensitivity = clamp(zoomSensitivity, 0.10f, 1.0f);
+        inputHudWShape = clampShape(inputHudWShape);
+        inputHudAShape = clampShape(inputHudAShape);
+        inputHudSShape = clampShape(inputHudSShape);
+        inputHudDShape = clampShape(inputHudDShape);
+        inputHudSpaceShape = clampShape(inputHudSpaceShape);
+        inputHudLmbShape = clampShape(inputHudLmbShape);
+        inputHudRmbShape = clampShape(inputHudRmbShape);
+        inputHudMouseSensorShape = clampShape(inputHudMouseSensorShape);
+        inputHudMouseDotShape = clampShape(inputHudMouseDotShape);
+        inputHudCpsShape = clampShape(inputHudCpsShape);
         inputHudIdleColor |= 0xFF000000;
         inputHudPressedColor |= 0xFF000000;
         hudOpacity = clamp(hudOpacity, 0.0f, 1.0f);
