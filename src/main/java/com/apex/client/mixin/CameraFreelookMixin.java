@@ -1,6 +1,7 @@
 package com.apex.client.mixin;
 
 import com.apex.client.ApexFreeLook;
+import com.apex.client.ApexCinematicCamera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Camera;
 import net.minecraft.world.entity.Entity;
@@ -23,10 +24,8 @@ public abstract class CameraFreelookMixin {
             )
     )
     private float apex$useFreelookYaw(Entity entity, float partialTick) {
-        if (ApexFreeLook.isActive() && entity == Minecraft.getInstance().player) {
-            return ApexFreeLook.cameraYaw();
-        }
-        return entity.getViewYRot(partialTick);
+        float fallback = entity.getViewYRot(partialTick);
+        return ApexCinematicCamera.cameraYaw(entity, partialTick, fallback);
     }
 
     @Redirect(
@@ -37,9 +36,7 @@ public abstract class CameraFreelookMixin {
             )
     )
     private float apex$useFreelookPitch(Entity entity, float partialTick) {
-        if (ApexFreeLook.isActive() && entity == Minecraft.getInstance().player) {
-            return ApexFreeLook.cameraPitch();
-        }
-        return entity.getViewXRot(partialTick);
+        float fallback = entity.getViewXRot(partialTick);
+        return ApexCinematicCamera.cameraPitch(entity, partialTick, fallback);
     }
 }
