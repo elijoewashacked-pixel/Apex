@@ -619,6 +619,10 @@ public final class ApexClientScreen extends Screen {
                 case SNEAK_STATUS -> "SNEAK  OFF";
                 case COMPASS -> "N  ·  000°";
                 case INVENTORY_DISPLAY -> "9 × 4 INVENTORY GRID";
+                case TOTEM_COUNTER -> "TOTEMS  2";
+                case ITEM_COUNTER -> "DIAMOND  × 24";
+                case SATURATION -> "SATURATION  12.5 / 20  ·  FOOD 18 / 20";
+                case BLOCK_INFO -> "BLOCK  STONE  ·  64 70 21";
             };
             drawMiniHudItem(g, id.label(), value, rowY, maxWidth, element);
             rowY += 16;
