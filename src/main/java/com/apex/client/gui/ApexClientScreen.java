@@ -2,6 +2,8 @@ package com.apex.client.gui;
 
 import com.apex.client.ApexFreelook;
 import com.apex.client.ApexAuraStyle;
+import com.apex.client.gui.layout.ApexLayoutEngine;
+import com.apex.client.gui.layout.ApexLayoutValidator;
 import com.apex.client.VisualSettings;
 import com.apex.client.HudElementId;
 import com.apex.client.HudElementSettings;
@@ -123,29 +125,37 @@ public final class ApexClientScreen extends Screen {
 
     @Override
     protected void init() {
-        float desiredUiScale = VisualSettings.uiScaleAuto ? 1.0f
-                : VisualSettings.clamp(VisualSettings.uiScale, 0.75f, 1.50f);
-        float targetPanelW = Math.max(760.0f, Math.min(1180.0f, width * 0.86f));
-        float targetPanelH = Math.max(460.0f, Math.min(720.0f, height * 0.86f));
-        float fitScale = Math.min(
-                Math.max(1.0f, width - 16.0f) / targetPanelW,
-                Math.max(1.0f, height - 16.0f) / targetPanelH);
-        uiScale = Math.max(0.10f, Math.min(desiredUiScale, fitScale));
-
-        int virtualWidth = Math.max(1, (int) Math.ceil(width / uiScale));
-        int virtualHeight = Math.max(1, (int) Math.ceil(height / uiScale));
-        panelW = Math.max(1, Math.min(Math.round(targetPanelW), virtualWidth - 16));
-        panelH = Math.max(1, Math.min(Math.round(targetPanelH), virtualHeight - 16));
-        panelX = Math.max(0, (virtualWidth - panelW) / 2);
-        panelY = Math.max(0, (virtualHeight - panelH) / 2);
-
-        sidebarX = panelX + CONTENT_PADDING;
-        sidebarY = panelY + SIDEBAR_TOP;
-        sidebarW = SIDEBAR_WIDTH;
-        detailX = sidebarX + sidebarW + CONTENT_PADDING;
-        detailY = panelY + 72;
-        detailW = Math.max(1, panelX + panelW - CONTENT_PADDING - detailX);
-        detailH = Math.max(1, panelY + panelH - 56 - detailY);
+        ApexLayoutEngine.TextSize textSize = switch (VisualSettings.textSizeMode) {
+            case 0 -> ApexLayoutEngine.TextSize.SMALL;
+            case 2 -> ApexLayoutEngine.TextSize.LARGE;
+            default -> ApexLayoutEngine.TextSize.MEDIUM;
+        };
+        ApexLayoutEngine.Density density = switch (VisualSettings.uiDensity) {
+            case 0 -> ApexLayoutEngine.Density.COMPACT;
+            case 2 -> ApexLayoutEngine.Density.ROOMY;
+            default -> ApexLayoutEngine.Density.COMFORTABLE;
+        };
+        ApexLayoutEngine.Layout layout = ApexLayoutEngine.layout(
+                width, height,
+                VisualSettings.uiScaleAuto, VisualSettings.uiScale,
+                textSize, density, ApexLayoutEngine.Tab.values()[Math.max(0,
+                        Math.min(ApexLayoutEngine.Tab.values().length - 1, selectedPage))],
+                new ApexLayoutEngine.FontMetrics() {
+                    @Override public int width(String value) { return font.width(value); }
+                    @Override public int lineHeight() { return font.lineHeight; }
+                });
+        uiScale = layout.uiScale();
+        panelX = layout.panel().x();
+        panelY = layout.panel().y();
+        panelW = layout.panel().width();
+        panelH = layout.panel().height();
+        sidebarX = layout.sidebar().x();
+        sidebarY = layout.sidebar().y();
+        sidebarW = layout.sidebar().width();
+        detailX = layout.content().x();
+        detailY = layout.content().y();
+        detailW = layout.content().width();
+        detailH = layout.content().height();
 
         performanceScroll = Math.min(performanceScroll, maxPerformanceScroll());
         hudScroll = Math.min(hudScroll, maxHudScroll());
@@ -154,12 +164,12 @@ public final class ApexClientScreen extends Screen {
         controlsPage = -1;
         lastFrameNanos = System.nanoTime();
         transition = 0.0f;
-        ApexLayoutValidator.validateScreenBounds(
-                "ApexClientScreen",
-                new ApexLayoutValidator.Rect(panelX, panelY, panelW, panelH),
-                new ApexLayoutValidator.Rect(0, 0, virtualWidth, virtualHeight),
-                ApexClientScreen.class.desiredAssertionStatus()
-        );
+
+        ApexLayoutValidator.validateAndLog(layout,
+                new ApexLayoutEngine.FontMetrics() {
+                    @Override public int width(String value) { return font.width(value); }
+                    @Override public int lineHeight() { return font.lineHeight; }
+                }, FabricLoader.getInstance().isDevelopmentEnvironment());
     }
 
     @Override
