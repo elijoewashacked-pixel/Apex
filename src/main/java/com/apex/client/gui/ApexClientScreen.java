@@ -1,6 +1,7 @@
 package com.apex.client.gui;
 
 import com.apex.client.ApexAuraStyle;
+import com.apex.client.ApexHud;
 import com.apex.client.VisualSettings;
 import com.apex.client.HudElementId;
 import com.apex.client.HudElementSettings;
