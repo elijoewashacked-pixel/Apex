@@ -4,11 +4,16 @@ import com.apex.client.config.ClientConfig;
 import net.minecraft.client.Minecraft;
 
 import java.awt.Desktop;
+import java.awt.FileDialog;
+import java.awt.Frame;
+import java.awt.GraphicsEnvironment;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
@@ -82,6 +87,65 @@ public final class ApexProfileManager {
             return Files.deleteIfExists(DIRECTORY.resolve(safe + ".json"));
         } catch (IOException error) {
             System.err.println("[Apex] Could not delete profile: " + error.getMessage());
+            return false;
+        }
+    }
+
+    /** Import a validated Apex profile JSON file using the operating system picker. */
+    public static String importFromDialog() {
+        if (GraphicsEnvironment.isHeadless()) return null;
+        try {
+            FileDialog picker = new FileDialog((Frame) null, "Import Apex Visual Profile", FileDialog.LOAD);
+            picker.setFile("*.json");
+            picker.setVisible(true);
+            if (picker.getDirectory() == null || picker.getFile() == null) return null;
+            Path source = Path.of(picker.getDirectory(), picker.getFile());
+            if (!Files.isRegularFile(source)) return null;
+            JsonElement parsed = JsonParser.parseString(Files.readString(source, StandardCharsets.UTF_8));
+            if (!parsed.isJsonObject()) return null;
+            var root = parsed.getAsJsonObject();
+            if (!root.has("configVersion") || !root.has("themeIndex")) return null;
+
+            Files.createDirectories(DIRECTORY);
+            String base = source.getFileName().toString().replaceFirst("(?i)\\.json$", "");
+            base = base.replaceAll("[^A-Za-z0-9 _-]", "_").trim();
+            if (base.isEmpty() || !Character.isLetterOrDigit(base.charAt(0))) base = "Imported " + base;
+            if (base.length() > 32) base = base.substring(0, 32).trim();
+            String candidate = safeName(base);
+            if (candidate == null) candidate = "Imported Profile";
+            String unique = candidate;
+            int suffix = 2;
+            while (Files.exists(DIRECTORY.resolve(unique + ".json"))) {
+                String ending = " (" + suffix++ + ")";
+                unique = candidate.substring(0, Math.min(candidate.length(), 32 - ending.length())) + ending;
+            }
+            Files.copy(source, DIRECTORY.resolve(unique + ".json"));
+            return unique;
+        } catch (Exception error) {
+            System.err.println("[Apex] Could not import profile: " + error.getMessage());
+            return null;
+        }
+    }
+
+    /** Export a selected profile as a portable JSON file using the OS save dialog. */
+    public static boolean exportToDialog(String name) {
+        String safe = safeName(name);
+        if (safe == null || GraphicsEnvironment.isHeadless()) return false;
+        Path source = DIRECTORY.resolve(safe + ".json");
+        if (!Files.isRegularFile(source)) return false;
+        try {
+            FileDialog picker = new FileDialog((Frame) null, "Export Apex Visual Profile", FileDialog.SAVE);
+            picker.setFile(safe + ".json");
+            picker.setVisible(true);
+            if (picker.getDirectory() == null || picker.getFile() == null) return false;
+            String fileName = picker.getFile();
+            if (!fileName.toLowerCase(Locale.ROOT).endsWith(".json")) fileName += ".json";
+            Path target = Path.of(picker.getDirectory(), fileName);
+            if (Files.exists(target) && Files.isSameFile(source, target)) return true;
+            Files.copy(source, target, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            return true;
+        } catch (Exception error) {
+            System.err.println("[Apex] Could not export profile: " + error.getMessage());
             return false;
         }
     }
