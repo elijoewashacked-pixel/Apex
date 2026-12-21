@@ -1278,17 +1278,7 @@ public final class ApexClientScreen extends Screen {
     }
 
     private void drawFooter(GuiGraphics g) {
-        ApexTheme theme = ApexTheme.current();
-        ApexEditorComponents.drawTextScaled(g, font, "VISUALS ONLY  ·  SETTINGS SAVE AUTOMATICALLY",
-                panelX + 24, panelY + panelH - 22, 1.08f, theme.textSecondary(), theme);
-        ApexEditorComponents.drawTextScaled(g, font, "APEX", panelX + panelW - 54,
-                panelY + panelH - 22, 1.16f, theme.textSecondary(), theme);
-    }
-
-    private int hudContentBottom() {
-        return HUD_CONTROL_TOP
-                + (HUD_CONTROL_COUNT - 1) * (layoutRowHeight + Math.max(layoutRowGap, HUD_CONTROL_ROW_GAP))
-                + layoutRowHeight;
+        // The header is intentionally limited to THE APEX and its version.
     }
 
     private int maxHudScroll() {
@@ -1298,12 +1288,6 @@ public final class ApexClientScreen extends Screen {
 
     private void drawHudScrollbar(GuiGraphics g) {
         drawMeasuredScrollbar(g, hudScroll);
-    }
-
-    private int performanceContentBottom() {
-        return PERFORMANCE_CONTROLS_TOP
-                + (PERFORMANCE_CONTROL_COUNT - 1) * (layoutRowHeight + Math.max(layoutRowGap, PERFORMANCE_ROW_GAP))
-                + layoutRowHeight;
     }
 
     private int maxPerformanceScroll() {
