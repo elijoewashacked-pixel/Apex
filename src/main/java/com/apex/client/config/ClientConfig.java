@@ -88,6 +88,12 @@ public final class ClientConfig {
 
             root.addProperty("animationsEnabled", VisualSettings.animationsEnabled);
             root.addProperty("reducedMotion", VisualSettings.reducedMotion);
+            root.addProperty("freelookEnabled", VisualSettings.freelookEnabled);
+            root.addProperty("freelookToggleMode", VisualSettings.freelookToggleMode);
+            root.addProperty("freelookSensitivity", VisualSettings.freelookSensitivity);
+            root.addProperty("freelookInvertY", VisualSettings.freelookInvertY);
+            root.addProperty("freelookReturnSmoothing", VisualSettings.freelookReturnSmoothing);
+            root.addProperty("freelookStayThirdPerson", VisualSettings.freelookStayThirdPerson);
             root.addProperty("glassBlur", VisualSettings.glassBlur);
             root.addProperty("glassBlurStrength", VisualSettings.glassBlurStrength);
             root.addProperty("liquidGlassEnabled", VisualSettings.liquidGlassEnabled);
@@ -279,6 +285,12 @@ public final class ClientConfig {
 
             VisualSettings.animationsEnabled = bool(root, "animationsEnabled", VisualSettings.animationsEnabled);
             VisualSettings.reducedMotion = bool(root, "reducedMotion", VisualSettings.reducedMotion);
+            VisualSettings.freelookEnabled = bool(root, "freelookEnabled", VisualSettings.freelookEnabled);
+            VisualSettings.freelookToggleMode = bool(root, "freelookToggleMode", VisualSettings.freelookToggleMode);
+            VisualSettings.freelookSensitivity = decimal(root, "freelookSensitivity", VisualSettings.freelookSensitivity);
+            VisualSettings.freelookInvertY = bool(root, "freelookInvertY", VisualSettings.freelookInvertY);
+            VisualSettings.freelookReturnSmoothing = integer(root, "freelookReturnSmoothing", VisualSettings.freelookReturnSmoothing);
+            VisualSettings.freelookStayThirdPerson = bool(root, "freelookStayThirdPerson", VisualSettings.freelookStayThirdPerson);
             VisualSettings.glassBlur = bool(root, "glassBlur", VisualSettings.glassBlur);
             VisualSettings.glassBlurStrength = integer(root, "glassBlurStrength", VisualSettings.glassBlurStrength);
             VisualSettings.liquidGlassEnabled = bool(root, "liquidGlassEnabled", VisualSettings.liquidGlassEnabled);
