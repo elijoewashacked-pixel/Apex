@@ -127,9 +127,9 @@ public final class ApexClientScreen extends Screen {
                 : VisualSettings.clamp(VisualSettings.uiScale, 0.75f, 1.50f);
         float targetPanelW = Math.max(760.0f, Math.min(1180.0f, width * 0.86f));
         float targetPanelH = Math.max(460.0f, Math.min(720.0f, height * 0.86f));
-        float fitScale = Math.min(1.0f, Math.min(
+        float fitScale = Math.min(
                 Math.max(1.0f, width - 16.0f) / targetPanelW,
-                Math.max(1.0f, height - 16.0f) / targetPanelH));
+                Math.max(1.0f, height - 16.0f) / targetPanelH);
         uiScale = Math.max(0.10f, Math.min(desiredUiScale, fitScale));
 
         int virtualWidth = Math.max(1, (int) Math.ceil(width / uiScale));
@@ -498,10 +498,15 @@ public final class ApexClientScreen extends Screen {
                 : selectedPage == 2 ? detailY + 124
                 : selectedPage == 5 ? detailY + PERFORMANCE_CONTROLS_TOP - performanceScroll
                 : selectedPage == 6 ? detailY + 143 - styleScroll : detailY + 63;
+        int densityExtra = switch (VisualSettings.uiDensity) {
+            case 0 -> -4;
+            case 2 -> 6;
+            default -> 0;
+        };
         int h = selectedPage == 5 ? PERFORMANCE_ROW_HEIGHT
-                : selectedPage == 0 ? HUD_CONTROL_ROW_HEIGHT : 27;
+                : selectedPage == 0 ? HUD_CONTROL_ROW_HEIGHT : Math.max(22, 27 + densityExtra);
         int gap = selectedPage == 5 ? PERFORMANCE_ROW_GAP
-                : selectedPage == 0 ? HUD_CONTROL_ROW_GAP : 4;
+                : selectedPage == 0 ? HUD_CONTROL_ROW_GAP : Math.max(2, 4 + densityExtra / 2);
 
         switch (selectedPage) {
             case 0 -> {
@@ -1014,12 +1019,13 @@ public final class ApexClientScreen extends Screen {
     private boolean clickStylePalette(double mouseX, double mouseY) {
         int x = detailX + 16;
         int width = detailW - 32;
-        int cellGap = 4;
-        int cellW = Math.max(1, (width - cellGap * (PALETTE.length - 1)) / PALETTE.length);
         int[] ys = {detailY + 68, detailY + 106};
         for (int row = 0; row < 2; row++) {
             for (int i = 0; i < PALETTE.length; i++) {
-                int cellX = x + i * (cellW + cellGap);
+                int left = x + i * width / PALETTE.length;
+                int right = x + (i + 1) * width / PALETTE.length;
+                int cellX = left + 2;
+                int cellW = Math.max(1, right - left - 4);
                 if (inside(mouseX, mouseY, cellX, ys[row], cellW, 22)) {
                     if (row == 0) VisualSettings.accentColor = PALETTE[i];
                     else VisualSettings.secondaryColor = PALETTE[i];
@@ -1032,8 +1038,14 @@ public final class ApexClientScreen extends Screen {
     }
 
     private int maxStyleScroll() {
-        int controlsHeight = 12 * (27 + 4);
-        int visibleHeight = Math.max(1, detailH - 147);
+        int densityExtra = switch (VisualSettings.uiDensity) {
+            case 0 -> -4;
+            case 2 -> 6;
+            default -> 0;
+        };
+        int rowHeight = Math.max(22, 27 + densityExtra);
+        int rowGap = Math.max(2, 4 + densityExtra / 2);
+        int controlsHeight = 12 * (rowHeight + rowGap);
         return Math.max(0, 143 + controlsHeight - (detailH - 9));
     }
 
