@@ -42,11 +42,6 @@ public final class ApexFoodHud {
         float currentSaturation = Math.max(0.0f, Math.min(20.0f, foodData.getSaturationLevel()));
         boolean hungerEffect = player.hasEffect(MobEffects.HUNGER);
 
-        // Show the saturation already stored in the hunger bar.
-        if (VisualSettings.foodHudShowSaturation) {
-            drawSaturationOutline(graphics, top, right, currentSaturation, 0.82f);
-        }
-
         // Read the active item component instead of maintaining a vanilla-only food list.
         if (VisualSettings.foodHudShowFoodPreview) {
             ItemStack held = player.getMainHandItem();
@@ -60,53 +55,73 @@ public final class ApexFoodHud {
                     float projectedSaturation = Math.min(restoredFood,
                             currentSaturation + Math.max(0.0f, properties.saturation()));
                     drawSaturationDeltaOutline(graphics, top, right, currentSaturation,
-                            projectedSaturation);
+                            projectedSaturation, hungerEffect);
                 }
             }
         }
     }
 
-    /** Draws transparent slot borders so the vanilla hunger fill remains completely visible. */
-    private static void drawSaturationOutline(GuiGraphics graphics, int top, int right,
-                                              float saturation, float opacity) {
-        float remaining = Math.max(0.0f, Math.min(20.0f, saturation));
+    /**
+     * Draws the stored saturation as a one-pixel halo around the actual food sprite.
+     * This is injected at the head of Gui.renderFood, so vanilla paints the food icon
+     * over the middle of the halo and the centre is never boxed or tinted.
+     */
+    public static void renderSaturationOutline(GuiGraphics graphics, Player player,
+                                               int top, int right) {
+        Minecraft client = Minecraft.getInstance();
+        if (!VisualSettings.foodHudEnabled || !VisualSettings.foodHudShowSaturation
+                || player == null || player != client.player || client.options.hideGui) return;
+
+        FoodData foodData = player.getFoodData();
+        float remaining = Math.max(0.0f, Math.min(20.0f, foodData.getSaturationLevel()));
         if (remaining <= 0.0f) return;
 
-        int alpha = Math.round(Math.max(0.0f, Math.min(1.0f, opacity)) * 255.0f);
-        int color = (alpha << 24) | (VisualSettings.foodHudColor & 0x00FFFFFF);
+        boolean hungerEffect = player.hasEffect(MobEffects.HUNGER);
+        Identifier full = hungerEffect ? FOOD_FULL_HUNGER : FOOD_FULL;
+        Identifier half = hungerEffect ? FOOD_HALF_HUNGER : FOOD_HALF;
+        int color = 0xE6000000 | (VisualSettings.foodHudColor & 0x00FFFFFF);
         for (int slot = 0; slot < FOOD_SLOTS && remaining > 0.0f; slot++) {
             int x = right - SPRITE_SIZE - slot * SPRITE_STEP;
-            drawFoodSlotOutline(graphics, x, top, color);
+            Identifier sprite = remaining >= 2.0f ? full : half;
+            drawSpriteHalo(graphics, sprite, x, top, color);
             remaining -= Math.min(2.0f, remaining);
         }
     }
 
     /** Outlines only the extra saturation a held food item would add. */
     private static void drawSaturationDeltaOutline(GuiGraphics graphics, int top, int right,
-                                                   float currentSaturation, float projectedSaturation) {
+                                                   float currentSaturation, float projectedSaturation,
+                                                   boolean hungerEffect) {
         float beforeValue = Math.max(0.0f, Math.min(20.0f, currentSaturation));
         float afterValue = Math.max(beforeValue, Math.min(20.0f, projectedSaturation));
         if (afterValue <= beforeValue) return;
 
-        int color = 0xF0000000 | (VisualSettings.foodHudColor & 0x00FFFFFF);
+        Identifier full = hungerEffect ? FOOD_FULL_HUNGER : FOOD_FULL;
+        Identifier half = hungerEffect ? FOOD_HALF_HUNGER : FOOD_HALF;
+        int color = 0xE6000000 | (VisualSettings.foodHudColor & 0x00FFFFFF);
         for (int slot = 0; slot < FOOD_SLOTS; slot++) {
             float slotStart = slot * 2.0f;
             float before = Math.max(0.0f, Math.min(2.0f, beforeValue - slotStart));
             float after = Math.max(0.0f, Math.min(2.0f, afterValue - slotStart));
             if (after <= before) continue;
             int x = right - SPRITE_SIZE - slot * SPRITE_STEP;
-            drawFoodSlotOutline(graphics, x, top, color);
+            drawSpriteHalo(graphics, after >= 2.0f ? full : half, x, top, color);
         }
     }
 
-    /** A one-pixel border; the center is never filled or tinted. */
-    private static void drawFoodSlotOutline(GuiGraphics graphics, int x, int y, int color) {
-        int right = x + SPRITE_SIZE;
-        int bottom = y + SPRITE_SIZE;
-        graphics.fill(x, y, right, y + 1, color);
-        graphics.fill(x, bottom - 1, right, bottom, color);
-        graphics.fill(x, y + 1, x + 1, bottom - 1, color);
-        graphics.fill(right - 1, y + 1, right, bottom - 1, color);
+    /**
+     * The eight shifted copies extend only the transparent sprite silhouette by one
+     * pixel. No rectangular fill is drawn, and resource-pack food textures stay intact.
+     */
+    private static void drawSpriteHalo(GuiGraphics graphics, Identifier sprite,
+                                       int x, int y, int color) {
+        for (int dy = -1; dy <= 1; dy++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                if (dx == 0 && dy == 0) continue;
+                graphics.blitSprite(RenderPipelines.GUI_TEXTURED, sprite,
+                        x + dx, y + dy, SPRITE_SIZE, SPRITE_SIZE, color);
+            }
+        }
     }
 
     private static void drawFoodRestoration(GuiGraphics graphics, int top, int right,
