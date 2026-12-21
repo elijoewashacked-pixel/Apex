@@ -20,7 +20,7 @@ public final class ApexProfileManagerScreen extends Screen {
     private String selected;
     private String status = "PROFILES ARE STORED LOCALLY IN CONFIG/APEX-PROFILES";
     private int panelX, panelY, panelW, panelH;
-    private int listTop, selectedIndex = -1;
+    private int listTop, selectedIndex = -1, listScroll;
 
     public ApexProfileManagerScreen(Screen parent) {
         super(Component.literal("Apex Profile Manager"));
@@ -48,6 +48,8 @@ public final class ApexProfileManagerScreen extends Screen {
         profiles = ApexProfileManager.profiles();
         if (selected != null && !profiles.contains(selected)) selected = null;
         selectedIndex = selected == null ? -1 : profiles.indexOf(selected);
+        int visibleRows = Math.max(1, (panelY + panelH - 94 - listTop) / 34);
+        listScroll = Math.max(0, Math.min(listScroll, Math.max(0, profiles.size() - visibleRows)));
     }
 
     @Override
@@ -71,9 +73,10 @@ public final class ApexProfileManagerScreen extends Screen {
 
         int rowY = listTop;
         int maxRows = Math.max(1, (panelY + panelH - 94 - listTop) / 34);
-        for (int i = 0; i < Math.min(maxRows, profiles.size()); i++) {
+        for (int row = 0; row < Math.min(maxRows, profiles.size() - listScroll); row++) {
+            int i = listScroll + row;
             String item = profiles.get(i);
-            int y = rowY + i * 34;
+            int y = rowY + row * 34;
             boolean active = item.equals(selected);
             boolean hovered = inside(mouseX, mouseY, panelX + 16, y, panelW - 32, 28);
             ApexEditorComponents.drawRow(g, panelX + 16, y, panelW - 32, 28,
@@ -159,8 +162,9 @@ public final class ApexProfileManagerScreen extends Screen {
             return true;
         }
         int maxRows = Math.max(1, (panelY + panelH - 94 - listTop) / 34);
-        for (int i = 0; i < Math.min(maxRows, profiles.size()); i++) {
-            int y = listTop + i * 34;
+        for (int row = 0; row < Math.min(maxRows, profiles.size() - listScroll); row++) {
+            int i = listScroll + row;
+            int y = listTop + row * 34;
             if (inside(mx, my, panelX + 16, y, panelW - 32, 28)) {
                 selectedIndex = i;
                 selected = profiles.get(i);
@@ -169,6 +173,19 @@ public final class ApexProfileManagerScreen extends Screen {
             }
         }
         return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY,
+                                 double horizontalAmount, double verticalAmount) {
+        int maxRows = Math.max(1, (panelY + panelH - 94 - listTop) / 34);
+        if (inside(mouseX, mouseY, panelX + 12, listTop,
+                panelW - 24, maxRows * 34)) {
+            listScroll = Math.max(0, Math.min(Math.max(0, profiles.size() - maxRows),
+                    listScroll - (int) Math.signum(verticalAmount)));
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
     }
 
     @Override
