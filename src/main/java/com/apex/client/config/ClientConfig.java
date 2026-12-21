@@ -23,7 +23,7 @@ import java.nio.file.AtomicMoveNotSupportedException;
 
 public final class ClientConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final int CURRENT_CONFIG_VERSION = 12;
+    private static final int CURRENT_CONFIG_VERSION = 13;
     private static final Path CONFIG_DIR = Minecraft.getInstance().gameDirectory.toPath().resolve("config");
     private static final Path FILE = CONFIG_DIR.resolve("apex-visuals.json");
     private static final Path PRESET_DIR = CONFIG_DIR.resolve("apex-presets");
@@ -135,6 +135,16 @@ public final class ClientConfig {
             root.addProperty("inputHudShowRmb", VisualSettings.inputHudShowRmb);
             root.addProperty("inputHudShowCps", VisualSettings.inputHudShowCps);
             root.addProperty("inputHudShowMouseSensor", VisualSettings.inputHudShowMouseSensor);
+            root.addProperty("inputHudWShape", VisualSettings.inputHudWShape);
+            root.addProperty("inputHudAShape", VisualSettings.inputHudAShape);
+            root.addProperty("inputHudSShape", VisualSettings.inputHudSShape);
+            root.addProperty("inputHudDShape", VisualSettings.inputHudDShape);
+            root.addProperty("inputHudSpaceShape", VisualSettings.inputHudSpaceShape);
+            root.addProperty("inputHudLmbShape", VisualSettings.inputHudLmbShape);
+            root.addProperty("inputHudRmbShape", VisualSettings.inputHudRmbShape);
+            root.addProperty("inputHudMouseSensorShape", VisualSettings.inputHudMouseSensorShape);
+            root.addProperty("inputHudMouseDotShape", VisualSettings.inputHudMouseDotShape);
+            root.addProperty("inputHudCpsShape", VisualSettings.inputHudCpsShape);
             root.addProperty("inputHudIdleColor", VisualSettings.inputHudIdleColor);
             root.addProperty("inputHudPressedColor", VisualSettings.inputHudPressedColor);
             root.addProperty("mouseTrackerSensitivity", VisualSettings.mouseTrackerSensitivity);
@@ -473,6 +483,16 @@ public final class ClientConfig {
             VisualSettings.inputHudShowRmb = bool(root, "inputHudShowRmb", VisualSettings.inputHudShowRmb);
             VisualSettings.inputHudShowCps = bool(root, "inputHudShowCps", VisualSettings.inputHudShowCps);
             VisualSettings.inputHudShowMouseSensor = bool(root, "inputHudShowMouseSensor", VisualSettings.inputHudShowMouseSensor);
+            VisualSettings.inputHudWShape = integer(root, "inputHudWShape", VisualSettings.inputHudWShape);
+            VisualSettings.inputHudAShape = integer(root, "inputHudAShape", VisualSettings.inputHudAShape);
+            VisualSettings.inputHudSShape = integer(root, "inputHudSShape", VisualSettings.inputHudSShape);
+            VisualSettings.inputHudDShape = integer(root, "inputHudDShape", VisualSettings.inputHudDShape);
+            VisualSettings.inputHudSpaceShape = integer(root, "inputHudSpaceShape", VisualSettings.inputHudSpaceShape);
+            VisualSettings.inputHudLmbShape = integer(root, "inputHudLmbShape", VisualSettings.inputHudLmbShape);
+            VisualSettings.inputHudRmbShape = integer(root, "inputHudRmbShape", VisualSettings.inputHudRmbShape);
+            VisualSettings.inputHudMouseSensorShape = integer(root, "inputHudMouseSensorShape", VisualSettings.inputHudMouseSensorShape);
+            VisualSettings.inputHudMouseDotShape = integer(root, "inputHudMouseDotShape", VisualSettings.inputHudMouseDotShape);
+            VisualSettings.inputHudCpsShape = integer(root, "inputHudCpsShape", VisualSettings.inputHudCpsShape);
             VisualSettings.inputHudIdleColor = integer(root, "inputHudIdleColor", VisualSettings.inputHudIdleColor);
             VisualSettings.inputHudPressedColor = integer(root, "inputHudPressedColor", VisualSettings.inputHudPressedColor);
             VisualSettings.mouseTrackerSensitivity = decimal(root, "mouseTrackerSensitivity",
