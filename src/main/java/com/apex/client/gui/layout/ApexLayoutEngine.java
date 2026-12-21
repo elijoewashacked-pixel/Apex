@@ -313,7 +313,7 @@ public final class ApexLayoutEngine {
                     "Reticle thickness", "Reticle opacity", "Edit HUD elements");
             case VIEWMODEL -> List.of("Position X", "Position Y", "Position Z",
                     "Rotation X", "Rotation Y", "Rotation Z", "Viewmodel scale");
-            case MOTION -> List.of("Interface animations", "Reduced motion", "Self cosmetic aura",
+            case MOTION -> List.of("Interface animations", "Self cosmetic aura",
                     "Aura style", "Aura intensity", "Aura animation speed",
                     "Interface animation speed", "Front/back swing");
             case FREELOOK -> List.of("Apex Freelook keybind", "Freelook enabled",
@@ -329,7 +329,7 @@ public final class ApexLayoutEngine {
             case STYLE -> List.of("Surface tone", "Custom hue", "Surface lightness",
                     "Corner radius", "Shadow depth", "Text size", "Density",
                     "Automatic UI scale", "UI scale", "Animation speed",
-                    "Accent color", "Secondary color");
+                    "Accent hue", "Secondary hue", "Reduced motion");
         };
     }
 
