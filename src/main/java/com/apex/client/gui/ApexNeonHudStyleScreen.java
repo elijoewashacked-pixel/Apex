@@ -83,6 +83,8 @@ public final class ApexNeonHudStyleScreen extends Screen {
 
         ApexEditorComponents.drawText(g, font, "CUSTOM ACCENT HEX  ·  #RRGGBB",
                 panelX + 18, panelY + 407, theme.textSecondary(), theme);
+        ApexEditorComponents.drawRow(g, panelX + 14, panelY + 420, 138, 28,
+                theme, false, false);
         ApexEditorComponents.drawButton(g, font, panelX + 154, panelY + 423,
                 66, 22, "APPLY", true, inside(mouseX, mouseY,
                         panelX + 154, panelY + 423, 66, 22), false);
@@ -166,8 +168,11 @@ public final class ApexNeonHudStyleScreen extends Screen {
             for (int i = 0; i < SWATCHES.length; i++) {
                 int cx = x + i * (cell + gap);
                 if (!inside(mx, my, cx, y, cell, 18)) continue;
-                if (row == 0) VisualSettings.accentColor = SWATCHES[i];
-                else if (row == 1) VisualSettings.secondaryColor = SWATCHES[i];
+                if (row == 0) {
+                    VisualSettings.accentColor = SWATCHES[i];
+                    accentHex.setValue(String.format(java.util.Locale.ROOT, "#%06X",
+                            VisualSettings.accentColor & 0x00FFFFFF));
+                } else if (row == 1) VisualSettings.secondaryColor = SWATCHES[i];
                 else VisualSettings.crosshairColor = SWATCHES[i];
                 ClientConfig.save();
                 return true;
