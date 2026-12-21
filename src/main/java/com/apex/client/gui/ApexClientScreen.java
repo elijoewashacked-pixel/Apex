@@ -1108,15 +1108,16 @@ public final class ApexClientScreen extends Screen {
     }
 
     private int maxStyleScroll() {
-        int densityExtra = switch (VisualSettings.uiDensity) {
-            case 0 -> -4;
-            case 2 -> 6;
-            default -> 0;
-        };
-        int rowHeight = Math.max(22, 27 + densityExtra);
-        int rowGap = Math.max(2, 4 + densityExtra / 2);
-        int controlsHeight = 12 * (layoutRowHeight + layoutRowGap);
-        return Math.max(0, 143 + controlsHeight - (detailH - 9));
+        return activeLayout != null && activeLayout.tab() == ApexLayoutEngine.Tab.STYLE
+                ? activeLayout.maxScroll() : 0;
+    }
+
+    private int maxGenericScroll() {
+        return activeLayout != null
+                && (activeLayout.tab() == ApexLayoutEngine.Tab.VIEWMODEL
+                || activeLayout.tab() == ApexLayoutEngine.Tab.MOTION
+                || activeLayout.tab() == ApexLayoutEngine.Tab.FREELOOK)
+                ? activeLayout.maxScroll() : 0;
     }
 
     private void drawStyleScrollbar(GuiGraphics g) {
@@ -1285,7 +1286,8 @@ public final class ApexClientScreen extends Screen {
     }
 
     private int maxHudScroll() {
-        return Math.max(0, hudContentBottom() - (detailH - 9));
+        return activeLayout != null && activeLayout.tab() == ApexLayoutEngine.Tab.HUD
+                ? activeLayout.maxScroll() : 0;
     }
 
     private void drawHudScrollbar(GuiGraphics g) {
@@ -1312,9 +1314,8 @@ public final class ApexClientScreen extends Screen {
     }
 
     private int maxPerformanceScroll() {
-        int contentBottom = performanceContentBottom();
-        int viewportBottom = detailH - 9;
-        return Math.max(0, contentBottom - viewportBottom);
+        return activeLayout != null && activeLayout.tab() == ApexLayoutEngine.Tab.PERFORMANCE
+                ? activeLayout.maxScroll() : 0;
     }
 
     private void drawPerformanceScrollbar(GuiGraphics g) {
