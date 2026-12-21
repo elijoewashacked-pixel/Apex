@@ -173,6 +173,8 @@ public final class ApexCinematicCameraScreen extends Screen {
 
     @Override
     public void onClose() {
+        ApexCinematicCamera.stopRecording();
+        ApexCinematicCamera.stopPlayback();
         ClientConfig.save();
         Minecraft.getInstance().setScreen(parent);
     }
