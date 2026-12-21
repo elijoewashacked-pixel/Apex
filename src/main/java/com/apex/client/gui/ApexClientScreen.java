@@ -309,23 +309,35 @@ public final class ApexClientScreen extends Screen {
 
         if (selectedPage == 0) {
             drawHudEditorPreview(g, mouseX, mouseY);
-            g.enableScissor(detailX + 2, detailY + HUD_CONTROL_VIEW_TOP,
-                    detailX + detailW - 2, detailY + detailH - 9);
+            ApexLayoutEngine.Rect viewport = activeLayout.contentViewport();
+            g.enableScissor(viewport.x(), viewport.y(), viewport.right(), viewport.bottom());
             ensureControlsBuilt();
             drawControls(g, mouseX, mouseY);
             g.disableScissor();
             drawHudScrollbar(g);
         } else if (selectedPage == 1) {
             drawViewmodelPreview(g, mouseX, mouseY, now);
+            ApexLayoutEngine.Rect viewport = activeLayout.contentViewport();
+            g.enableScissor(viewport.x(), viewport.y(), viewport.right(), viewport.bottom());
             ensureControlsBuilt();
             drawControls(g, mouseX, mouseY);
+            g.disableScissor();
+            drawGenericScrollbar(g);
         } else if (selectedPage == 2) {
             drawAuraStylePreview(g, now);
+            ApexLayoutEngine.Rect viewport = activeLayout.contentViewport();
+            g.enableScissor(viewport.x(), viewport.y(), viewport.right(), viewport.bottom());
             ensureControlsBuilt();
             drawControls(g, mouseX, mouseY);
+            g.disableScissor();
+            drawGenericScrollbar(g);
         } else if (selectedPage == 3) {
+            ApexLayoutEngine.Rect viewport = activeLayout.contentViewport();
+            g.enableScissor(viewport.x(), viewport.y(), viewport.right(), viewport.bottom());
             ensureControlsBuilt();
             drawControls(g, mouseX, mouseY);
+            g.disableScissor();
+            drawGenericScrollbar(g);
             if (rebindingFreelookKey) {
                 ApexEditorComponents.drawText(g, font, "PRESS A KEY TO ASSIGN APEX FREELOOK  ·  ESC TO CANCEL",
                         detailX + 16, detailY + detailH - 26, theme.textPrimary(), theme);
@@ -334,9 +346,8 @@ public final class ApexClientScreen extends Screen {
             ensureControlsBuilt();
             drawPresets(g, mouseX, mouseY);
         } else if (selectedPage == 5) {
-            int clipTop = detailY + 55;
-            int clipBottom = detailY + detailH - 9;
-            g.enableScissor(detailX + 2, clipTop, detailX + detailW - 2, clipBottom);
+            ApexLayoutEngine.Rect viewport = activeLayout.contentViewport();
+            g.enableScissor(viewport.x(), viewport.y(), viewport.right(), viewport.bottom());
             drawPerformance(g, mouseX, mouseY);
             ensureControlsBuilt();
             drawControls(g, mouseX, mouseY);
@@ -344,9 +355,8 @@ public final class ApexClientScreen extends Screen {
             drawPerformanceScrollbar(g);
         } else if (selectedPage == 6) {
             drawStylePalette(g, mouseX, mouseY);
-            int clipTop = detailY + 126;
-            int clipBottom = detailY + detailH - 9;
-            g.enableScissor(detailX + 2, clipTop, detailX + detailW - 2, clipBottom);
+            ApexLayoutEngine.Rect viewport = activeLayout.contentViewport();
+            g.enableScissor(viewport.x(), viewport.y(), viewport.right(), viewport.bottom());
             ensureControlsBuilt();
             drawControls(g, mouseX, mouseY);
             g.disableScissor();
