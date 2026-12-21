@@ -1,6 +1,5 @@
 package com.apex.client.gui;
 
-import com.apex.client.ApexLiquidGlass;
 import com.apex.client.VisualSettings;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -33,26 +32,24 @@ public final class ApexEditorComponents {
                                 int color, ApexTheme theme) {
         if (text == null || text.isEmpty()) return;
         int width = font.width(text);
+        float textScale = switch (VisualSettings.textSizeMode) {
+            case 0 -> 1.15f;
+            case 2 -> 1.45f;
+            default -> 1.30f;
+        };
+        g.pose().pushMatrix();
+        g.pose().translate(x, y);
+        g.pose().scale(textScale, textScale);
         int backingAlpha = theme.textBackingAlpha();
         if (backingAlpha > 0) {
-            drawRounded(g, x - ApexUiMetrics.TEXT_BACKING_PAD_X, y - ApexUiMetrics.TEXT_BACKING_PAD_Y,
-                    x + width + ApexUiMetrics.TEXT_BACKING_PAD_X,
-                    y + font.lineHeight + ApexUiMetrics.TEXT_BACKING_PAD_Y,
+            drawRounded(g, -ApexUiMetrics.TEXT_BACKING_PAD_X, -ApexUiMetrics.TEXT_BACKING_PAD_Y,
+                    font.width(text) + ApexUiMetrics.TEXT_BACKING_PAD_X,
+                    font.lineHeight + ApexUiMetrics.TEXT_BACKING_PAD_Y,
                     Math.min(4, theme.cornerRadius()),
                     withAlpha(theme.textBackingColor(), backingAlpha));
         }
-
-        int outline = theme.textOutlineColor();
-        if ((outline >>> 24) > 0) {
-            g.drawString(font, text, x - 1, y, outline, false);
-            g.drawString(font, text, x + 1, y, outline, false);
-            g.drawString(font, text, x, y - 1, outline, false);
-            g.drawString(font, text, x, y + 1, outline, false);
-        } else {
-            int shadow = theme.textShadowColor();
-            if ((shadow >>> 24) > 0) g.drawString(font, text, x + 1, y + 1, shadow, false);
-        }
-        g.drawString(font, text, x, y, color, false);
+        g.drawString(font, text, 0, 0, color, false);
+        g.pose().popMatrix();
         warnIfLowContrast(text, color, theme);
     }
 
@@ -66,10 +63,8 @@ public final class ApexEditorComponents {
         int backingAlpha = theme.textBackingAlpha();
         // Frosted Glass uses a panel-wide 32% milky haze over a nearly opaque blurred snapshot;
         // model that material in the diagnostic without drawing per-label chips.
-        int backing = backingAlpha > 0 ? theme.textBackingColor()
-                : theme.index() == 1 ? 0xFFF4F8FC : theme.surfaceColor();
-        int alpha = backingAlpha > 0 ? backingAlpha
-                : theme.index() == 1 ? 235 : theme.surfaceAlpha();
+        int backing = backingAlpha > 0 ? theme.textBackingColor() : theme.surfaceColor();
+        int alpha = backingAlpha > 0 ? backingAlpha : 255;
         int overBlack = composite(backing, 0xFF000000, alpha);
         int overWhite = composite(backing, 0xFFFFFFFF, alpha);
         int foregroundAlpha = (foreground >>> 24) & 255;
@@ -78,11 +73,10 @@ public final class ApexEditorComponents {
         float contrast = Math.min(contrastRatio(foregroundOverBlack, overBlack),
                 contrastRatio(foregroundOverWhite, overWhite));
         String key = theme.index() + "|" + text;
-        if (contrast < 4.5f && CONTRAST_WARNED.add(key)) {
-            System.err.println("[Apex][contrast] Theme " + theme.index()
-                    + " text '" + text + "' worst-case contrast "
+        if (contrast < 7.0f && CONTRAST_WARNED.add(key)) {
+            System.err.println("[Apex][contrast] Soft UI text '" + text + "' contrast "
                     + String.format(java.util.Locale.ROOT, "%.2f:1", contrast)
-                    + " (target 4.5:1).");
+                    + " (target 7:1).");
         }
     }
 
@@ -129,7 +123,7 @@ public final class ApexEditorComponents {
                 VisualSettings.secondaryColor, hovered, pressed, selected, true);
     }
 
-    /** All material surfaces are rendered here; the explicit Theme argument also powers picker previews. */
+    /** All surfaces use the same raised/inset Soft Neumorphic treatment. */
     public static void drawSurface(GuiGraphics g, int x1, int y1, int x2, int y2,
                                    ApexTheme theme, int accent, int secondary,
                                    boolean hovered, boolean pressed, boolean selected) {
@@ -141,236 +135,39 @@ public final class ApexEditorComponents {
                                    ApexTheme theme, int accent, int secondary,
                                    boolean hovered, boolean pressed, boolean selected,
                                    boolean allowShadow) {
-        if (x2 - x1 < 3 || y2 - y1 < 3) return;
-        int index = theme.index();
-        int w = x2 - x1;
-        int h = y2 - y1;
-        int radius = Math.max(0, Math.min(theme.cornerRadius(), Math.min(w / 2, h / 2)));
-        int stateColor = selected ? theme.selectedFill()
-                : pressed ? theme.pressedFill() : hovered ? theme.hoverFill() : theme.surfaceColor();
-        // All materials retain their identity while the chosen accent gently tints every surface.
-        float tint = selected ? 0.15f : hovered ? 0.10f : 0.055f;
-        int face = blendRgb(stateColor, accent, tint);
+        int width = x2 - x1, height = y2 - y1;
+        if (width < 2 || height < 2) return;
+        ApexTheme activeTheme = ApexTheme.current();
+        int radius = Math.max(0, Math.min(activeTheme.cornerRadius(),
+                Math.min(width / 2, height / 2)));
+        int depth = Math.max(0, Math.min(8, activeTheme.elevation()));
+        int face = activeTheme.surfaceColor();
 
-        if (allowShadow && index != 5 && index != 3 && theme.elevation() > 0
-                && theme.outerShadowAlpha() > 0) {
+        if (selected) face = blendRgb(face, accent, 0.17f);
+        else if (pressed) face = blendRgb(face, activeTheme.innerShadowColor(), 0.08f);
+        else if (hovered) face = blendRgb(face, activeTheme.specularColor(), 0.055f);
+
+        if (allowShadow && depth > 0 && !pressed && !selected) {
+            int shadowAlpha = 28 + depth * 8;
+            int spread = Math.max(1, depth / 2);
             drawSoftShadow(g, x1, y1, x2, y2, radius,
-                    theme.outerShadowColor(), theme.outerShadowAlpha(), theme.elevation());
+                    activeTheme.outerShadowColor(), shadowAlpha, spread, depth / 2, depth / 2);
+            drawSoftShadow(g, x1, y1, x2, y2, radius,
+                    activeTheme.specularColor(), Math.max(12, shadowAlpha - 12),
+                    spread, -Math.max(1, depth / 2), -Math.max(1, depth / 2));
         }
 
-        switch (index) {
-            case 0 -> { // Liquid Glass
-                boolean drawn = VisualSettings.liquidGlassEnabled
-                        && ApexLiquidGlass.draw(g, x1, y1, x2, y2, VisualSettings.liquidGlassStrength);
-                if (!drawn) {
-                    drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, 184));
-                    drawRounded(g, x1 + 1, y1 + 1, x2 - 1, y2 - 1,
-                            Math.max(0, radius - 1), withAlpha(theme.hazeColor(), 28));
-                }
-                drawBorder(g, x1, y1, x2, y2, radius, theme, 1,
-                        selected ? 210 : 148);
-                drawSpecularRim(g, x1, y1, x2, y2, radius, theme);
-                if (w > radius * 2 + 8 && h > 6) {
-                    g.fillGradient(x1 + radius + 3, y1 + 2, x2 - radius - 3, y1 + 3,
-                            withAlpha(accent, 142), withAlpha(secondary, 35));
-                }
-            }
-            case 1 -> { // Frosted Glass: actual blurred framebuffer + a restrained translucent fallback.
-                boolean blurred = VisualSettings.glassBlur
-                        && ApexLiquidGlass.drawFrosted(g, x1, y1, x2, y2,
-                        VisualSettings.glassBlurStrength);
-                if (!blurred) {
-                    drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, 88));
-                    drawRounded(g, x1 + 1, y1 + 1, x2 - 1, y2 - 1,
-                            Math.max(0, radius - 1), withAlpha(theme.hazeColor(), 68));
-                }
-                drawBorder(g, x1, y1, x2, y2, radius, theme, 1,
-                        selected ? 118 : 72);
-                if (w > radius * 2 + 8 && h > 7) {
-                    g.fillGradient(x1 + radius + 2, y1 + 1, x2 - radius - 2, y1 + 2,
-                            withAlpha(theme.specularColor(), 38), 0x00FFFFFF);
-                }
-            }
-            case 2 -> { // Glassmorphism: medium blur, low haze, 1px rim and no bevel.
-                // Tint is laid down first; the blurred snapshot overlays it with partial opacity.
-                drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, 24));
-                boolean blurred = VisualSettings.glassBlur
-                        && ApexLiquidGlass.drawGlassmorphism(g, x1, y1, x2, y2);
-                if (!blurred) {
-                    drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, theme.surfaceAlpha()));
-                }
-                if (w > radius * 2 + 6 && h > 5) {
-                    g.fillGradient(x1 + radius + 2, y1 + 2, x2 - radius - 2,
-                            y1 + Math.max(3, h / 3),
-                            withAlpha(blendRgb(theme.gradientStart(), accent, 0.18f), 28),
-                            withAlpha(blendRgb(theme.gradientEnd(), secondary, 0.18f), 0));
-                }
-                drawBorder(g, x1, y1, x2, y2, radius, theme, 1,
-                        selected ? 186 : hovered ? 145 : 108);
-            }
-            case 3 -> { // Neumorphism: broad low-opacity paired shadows; selected parts are inset.
-                if (allowShadow) {
-                    drawSoftShadow(g, x1, y1, x2, y2, radius,
-                            theme.outerShadowColor(), 40, 8);
-                    drawSoftShadow(g, x1, y1, x2, y2, radius,
-                            theme.specularColor(), 62, 6, -1, -1);
-                }
-                drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, 255));
-                if (selected || pressed) {
-                    drawInsetBevel(g, x1, y1, x2, y2, radius,
-                            theme.innerShadowColor(), theme.specularColor());
-                } else {
-                    drawRounded(g, x1 + 3, y1 + 2, x2 - 3, y1 + 3, 2,
-                            withAlpha(theme.specularColor(), 64));
-                }
-            }
-            case 4 -> { // Skeuomorphism
-                if (allowShadow) {
-                    drawRounded(g, x1 + 1, y1 + 3, x2 + 1, y2 + 3, radius,
-                            withAlpha(theme.outerShadowColor(), theme.outerShadowAlpha()));
-                }
-                drawRounded(g, x1, y1, x2, y2, radius, withAlpha(theme.gradientStart(), 255));
-                if (w > radius * 2 + 6) {
-                    g.fillGradient(x1 + radius + 1, y1 + 1, x2 - radius - 1, y2 - 1,
-                            withAlpha(blendRgb(theme.gradientEnd(), accent, 0.12f), 255),
-                            withAlpha(blendRgb(face, secondary, 0.10f), 255));
-                }
-                drawRounded(g, x1 + 1, y1 + 1, x2 - 1, y1 + 2, Math.min(radius, 2),
-                        withAlpha(theme.specularColor(), theme.specularAlpha()));
-                drawRounded(g, x1 + 2, y2 - 3, x2 - 2, y2 - 1, Math.min(radius, 2),
-                        withAlpha(theme.innerShadowColor(), theme.innerShadowAlpha()));
-                drawBorder(g, x1, y1, x2, y2, radius, theme, 2,
-                        selected ? 220 : 174);
-                // Fine leather-grain lines and inset stitch marks add a material cue at close range.
-                if (w > 54 && h > 16) {
-                    int grain = withAlpha(theme.specularColor(), 16);
-                    for (int gy = y1 + 5; gy < y2 - 4; gy += 5) {
-                        int gx = x1 + radius + 3 + ((gy / 5) % 3) * 4;
-                        if (gx < x2 - radius - 4) g.fill(gx, gy, x2 - radius - 3, gy + 1, grain);
-                    }
-                    int stitch = withAlpha(theme.specularColor(), 110);
-                    for (int sx = x1 + radius + 5; sx < x2 - radius - 4; sx += 11) {
-                        g.fill(sx, y1 + 3, sx + 2, y1 + 4, stitch);
-                        g.fill(sx, y2 - 4, sx + 2, y2 - 3, stitch);
-                    }
-                }
-            }
-            case 5 -> { // Flat Design: no blur, gradients, shadows, or bevels.
-                drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, 255));
-                if (selected) {
-                    drawRounded(g, x1, y1, x1 + Math.min(3, w), y2, 1,
-                            withAlpha(accent, 255));
-                }
-            }
-            case 6 -> { // Material Design: elevation levels and a circular press/selection ripple.
-                drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, 255));
-                if (theme.borderWidth() > 0) {
-                    drawBorder(g, x1, y1, x2, y2, radius, theme,
-                            theme.borderWidth(), selected ? 220 : 120);
-                }
-                if (hovered || pressed || selected) {
-                    int cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
-                    int ripple = Math.max(3, Math.min(w, h) / (selected || pressed ? 2 : 4));
-                    drawRing(g, cx, cy, ripple, withAlpha(accent, selected || pressed ? 72 : 32));
-                }
-                drawRounded(g, x1 + radius + 2, y1 + 1, x2 - radius - 2, y1 + 2, 1,
-                        withAlpha(theme.specularColor(), 52));
-            }
-            case 7 -> { // Claymorphism
-                if (allowShadow) {
-                    drawRounded(g, x1 + 2, y1 + 4, x2 + 2, y2 + 4, radius,
-                            withAlpha(theme.outerShadowColor(), theme.outerShadowAlpha()));
-                    drawRounded(g, x1 - 1, y1 - 1, x2 - 1, y2 - 1, radius,
-                            withAlpha(theme.specularColor(), theme.specularAlpha() / 2));
-                }
-                drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, 255));
-                if (w > radius * 2 + 8 && h > 5) {
-                    g.fillGradient(x1 + radius + 2, y1 + 1, x2 - radius - 2,
-                            y1 + Math.max(2, h / 3),
-                            withAlpha(theme.gradientStart(), 75),
-                            withAlpha(theme.gradientEnd(), 12));
-                }
-                if (selected) drawBorder(g, x1, y1, x2, y2, radius, theme, 1, 150);
-            }
-            case 8 -> { // Aurora UI: moving blurred gradient blobs behind translucent dark glass.
-                float phase = VisualSettings.animationsEnabled && !VisualSettings.reducedMotion
-                        ? (System.nanoTime() % 8_000_000_000L) / 8_000_000_000.0f : 0.5f;
-                drawAuroraBlob(g, x1 + w * (0.28f + 0.10f * (float) Math.sin(phase * 6.283f)),
-                        y1 + h * 0.42f, Math.max(12, w / 3), Math.max(8, h / 2),
-                        blendRgb(theme.gradientStart(), accent, 0.38f), Math.min(74, theme.hazeAlpha()));
-                drawAuroraBlob(g, x1 + w * (0.73f + 0.08f * (float) Math.cos(phase * 6.283f)),
-                        y1 + h * 0.62f, Math.max(10, w / 4), Math.max(7, h / 2),
-                        blendRgb(theme.gradientEnd(), secondary, 0.34f), Math.min(70, theme.hazeAlpha()));
-                drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, theme.surfaceAlpha()));
-                drawBorder(g, x1, y1, x2, y2, radius, theme, 1,
-                        selected ? 185 : 120);
-            }
-            case 9 -> { // Holographic UI
-                drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, theme.surfaceAlpha()));
-                int bandY = y1 + Math.max(2, h / 4);
-                if (w > radius * 2 + 6) {
-                    g.fillGradient(x1 + radius, bandY, x2 - radius,
-                            Math.min(y2 - 1, bandY + Math.max(3, h / 5)),
-                            withAlpha(blendRgb(theme.gradientStart(), accent, 0.42f), 120),
-                            withAlpha(blendRgb(theme.gradientEnd(), secondary, 0.42f), 106));
-                    for (int scan = y1 + 4; scan < y2 - 3; scan += 5) {
-                        g.fill(x1 + radius, scan, x2 - radius, scan + 1,
-                                withAlpha(scan % 10 == 0 ? accent : secondary, 24));
-                    }
-                }
-                drawBorder(g, x1, y1, x2, y2, radius, theme, 1,
-                        selected ? 225 : 150);
-                drawSpecularRim(g, x1, y1, x2, y2, radius, theme);
-            }
-            default -> drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, 255));
+        drawRounded(g, x1, y1, x2, y2, radius, face);
+        if (selected || pressed) {
+            drawInsetBevel(g, x1, y1, x2, y2, radius,
+                    activeTheme.innerShadowColor(), activeTheme.specularColor());
         }
-        // Glass materials are translucent, so selection and hover need an explicit accent state.
-        if ((index == 0 || index == 1 || index == 2) && (selected || hovered) && radius > 0) {
-            drawGlassStateAccent(g, x1, y1, x2, y2, radius, accent, selected);
+        if (selected) {
+            // Solid accent marker is the only deliberate edge detail in the Soft style.
+            int markerW = Math.min(3, Math.max(1, width / 24));
+            drawRounded(g, x1, y1 + radius / 2, x1 + markerW, y2 - radius / 2,
+                    Math.max(1, markerW), accent);
         }
-    }
-
-    /** Accent tint plus a 2px ring that follows the rounded corners; hover is tint only. */
-    private static void drawGlassStateAccent(GuiGraphics g, int x1, int y1, int x2, int y2,
-                                             int radius, int accent, boolean selected) {
-        drawRounded(g, x1, y1, x2, y2, radius, withAlpha(accent, selected ? 62 : 26));
-        if (!selected) return;
-        int ring = withAlpha(accent, 240);
-        int inset = Math.min(Math.max(1, radius / 2), Math.min(x2 - x1, y2 - y1) / 2);
-        g.fill(x1 + inset, y1, x2 - inset, y1 + 2, ring);
-        g.fill(x1 + inset, y2 - 2, x2 - inset, y2, ring);
-        g.fill(x1, y1 + inset, x1 + 2, y2 - inset, ring);
-        g.fill(x2 - 2, y1 + inset, x2, y2 - inset, ring);
-        // Corner joins keep the ring continuous instead of leaving gaps at the rounded corners.
-        int step = Math.max(1, inset / 2);
-        g.fill(x1 + step, y1 + step, x1 + inset, y1 + step + 2, ring);
-        g.fill(x2 - inset, y1 + step, x2 - step, y1 + step + 2, ring);
-        g.fill(x1 + step, y2 - step - 2, x1 + inset, y2 - step, ring);
-        g.fill(x2 - inset, y2 - step - 2, x2 - step, y2 - step, ring);
-    }
-
-    private static void drawBorder(GuiGraphics g, int x1, int y1, int x2, int y2,
-                                   int radius, ApexTheme theme, int width, int alpha) {
-        width = Math.max(0, Math.min(3, width));
-        if (width == 0 || x2 <= x1 || y2 <= y1) return;
-        int c = withAlpha(theme.borderColor(), alpha);
-        int inset = Math.min(Math.max(1, radius / 2), Math.min(x2 - x1, y2 - y1) / 2);
-        g.fill(x1 + inset, y1, x2 - inset, y1 + width, c);
-        g.fill(x1 + inset, y2 - width, x2 - inset, y2, c);
-        g.fill(x1, y1 + inset, x1 + width, y2 - inset, c);
-        g.fill(x2 - width, y1 + inset, x2, y2 - inset, c);
-    }
-
-    private static void drawSpecularRim(GuiGraphics g, int x1, int y1, int x2, int y2,
-                                        int radius, ApexTheme theme) {
-        if (x2 - x1 <= radius * 2 + 4 || theme.specularAlpha() <= 0 || y2 - y1 < 6) return;
-        // Short, dim rim light: capped at 10 px so large panels never get a tall white band.
-        int rimHeight = Math.min(10, Math.max(2, (y2 - y1) / 5));
-        int rimAlpha = Math.round(theme.specularAlpha() * 0.45f);
-        g.fillGradient(x1 + radius + 2, y1 + 1, x2 - radius - 2,
-                Math.min(y2 - 1, y1 + 1 + rimHeight),
-                withAlpha(theme.specularColor(), rimAlpha),
-                withAlpha(theme.specularColor(), 0));
     }
 
     public static void drawButton(GuiGraphics g, Font font, int x, int y, int w, int h,
@@ -420,73 +217,19 @@ public final class ApexEditorComponents {
     public static void drawToggle(GuiGraphics g, int x, int y, int w, int h,
                                   ApexTheme theme, float progress) {
         float amount = Math.max(0.0f, Math.min(1.0f, progress));
-        int index = theme.index();
-        int track = blendRgb(theme.toggleOff(), VisualSettings.accentColor, amount);
-        int knob = Math.max(8, h - 6);
-        int knobX = x + 3 + Math.round((w - knob - 6) * amount);
-        int knobColor = 0xFFF8FAFC;
-
-        switch (index) {
-            case 3 -> { // Neumorphic inset track with a raised porcelain knob.
-                drawSoftShadow(g, x, y, x + w, y + h, h / 2, theme.outerShadowColor(), 42, 6);
-                drawRounded(g, x, y, x + w, y + h, h / 2,
-                        blendRgb(theme.surfaceColor(), VisualSettings.accentColor, amount * 0.72f));
-                drawInsetBevel(g, x, y, x + w, y + h, h / 2,
-                        theme.innerShadowColor(), theme.specularColor());
-                drawSoftShadow(g, knobX, y + 2, knobX + knob, y + h - 2,
-                        knob / 2, theme.outerShadowColor(), 70, 4);
-                drawRounded(g, knobX, y + 2, knobX + knob, y + h - 2, knob / 2, knobColor);
-            }
-            case 4 -> { // Skeuomorphic dark leather bed and warm metal slider.
-                drawSoftShadow(g, x, y, x + w, y + h, h / 2, 0xFF160F0A, 145, 4);
-                drawRounded(g, x, y, x + w, y + h, h / 2, 0xFF2A2019);
-                drawRounded(g, x + 2, y + 2, x + w - 2, y + h - 2, h / 2 - 2,
-                        blendRgb(0xFF665141, VisualSettings.accentColor, amount));
-                drawRounded(g, x + 2, y + 2, x + w - 2, y + 3, 1, 0x99FFFFFF);
-                drawRounded(g, knobX, y + 2, knobX + knob, y + h - 2, knob / 2, 0xFFD8C5A7);
-                drawRounded(g, knobX + 2, y + 3, knobX + knob - 2, y + 4, 1, 0xFFFFF3D8);
-            }
-            case 5 -> { // Flat circles are crisp: no bevel or dark outline.
-                drawRounded(g, x, y, x + w, y + h, h / 2, track);
-                drawRounded(g, knobX, y + 3, knobX + knob, y + h - 3, knob / 2, 0xFFFFFFFF);
-            }
-            case 6 -> { // Material elevation and a softly raised circular knob.
-                drawSoftShadow(g, x, y, x + w, y + h, h / 2, theme.outerShadowColor(), 78, 5);
-                drawRounded(g, x, y, x + w, y + h, h / 2, track);
-                drawRounded(g, knobX - 1, y + 1, knobX + knob + 1, y + h - 1,
-                        knob / 2, withAlpha(0xFFFFFFFF, 78));
-                drawRounded(g, knobX, y + 2, knobX + knob, y + h - 2, knob / 2, knobColor);
-            }
-            case 7 -> { // Clay puffy pill and inflated knob.
-                drawSoftShadow(g, x, y, x + w, y + h, h / 2, theme.outerShadowColor(), 62, 6);
-                drawRounded(g, x - 1, y - 1, x + w + 1, y + h + 1, h / 2,
-                        withAlpha(theme.specularColor(), 145));
-                drawRounded(g, x, y, x + w, y + h, h / 2, track);
-                drawRounded(g, knobX, y + 2, knobX + knob, y + h - 2, knob / 2, 0xFFFFFFFF);
-            }
-            case 8 -> { // Aurora accent-to-secondary glow track.
-                drawRounded(g, x, y, x + w, y + h, h / 2, theme.toggleOff());
-                g.fillGradient(x + 2, y + 2, x + w - 2, y + h - 2,
-                        withAlpha(blendRgb(theme.gradientStart(), VisualSettings.accentColor, 0.45f), Math.round(amount * 255)),
-                        withAlpha(blendRgb(theme.gradientEnd(), VisualSettings.secondaryColor, 0.45f), Math.round(amount * 255)));
-                drawRounded(g, knobX, y + 2, knobX + knob, y + h - 2, knob / 2, knobColor);
-            }
-            case 9 -> { // Holographic dark track and neon outline.
-                drawRounded(g, x, y, x + w, y + h, h / 2, 0xFF071525);
-                drawRounded(g, x, y, x + w, y + 1, 1, withAlpha(theme.borderColor(), 220));
-                drawRounded(g, x, y + h - 1, x + w, y + h, 1, withAlpha(theme.borderColor(), 220));
-                drawRounded(g, x, y, x + w, y + h, h / 2,
-                        withAlpha(VisualSettings.accentColor, Math.round(amount * 176)));
-                drawRounded(g, knobX, y + 2, knobX + knob, y + h - 2, knob / 2, 0xFFEFFFFF);
-            }
-            default -> { // Liquid, Frosted and Glass use a clean iOS-style glass switch.
-                drawSoftShadow(g, x, y, x + w, y + h, h / 2, theme.outerShadowColor(), 54, 4);
-                drawRounded(g, x, y, x + w, y + h, h / 2, track);
-                drawRounded(g, x + 1, y + 1, x + w - 1, y + 2, h / 3,
-                        withAlpha(theme.specularColor(), Math.min(58, theme.specularAlpha() / 3)));
-                drawRounded(g, knobX, y + 2, knobX + knob, y + h - 2, knob / 2, knobColor);
-            }
-        }
+        ApexTheme activeTheme = ApexTheme.current();
+        int radius = Math.min(h / 2, activeTheme.cornerRadius());
+        int knob = Math.max(8, h - 8);
+        int travel = Math.max(0, w - knob - 8);
+        int knobX = x + 4 + Math.round(travel * amount);
+        int track = blendRgb(activeTheme.toggleOff(), VisualSettings.accentColor, amount * 0.55f);
+        drawRounded(g, x, y, x + w, y + h, radius, track);
+        drawInsetBevel(g, x, y, x + w, y + h, radius,
+                activeTheme.innerShadowColor(), activeTheme.specularColor());
+        drawSoftShadow(g, knobX, y + 3, knobX + knob, y + h - 3,
+                knob / 2, activeTheme.outerShadowColor(), 58, Math.max(1, activeTheme.elevation() / 2));
+        drawRounded(g, knobX, y + 3, knobX + knob, y + h - 3,
+                knob / 2, activeTheme.specularColor());
     }
 
     public static void drawSwitch(GuiGraphics g, int x, int y, int w, int h, float progress) {
@@ -673,19 +416,14 @@ public final class ApexEditorComponents {
         drawRounded(g, x - 1, thumbY, x + 3, thumbY + thumbHeight, 2, theme.sliderFill());
     }
 
+    /** Legacy name retained for editor callers; it draws a normal Soft surface with no blur. */
     public static void drawFrostedOverlay(GuiGraphics g, int x1, int y1, int x2, int y2,
                                           float opacity, int accentColor) {
         float amount = Math.max(0.0f, Math.min(1.0f, opacity));
         if (x2 <= x1 || y2 <= y1 || amount <= 0.001f) return;
-        ApexTheme theme = ApexTheme.current();
-        int w = x2 - x1, h = y2 - y1;
-        int r = Math.min(theme.cornerRadius(), Math.min(w / 2, h / 2));
-        boolean drawn = theme.index() == 1 && VisualSettings.glassBlur
-                && ApexLiquidGlass.drawFrosted(g, x1, y1, x2, y2, VisualSettings.glassBlurStrength);
-        if (!drawn) drawSurface(g, x1, y1, x2, y2, theme,
-                accentColor, VisualSettings.secondaryColor, false, false, false);
-        drawBorder(g, x1, y1, x2, y2, r, theme, Math.max(1, theme.borderWidth()),
-                Math.round(110.0f * amount));
+        int alpha = Math.round(255.0f * amount);
+        int color = withAlpha(ApexTheme.current().surfaceColor(), alpha);
+        drawRounded(g, x1, y1, x2, y2, ApexTheme.current().cornerRadius(), color);
     }
 
     private static void drawSoftShadow(GuiGraphics g, int x1, int y1, int x2, int y2,
