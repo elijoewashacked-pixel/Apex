@@ -11,6 +11,7 @@
     "EntityFreelookMixin",
     "CameraFreelookMixin",
     "GameRendererZoomMixin",
+    "ItemUseDelayMixin",
     "crystal.ApexClientLevelMixin",
     "crystal.ApexEndCrystalItemMixin",
     "crystal.ApexEndCrystalMixin",
