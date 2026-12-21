@@ -57,7 +57,11 @@ public final class ApexColorMath {
         if (value.startsWith("#")) value = value.substring(1);
         if (value.length() != 6) return -1;
         for (int i = 0; i < value.length(); i++) {
-            if (Character.digit(value.charAt(i), 16) < 0) return -1;
+            char digit = value.charAt(i);
+            boolean valid = (digit >= '0' && digit <= '9')
+                    || (digit >= 'A' && digit <= 'F')
+                    || (digit >= 'a' && digit <= 'f');
+            if (!valid) return -1;
         }
         try {
             return 0xFF000000 | Integer.parseInt(value, 16);
