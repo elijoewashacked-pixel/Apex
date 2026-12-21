@@ -40,7 +40,7 @@ public final class ApexCrystalNetwork {
                 (payload, context) -> ClientPlayNetworking.send(new ChallengeResponsePayload(payload.challengeId())));
     }
 
-    static void sendOptOutAcknowledgement() {
+    public static void sendOptOutAcknowledgement() {
         ClientPlayNetworking.send(new OptOutAckPayload());
     }
 
