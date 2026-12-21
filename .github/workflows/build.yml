@@ -52,7 +52,6 @@ jobs:
               "net/minecraft/client/gui/render/TextureSetup.java",
               "net/minecraft/client/gui/render/state/BlitRenderState.java",
               "net/minecraft/client/gui/render/state/GuiRenderState.java",
-              "net/minecraft/client/Window.java",
               "net/minecraft/client/renderer/RenderPipelines.java",
               "net/minecraft/client/renderer/texture/TextureManager.java",
               "net/minecraft/client/renderer/texture/AbstractTexture.java",
