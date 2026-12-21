@@ -782,7 +782,7 @@ public final class ApexClientScreen extends Screen {
                         },
                         () -> VisualSettings.crosshairStyle = (VisualSettings.crosshairStyle + 1) % 4);
                 y += h + gap;
-                addActionControl(x, y, w, h, "PIXEL CROSSHAIR EDITOR",
+                addActionControl(x, y, w, h, "CROSSHAIR STUDIO",
                         () -> Minecraft.getInstance().setScreen(new ApexCrosshairEditorScreen(this)));
                 y += h + gap;
                 addSlider(x, y, w, h, "Reticle size", VisualSettings.crosshairSize, 3, 14,
