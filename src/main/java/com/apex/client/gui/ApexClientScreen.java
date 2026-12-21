@@ -99,6 +99,9 @@ public final class ApexClientScreen extends Screen {
     private int detailX, detailY, detailW, detailH;
     private int sidebarX, sidebarY, sidebarW;
     private int styleScroll;
+    private int genericScroll;
+    private ApexLayoutEngine.Layout activeLayout;
+    private int cachedLayoutSignature = Integer.MIN_VALUE;
     private int layoutRowHeight = 28;
     private int layoutRowGap = 8;
     private boolean rebindingFreelookKey;
@@ -126,6 +129,16 @@ public final class ApexClientScreen extends Screen {
 
     @Override
     protected void init() {
+        refreshLayout(true);
+        lastFrameNanos = System.nanoTime();
+        transition = 0.0f;
+    }
+
+    /** Recalculate only when screen or layout settings change; no frame-by-frame layout allocation. */
+    private void refreshLayout(boolean force) {
+        int signature = layoutSignature();
+        if (!force && activeLayout != null && signature == cachedLayoutSignature) return;
+
         ApexLayoutEngine.TextSize textSize = switch (VisualSettings.textSizeMode) {
             case 0 -> ApexLayoutEngine.TextSize.SMALL;
             case 2 -> ApexLayoutEngine.TextSize.LARGE;
@@ -136,43 +149,58 @@ public final class ApexClientScreen extends Screen {
             case 2 -> ApexLayoutEngine.Density.ROOMY;
             default -> ApexLayoutEngine.Density.COMFORTABLE;
         };
-        ApexLayoutEngine.Layout layout = ApexLayoutEngine.layout(
-                width, height,
+        ApexLayoutEngine.Tab tab = ApexLayoutEngine.Tab.values()[Math.max(0,
+                Math.min(ApexLayoutEngine.Tab.values().length - 1, selectedPage))];
+        activeLayout = ApexLayoutEngine.layout(width, height,
                 VisualSettings.uiScaleAuto, VisualSettings.uiScale,
-                textSize, density, ApexLayoutEngine.Tab.values()[Math.max(0,
-                        Math.min(ApexLayoutEngine.Tab.values().length - 1, selectedPage))],
-                new ApexLayoutEngine.FontMetrics() {
+                textSize, density, tab, new ApexLayoutEngine.FontMetrics() {
                     @Override public int width(String value) { return font.width(value); }
                     @Override public int lineHeight() { return font.lineHeight; }
                 });
-        uiScale = layout.uiScale();
-        panelX = layout.panel().x();
-        panelY = layout.panel().y();
-        panelW = layout.panel().width();
-        panelH = layout.panel().height();
-        sidebarX = layout.sidebar().x();
-        sidebarY = layout.sidebar().y();
-        sidebarW = layout.sidebar().width();
-        detailX = layout.content().x();
-        detailY = layout.content().y();
-        detailW = layout.content().width();
-        detailH = layout.content().height();
-        layoutRowHeight = layout.rowHeight();
-        layoutRowGap = layout.rowGap();
+        cachedLayoutSignature = signature;
 
-        performanceScroll = Math.min(performanceScroll, maxPerformanceScroll());
-        hudScroll = Math.min(hudScroll, maxHudScroll());
-        styleScroll = Math.min(styleScroll, maxStyleScroll());
+        uiScale = activeLayout.uiScale();
+        panelX = activeLayout.panel().x();
+        panelY = activeLayout.panel().y();
+        panelW = activeLayout.panel().width();
+        panelH = activeLayout.panel().height();
+        sidebarX = activeLayout.sidebar().x();
+        sidebarY = activeLayout.sidebar().y();
+        sidebarW = activeLayout.sidebar().width();
+        detailX = activeLayout.content().x();
+        detailY = activeLayout.content().y();
+        detailW = activeLayout.content().width();
+        detailH = activeLayout.content().height();
+        layoutRowHeight = activeLayout.rowHeight();
+        layoutRowGap = activeLayout.rowGap();
+
+        if (selectedPage == 0) hudScroll = Math.min(hudScroll, activeLayout.maxScroll());
+        else if (selectedPage >= 1 && selectedPage <= 3) {
+            genericScroll = Math.min(genericScroll, activeLayout.maxScroll());
+        } else if (selectedPage == 5) {
+            performanceScroll = Math.min(performanceScroll, activeLayout.maxScroll());
+        } else if (selectedPage == 6) {
+            styleScroll = Math.min(styleScroll, activeLayout.maxScroll());
+        }
+
         controlsDirty = true;
         controlsPage = -1;
-        lastFrameNanos = System.nanoTime();
-        transition = 0.0f;
-
-        ApexLayoutValidator.validateAndLog(layout,
+        ApexLayoutValidator.validateAndLog(activeLayout,
                 new ApexLayoutEngine.FontMetrics() {
                     @Override public int width(String value) { return font.width(value); }
                     @Override public int lineHeight() { return font.lineHeight; }
                 }, FabricLoader.getInstance().isDevelopmentEnvironment());
+    }
+
+    private int layoutSignature() {
+        int value = width;
+        value = 31 * value + height;
+        value = 31 * value + selectedPage;
+        value = 31 * value + VisualSettings.textSizeMode;
+        value = 31 * value + VisualSettings.uiDensity;
+        value = 31 * value + Boolean.hashCode(VisualSettings.uiScaleAuto);
+        value = 31 * value + Float.floatToIntBits(VisualSettings.uiScale);
+        return value;
     }
 
     @Override
@@ -182,6 +210,7 @@ public final class ApexClientScreen extends Screen {
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        refreshLayout(false);
         int virtualMouseX = Math.round(mouseX / uiScale);
         int virtualMouseY = Math.round(mouseY / uiScale);
         graphics.pose().pushMatrix();
@@ -206,9 +235,11 @@ public final class ApexClientScreen extends Screen {
                 ? 100.0f : 8.5f * VisualSettings.animationSpeed));
 
         drawBackdrop(graphics, now);
+        graphics.enableScissor(panelX, panelY, panelX + panelW, panelY + panelH);
         drawHeader(graphics, now);
         drawSidebar(graphics, virtualMouseX, virtualMouseY, frameDelta);
         drawDetailPanel(graphics, virtualMouseX, virtualMouseY, now);
+        graphics.disableScissor();
         if (pageTransition < 1.0f) {
             int coverAlpha = Math.round((1.0f - pageTransition) * (1.0f - pageTransition) * 52.0f);
             ApexEditorComponents.drawRounded(graphics, detailX, detailY,
