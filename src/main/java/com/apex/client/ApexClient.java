@@ -28,7 +28,7 @@ public final class ApexClient implements ClientModInitializer {
 
         ClientConfig.load();
         ApexFreelook.register(category);
-        ApexLiquidGlass.initialize();
+        ApexSoftShapes.initialize();
         ApexHud.register();
         ApexCrosshair.register();
         ApexSelfAura.register();
