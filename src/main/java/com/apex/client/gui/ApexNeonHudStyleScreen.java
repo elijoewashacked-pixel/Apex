@@ -173,8 +173,8 @@ public final class ApexNeonHudStyleScreen extends Screen {
                 return true;
             }
         }
-        return inside(mx, my, panelX, panelY, panelW, panelH)
-                || super.mouseClicked(event, doubleClick);
+        if (super.mouseClicked(event, doubleClick)) return true;
+        return inside(mx, my, panelX, panelY, panelW, panelH);
     }
 
     @Override
