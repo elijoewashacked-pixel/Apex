@@ -130,8 +130,10 @@ public record ApexTheme(
 
     /** Foreground selected against the active accent swatch. */
     public int textOnAccent() {
-        return luminance(VisualSettings.accentColor) > 0.42
-                ? 0xFF152235 : 0xFFFFFFFF;
+        float value = luminance(VisualSettings.accentColor);
+        double blackContrast = (value + 0.05) / 0.05;
+        double whiteContrast = 1.05 / (value + 0.05);
+        return blackContrast >= whiteContrast ? 0xFF000000 : 0xFFFFFFFF;
     }
 
     /** Warning color chosen for the luminance of the active material. */
