@@ -363,10 +363,13 @@ public final class VisualSettings {
 
     private VisualSettings() {}
 
+    /**
+     * Retained for legacy configuration/profile compatibility. The interface now has one
+     * Soft UI material; index 0 selects Soft Dark and index 3 selects Soft Light.
+     * Custom primary and secondary accents are deliberately never overwritten here.
+     */
     public static void setTheme(int index) {
-        themeIndex = Math.floorMod(index, MATERIAL_NAMES.length);
-        accentColor = THEME_ACCENTS[themeIndex];
-        secondaryColor = THEME_SECONDARIES[themeIndex];
+        themeIndex = index == 3 ? 3 : 0;
     }
 
     private static int clampShape(int shape) {
