@@ -27,8 +27,6 @@ public final class ApexSelfAura {
     private static final int MAX_PARTICLES = 240;
     private static final int SOUND_BARS = 48;
     private static final float TAU = (float) (Math.PI * 2.0);
-    private static final float[] RIM_PROFILE_Y = {0.08f, 0.48f, 0.92f, 1.35f, 1.55f, 1.80f, 2.04f};
-    private static final float[] RIM_PROFILE_RADIUS = {0.18f, 0.22f, 0.29f, 0.34f, 0.45f, 0.25f, 0.19f};
 
     private static final float[][][] TRAILS = new float[RIBBON_COUNT][TRAIL_SAMPLES][3];
     private static final int[] TRAIL_HEAD = new int[RIBBON_COUNT];
@@ -40,7 +38,8 @@ public final class ApexSelfAura {
     private static boolean wasEnabled;
     private static boolean errorLogged;
     private static boolean trailsSeeded;
-    private static double previousSeconds;
+    private static long lastFrameNanos;
+    private static double auraElapsedSeconds;
     private static float lastTrailIntensity = 1.0f;
 
     private ApexSelfAura() {
@@ -75,7 +74,8 @@ public final class ApexSelfAura {
             failed = false;
             errorLogged = false;
             wasEnabled = true;
-            previousSeconds = 0.0;
+            lastFrameNanos = 0L;
+            auraElapsedSeconds = 0.0;
             clearParticles();
             trailsSeeded = false;
         }
@@ -114,9 +114,15 @@ public final class ApexSelfAura {
         double distance = Math.sqrt(world.distanceToSqr(cameraWorld));
         boolean firstPerson = client.options.getCameraType().isFirstPerson();
 
-        double seconds = (client.level.getGameTime() + partial) / 20.0;
-        double dt = previousSeconds <= 0.0 ? 0.05 : Math.max(0.0, Math.min(0.05, seconds - previousSeconds));
-        previousSeconds = seconds;
+        long nowNanos = System.nanoTime();
+        double realDt = lastFrameNanos == 0L ? 1.0 / 60.0
+                : Math.max(0.0, Math.min(0.10, (nowNanos - lastFrameNanos) / 1_000_000_000.0));
+        lastFrameNanos = nowNanos;
+        double animationSpeed = VisualSettings.clamp(VisualSettings.auraAnimationSpeed, 0.5f, 3.0f);
+        double dt = realDt * animationSpeed;
+        auraElapsedSeconds += dt;
+        // All style clocks consume this monotonic, speed-scaled timeline.
+        double seconds = auraElapsedSeconds;
         float nearFade = smoothstep(0.45f, 0.95f, (float) distance);
         float drawIntensity = intensity * (firstPerson ? 0.58f : nearFade);
         if (drawIntensity <= 0.002f) {
@@ -150,7 +156,7 @@ public final class ApexSelfAura {
             if (!firstPerson && distance > 0.7) {
                 updateTrails(seconds, intensity);
             }
-            updateParticles(seconds, dt, intensity, style);
+            if (!firstPerson) updateParticles(seconds, dt, intensity, style);
 
             switch (style) {
                 case RINGS -> renderRings(glow, radial, star, pose, seconds,
@@ -162,7 +168,9 @@ public final class ApexSelfAura {
                 case SOUNDPHILE_HEAVEN -> renderSound(glow, radial, star, pose, seconds,
                         drawIntensity, intensity, lx, ly, lz, ux, uy, uz, firstPerson);
             }
-            drawParticles(radial, star, pose, seconds, drawIntensity, lx, ly, lz, ux, uy, uz, firstPerson);
+            if (!firstPerson) {
+                drawParticles(radial, star, pose, seconds, drawIntensity, lx, ly, lz, ux, uy, uz, false);
+            }
         } finally {
             matrices.popPose();
         }
@@ -221,7 +229,6 @@ public final class ApexSelfAura {
                 gold, Math.round(230 * alpha), Math.round(80 * alpha));
         drawTiltedHalo(glow, radial, pose, time, 0.48f, 2.18f,
                 gold, orange, alpha, lx, ly, lz, ux, uy, uz);
-        drawBodyRim(glow, pose, time, alpha, gold, white);
         drawOrbitSparks(radial, star, pose, time, alpha, gold, white, 20,
                 lx, ly, lz, ux, uy, uz);
     }
@@ -243,7 +250,6 @@ public final class ApexSelfAura {
             return;
         }
         drawSmokeShell(smoke, pose, time, alpha, black, violet);
-        drawBodyRim(glow, pose, time, alpha * 0.88f, violet, white);
         drawCylinderRing(glow, pose, 0.46f, 0.02f, 2.13f,
                 white, Math.round(230 * alpha), Math.round(76 * alpha));
         drawTiltedHalo(glow, radial, pose, -time * 0.25, 0.46f, 2.16f,
@@ -503,36 +509,7 @@ public final class ApexSelfAura {
                 gold, clamp8(Math.round(98 * alpha)), lx, ly, lz, ux, uy, uz);
     }
 
-    private static void drawBodyRim(VertexConsumer glow, PoseStack.Pose pose,
-                                    double time, float alpha, int rim, int white) {
-        // Layer a humanoid radial profile: narrow legs, torso, shoulders and head rather than a cylinder.
-        for (int band = 0; band < 3; band++) {
-            int a = clamp8(Math.round(alpha * (band == 0 ? 178 : 112 - band * 24)));
-            float expansion = band * 0.026f;
-            for (int profile = 0; profile < RIM_PROFILE_Y.length - 1; profile++) {
-                float y0 = RIM_PROFILE_Y[profile];
-                float y1 = RIM_PROFILE_Y[profile + 1];
-                float baseR0 = RIM_PROFILE_RADIUS[profile] + expansion;
-                float baseR1 = RIM_PROFILE_RADIUS[profile + 1] + expansion;
-                for (int i = 0; i < RING_SEGMENTS; i++) {
-                    double a0 = TAU * i / RING_SEGMENTS + time * (0.045 + band * 0.018);
-                    double a1 = TAU * (i + 1) / RING_SEGMENTS + time * (0.045 + band * 0.018);
-                    float wobble0 = 0.008f * (float) Math.sin(time * 2.1 + i * 0.5 + profile);
-                    float wobble1 = 0.008f * (float) Math.sin(time * 2.1 + i * 0.5 + profile + 0.5f);
-                    float r0 = baseR0 + wobble0;
-                    float r1 = baseR1 + wobble1;
-                    addColorQuad(glow, pose,
-                            r0 * (float) Math.cos(a0), y0, r0 * (float) Math.sin(a0),
-                            r0 * (float) Math.cos(a1), y0, r0 * (float) Math.sin(a1),
-                            r1 * (float) Math.cos(a1), y1, r1 * (float) Math.sin(a1),
-                            r1 * (float) Math.cos(a0), y1, r1 * (float) Math.sin(a0),
-                            band == 0 ? white : rim, a);
-                }
-            }
-        }
-    }
-
-    private static void drawSmokeShell(VertexConsumer smoke, PoseStack.Pose pose,
+    private static void drawSmokeShell(    private static void drawSmokeShell(VertexConsumer smoke, PoseStack.Pose pose,
                                        double time, float alpha, int black, int violet) {
         for (int yBand = 0; yBand < 12; yBand++) {
             float y0 = 0.06f + yBand * 0.15f;
