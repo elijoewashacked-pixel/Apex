@@ -270,7 +270,9 @@ public final class ApexSelfAura {
                                     float ux, float uy, float uz, boolean firstPerson) {
         int cyan = 0xFF48E5FF, magenta = 0xFFFF72D6, white = 0xFFFFFFFF;
         for (int i = 0; i < 3; i++) {
-            float phase = fract((float) (time * 2.0 + i / 3.0));
+            // time is scaled by Aura Animation Speed; 4/3 cycles per scaled
+            // second becomes 2 Hz (120 BPM) at the default 1.5 multiplier.
+            float phase = fract((float) (time * (4.0 / 3.0) + i / 3.0));
             float radius = 0.22f + phase * 1.44f;
             int color = mix(cyan, magenta, i / 2.0f);
             drawFloorBloom(radial, pose, radius, 0.12f + phase * 0.06f, 0.026f,
@@ -549,9 +551,11 @@ public final class ApexSelfAura {
             float angle = TAU * bar / SOUND_BARS + (float) time * 0.12f;
             float ca = (float) Math.cos(angle), sa = (float) Math.sin(angle);
             float tx = -sa, tz = ca;
-            float beat = (float) Math.sin(time * Math.PI * 6.8 + bar * 0.57);
-            float overtone = (float) Math.sin(time * Math.PI * 3.4 + bar * 1.19 + 0.7);
-            float transientWave = (float) Math.sin(time * Math.PI * 10.2 + bar * 0.23);
+            // Base beat is 120 BPM at the default 1.5 speed; harmonics remain
+            // phase-locked while the user's speed setting scales the whole aura.
+            float beat = (float) Math.sin(time * Math.PI * (8.0 / 3.0) + bar * 0.57);
+            float overtone = (float) Math.sin(time * Math.PI * (4.0 / 3.0) + bar * 1.19 + 0.7);
+            float transientWave = (float) Math.sin(time * Math.PI * 4.0 + bar * 0.23);
             float level = Math.max(0.05f, 0.5f + 0.23f * beat + 0.18f * overtone + 0.09f * transientWave);
             float height = 0.10f + level * 0.56f;
             float inner = 0.60f, outer = 0.72f;
