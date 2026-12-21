@@ -517,9 +517,10 @@ public final class ApexClientScreen extends Screen {
         int x = detailX + 14;
         int w = detailW - 28;
         int y = selectedPage == 0 ? detailY + HUD_CONTROL_TOP - hudScroll
-                : selectedPage == 2 ? detailY + 211
-                : selectedPage == 3 ? detailY + 124
-                : selectedPage == 5 ? detailY + PERFORMANCE_CONTROLS_TOP - performanceScroll : detailY + 63;
+                : selectedPage == 1 ? detailY + 211
+                : selectedPage == 2 ? detailY + 124
+                : selectedPage == 5 ? detailY + PERFORMANCE_CONTROLS_TOP - performanceScroll
+                : selectedPage == 6 ? detailY + 63 - styleScroll : detailY + 63;
         int h = selectedPage == 5 ? PERFORMANCE_ROW_HEIGHT
                 : selectedPage == 0 ? HUD_CONTROL_ROW_HEIGHT : 27;
         int gap = selectedPage == 5 ? PERFORMANCE_ROW_GAP
@@ -575,7 +576,7 @@ public final class ApexClientScreen extends Screen {
                 addActionControl(x, y, w, h, "EDIT HUD ELEMENTS",
                         () -> Minecraft.getInstance().setScreen(new ApexHudEditorScreen(this)));
             }
-            case 2 -> {
+            case 1 -> {
                 addSlider(x, y, w, h, "Position X", VisualSettings.viewmodelX, -0.5, 0.5,
                         value -> VisualSettings.viewmodelX = (float) value);
                 y += h + gap;
@@ -597,28 +598,12 @@ public final class ApexClientScreen extends Screen {
                 addSlider(x, y, w, h, "Viewmodel scale", VisualSettings.viewmodelScale, 0.5, 1.6,
                         value -> VisualSettings.viewmodelScale = (float) value);
             }
-            case 3 -> {
-                addCycleControl(x, y, w, h, "Interface layout",
-                        VisualSettings.gtaInterface ? "GTA RADIAL" : "STUDIO TABS", () -> {
-                            VisualSettings.gtaInterface = !VisualSettings.gtaInterface;
-                            ClientConfig.save();
-                            init();
-                        });
-                y += h + gap;
+            case 2 -> {
                 addToggle(x, y, w, h, "Interface animations", VisualSettings.animationsEnabled,
                         value -> VisualSettings.animationsEnabled = value);
                 y += h + gap;
                 addToggle(x, y, w, h, "Reduced motion", VisualSettings.reducedMotion,
                         value -> VisualSettings.reducedMotion = value);
-                y += h + gap;
-                addToggle(x, y, w, h, "Liquid Glass background blur", VisualSettings.glassBlur,
-                        value -> VisualSettings.glassBlur = value);
-                y += h + gap;
-                addToggle(x, y, w, h, "Liquid Glass shader panels", VisualSettings.liquidGlassEnabled,
-                        value -> VisualSettings.liquidGlassEnabled = value);
-                y += h + gap;
-                addSlider(x, y, w, h, "Liquid Glass lens strength", VisualSettings.liquidGlassStrength, 0.25, 1.35,
-                        value -> VisualSettings.liquidGlassStrength = (float) value);
                 y += h + gap;
                 addToggle(x, y, w, h, "Self cosmetic aura", VisualSettings.selfAuraEnabled,
                         value -> VisualSettings.selfAuraEnabled = value);
@@ -631,14 +616,106 @@ public final class ApexClientScreen extends Screen {
                 addSlider(x, y, w, h, "Aura intensity", VisualSettings.selfAuraIntensity, 0.0, 1.0,
                         value -> VisualSettings.selfAuraIntensity = (float) value);
                 y += h + gap;
-                addSlider(x, y, w, h, "Background blur strength", VisualSettings.glassBlurStrength, 0, 100,
-                        value -> VisualSettings.glassBlurStrength = (int) Math.round(value));
+                addSlider(x, y, w, h, "Aura animation speed", VisualSettings.auraAnimationSpeed, 0.5, 3.0,
+                        value -> VisualSettings.auraAnimationSpeed = (float) value);
                 y += h + gap;
-                addSlider(x, y, w, h, "Animation speed", VisualSettings.animationSpeed, 0.15, 2.5,
+                addSlider(x, y, w, h, "Interface animation speed", VisualSettings.animationSpeed, 0.15, 2.5,
                         value -> VisualSettings.animationSpeed = (float) value);
                 y += h + gap;
                 addSlider(x, y, w, h, "Front/back swing", VisualSettings.swingIntensity, 0.0, 1.5,
                         value -> VisualSettings.swingIntensity = (float) value);
+            }
+            case 3 -> {
+                addCycleControl(x, y, w, h, "Apex Freelook keybind",
+                        rebindingFreelookKey ? "PRESS A KEY" : ApexFreelook.keyLabel(),
+                        () -> rebindingFreelookKey = true);
+                y += h + gap;
+                addToggle(x, y, w, h, "Freelook enabled", VisualSettings.freelookEnabled,
+                        value -> VisualSettings.freelookEnabled = value);
+                y += h + gap;
+                addCycleControl(x, y, w, h, "Activation mode",
+                        VisualSettings.freelookToggleMode ? "TOGGLE" : "HOLD",
+                        () -> VisualSettings.freelookToggleMode = !VisualSettings.freelookToggleMode);
+                y += h + gap;
+                addSlider(x, y, w, h, "Camera sensitivity", VisualSettings.freelookSensitivity, 0.25, 2.0,
+                        value -> VisualSettings.freelookSensitivity = (float) value);
+                y += h + gap;
+                addToggle(x, y, w, h, "Invert Y", VisualSettings.freelookInvertY,
+                        value -> VisualSettings.freelookInvertY = value);
+                y += h + gap;
+                addCycleControl(x, y, w, h, "Return smoothing",
+                        switch (VisualSettings.freelookReturnSmoothing) {
+                            case 0 -> "OFF";
+                            case 1 -> "FAST";
+                            default -> "SMOOTH";
+                        },
+                        () -> VisualSettings.freelookReturnSmoothing =
+                                (VisualSettings.freelookReturnSmoothing + 1) % 3);
+                y += h + gap;
+                addToggle(x, y, w, h, "Stay in third person", VisualSettings.freelookStayThirdPerson,
+                        value -> VisualSettings.freelookStayThirdPerson = value);
+            }
+            case 6 -> {
+                addCycleControl(x, y, w, h, "Accent color",
+                        String.format(java.util.Locale.ROOT, "#%06X", VisualSettings.accentColor & 0xFFFFFF),
+                        () -> VisualSettings.accentColor = nextPaletteColor(VisualSettings.accentColor));
+                y += h + gap;
+                addCycleControl(x, y, w, h, "Secondary color",
+                        String.format(java.util.Locale.ROOT, "#%06X", VisualSettings.secondaryColor & 0xFFFFFF),
+                        () -> VisualSettings.secondaryColor = nextPaletteColor(VisualSettings.secondaryColor));
+                y += h + gap;
+                addCycleControl(x, y, w, h, "Surface tone",
+                        switch (VisualSettings.surfaceTone) {
+                            case 0 -> "SOFT LIGHT";
+                            case 2 -> "CUSTOM";
+                            default -> "SOFT DARK";
+                        },
+                        () -> VisualSettings.surfaceTone = (VisualSettings.surfaceTone + 1) % 3);
+                y += h + gap;
+                addSlider(x, y, w, h, "Custom hue", VisualSettings.surfaceHue, 0, 360,
+                        value -> VisualSettings.surfaceHue = (float) value);
+                y += h + gap;
+                addSlider(x, y, w, h, "Surface lightness", VisualSettings.surfaceLightness, 0.10, 0.90,
+                        value -> VisualSettings.surfaceLightness = (float) value);
+                y += h + gap;
+                addCycleControl(x, y, w, h, "Corner radius",
+                        switch (VisualSettings.cornerRadiusMode) {
+                            case 0 -> "SHARP";
+                            case 2 -> "PILL";
+                            default -> "SOFT";
+                        },
+                        () -> VisualSettings.cornerRadiusMode = (VisualSettings.cornerRadiusMode + 1) % 3);
+                y += h + gap;
+                addSlider(x, y, w, h, "Shadow depth", VisualSettings.shadowDepth, 0, 1,
+                        value -> VisualSettings.shadowDepth = (float) value);
+                y += h + gap;
+                addCycleControl(x, y, w, h, "Text size",
+                        switch (VisualSettings.textSizeMode) {
+                            case 0 -> "SMALL";
+                            case 2 -> "LARGE";
+                            default -> "MEDIUM";
+                        },
+                        () -> VisualSettings.textSizeMode = (VisualSettings.textSizeMode + 1) % 3);
+                y += h + gap;
+                addCycleControl(x, y, w, h, "Density",
+                        switch (VisualSettings.uiDensity) {
+                            case 0 -> "COMPACT";
+                            case 2 -> "ROOMY";
+                            default -> "COMFORTABLE";
+                        },
+                        () -> VisualSettings.uiDensity = (VisualSettings.uiDensity + 1) % 3);
+                y += h + gap;
+                addToggle(x, y, w, h, "Automatic UI scale", VisualSettings.uiScaleAuto,
+                        value -> VisualSettings.uiScaleAuto = value);
+                y += h + gap;
+                addSlider(x, y, w, h, "UI scale", VisualSettings.uiScale, 0.75, 1.50,
+                        value -> {
+                            VisualSettings.uiScale = (float) value;
+                            VisualSettings.uiScaleAuto = false;
+                        });
+                y += h + gap;
+                addSlider(x, y, w, h, "Animation speed", VisualSettings.animationSpeed, 0.15, 2.5,
+                        value -> VisualSettings.animationSpeed = (float) value);
             }
             case 5 -> {
                 Minecraft client = Minecraft.getInstance();
@@ -735,6 +812,13 @@ public final class ApexClientScreen extends Screen {
             installed[i] = FabricLoader.getInstance().isModLoaded(PERFORMANCE_MODS[i][1]);
         }
         return installed;
+    }
+
+    private static int nextPaletteColor(int current) {
+        for (int i = 0; i < PALETTE.length; i++) {
+            if (PALETTE[i] == current) return PALETTE[(i + 1) % PALETTE.length];
+        }
+        return PALETTE[0];
     }
 
     private static String formatSliderValue(double value) {
