@@ -655,13 +655,15 @@ public final class ApexHud {
         float textVisibility = visibility * previewOpacity;
         float backgroundVisibility = visibility * previewBackgroundOpacity;
         int textAlpha = Math.round(textVisibility * 255.0f);
-        int paddingX = settings.backgroundEnabled ? 6 : 4;
-        int paddingY = settings.backgroundEnabled ? 4 : 0;
+        boolean showBackground = settings.backgroundEnabled
+                && (!VisualSettings.neonHudEnabled || VisualSettings.neonHudBackgrounds);
+        int paddingX = showBackground ? 6 : 4;
+        int paddingY = showBackground ? 4 : 0;
 
         int baseColor;
         if (!settings.useThemeColor) {
             baseColor = settings.textColor;
-        } else if (settings.dynamicColor) {
+        } else if (settings.dynamicColor || (VisualSettings.neonHudEnabled && VisualSettings.neonHudDynamic)) {
             baseColor = blend(VisualSettings.accentColor, VisualSettings.secondaryColor,
                     0.5f + 0.5f * (float) Math.sin(phase + id.ordinal() * 0.65f));
         } else {
@@ -672,10 +674,19 @@ public final class ApexHud {
         graphics.pose().translate(bounds.x(), bounds.y());
         graphics.pose().scale(scale, scale);
 
-        if (settings.backgroundEnabled && backgroundVisibility > 0.005f) {
+        if (showBackground && backgroundVisibility > 0.005f) {
             com.apex.client.gui.ApexEditorComponents.drawFrostedOverlay(
                     graphics, 0, 0, bounds.width(), bounds.height(),
                     backgroundVisibility, baseColor);
+        }
+        if (VisualSettings.neonHudEnabled && VisualSettings.neonHudGlow > 0.001f
+                && bounds.width() > 1 && bounds.height() > 1) {
+            int edgeAlpha = Math.round(textAlpha * VisualSettings.neonHudGlow * 0.52f);
+            int edge = withAlpha(baseColor, edgeAlpha);
+            graphics.fill(0, 0, bounds.width(), 1, edge);
+            graphics.fill(0, bounds.height() - 1, bounds.width(), bounds.height(), edge);
+            graphics.fill(0, 0, 1, bounds.height(), edge);
+            graphics.fill(bounds.width() - 1, 0, bounds.width(), bounds.height(), edge);
         }
 
         if (id == HudElementId.INPUT_HUD) {
@@ -702,10 +713,18 @@ public final class ApexHud {
             String line = visibleText(client, id, settings);
             if (textAlpha > 0) {
                 int shadowAlpha = Math.round(textVisibility * 145.0f);
-                if (!settings.backgroundEnabled) {
+                if (!showBackground) {
                     com.apex.client.gui.ApexEditorComponents.drawRounded(graphics, 0, 3,
                             2, Math.max(7, bounds.height() - 3), 1,
                             withAlpha(baseColor, Math.round(textAlpha * 0.85f)));
+                }
+                if (VisualSettings.neonHudEnabled && VisualSettings.neonHudGlow > 0.001f) {
+                    int glowAlpha = Math.round(textAlpha * VisualSettings.neonHudGlow * 0.22f);
+                    int glow = withAlpha(baseColor, glowAlpha);
+                    graphics.drawString(client.font, line, paddingX - 1, paddingY, glow, false);
+                    graphics.drawString(client.font, line, paddingX + 1, paddingY, glow, false);
+                    graphics.drawString(client.font, line, paddingX, paddingY - 1, glow, false);
+                    graphics.drawString(client.font, line, paddingX, paddingY + 1, glow, false);
                 }
                 graphics.drawString(client.font, line, paddingX + 1, paddingY + 1,
                         withAlpha(0xFF000000, shadowAlpha), false);
