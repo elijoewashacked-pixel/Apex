@@ -1,6 +1,7 @@
 package com.apex.client.mixin;
 
 import com.apex.client.ApexHud;
+import com.apex.client.ApexFreeLook;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.MouseButtonInfo;
@@ -28,6 +29,8 @@ public abstract class MouseHandlerMixin {
             ApexHud.recordMouseLook(0.0f, 0.0f);
             return;
         }
-        ApexHud.recordMouseLook(client.player.getYRot(), client.player.getXRot());
+        float yaw = ApexFreeLook.isActive() ? ApexFreeLook.cameraYaw() : client.player.getYRot();
+        float pitch = ApexFreeLook.isActive() ? ApexFreeLook.cameraPitch() : client.player.getXRot();
+        ApexHud.recordMouseLook(yaw, pitch);
     }
 }
