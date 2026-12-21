@@ -1,9 +1,0 @@
-APEX CLIENT 0.6.8-alpha PERFORMANCE PATCH
-
-The 0.6.8-alpha changes reduce GUI render allocations and Block ESP scan/render load.
-See BUILD_STATUS.md and PERFORMANCE-FIX-0.6.8.md for details and verification limits.
-
-Build with the included GitHub Actions workflow (Java 21, Gradle 9.9.3).
-Expected artifact: build/libs/apex-client-0.6.8-alpha.jar
-
-This environment did not run a full Gradle build or live in-game FPS test.
