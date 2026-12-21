@@ -68,7 +68,8 @@ public final class ApexEditorComponents {
     private static void warnIfLowContrast(String text, int foreground, ApexTheme theme) {
         // This runs from text drawing, which can happen dozens of times per frame.
         // Cache both passing and failing combinations before doing luminance math.
-        String key = theme.index() + "|" + Integer.toHexString(foreground) + "|" + text;
+        String key = theme.index() + "|" + Integer.toHexString(theme.surfaceColor())
+                + "|" + Integer.toHexString(foreground) + "|" + text;
         if (!CONTRAST_CHECKED.add(key)) return;
 
         int backingAlpha = theme.textBackingAlpha();
