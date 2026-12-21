@@ -12,10 +12,13 @@ import com.apex.client.HudElementSettings;
 import com.apex.client.ApexCrosshair;
 import com.apex.client.config.ClientConfig;
 import com.apex.client.optimization.PerformanceMonitor;
+import com.apex.client.optimization.ApexPerformanceProfile;
 import com.apex.client.optimization.ConnectionDiagnostics;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.CloudStatus;
+import net.minecraft.client.TextureFilteringMethod;
+import net.minecraft.client.PrioritizeChunkUpdates;
 import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -43,7 +46,7 @@ public final class ApexClientScreen extends Screen {
     private static final int PERFORMANCE_BODY_TOP = 55;
     private static final int PERFORMANCE_CONTENT_TOP = 61;
     private static final int PERFORMANCE_PROFILE_TOP = 228;
-    private static final int PERFORMANCE_CONTROL_COUNT = 14;
+    private static final int PERFORMANCE_CONTROL_COUNT = 25;
     private static final int PERFORMANCE_CONTROLS_TOP = 280;
     private static final int PERFORMANCE_ROW_HEIGHT = 23;
     private static final int PERFORMANCE_ROW_GAP = ApexUiMetrics.DENSE_CONTROL_GAP;
@@ -1006,6 +1009,71 @@ public final class ApexClientScreen extends Screen {
                 addSlider(x, y, w, h, "Maximum render distance",
                         VisualSettings.adaptiveMaxRenderDistance, 2, 32,
                         value -> VisualSettings.adaptiveMaxRenderDistance = (int) Math.round(value));
+                y += h + gap;
+                addCycleControl(x, y, w, h, "FPS boost profile",
+                        ApexPerformanceProfile.buttonLabel(),
+                        () -> ApexPerformanceProfile.toggle(client));
+                y += h + gap;
+                addToggle(x, y, w, h, "See-through leaves", client.options.cutoutLeaves().get(),
+                        value -> {
+                            client.options.cutoutLeaves().set(value);
+                            client.options.save();
+                        });
+                y += h + gap;
+                addToggle(x, y, w, h, "Improved transparency", client.options.improvedTransparency().get(),
+                        value -> {
+                            client.options.improvedTransparency().set(value);
+                            client.options.save();
+                        });
+                y += h + gap;
+                addToggle(x, y, w, h, "Show vignette", client.options.vignette().get(),
+                        value -> {
+                            client.options.vignette().set(value);
+                            client.options.save();
+                        });
+                y += h + gap;
+                addSlider(x, y, w, h, "Weather effect radius", client.options.weatherRadius().get(), 3, 10,
+                        value -> client.options.weatherRadius().set((int) Math.round(value)));
+                y += h + gap;
+                addCycleControl(x, y, w, h, "Texture filtering",
+                        client.options.textureFiltering().get().name(),
+                        () -> {
+                            TextureFilteringMethod current = client.options.textureFiltering().get();
+                            TextureFilteringMethod next = switch (current) {
+                                case NONE -> TextureFilteringMethod.RGSS;
+                                case RGSS -> TextureFilteringMethod.ANISOTROPIC;
+                                case ANISOTROPIC -> TextureFilteringMethod.NONE;
+                            };
+                            client.options.textureFiltering().set(next);
+                            client.options.save();
+                        });
+                y += h + gap;
+                addSlider(x, y, w, h, "Maximum anisotropy (2x–8x)",
+                        client.options.maxAnisotropyBit().get(), 1, 3,
+                        value -> client.options.maxAnisotropyBit().set((int) Math.round(value)));
+                y += h + gap;
+                addSlider(x, y, w, h, "Mipmap levels", client.options.mipmapLevels().get(), 0, 4,
+                        value -> client.options.mipmapLevels().set((int) Math.round(value)));
+                y += h + gap;
+                addSlider(x, y, w, h, "Chunk fade time (seconds)",
+                        client.options.chunkSectionFadeInTime().get(), 0, 2,
+                        value -> client.options.chunkSectionFadeInTime().set(value));
+                y += h + gap;
+                addCycleControl(x, y, w, h, "Chunk update priority",
+                        client.options.prioritizeChunkUpdates().get().name(),
+                        () -> {
+                            PrioritizeChunkUpdates current = client.options.prioritizeChunkUpdates().get();
+                            PrioritizeChunkUpdates next = switch (current) {
+                                case NONE -> PrioritizeChunkUpdates.PLAYER_AFFECTED;
+                                case PLAYER_AFFECTED -> PrioritizeChunkUpdates.NEARBY;
+                                case NEARBY -> PrioritizeChunkUpdates.NONE;
+                            };
+                            client.options.prioritizeChunkUpdates().set(next);
+                            client.options.save();
+                        });
+                y += h + gap;
+                addSlider(x, y, w, h, "Cloud render range", client.options.cloudRange().get(), 2, 128,
+                        value -> client.options.cloudRange().set((int) Math.round(value)));
                 VisualSettings.sanitize();
             }
             default -> { }

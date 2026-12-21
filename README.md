@@ -1,6 +1,6 @@
 # APEX — Visual Client
 
-**Current version: 0.12.1**  
+**Current version: 0.12.2**  
 Minecraft **1.21.11** · Fabric · Java **21**
 
 Apex is a visual-first Fabric client with customizable HUDs, first-person presentation, camera tools, and client-side quality-of-life features. Its interface and render-facing features are designed to use Minecraft's GUI/rendering APIs rather than relying on a single custom shader backend.
@@ -111,6 +111,14 @@ The Crystal Optimizer implementation is adapted from Marlow's Crystal Optimizer 
 
 ### Performance and renderer notes
 
+- Includes a dependency-free **FPS Boost Profile** for Minecraft 1.21.11. It reduces expensive graphics options, lowers weather radius and cloud range, prioritizes nearby chunk updates, and disables chunk fade.
+- The profile saves the current vanilla video settings before applying and offers a restore action to put those settings back. It does not install optimization mods or alter server/gameplay rules.
+- Individual controls expose the 1.21.11 See-Through Leaves, Improved Transparency, Vignette, Weather Effect Radius, Texture Filtering, Anisotropy, Chunk Fade Time, and chunk-update priority options.
+- The profile disables higher-cost transparency and texture filtering, but the visual trade-offs are intentional and reversible. Lower mipmap levels can reduce texture-memory use but may make distant surfaces look less smooth.
+- Minecraft 1.21.11 already moved animated atlas sprites from per-tick CPU updates to GPU-based shaders; Apex leaves that vanilla implementation intact.
+
+### Performance and renderer notes
+
 - Performance controls expose Minecraft graphics options such as render distance, simulation distance, entity distance, FPS cap, VSync, clouds, particles, shadows, and ambient occlusion.
 - Apex can detect selected optimization mods already loaded in the instance.
 - Optional adaptive render distance can adjust the vanilla render-distance setting toward a configured FPS target.
@@ -156,7 +164,7 @@ From the repository root:
 gradle clean build --no-daemon --stacktrace
 ```
 
-The remapped runtime JAR is produced under `build/libs/` as `apex-0.12.1.jar`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex 0.12.1** when the build succeeds.
+The remapped runtime JAR is produced under `build/libs/` as `apex-0.12.2.jar`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex 0.12.2** when the build succeeds.
 
 ## Compatibility
 
@@ -168,6 +176,14 @@ The remapped runtime JAR is produced under `build/libs/` as `apex-0.12.1.jar`. T
 | Java | 21 |
 
 Apex is a client-side Fabric mod. Optional integrations such as Flashback are not bundled. VulkanMod and other renderer combinations should be tested with the exact versions used by the player; Apex does not bundle, patch, or replace those renderers.
+
+## 0.12.2 update notes
+
+- Adds a dependency-free FPS Boost Profile tuned for Minecraft 1.21.11, with a reversible snapshot of the player's previous video settings.
+- Targets the 1.21.11 graphics-cost controls: See-Through Leaves, Improved Transparency, Weather Effect Radius, Texture Filtering, anisotropy, Chunk Fade Time, and cloud/mipmap settings.
+- Prioritizes nearby chunk updates and applies conservative render, simulation, entity, particle, and visual settings while the profile is active.
+- Adds individual Performance-page controls for the new 1.21.11 graphics options.
+- Keeps vanilla GPU sprite animation unchanged; 1.21.11 already moved those atlas animations away from per-tick CPU processing.
 
 ## 0.12.1 update notes
 

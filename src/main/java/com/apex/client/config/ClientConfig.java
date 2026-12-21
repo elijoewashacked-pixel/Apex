@@ -1,6 +1,7 @@
 package com.apex.client.config;
 
 import com.apex.client.VisualSettings;
+import com.apex.client.optimization.ApexPerformanceProfile;
 import com.apex.client.HudElementId;
 import com.apex.client.ArmorHudSlotId;
 import com.apex.client.ArmorHudSlotSettings;
@@ -287,6 +288,7 @@ public final class ClientConfig {
             root.addProperty("hitColorFadeOutMs", VisualSettings.hitColorFadeOutMs);
             root.addProperty("hitColorSmoothTransitions", VisualSettings.hitColorSmoothTransitions);
             root.addProperty("hitColorBlendMode", VisualSettings.hitColorBlendMode);
+            ApexPerformanceProfile.writeConfig(root);
             root.addProperty("configVersion", CURRENT_CONFIG_VERSION);
 
             writeAtomically(FILE, GSON.toJson(root));
@@ -374,6 +376,7 @@ public final class ClientConfig {
         try {
             JsonObject root = parseConfigObject(source);
             int storedVersion = integer(root, "configVersion", 1);
+            if (source.equals(FILE)) ApexPerformanceProfile.loadConfig(root);
             if (source.equals(FILE) && storedVersion < CURRENT_CONFIG_VERSION) {
                 backupBeforeMigration(source, storedVersion);
             }
