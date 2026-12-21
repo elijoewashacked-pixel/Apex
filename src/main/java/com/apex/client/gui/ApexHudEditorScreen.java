@@ -802,7 +802,7 @@ public final class ApexHudEditorScreen extends Screen {
 
     private Rect browserCardRect(int index) {
         int columns = moduleBrowserColumns(), gap = 8;
-        int cardW = Math.max(1, (inspectorW - 20 - gap * 3) / 4);
+        int cardW = Math.max(1, (inspectorW - 20 - gap * (columns - 1)) / columns);
         int cardH = 78;
         return new Rect(inspectorX + 10 + (index % columns) * (cardW + gap),
                 contentTop + 5 - scroll + (index / columns) * (cardH + gap), cardW, cardH);
