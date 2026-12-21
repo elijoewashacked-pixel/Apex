@@ -106,6 +106,12 @@ public final class ApexClientScreen extends Screen {
     private int layoutRowGap = 8;
     private boolean rebindingFreelookKey;
     private long lastFrameNanos;
+    private int lastVisualStyleSignature = Integer.MIN_VALUE;
+    private int lastRenderedSurfaceColor;
+    private int lastRenderedAccentColor;
+    private int previousSurfaceColor;
+    private int previousAccentColor;
+    private long styleCrossfadeStartedNanos;
     private float transition = 1.0f;
     private float pageTransition = 1.0f;
     private int lastSelectedPage = -1;
@@ -192,6 +198,20 @@ public final class ApexClientScreen extends Screen {
                 }, FabricLoader.getInstance().isDevelopmentEnvironment());
     }
 
+    private int visualStyleSignature() {
+        int value = VisualSettings.accentColor;
+        value = 31 * value + VisualSettings.secondaryColor;
+        value = 31 * value + VisualSettings.surfaceTone;
+        value = 31 * value + Float.floatToIntBits(VisualSettings.surfaceHue);
+        value = 31 * value + Float.floatToIntBits(VisualSettings.surfaceLightness);
+        value = 31 * value + VisualSettings.cornerRadiusMode;
+        value = 31 * value + Float.floatToIntBits(VisualSettings.shadowDepth);
+        value = 31 * value + VisualSettings.textSizeMode;
+        value = 31 * value + VisualSettings.uiDensity;
+        value = 31 * value + Boolean.hashCode(VisualSettings.reducedMotion);
+        return value;
+    }
+
     private int layoutSignature() {
         int value = width;
         value = 31 * value + height;
@@ -221,6 +241,19 @@ public final class ApexClientScreen extends Screen {
                 (now - lastFrameNanos) / 1_000_000_000.0f));
         frameDeltaSeconds = frameDelta;
         lastFrameNanos = now;
+
+        ApexTheme activeTheme = ApexTheme.current();
+        int styleSignature = visualStyleSignature();
+        if (lastVisualStyleSignature == Integer.MIN_VALUE) {
+            lastVisualStyleSignature = styleSignature;
+        } else if (styleSignature != lastVisualStyleSignature && draggingControl == null) {
+            previousSurfaceColor = lastRenderedSurfaceColor;
+            previousAccentColor = lastRenderedAccentColor;
+            styleCrossfadeStartedNanos = now;
+            lastVisualStyleSignature = styleSignature;
+        }
+        lastRenderedSurfaceColor = activeTheme.surfaceColor();
+        lastRenderedAccentColor = VisualSettings.accentColor;
         float speed = (!VisualSettings.animationsEnabled || VisualSettings.reducedMotion)
                 ? 100.0f : 9.0f * VisualSettings.animationSpeed;
         transition = Math.min(1.0f, transition + frameDelta * speed);
@@ -245,6 +278,21 @@ public final class ApexClientScreen extends Screen {
             ApexEditorComponents.drawRounded(graphics, detailX, detailY,
                     detailX + detailW, detailY + detailH, ApexTheme.current().cornerRadius(),
                     withAlpha(ApexTheme.current().surfaceColor(), coverAlpha));
+        }
+        if (styleCrossfadeStartedNanos > 0L) {
+            float elapsed = (now - styleCrossfadeStartedNanos) / 1_000_000_000.0f;
+            float progress = Math.max(0.0f, Math.min(1.0f, elapsed / 0.16f));
+            if (progress >= 1.0f || VisualSettings.reducedMotion) {
+                styleCrossfadeStartedNanos = 0L;
+            } else {
+                int alpha = Math.round((1.0f - progress) * 68.0f);
+                ApexEditorComponents.drawRounded(graphics, panelX, panelY,
+                        panelX + panelW, panelY + panelH, ApexTheme.current().cornerRadius(),
+                        withAlpha(previousSurfaceColor, alpha));
+                ApexEditorComponents.drawRounded(graphics, panelX + 2, panelY + 4,
+                        panelX + 4, panelY + panelH - 4, 1,
+                        withAlpha(previousAccentColor, alpha));
+            }
         }
         drawFooter(graphics);
         graphics.pose().popMatrix();
@@ -1005,7 +1053,13 @@ public final class ApexClientScreen extends Screen {
             if (isToggle) {
                 float target = control.value().equals("ON") ? 1.0f : 0.0f;
                 float visual = toggleAnimations.getOrDefault(control.label(), target);
-                visual += (target - visual) * Math.min(1.0f, frameDeltaSeconds * 16.0f);
+                if (!VisualSettings.animationsEnabled || VisualSettings.reducedMotion) {
+                    visual = target;
+                } else {
+                    float ease = 1.0f - (float) Math.exp(
+                            -16.0f * VisualSettings.animationSpeed * frameDeltaSeconds);
+                    visual += (target - visual) * Math.max(0.0f, Math.min(1.0f, ease));
+                }
                 if (Math.abs(target - visual) < 0.003f) visual = target;
                 toggleAnimations.put(control.label(), visual);
                 int switchW = 42, switchH = 20;
