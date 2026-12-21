@@ -2,6 +2,7 @@ package com.apex.client;
 
 import com.apex.client.config.ClientConfig;
 import com.apex.client.gui.ApexClientScreen;
+import com.apex.client.gui.ApexSoftShapes;
 import com.apex.client.optimization.AdaptiveOptimizer;
 import com.apex.client.optimization.PerformanceMonitor;
 import net.fabricmc.api.ClientModInitializer;
