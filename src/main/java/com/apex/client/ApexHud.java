@@ -679,16 +679,6 @@ public final class ApexHud {
                     graphics, 0, 0, bounds.width(), bounds.height(),
                     backgroundVisibility, baseColor);
         }
-        if (VisualSettings.neonHudEnabled && VisualSettings.neonHudGlow > 0.001f
-                && bounds.width() > 1 && bounds.height() > 1) {
-            int edgeAlpha = Math.round(textAlpha * VisualSettings.neonHudGlow * 0.52f);
-            int edge = withAlpha(baseColor, edgeAlpha);
-            graphics.fill(0, 0, bounds.width(), 1, edge);
-            graphics.fill(0, bounds.height() - 1, bounds.width(), bounds.height(), edge);
-            graphics.fill(0, 0, 1, bounds.height(), edge);
-            graphics.fill(bounds.width() - 1, 0, bounds.width(), bounds.height(), edge);
-        }
-
         if (id == HudElementId.INPUT_HUD) {
             drawInputHud(graphics, client, textAlpha);
         } else if (id == HudElementId.MOUSE_TRACKER) {
