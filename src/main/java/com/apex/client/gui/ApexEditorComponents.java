@@ -12,8 +12,9 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class ApexEditorComponents {
     private static final Set<String> CONTRAST_CHECKED = ConcurrentHashMap.newKeySet();
     private static final Set<String> CONTRAST_WARNED = ConcurrentHashMap.newKeySet();
-    // Initialized on the first visible slider frame so the reflection enters from the left.
-    private static long sliderShineStartNanos;
+    // Shared monotonic animation clock: only advances while the interface is being rendered.
+    private static long sliderShineLastNanos;
+    private static double sliderShineElapsedSeconds;
 
     private ApexEditorComponents() {}
 
@@ -567,13 +568,17 @@ public final class ApexEditorComponents {
      */
     private static void drawSliderShine(GuiGraphics g, int left, int right, int y, int accent) {
         boolean moving = VisualSettings.animationsEnabled && !VisualSettings.reducedMotion;
+        long now = System.nanoTime();
+        double frameDelta = sliderShineLastNanos == 0L ? 0.0
+                : Math.max(0.0, Math.min(0.05, (now - sliderShineLastNanos) / 1_000_000_000.0));
+        // Updating the clock on each draw makes multiple sliders share one frame step.
+        // When the screen is closed or Reduced Motion is active, elapsed animation time pauses.
+        sliderShineLastNanos = now;
         double position = 0.5;
         if (moving) {
-            long now = System.nanoTime();
-            if (sliderShineStartNanos == 0L) sliderShineStartNanos = now;
-            double elapsedSeconds = Math.max(0L, now - sliderShineStartNanos) / 1_000_000_000.0;
             double speed = Math.max(0.15, Math.min(2.5, VisualSettings.animationSpeed));
-            double phase = elapsedSeconds * (Math.PI * 2.0 / 2.8) * speed;
+            sliderShineElapsedSeconds += frameDelta * speed;
+            double phase = sliderShineElapsedSeconds * (Math.PI * 2.0 / 2.8);
             position = 0.5 - 0.5 * Math.cos(phase);
         }
 
