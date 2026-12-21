@@ -6,6 +6,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.util.Util;
 
+import java.awt.EventQueue;
 import java.awt.GraphicsEnvironment;
 import java.awt.Toolkit;
 import java.awt.datatransfer.DataFlavor;
@@ -14,6 +15,7 @@ import java.awt.datatransfer.UnsupportedFlavorException;
 import java.awt.image.BufferedImage;
 import javax.imageio.ImageIO;
 import java.io.IOException;
+import java.lang.reflect.InvocationTargetException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
@@ -95,7 +97,7 @@ public final class ApexCaptureTools {
                 copyImageToClipboard(clipboardImage);
                 status = "Saved + copied · " + target.getFileName();
             } catch (Throwable clipboardError) {
-                status = "Saved · desktop clipboard unavailable";
+                status = "Saved · clipboard copy failed (" + shortError(clipboardError) + ")";
             }
         } catch (Throwable error) {
             status = "Screenshot save failed · " + shortError(error);
@@ -109,12 +111,37 @@ public final class ApexCaptureTools {
         }
     }
 
-    private static void copyImageToClipboard(BufferedImage image) {
+    private static void copyImageToClipboard(BufferedImage image) throws Exception {
         if (GraphicsEnvironment.isHeadless()) {
-            throw new IllegalStateException("No desktop clipboard is available");
+            throw new IllegalStateException("Desktop clipboard is unavailable in headless mode");
         }
-        Toolkit.getDefaultToolkit().getSystemClipboard()
-                .setContents(new ImageTransferable(image), null);
+
+        ImageTransferable transferable = new ImageTransferable(image);
+        Throwable lastFailure = null;
+        for (int attempt = 0; attempt < 5; attempt++) {
+            try {
+                if (EventQueue.isDispatchThread()) {
+                    setClipboardContents(transferable);
+                } else {
+                    EventQueue.invokeAndWait(() -> setClipboardContents(transferable));
+                }
+                return;
+            } catch (InvocationTargetException error) {
+                lastFailure = error.getCause() == null ? error : error.getCause();
+                if (!(lastFailure instanceof IllegalStateException) || attempt == 4) break;
+            } catch (InterruptedException error) {
+                Thread.currentThread().interrupt();
+                throw error;
+            }
+            Thread.sleep(100L * (attempt + 1));
+        }
+        if (lastFailure instanceof Exception exception) throw exception;
+        if (lastFailure instanceof Error error) throw error;
+        throw new IllegalStateException("Could not access the desktop image clipboard", lastFailure);
+    }
+
+    private static void setClipboardContents(Transferable transferable) {
+        Toolkit.getDefaultToolkit().getSystemClipboard().setContents(transferable, null);
     }
 
     private static String shortError(Throwable error) {

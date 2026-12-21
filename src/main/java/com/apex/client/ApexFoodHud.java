@@ -44,7 +44,7 @@ public final class ApexFoodHud {
 
         // Show the saturation already stored in the hunger bar.
         if (VisualSettings.foodHudShowSaturation) {
-            drawSaturation(graphics, top, right, currentSaturation, hungerEffect);
+            drawSaturationOutline(graphics, top, right, currentSaturation, 0.82f);
         }
 
         // Read the active item component instead of maintaining a vanilla-only food list.
@@ -59,47 +59,54 @@ public final class ApexFoodHud {
                 if (VisualSettings.foodHudShowSaturation) {
                     float projectedSaturation = Math.min(restoredFood,
                             currentSaturation + Math.max(0.0f, properties.saturation()));
-                    drawSaturationDelta(graphics, top, right, currentSaturation,
-                            projectedSaturation, hungerEffect);
+                    drawSaturationDeltaOutline(graphics, top, right, currentSaturation,
+                            projectedSaturation);
                 }
             }
         }
     }
 
-    private static void drawSaturation(GuiGraphics graphics, int top, int right,
-                                       float saturation, boolean hungerEffect) {
+    /** Draws transparent slot borders so the vanilla hunger fill remains completely visible. */
+    private static void drawSaturationOutline(GuiGraphics graphics, int top, int right,
+                                              float saturation, float opacity) {
         float remaining = Math.max(0.0f, Math.min(20.0f, saturation));
         if (remaining <= 0.0f) return;
 
-        Identifier full = hungerEffect ? FOOD_FULL_HUNGER : FOOD_FULL;
-        Identifier half = hungerEffect ? FOOD_HALF_HUNGER : FOOD_HALF;
+        int alpha = Math.round(Math.max(0.0f, Math.min(1.0f, opacity)) * 255.0f);
+        int color = (alpha << 24) | (VisualSettings.foodHudColor & 0x00FFFFFF);
         for (int slot = 0; slot < FOOD_SLOTS && remaining > 0.0f; slot++) {
-            float amount = Math.min(2.0f, remaining);
-            Identifier sprite = amount >= 1.999f ? full : half;
             int x = right - SPRITE_SIZE - slot * SPRITE_STEP;
-            drawTintedSprite(graphics, sprite, x, top, 0.34f);
-            remaining -= amount;
+            drawFoodSlotOutline(graphics, x, top, color);
+            remaining -= Math.min(2.0f, remaining);
         }
     }
 
-    private static void drawSaturationDelta(GuiGraphics graphics, int top, int right,
-                                            float currentSaturation, float projectedSaturation,
-                                            boolean hungerEffect) {
-        Identifier full = hungerEffect ? FOOD_FULL_HUNGER : FOOD_FULL;
-        Identifier half = hungerEffect ? FOOD_HALF_HUNGER : FOOD_HALF;
+    /** Outlines only the extra saturation a held food item would add. */
+    private static void drawSaturationDeltaOutline(GuiGraphics graphics, int top, int right,
+                                                   float currentSaturation, float projectedSaturation) {
         float beforeValue = Math.max(0.0f, Math.min(20.0f, currentSaturation));
         float afterValue = Math.max(beforeValue, Math.min(20.0f, projectedSaturation));
+        if (afterValue <= beforeValue) return;
 
+        int color = 0xF0000000 | (VisualSettings.foodHudColor & 0x00FFFFFF);
         for (int slot = 0; slot < FOOD_SLOTS; slot++) {
             float slotStart = slot * 2.0f;
             float before = Math.max(0.0f, Math.min(2.0f, beforeValue - slotStart));
             float after = Math.max(0.0f, Math.min(2.0f, afterValue - slotStart));
             if (after <= before) continue;
-
             int x = right - SPRITE_SIZE - slot * SPRITE_STEP;
-            Identifier sprite = after >= 1.999f ? full : half;
-            drawTintedSprite(graphics, sprite, x, top, 0.56f);
+            drawFoodSlotOutline(graphics, x, top, color);
         }
+    }
+
+    /** A one-pixel border; the center is never filled or tinted. */
+    private static void drawFoodSlotOutline(GuiGraphics graphics, int x, int y, int color) {
+        int right = x + SPRITE_SIZE;
+        int bottom = y + SPRITE_SIZE;
+        graphics.fill(x, y, right, y + 1, color);
+        graphics.fill(x, bottom - 1, right, bottom, color);
+        graphics.fill(x, y + 1, x + 1, bottom - 1, color);
+        graphics.fill(right - 1, y + 1, right, bottom - 1, color);
     }
 
     private static void drawFoodRestoration(GuiGraphics graphics, int top, int right,
