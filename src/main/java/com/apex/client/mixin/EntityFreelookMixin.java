@@ -1,6 +1,8 @@
 package com.apex.client.mixin;
 
 import com.apex.client.ApexFreeLook;
+import com.apex.client.ApexCinematicCamera;
+import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -11,7 +13,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class EntityFreelookMixin {
     @Inject(method = "turn(DD)V", at = @At("HEAD"), cancellable = true)
     private void apex$keepPlayerRotation(double deltaYaw, double deltaPitch, CallbackInfo ci) {
-        if (ApexFreeLook.captureTurn((Entity) (Object) this, deltaYaw, deltaPitch)) {
+        Entity entity = (Entity) (Object) this;
+        if (ApexCinematicCamera.isPlaybackActive() && entity == Minecraft.getInstance().player) {
+            ci.cancel();
+            return;
+        }
+        if (ApexFreeLook.captureTurn(entity, deltaYaw, deltaPitch)) {
             ci.cancel();
         }
     }
