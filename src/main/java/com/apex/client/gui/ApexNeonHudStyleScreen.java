@@ -5,6 +5,7 @@ import com.apex.client.config.ClientConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
@@ -18,6 +19,7 @@ public final class ApexNeonHudStyleScreen extends Screen {
     private final Screen parent;
     private int panelX, panelY, panelW, panelH;
     private int dragging = -1;
+    private EditBox accentHex;
 
     public ApexNeonHudStyleScreen(Screen parent) {
         super(Component.literal("Apex Neon HUD Studio"));
@@ -27,9 +29,17 @@ public final class ApexNeonHudStyleScreen extends Screen {
     @Override
     protected void init() {
         panelW = Math.min(520, width - 24);
-        panelH = Math.min(470, height - 24);
+        panelH = Math.min(500, height - 24);
         panelX = (width - panelW) / 2;
         panelY = (height - panelH) / 2;
+        accentHex = new EditBox(font, panelX + 18, panelY + 424, 128, 20,
+                Component.literal("Accent hex color"));
+        accentHex.setMaxLength(9);
+        accentHex.setValue(String.format(java.util.Locale.ROOT, "#%06X",
+                VisualSettings.accentColor & 0x00FFFFFF));
+        accentHex.setBordered(false);
+        accentHex.setTextColor(0xFFEAF3FF);
+        addRenderableWidget(accentHex);
     }
 
     @Override
@@ -71,6 +81,11 @@ public final class ApexNeonHudStyleScreen extends Screen {
                 panelX + 18, panelY + 364, theme.textPrimary(), theme);
         drawSwatches(g, mouseX, mouseY, panelY + 382, VisualSettings.crosshairColor, true);
 
+        ApexEditorComponents.drawText(g, font, "CUSTOM ACCENT HEX  ·  #RRGGBB",
+                panelX + 18, panelY + 407, theme.textSecondary(), theme);
+        ApexEditorComponents.drawButton(g, font, panelX + 154, panelY + 423,
+                66, 22, "APPLY", true, inside(mouseX, mouseY,
+                        panelX + 154, panelY + 423, 66, 22), false);
         ApexEditorComponents.drawButton(g, font, panelX + panelW - 84,
                 panelY + panelH - 34, 66, 22, "DONE", true, false, true);
         ApexEditorComponents.drawText(g, font, "Changes apply live and autosave.",
@@ -109,6 +124,19 @@ public final class ApexNeonHudStyleScreen extends Screen {
         if (event.button() != GLFW.GLFW_MOUSE_BUTTON_LEFT) return super.mouseClicked(event, doubleClick);
         double mx = event.x(), my = event.y();
         int x = panelX + 18, w = panelW - 36;
+        if (inside(mx, my, panelX + 154, panelY + 423, 66, 22)) {
+            String value = accentHex.getValue().trim().replace("#", "").replace("0x", "").replace("0X", "");
+            try {
+                if (value.length() != 6) throw new NumberFormatException("Expected six hexadecimal digits");
+                VisualSettings.accentColor = 0xFF000000 | Integer.parseInt(value, 16);
+                ClientConfig.save();
+                accentHex.setValue(String.format(java.util.Locale.ROOT, "#%06X",
+                        VisualSettings.accentColor & 0x00FFFFFF));
+            } catch (NumberFormatException ignored) {
+                accentHex.setValue("#RRGGBB");
+            }
+            return true;
+        }
         if (inside(mx, my, panelX + panelW - 84, panelY + panelH - 34, 66, 22)) {
             onClose();
             return true;
