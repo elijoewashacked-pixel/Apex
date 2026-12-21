@@ -1,72 +1,161 @@
-# APEX Visual Client 0.9.7
+# APEX — Visual Client
 
-Apex is a **visual-first Fabric client** for Minecraft Java 1.21.11, with an optional crystal-removal prediction feature for supported PvP servers.
+**Current version: 0.11.0**  
+Minecraft **1.21.11** · Fabric · Java **21**
 
-The project focuses on interface design, HUD personalization, material themes, first-person presentation, and practical client-side performance controls. The crystal optimizer is narrowly scoped to local entity cleanup after a successful hit; it does not automate aiming, clicking, or attacks.
+Apex is a visual-first Fabric client with customizable HUDs, first-person presentation, camera tools, and client-side quality-of-life features. Its interface and render-facing features are designed to use Minecraft's GUI/rendering APIs rather than relying on a single custom shader backend.
 
-## Current visual systems
+Some features, such as the Crystal Optimizer, interact with local client prediction. The server remains authoritative, and compatible servers can opt out of that feature.
 
-- **Selectable navigation layouts:** switch between a horizontal Studio tab bar and the six-section GTA-style radial wheel from Motion settings. The radial wheel has click-locked selection, independent hover feedback, cached item icons and geometry; both layouts use the same HUD/theme/viewmodel/performance pages.
-- **Material presets:** Satin Acrylic, Frosted Glass, Translucent Glass, Neumorphism, Skeuomorphic, Flat, Material, Clay, Aurora, and Holographic treatments, with independent accent and secondary color palettes. All APEX material surfaces use backend-neutral GUI drawing; none require custom framebuffer sampling or APEX fragment shaders.
-- **Self cosmetic aura:** optional, depth-tested dual rings and orbit sparks around the local player only; disabled by default.
-- **HUD editor:** toggle the HUD, remove its background entirely, enable animated two-color transitions, configure fade in/out, show FPS, coordinates, network ping, world time, and biome, and adjust scale and full-screen position with sliders or a live drag-and-drop preview with edge/center snapping. During editing, enabled widgets appear at their actual game positions and the selected disabled widget gets a dim editor-only preview. The HUD clamps its scaled bounds to the screen, and its settings list scrolls on shorter displays. The editor has separate **PvP HUD** and **Quality of Life** sections. PvP widgets include left/right CPS, press-reactive WASD/mouse/modifier keystrokes, and an attack-cooldown meter; QoL widgets include direction and per-piece armor durability alongside FPS, coordinates, ping, world time, and biome. CPS click flashes and pressed-key colors use each widget's theme/custom color and its dynamic-color toggle. Widgets remain independently draggable, resizable, recolorable, and saved in presets. The dedicated editor hides vanilla HUD overlays while retaining Apex's draggable telemetry elements, then restores the previous Hide GUI state on exit.
+## Install
 
-- **Clean HUD edges:** no shared border is drawn around every HUD element. Neon glow remains available for text, while purpose-built widgets such as keystrokes keep their own individual keycap styling.
-- **Frosted HUD overlays:** each telemetry widget can use its own translucent overlay with a soft top sheen, bright upper rim, faint lower rim, and theme-colored side accent. The widget's individual background-opacity control drives the effect; no legacy active-module list is imported.
+### Required
 
-- **Cinematic hold zoom:** the C-key zoom uses a two-stage interpolation model inspired by Zoomify: client ticks advance previous/current transition states, and Minecraft's render-tick progress interpolates between them for each rendered FOV frame. Quintic smootherstep easing and logarithmic magnification interpolation preserve a soft, proportional zoom. Zoom-in and zoom-out have separate tuned durations; the standard Minecraft FOV pipeline keeps the effect renderer-independent.
-- **Custom crosshair:** optional vanilla-crosshair replacement with dot, plus, ring, and square styles; size, gap, stroke thickness, opacity, and theme accent color are adjustable. It is disabled by default.
-- **Crystal Optimizer Studio:** optional client-side crystal cleanup prediction based on Marlow's Crystal Optimizer. After a hit that passes the attack-damage and world-border checks, the crystal is hidden locally so the next placement is not blocked while waiting for the server's removal update. Server block-sequence acknowledgements release the local tombstone early; a 30-client-tick timeout is the fallback. Compatible servers can opt Apex out for the connection, and Apex acknowledges the opt-out. The optional Keep Broken Crystal Visible setting leaves the entity rendered while still allowing local targeting/placement cleanup. No auto-aim, auto-clicking, or automated attacks are added. See [third-party notices](THIRD_PARTY_NOTICES.md) and the included MIT license.
-- **Live viewmodel studio:** the viewmodel page retains a larger, clipped 3D player-skin portrait that cannot overlap its controls and adds an **EDIT LIVE** action. The dedicated transparent editor overlays the actual first-person world render, temporarily suppresses the Apex telemetry HUD and crosshair, and exposes separate main-hand and off-hand X/Y/Z, rotation, and scale controls plus shared swing intensity. Adjustments apply live and are saved on slider release or when the editor closes. The editor temporarily sets Hide GUI off so GameRenderer continues drawing the first-person hand/item, while a Gui render mixin hides the 2D vanilla HUD only. The player's previous Hide GUI state is restored when the editor closes.
-- **Shield re-use response:** shortens Minecraft's four-tick right-click re-use delay to one tick only when a shield has actually started being used. Ordinary block placement and other item interactions retain vanilla timing; the server-side shield-disable cooldown and food-use duration are unchanged.
-- **Motion & UI controls:** animation speed, reduced-motion mode, interface animation toggle, swing intensity, menu background blur, shared UI surface opacity, corner roundness, and a Lightweight UI mode that skips decorative shadows and reduces selected animation work.
-- **Performance studio:** detects optional optimization mods already loaded in the instance, including VulkanMod, displays a 30-second in-world FPS history plus current/average/low FPS and derived frame-time readings, and provides editable render-distance, simulation-distance, entity-distance, FPS-cap, VSync, cloud-quality, particle-density, entity-shadow, and ambient-occlusion settings. The controls scroll inside their own panel, and unchanged control widgets are cached rather than rebuilt every frame.
-- **Third-person Freelook:** hold a configurable key (Left Alt by default) to orbit the camera without changing the player's body direction. Toggle the feature and rebind the key from Right Shift → Motion & UI; the key choice is saved in `config/apex-visuals.json`.
-- **Armor HUD:** editable equipment row for helmet, chestplate, leggings, and boots. Open **HUD → EDIT ARMOR HUD** to drag it anywhere, set X/Y, scale, slot spacing, durability bars, slot backgrounds, and background opacity. Settings persist in `config/apex-visuals.json`. The live editor also includes quick switches for the full APEX HUD and armor HUD, so visibility can be changed without leaving the editor.
-- **Vulkan-friendly GUI:** APEX's GUI surfaces no longer depend on the removed custom Liquid Glass shader pipeline. This avoids that renderer compatibility path altogether; it does not claim to modify or optimize VulkanMod itself.
-- **Connection (experimental):** an opt-in, read-only Sodium/VulkanMod detector in the Performance page. It reports which mods and versions are loaded. This first milestone does not bridge renderer backends or claim Vulkan+Sodium rendering; the switch can be left OFF with no diagnostics running.
-- **Adaptive render distance:** optional controller which slowly adjusts vanilla render distance toward a target FPS using a minimum/maximum range and cooldown. Disabled by default.
-- **One-click profiles:** Competitive, Balanced, and Visuals profiles adjust vanilla graphics options including render/simulation distance, entity distance, FPS cap, VSync, clouds, particles, shadows, and ambient occlusion. Competitive also disables menu blur, UI animation, and the cosmetic aura to reduce extra render work. They are starting points, not guaranteed FPS results; actual gains depend on hardware, drivers, shaders, resource packs, and the rest of the mod set.
-- **Persistent preferences:** Apex visuals save to `config/apex-visuals.json`; three reusable visual presets are stored under `config/apex-presets/`; vanilla graphics options save to Minecraft's `options.txt`.
+- Minecraft Java Edition **1.21.11**
+- Java **21**
+- Fabric Loader **0.20.1**
+- Fabric API **0.141.7+1.21.11**
 
-The former shader-backed Liquid Glass renderer and its fragment shaders have been removed. Satin Acrylic and the other translucent surfaces use Minecraft GUI primitives; Minecraft's own menu blur remains optional. The optional self aura draws two depth-tested cosmetic rings and orbit sparks around only the local player.
+### Install the client
 
-## Open the studio
+1. Install Fabric for Minecraft 1.21.11 and launch it once.
+2. Download the **Apex Client 0.11.0** JAR from the repository's successful GitHub Actions build artifact, or build it yourself using the instructions below.
+3. Open the Minecraft mods folder:
+   - Press `Win + R`
+   - Enter `%appdata%\\.minecraft\\mods`
+   - Press Enter.
+4. Put the Apex JAR in the `mods` folder.
+5. Make sure Fabric API for 1.21.11 is also in `mods`.
+6. Launch Minecraft using the Fabric 1.21.11 profile.
 
-Press **Right Shift** in-game.
+Remove older Apex JARs from the folder before installing a newer build. Do not put the source ZIP or test reports in the mods folder.
 
-## Build
+## Open the Apex menu
 
-Requirements: Java 21 and Gradle 9.9.3.
+Press **Right Shift** in-game to open or close the Apex menu.
+
+## Main features
+
+### HUD and interface
+
+- Configurable HUD elements, including FPS, coordinates, ping, world time, biome, CPS, and input/keystroke indicators.
+- HUD elements can be independently positioned and scaled; supported widgets have individual colors, opacity, background, and dynamic-color settings.
+- Armor HUD for equipment and selected inventory items, with durability indicators and editable layout.
+- Scoreboard HUD positioning and scale controls.
+- Food preview based on the food component of the item currently held.
+- Saturation is drawn as a thin outline around the food icons. It does not tint or cover the middle of the food bar. The saturation/food preview color is configurable.
+- Custom crosshair options and an editable first-person viewmodel for main hand and off hand.
+- Material, color, spacing, and motion settings are configurable through the Apex interface.
+- Custom text HUD modules can be created from supported text templates.
+
+HUD configuration and other client settings are saved in `config/apex-visuals.json`. Reusable visual profiles are stored in `config/apex-presets/`.
+
+### Snaplook and Freelook
+
+These are separate camera modes and are designed not to override each other.
+
+| Feature | Default key | Behaviour |
+|---|---|---|
+| **Snaplook** | Right Alt | Temporarily switches to third-person while normal mouse movement can still turn the player's head/body. Releasing the key restores the previous perspective. |
+| **Freelook** | Left Alt | Detaches camera yaw and pitch from the player's body rotation, letting the camera look around without turning the character. |
+
+Both modes can be enabled or disabled and their keys can be changed in Apex settings. Snaplook waits while Freelook is active; Freelook does not start while Snaplook is active. Cinematic camera playback also takes priority over these manual camera modes.
+
+### Zoom and cinematic camera
+
+- Hold **C** for smooth zoom.
+- Zoom strength, smoothing, and zoom sensitivity are configurable.
+- Cinematic camera tools can record and play back camera-angle paths.
+- Optional camera smoothing and FOV treatment are available.
+
+### Fullbright
+
+- Press **G** to toggle Apex Fullbright.
+- It is a client-side lightmap override, not a potion effect.
+- It does not change the saved gamma setting or modify server state.
+
+### Crystal Optimizer
+
+- Optional client-side crystal-removal prediction.
+- After a qualifying crystal hit, Apex can hide the crystal locally while the server's removal update is pending, reducing the chance that the client treats that crystal as still occupying the placement area.
+- Server acknowledgement releases the local prediction early; a short client-side timeout is the fallback.
+- Compatible servers can opt out, and Apex acknowledges that opt-out.
+- The optimizer does not add auto-aim, auto-clicking, or automated attacks.
+- The feature can be disabled in Apex settings.
+
+The Crystal Optimizer implementation is adapted from Marlow's Crystal Optimizer under the MIT License. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the included license at `src/main/resources/assets/apex/licenses/Marlows-Crystal-Optimizer-MIT.txt`.
+
+### Cosmetic aura and swing presentation
+
+- Optional local-player cosmetic aura effects.
+- Swing intensity and related first-person presentation settings are configurable.
+- The aura is a visual effect around the local player; it does not target other players.
+
+### Performance and renderer notes
+
+- Performance controls expose Minecraft graphics options such as render distance, simulation distance, entity distance, FPS cap, VSync, clouds, particles, shadows, and ambient occlusion.
+- Apex can detect selected optimization mods already loaded in the instance.
+- Optional adaptive render distance can adjust the vanilla render-distance setting toward a configured FPS target.
+- The GUI uses Minecraft GUI primitives rather than the removed Apex custom fragment-shader glass pipeline. This avoids depending on that custom shader path, but does not guarantee compatibility with every third-party renderer or mod combination.
+
+Actual FPS gains depend on hardware, drivers, shaders, resource packs, and other installed mods. Renderer compatibility and performance should be tested in the user's actual modpack before treating a build as release-certified.
+
+### Screenshots and Flashback
+
+- Press **F6** to capture a screenshot, save it in Minecraft's `screenshots` folder, and attempt to copy the image to the desktop clipboard.
+- **F7** starts or finishes a Flashback recording.
+- **F8** pauses or resumes a Flashback recording.
+- Flashback support is optional. Install a compatible Flashback build separately; Apex does not bundle Flashback. The F7/F8 integration reports unavailable when Flashback is not installed.
+
+## Default keybinds
+
+| Key | Action |
+|---|---|
+| Right Shift | Open/close Apex menu |
+| Right Alt | Hold Snaplook |
+| Left Alt | Hold Freelook |
+| C | Hold to zoom |
+| G | Toggle Fullbright |
+| F6 | Capture screenshot and copy image |
+| F7 | Start/finish Flashback recording (Flashback required) |
+| F8 | Pause/resume Flashback recording (Flashback required) |
+
+Keys can be changed from Apex settings where supported, or from Minecraft's Controls menu for registered key mappings.
+
+## Build from source
+
+### Requirements
+
+- Java 21
+- Gradle 9.9.3
+
+From the repository root:
 
 ```bash
-gradle clean build --no-daemon
+gradle clean build --no-daemon --stacktrace
 ```
 
-The runtime JAR is produced under `build/libs/`. GitHub Actions also uploads the runtime JAR as an artifact.
+The remapped runtime JAR is produced under `build/libs/`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex Client 0.11.0** when the build succeeds.
 
 ## Compatibility
 
-- Minecraft: 1.21.11
-- VulkanMod: use VulkanMod without Sodium; Sodium's Fabric metadata rejects VulkanMod before APEX loads. APEX does not bundle or patch either renderer.
-- Fabric Loader / Fabric API: versions pinned in `gradle.properties`
-- Java: 21
+| Component | Version |
+|---|---|
+| Minecraft | 1.21.11 |
+| Fabric Loader | 0.20.1 |
+| Fabric API | 0.141.7+1.21.11 |
+| Java | 21 |
 
-## Design references
+Apex is a client-side Fabric mod. Optional integrations such as Flashback are not bundled. VulkanMod and other renderer combinations should be tested with the exact versions used by the player; Apex does not bundle, patch, or replace those renderers.
 
-The interface takes UX inspiration from open-source Minecraft projects such as [NexUI](https://github.com/bitzzdev/NexUI) and [Huddable](https://github.com/Toakan-Network/Huddable): design studios, theme systems, draggable HUD placement, and snap guides. The performance work is informed by the general rendering-efficiency goals of [ImmediatelyFast](https://github.com/RaphiMC/ImmediatelyFast). These are references for ideas only; Apex does not copy their source code or bundle their implementations.
+## 0.11.0 update notes
 
-## Design notes
+This version's documented feature set includes the separate Snaplook and Freelook camera behaviours, configurable Freelook/Snaplook controls, persistent client-side Fullbright, the current smooth zoom/cinematic camera tools, HUD and armor customization, food/saturation outlines with configurable color, Crystal Optimizer controls and server opt-out handling, and screenshot/optional Flashback integration.
 
-- No bottom-right floating action button is included.
-- The HUD defaults to text-only with no background.
-- The radial selector is a navigation interface for visual settings, not a gameplay inventory.
-- Apex does not bundle unrelated optimizer mods; it includes the adapted Marlow crystal-cleanup implementation under its MIT license.
-- In-game rendering, the first-person mixin, and actual performance gains still need manual testing in a Minecraft instance before release.
+## Development and release notes
 
+A successful compile or CI build confirms that the source builds in that environment; it does not replace in-game testing. Before calling a build release-ready, test menu navigation, HUD rendering, camera modes, zoom, first-person rendering, Fullbright, the food/saturation overlay, Crystal Optimizer behaviour on supported servers, and the graphics APIs/mod combinations in the intended modpack.
 
-## Third-person Freelook and Fullbright
+### Documentation rule
 
-- **Third-person Freelook** holds an independent camera yaw and pitch while the player entity keeps its actual facing direction. The independent angles are supplied during vanilla camera setup so the third-person camera orbits around the player rather than rotating in place.
-- **Fullbright** is an APEX-owned client-side lightmap override. While enabled, the world lightmap receives a white ambient contribution. It does not grant a potion effect, modify the server, overwrite the user's saved gamma setting, or turn off when chat and other screens open.
-- Both features are client-side and can be disabled in APEX settings. Fullbright also has a default G keybind that can be changed in Minecraft's Controls menu.
+The README is part of each Apex update. For every future feature addition, behaviour change, or bug fix, update this file in the same change set with the new version, a concise update note, affected controls/settings, and any compatibility or installation changes. Keep the documentation aligned with what the code actually implements.
