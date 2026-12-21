@@ -28,6 +28,8 @@ public final class ApexFreelook {
     private static CameraType originalCameraType;
     private static Entity owner;
     private static Level ownerLevel;
+    private static Entity returnOwner;
+    private static Level returnLevel;
 
     private static float cameraYaw;
     private static float cameraPitch;
@@ -61,6 +63,7 @@ public final class ApexFreelook {
      */
     public static void tick(Minecraft client) {
         if (client == null) return;
+        if (active) beginRenderInterpolation();
 
         if (client.player == null || client.level == null) {
             stop(client, true, false);
@@ -144,6 +147,8 @@ public final class ApexFreelook {
 
         owner = player;
         ownerLevel = client.level;
+        returnOwner = null;
+        returnLevel = null;
         originalCameraType = client.options.getCameraType();
 
         cameraYaw = player.getYRot();
@@ -199,7 +204,9 @@ public final class ApexFreelook {
         return client.player != null
                 && entity == client.player
                 && client.getCameraEntity() == entity
-                && (active ? entity == owner : true);
+                && (active
+                    ? entity == owner && client.level == ownerLevel
+                    : entity == returnOwner && client.level == returnLevel);
     }
 
     private static void stop(Minecraft client, boolean restorePerspective, boolean allowReturn) {
@@ -221,6 +228,8 @@ public final class ApexFreelook {
                 && client.level != null && owner.isAlive() && !owner.isSpectator()) {
             int smoothing = Math.max(0, Math.min(2, VisualSettings.freelookReturnSmoothing));
             if (smoothing > 0) {
+                returnOwner = owner;
+                returnLevel = client.level;
                 returnStartYaw = cameraYaw;
                 returnStartPitch = cameraPitch;
                 returnTargetYaw = owner.getYRot();
@@ -228,7 +237,13 @@ public final class ApexFreelook {
                 returnStartNanos = System.nanoTime();
                 returnDurationNanos = smoothing == 1 ? FAST_RETURN_NANOS : SMOOTH_RETURN_NANOS;
                 returning = true;
+            } else {
+                returnOwner = null;
+                returnLevel = null;
             }
+        } else {
+            returnOwner = null;
+            returnLevel = null;
         }
 
         owner = null;
@@ -239,8 +254,11 @@ public final class ApexFreelook {
     private static void updateReturn(Minecraft client) {
         if (!returning) return;
         if (client == null || client.player == null || client.level == null
+                || client.player != returnOwner || client.level != returnLevel
                 || client.getCameraEntity() != client.player) {
             returning = false;
+            returnOwner = null;
+            returnLevel = null;
             return;
         }
 
@@ -249,6 +267,8 @@ public final class ApexFreelook {
         returnTargetPitch = client.player.getXRot();
         if (System.nanoTime() - returnStartNanos >= returnDurationNanos) {
             returning = false;
+            returnOwner = null;
+            returnLevel = null;
         }
     }
 
