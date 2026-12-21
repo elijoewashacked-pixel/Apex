@@ -399,6 +399,10 @@ public final class ApexClientScreen extends Screen {
                 ApexEditorComponents.drawRounded(g, x + 8, itemY + 9,
                         x + 11, itemY + itemH - 9, 2,
                         withAlpha(VisualSettings.accentColor, 245));
+                g.fillGradient(x + 18, itemY + itemH - 3,
+                        x + w - 18, itemY + itemH - 2,
+                        withAlpha(VisualSettings.accentColor, 150),
+                        withAlpha(VisualSettings.secondaryColor, 190));
             }
             g.pose().pushMatrix();
             g.pose().translate(x + 19, itemY + 18);
