@@ -1464,12 +1464,23 @@ public final class ApexClientScreen extends Screen {
         return super.mouseReleased(event);
     }
 
-    private static void updateDraggedSlider(Control control, double mouseX) {
+    private void updateDraggedSlider(Control control, double mouseX) {
         int trackX = control.x() + 147;
         int trackW = Math.max(16, control.w() - 194);
         double amount = Math.max(0.0, Math.min(1.0, (mouseX - trackX) / trackW));
         double value = control.min() + (control.max() - control.min()) * amount;
         control.slider().accept(value);
+
+        // Replace the immutable row snapshot so the thumb/value follows the pointer
+        // immediately rather than waiting for mouse release and a full rebuild.
+        int index = controls.indexOf(control);
+        if (index >= 0) {
+            Control updated = new Control(control.x(), control.y(), control.w(), control.h(),
+                    control.label(), formatSliderValue(value), value,
+                    control.min(), control.max(), control.slider(), control.action());
+            controls.set(index, updated);
+            draggingControl = updated;
+        }
     }
 
     private boolean clickPerformanceProfile(double mouseX, double mouseY) {
