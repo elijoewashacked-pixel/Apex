@@ -61,6 +61,15 @@ public final class VisualSettings {
 
     public static boolean animationsEnabled = true;
     public static boolean reducedMotion = false;
+
+    // Freelook is entirely client-side. Existing feature keybinds are not changed.
+    public static boolean freelookEnabled = true;
+    public static boolean freelookToggleMode = false;
+    public static float freelookSensitivity = 1.0f;
+    public static boolean freelookInvertY = false;
+    /** 0 = off, 1 = fast, 2 = smooth. */
+    public static int freelookReturnSmoothing = 2;
+    public static boolean freelookStayThirdPerson = false;
     public static boolean glassBlur = true;
     /** 0 = no blur, 100 = maximum vanilla menu background blur. */
     public static int glassBlurStrength = 50;
@@ -129,6 +138,8 @@ public final class VisualSettings {
 
     public static void sanitize() {
         themeIndex = Math.max(0, Math.min(MATERIAL_NAMES.length - 1, themeIndex));
+        freelookSensitivity = clamp(freelookSensitivity, 0.25f, 2.0f);
+        freelookReturnSmoothing = Math.max(0, Math.min(2, freelookReturnSmoothing));
         accentColor |= 0xFF000000;
         secondaryColor |= 0xFF000000;
         hudOpacity = clamp(hudOpacity, 0.0f, 1.0f);
