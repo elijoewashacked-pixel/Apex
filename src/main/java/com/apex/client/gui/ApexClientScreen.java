@@ -285,27 +285,39 @@ public final class ApexClientScreen extends Screen {
     }
 
     private void drawDetailPanel(GuiGraphics g, int mouseX, int mouseY, long now) {
-        int right = detailX + detailW;
-        drawGlassSurface(g, detailX, detailY, right, detailY + detailH,
-                15, 0x7A07111F, 54, 24);
-        g.fill(detailX + 13, detailY + 13, detailX + 15, detailY + 43,
-                withAlpha(VisualSettings.accentColor, 220));
+        ApexTheme theme = ApexTheme.current();
+        ApexEditorComponents.drawSurface(g, detailX, detailY,
+                detailX + detailW, detailY + detailH, theme,
+                VisualSettings.accentColor, VisualSettings.secondaryColor, false, false, false);
         Page page = PAGES[selectedPage];
-        ApexEditorComponents.drawText(g, font, page.title(), detailX + 25, detailY + 14,
-                ApexTheme.current().textPrimary(), ApexTheme.current());
-        ApexEditorComponents.drawText(g, font, page.subtitle(), detailX + 25, detailY + 29,
-                ApexTheme.current().textSecondary(), ApexTheme.current());
+        ApexEditorComponents.drawText(g, font, page.title(), detailX + 18, detailY + 13,
+                theme.textPrimary(), theme);
+        ApexEditorComponents.drawText(g, font, page.subtitle(), detailX + 18, detailY + 30,
+                theme.textSecondary(), theme);
 
-        if (selectedPage == 3) {
+        if (selectedPage == 0) {
+            drawHudEditorPreview(g, mouseX, mouseY);
+            g.enableScissor(detailX + 2, detailY + HUD_CONTROL_VIEW_TOP,
+                    detailX + detailW - 2, detailY + detailH - 9);
+            ensureControlsBuilt();
+            drawControls(g, mouseX, mouseY);
+            g.disableScissor();
+            drawHudScrollbar(g);
+        } else if (selectedPage == 1) {
+            drawViewmodelPreview(g, mouseX, mouseY, now);
+            ensureControlsBuilt();
+            drawControls(g, mouseX, mouseY);
+        } else if (selectedPage == 2) {
             drawAuraStylePreview(g, now);
             ensureControlsBuilt();
             drawControls(g, mouseX, mouseY);
-        } else if (selectedPage == 1) {
+        } else if (selectedPage == 3) {
             ensureControlsBuilt();
-            g.enableScissor(detailX + 2, detailY + 55,
-                    detailX + detailW - 2, detailY + detailH - 8);
-            drawThemeGrid(g, mouseX, mouseY, now);
-            g.disableScissor();
+            drawControls(g, mouseX, mouseY);
+            if (rebindingFreelookKey) {
+                ApexEditorComponents.drawText(g, font, "PRESS A KEY TO ASSIGN APEX FREELOOK  ·  ESC TO CANCEL",
+                        detailX + 16, detailY + detailH - 26, theme.textPrimary(), theme);
+            }
         } else if (selectedPage == 4) {
             ensureControlsBuilt();
             drawPresets(g, mouseX, mouseY);
@@ -318,18 +330,15 @@ public final class ApexClientScreen extends Screen {
             drawControls(g, mouseX, mouseY);
             g.disableScissor();
             drawPerformanceScrollbar(g);
-        } else if (selectedPage == 0) {
-            drawHudEditorPreview(g, mouseX, mouseY);
-            g.enableScissor(detailX + 2, detailY + HUD_CONTROL_VIEW_TOP,
-                    detailX + detailW - 2, detailY + detailH - 9);
+        } else if (selectedPage == 6) {
+            drawStylePalette(g, mouseX, mouseY);
+            int clipTop = detailY + 126;
+            int clipBottom = detailY + detailH - 9;
+            g.enableScissor(detailX + 2, clipTop, detailX + detailW - 2, clipBottom);
             ensureControlsBuilt();
             drawControls(g, mouseX, mouseY);
             g.disableScissor();
-            drawHudScrollbar(g);
-        } else {
-            if (selectedPage == 2) drawViewmodelPreview(g, mouseX, mouseY, now);
-            ensureControlsBuilt();
-            drawControls(g, mouseX, mouseY);
+            drawStyleScrollbar(g);
         }
     }
 
@@ -1006,47 +1015,7 @@ public final class ApexClientScreen extends Screen {
         return true;
     }
 
-    private void drawThemeGrid(GuiGraphics g, int mouseX, int mouseY, long now) {
-        int gap = 8;
-        int columns = 2;
-        int cardW = (detailW - 28 - gap) / columns;
-        int cardH = 47;
-        themeGridY = detailY + 64;
-        for (int i = 0; i < VisualSettings.MATERIAL_NAMES.length; i++) {
-            int col = i % columns;
-            int row = i / columns;
-            int x = detailX + 14 + col * (cardW + gap);
-            int y = themeGridY + row * (cardH + 7);
-            ApexTheme cardTheme = ApexTheme.at(i);
-            boolean active = VisualSettings.themeIndex == i;
-            boolean hovered = inside(mouseX, mouseY, x, y, cardW, cardH);
-
-            // The card uses the exact same renderer as the live theme, not a mock preview.
-            ApexEditorComponents.drawCard(g, x, y, cardW, cardH, cardTheme, hovered, active);
-            ApexEditorComponents.drawSwatch(g, x + 10, y + 11, 21, 21,
-                    themeAccent(i), cardTheme, false, hovered);
-            ApexEditorComponents.drawText(g, font, VisualSettings.MATERIAL_NAMES[i],
-                    x + 40, y + 17, cardTheme.textPrimary(), cardTheme);
-            if (active) {
-                ApexEditorComponents.drawText(g, font, "SELECTED",
-                        x + cardW - 64, y + 17, cardTheme.textPrimary(), cardTheme);
-            }
-        }
-
-        int paletteX = detailX + 14;
-        int paletteW = detailW - 28;
-        themePaletteY = themeGridY + 5 * (cardH + 7) + 7;
-        ApexEditorComponents.drawText(g, font, "ACCENT COLOR",
-                paletteX, themePaletteY, ApexTheme.current().textSecondary(), ApexTheme.current());
-        drawPaletteRow(g, mouseX, mouseY, paletteX, themePaletteY + 12,
-                paletteW, VisualSettings.accentColor);
-        ApexEditorComponents.drawText(g, font, "SECONDARY COLOR",
-                paletteX, themePaletteY + 40, ApexTheme.current().textSecondary(), ApexTheme.current());
-        drawPaletteRow(g, mouseX, mouseY, paletteX, themePaletteY + 52,
-                paletteW, VisualSettings.secondaryColor);
-    }
-
-    private void drawPaletteRow(GuiGraphics g, int mouseX, int mouseY,
+    private void drawPaletteRow(    private void drawPaletteRow(GuiGraphics g, int mouseX, int mouseY,
                                 int x, int y, int width, int selectedColor) {
         int count = PALETTE.length;
         for (int i = 0; i < count; i++) {
@@ -1426,45 +1395,7 @@ public final class ApexClientScreen extends Screen {
         return true;
     }
 
-    private boolean clickTheme(double mouseX, double mouseY) {
-        int gap = 8;
-        int cardW = (detailW - 28 - gap) / 2;
-        int cardH = 43;
-        for (int i = 0; i < VisualSettings.MATERIAL_NAMES.length; i++) {
-            int col = i % 2;
-            int row = i / 2;
-            int x = detailX + 14 + col * (cardW + gap);
-            int y = themeGridY + row * (cardH + 7);
-            if (inside(mouseX, mouseY, x, y, cardW, cardH)) {
-                VisualSettings.setTheme(i);
-                ClientConfig.save();
-                return true;
-            }
-        }
-
-        int x = detailX + 14;
-        int width = detailW - 28;
-        int paletteGap = 5;
-        int cellW = Math.max(18, (width - paletteGap * (PALETTE.length - 1)) / PALETTE.length);
-        int accentY = themePaletteY + 12;
-        int secondaryY = themePaletteY + 52;
-        for (int i = 0; i < PALETTE.length; i++) {
-            int cellX = x + i * (cellW + paletteGap);
-            if (inside(mouseX, mouseY, cellX, accentY, cellW, 22)) {
-                VisualSettings.accentColor = PALETTE[i];
-                ClientConfig.save();
-                return true;
-            }
-            if (inside(mouseX, mouseY, cellX, secondaryY, cellW, 22)) {
-                VisualSettings.secondaryColor = PALETTE[i];
-                ClientConfig.save();
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private boolean clickPreset(double mouseX, double mouseY) {
+    private boolean clickPreset(    private boolean clickPreset(double mouseX, double mouseY) {
         int x = detailX + 14;
         int y = detailY + 76;
         int w = detailW - 28;
@@ -1560,207 +1491,31 @@ public final class ApexClientScreen extends Screen {
     }
 
     private int pageAt(double mouseX, double mouseY) {
-        if (!VisualSettings.gtaInterface) {
-            int gap = studioTabGap;
-            int tabWidth = Math.max(1, (studioTabsW - gap * (PAGES.length - 1)) / PAGES.length);
-            for (int i = 0; i < PAGES.length; i++) {
-                int x = studioTabsX + i * (tabWidth + gap);
-                if (inside(mouseX, mouseY, x, studioTabsY, tabWidth, 32)) return i;
-            }
+        if (!inside(mouseX, mouseY, sidebarX, sidebarY,
+                sidebarW, PAGES.length * (SIDEBAR_ROW_HEIGHT + SIDEBAR_ROW_GAP) - SIDEBAR_ROW_GAP)) {
             return -1;
         }
-        double dx = mouseX - wheelX;
-        double dy = mouseY - wheelY;
-        double radius = Math.sqrt(dx * dx + dy * dy);
-        if (radius < INNER_RADIUS - 8 || radius > OUTER_RADIUS + 8) return -1;
-        double angle = Math.toDegrees(Math.atan2(dy, dx));
-        double shifted = (angle + 122.0 + 360.0) % 360.0;
-        int index = (int) (shifted / 60.0);
-        double angleWithinSegment = shifted - index * 60.0;
-        // Match the four-degree visual gaps between neighboring segments.
-        return index >= 0 && index < PAGES.length && angleWithinSegment <= 56.0 ? index : -1;
+        int stride = SIDEBAR_ROW_HEIGHT + SIDEBAR_ROW_GAP;
+        int index = (int) ((mouseY - sidebarY) / stride);
+        if (index < 0 || index >= PAGES.length) return -1;
+        int rowY = sidebarY + index * stride;
+        return inside(mouseX, mouseY, sidebarX, rowY, sidebarW, SIDEBAR_ROW_HEIGHT) ? index : -1;
     }
 
-    private void drawSegment(GuiGraphics g, int cx, int cy, int inner, int outer,
-                             int startAngle, int endAngle, float hover, boolean selected) {
-        int index = Math.floorMod((startAngle + 122) / 60, PAGES.length);
-        ApexEditorComponents.drawRadialSegment(g, cx, cy, SEGMENT_SPANS[index],
-                ApexTheme.current(), VisualSettings.accentColor,
-                VisualSettings.secondaryColor, hover, selected);
-    }
-
-    private static int[][][] buildSegmentSpans() {
-        int[][][] result = new int[PAGES.length][][];
-        int innerSquared = INNER_RADIUS * INNER_RADIUS;
-        int outerSquared = OUTER_RADIUS * OUTER_RADIUS;
-        for (int segment = 0; segment < PAGES.length; segment++) {
-            List<int[]> spans = new ArrayList<>();
-            int start = -122 + segment * 60;
-            int end = start + 56;
-            for (int y = -OUTER_RADIUS; y <= OUTER_RADIUS; y++) {
-                int runStart = Integer.MIN_VALUE;
-                for (int x = -OUTER_RADIUS; x <= OUTER_RADIUS; x++) {
-                    int radiusSquared = x * x + y * y;
-                    boolean inside = radiusSquared >= innerSquared && radiusSquared <= outerSquared
-                            && angleBetween(Math.toDegrees(Math.atan2(y, x)), start, end);
-                    if (inside && runStart == Integer.MIN_VALUE) runStart = x;
-                    if (!inside && runStart != Integer.MIN_VALUE) {
-                        spans.add(new int[]{runStart, y, x});
-                        runStart = Integer.MIN_VALUE;
-                    }
-                }
-                if (runStart != Integer.MIN_VALUE) {
-                    spans.add(new int[]{runStart, y, OUTER_RADIUS + 1});
-                }
-            }
-            result[segment] = spans.toArray(int[][]::new);
-        }
-        return result;
-    }
-
-    private void drawArcEdges(GuiGraphics g, int cx, int cy, int inner, int outer,
-                              int startAngle, int endAngle, int color) {
-        int index = Math.floorMod((startAngle + 122) / 60, PAGES.length);
-        for (int[] point : SEGMENT_EDGE_POINTS[index]) {
-            g.fill(cx + point[0] - 1, cy + point[1] - 1,
-                    cx + point[0] + 2, cy + point[1] + 2, color);
-        }
-    }
-
-    private static int[][][] buildSegmentEdgePoints() {
-        int[][][] result = new int[PAGES.length][][];
-        for (int segment = 0; segment < PAGES.length; segment++) {
-            List<int[]> points = new ArrayList<>();
-            int start = -122 + segment * 60;
-            int end = start + 56;
-
-            for (int radius : new int[]{OUTER_RADIUS, INNER_RADIUS}) {
-                for (int angle = start; angle <= end; angle += 2) {
-                    double radians = Math.toRadians(angle);
-                    points.add(new int[]{
-                            (int) Math.round(Math.cos(radians) * radius),
-                            (int) Math.round(Math.sin(radians) * radius)
-                    });
-                }
-            }
-
-            for (int angle : new int[]{start, end}) {
-                double radians = Math.toRadians(angle);
-                int x1 = (int) Math.round(Math.cos(radians) * INNER_RADIUS);
-                int y1 = (int) Math.round(Math.sin(radians) * INNER_RADIUS);
-                int x2 = (int) Math.round(Math.cos(radians) * OUTER_RADIUS);
-                int y2 = (int) Math.round(Math.sin(radians) * OUTER_RADIUS);
-                int steps = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1));
-                for (int step = 0; step <= steps; step++) {
-                    float t = steps == 0 ? 0.0f : (float) step / steps;
-                    points.add(new int[]{
-                            Math.round(x1 + (x2 - x1) * t),
-                            Math.round(y1 + (y2 - y1) * t)
-                    });
-                }
-            }
-            result[segment] = points.toArray(int[][]::new);
-        }
-        return result;
-    }
-
-    private static boolean angleBetween(double angle, double start, double end) {
-        double normalized = (angle + 360.0) % 360.0;
-        double s = (start + 360.0) % 360.0;
-        double e = (end + 360.0) % 360.0;
-        return s <= e ? normalized >= s && normalized <= e : normalized >= s || normalized <= e;
-    }
-
-    private static int[][] buildDiscSpans(int radius) {
-        List<int[]> spans = new ArrayList<>();
-        int radiusSquared = radius * radius;
-        for (int y = -radius; y <= radius; y += 2) {
-            int half = (int) Math.sqrt(Math.max(0, radiusSquared - y * y));
-            spans.add(new int[]{half, y});
-        }
-        return spans.toArray(int[][]::new);
-    }
-
-    private static void drawDisc(GuiGraphics g, int cx, int cy, int radius, int color) {
-        int[][] spans = radius == INNER_RADIUS - 5 ? CENTER_DISC_OUTER
-                : radius == INNER_RADIUS - 8 ? CENTER_DISC_INNER : null;
-        if (spans == null) {
-            for (int y = -radius; y <= radius; y += 2) {
-                int half = (int) Math.sqrt(Math.max(0, radius * radius - y * y));
-                g.fill(cx - half, cy + y, cx + half + 1, cy + y + 2, color);
-            }
-            return;
-        }
-        for (int[] span : spans) {
-            int half = span[0];
-            int y = span[1];
-            g.fill(cx - half, cy + y, cx + half + 1, cy + y + 2, color);
-        }
-    }
-
-    private static int[][] buildRoundCornerInsets() {
-        int[][] insets = new int[MAX_CACHED_CORNER_RADIUS + 1][];
-        for (int radius = 0; radius <= MAX_CACHED_CORNER_RADIUS; radius++) {
-            insets[radius] = new int[radius];
-            for (int row = 0; row < radius; row++) {
-                double dy = radius - row - 0.5;
-                insets[radius][row] = radius
-                        - (int) Math.floor(Math.sqrt(radius * radius - dy * dy));
-            }
-        }
-        return insets;
-    }
-
-    private static int themeAccent(int index) {
-        return switch (index) {
-            case 0 -> 0xFF8BE9FF;
-            case 1 -> 0xFFB9D9FF;
-            case 2 -> 0xFF78C9F4;
-            case 3 -> 0xFF8EA6C9;
-            case 4 -> 0xFFFFC98B;
-            case 5 -> 0xFF66D9C4;
-            case 6 -> 0xFF8CAEFF;
-            case 7 -> 0xFFFFA6C9;
-            case 8 -> 0xFFB89CFF;
-            default -> 0xFF80F0E5;
-        };
-    }
-
-    private static boolean inside(double mx, double my, int x, int y, int w, int h) {
+    private static boolean inside(    private static boolean inside(double mx, double my, int x, int y, int w, int h) {
         return mx >= x && mx <= x + w && my >= y && my <= y + h;
     }
 
     private static void drawGlassSurface(GuiGraphics g, int x1, int y1, int x2, int y2,
                                           int radius, int fill, int rimAlpha, int highlightAlpha) {
-        ApexEditorComponents.drawGlassSurface(g, x1, y1, x2, y2, radius,
-                fill, rimAlpha, highlightAlpha, VisualSettings.accentColor);
+        ApexEditorComponents.drawSurface(g, x1, y1, x2, y2,
+                ApexTheme.current(), VisualSettings.accentColor, VisualSettings.secondaryColor,
+                false, false, false);
     }
 
     private static void round(GuiGraphics g, int x1, int y1, int x2, int y2,
                               int radius, int color) {
-        if (x2 <= x1 || y2 <= y1) return;
-        int r = Math.max(0, Math.min(radius, Math.min((x2 - x1) / 2, (y2 - y1) / 2)));
-        if (r == 0) {
-            g.fill(x1, y1, x2, y2, color);
-            return;
-        }
-        g.fill(x1 + r, y1, x2 - r, y2, color);
-        g.fill(x1, y1 + r, x2, y2 - r, color);
-        int[] insets;
-        if (r <= MAX_CACHED_CORNER_RADIUS) {
-            insets = ROUND_CORNER_INSETS[r];
-        } else {
-            insets = new int[r];
-            for (int row = 0; row < r; row++) {
-                double dy = r - row - 0.5;
-                insets[row] = r - (int) Math.floor(Math.sqrt(r * r - dy * dy));
-            }
-        }
-        for (int row = 0; row < r; row++) {
-            int inset = insets[row];
-            g.fill(x1 + inset, y1 + row, x2 - inset, y1 + row + 1, color);
-            g.fill(x1 + inset, y2 - row - 1, x2 - inset, y2 - row, color);
-        }
+        ApexEditorComponents.drawRounded(g, x1, y1, x2, y2, radius, color);
     }
 
     private static int blendRgb(int from, int to, float amount) {
