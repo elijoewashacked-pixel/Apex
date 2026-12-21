@@ -112,10 +112,10 @@ public final class ApexFreecam {
         boundPlayer = client.player;
         savedPlayerInput = boundPlayer.input;
         Camera camera = client.gameRenderer.getMainCamera();
-        cameraPosition = camera.getPosition();
+        cameraPosition = camera.position();
         previousPosition = cameraPosition;
-        cameraYaw = camera.getYRot();
-        cameraPitch = camera.getXRot();
+        cameraYaw = camera.yRot();
+        cameraPitch = camera.xRot();
 
         playerMovement = false;
         active = true;
