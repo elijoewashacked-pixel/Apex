@@ -155,6 +155,11 @@ public final class ClientConfig {
             root.addProperty("snaplookKeyCode", VisualSettings.snaplookKeyCode);
             root.addProperty("freelookEnabled", VisualSettings.freelookEnabled);
             root.addProperty("freelookKeyCode", VisualSettings.freelookKeyCode);
+            root.addProperty("freelookToggleKeyCode", VisualSettings.freelookToggleKeyCode);
+            root.addProperty("freelookLimitYaw", VisualSettings.freelookLimitYaw);
+            root.addProperty("freelookYawLimit", VisualSettings.freelookYawLimit);
+            root.addProperty("freelookSmoothReturn", VisualSettings.freelookSmoothReturn);
+            root.addProperty("freelookReturnDuration", VisualSettings.freelookReturnDuration);
             root.addProperty("fullbrightEnabled", VisualSettings.fullbrightEnabled);
             root.addProperty("hudBackground", VisualSettings.hudBackground);
             root.addProperty("hudDynamicColor", VisualSettings.hudDynamicColor);
@@ -507,9 +512,20 @@ public final class ClientConfig {
             VisualSettings.snaplookKeyCode = integer(root, "snaplookKeyCode", VisualSettings.snaplookKeyCode);
             VisualSettings.freelookEnabled = bool(root, "freelookEnabled", VisualSettings.freelookEnabled);
             VisualSettings.freelookKeyCode = integer(root, "freelookKeyCode", VisualSettings.freelookKeyCode);
-            if (VisualSettings.snaplookKeyCode == VisualSettings.freelookKeyCode) {
+            VisualSettings.freelookToggleKeyCode = integer(root, "freelookToggleKeyCode",
+                    VisualSettings.freelookToggleKeyCode);
+            VisualSettings.freelookLimitYaw = bool(root, "freelookLimitYaw", VisualSettings.freelookLimitYaw);
+            VisualSettings.freelookYawLimit = decimal(root, "freelookYawLimit", VisualSettings.freelookYawLimit);
+            VisualSettings.freelookSmoothReturn = bool(root, "freelookSmoothReturn",
+                    VisualSettings.freelookSmoothReturn);
+            VisualSettings.freelookReturnDuration = decimal(root, "freelookReturnDuration",
+                    VisualSettings.freelookReturnDuration);
+            if (VisualSettings.snaplookKeyCode == VisualSettings.freelookKeyCode
+                    || VisualSettings.snaplookKeyCode == VisualSettings.freelookToggleKeyCode
+                    || VisualSettings.freelookKeyCode == VisualSettings.freelookToggleKeyCode) {
                 VisualSettings.snaplookKeyCode = 346;
                 VisualSettings.freelookKeyCode = 342;
+                VisualSettings.freelookToggleKeyCode = 345;
             }
             VisualSettings.fullbrightEnabled = bool(root, "fullbrightEnabled", VisualSettings.fullbrightEnabled);
             VisualSettings.hudBackground = bool(root, "hudBackground", VisualSettings.hudBackground);
