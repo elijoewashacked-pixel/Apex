@@ -8,7 +8,7 @@ import net.minecraft.network.chat.Component;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-/** Shared, theme-parameterized primitives for the main APEX UI and both live editors. */
+/** Shared anti-aliased Soft UI primitives for the Apex screen and live editors. */
 public final class ApexEditorComponents {
     private static final Set<String> CONTRAST_WARNED = ConcurrentHashMap.newKeySet();
 
@@ -58,7 +58,7 @@ public final class ApexEditorComponents {
         if (text != null) drawText(g, font, text.getString(), x, y, color, theme);
     }
 
-    /** Logs each theme/text pair once when worst-case backing contrast falls below WCAG AA. */
+    /** Logs each text pair once when contrast falls below the Soft UI target. */
     private static void warnIfLowContrast(String text, int foreground, ApexTheme theme) {
         int backingAlpha = theme.textBackingAlpha();
         // Frosted Glass uses a panel-wide 32% milky haze over a nearly opaque blurred snapshot;
@@ -105,22 +105,13 @@ public final class ApexEditorComponents {
         return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
     }
 
+    /** Compatibility adapter: uses the single Soft surface renderer; no glass or blur remains. */
     public static void drawGlassSurface(GuiGraphics g, int x1, int y1, int x2, int y2,
                                         int radius, int fill, int rimAlpha, int highlightAlpha,
                                         int accentColor) {
-        drawGlassSurfaceForTheme(g, x1, y1, x2, y2, radius, fill,
-                rimAlpha, highlightAlpha, accentColor, VisualSettings.themeIndex);
-    }
-
-    public static void drawGlassSurfaceForTheme(GuiGraphics g, int x1, int y1, int x2, int y2,
-                                                int radius, int fill, int rimAlpha,
-                                                int highlightAlpha, int accentColor, int themeIndex) {
-        ApexTheme theme = ApexTheme.at(themeIndex);
-        boolean selected = rimAlpha >= 74;
-        boolean hovered = !selected && rimAlpha >= 50;
-        boolean pressed = false;
+        ApexTheme theme = ApexTheme.current();
         drawSurface(g, x1, y1, x2, y2, theme, accentColor,
-                VisualSettings.secondaryColor, hovered, pressed, selected, true);
+                VisualSettings.secondaryColor, false, false, false);
     }
 
     /** All surfaces use the same raised/inset Soft Neumorphic treatment. */
@@ -310,95 +301,27 @@ public final class ApexEditorComponents {
                 hovered, false, selected, false);
     }
 
-    public static void drawRadialSegment(GuiGraphics g, int cx, int cy, int[][] spans,
-                                         int themeIndex, int accent, int secondary,
-                                         float hover, boolean selected) {
-        drawRadialSegment(g, cx, cy, spans, ApexTheme.at(themeIndex), accent, secondary, hover, selected);
-    }
-
-    public static void drawRadialSegment(GuiGraphics g, int cx, int cy, int[][] spans,
-                                         ApexTheme theme, int accent, int secondary,
-                                         float hover, boolean selected) {
-        float emphasis = selected ? 1.0f : Math.max(0.0f, Math.min(1.0f, hover));
-        int index = theme.index();
-        int previousLeft = 0, previousRight = 0, previousY = Integer.MIN_VALUE;
-        for (int[] span : spans) {
-            int x0 = cx + span[0], x1 = cx + span[2], y = cy + span[1];
-            float vertical = Math.max(0.0f, Math.min(1.0f, (span[1] + 142.0f) / 284.0f));
-            int material = blendRgb(theme.radialIdle(), theme.radialSelected(), selected ? 1.0f : 0.0f);
-            int spectral = blendRgb(accent, secondary, vertical);
-            float blend = switch (index) {
-                case 5 -> 0.0f;
-                case 8 -> 0.08f;
-                case 4, 9 -> 0.22f;
-                default -> selected ? 0.44f : 0.12f;
-            };
-            int color = blendRgb(material, spectral, blend);
-            if (hover > 0.01f && !selected) color = blendRgb(color, theme.hoverFill(), 0.26f * hover);
-            if (index == 3) {
-                g.fill(x0, y, x1, y + 1, withAlpha(color, selected ? 246 : 212));
-                g.fill(x0 + 2, y, x1 - 2, y + 1,
-                        withAlpha(blendRgb(color, 0xFFFFFFFF, 0.10f), selected ? 205 : 160));
-                if (selected) g.fill(x0 + 4, y + 1, x1 - 4, y + 2, withAlpha(theme.innerShadowColor(), 70));
-            } else if (index == 4) {
-                g.fill(x0, y, x1, y + 1, withAlpha(color, selected ? 248 : 224));
-                if ((span[1] % 6) == 0) g.fill(x0 + 3, y, x1 - 3, y + 1, withAlpha(theme.specularColor(), 44));
-            } else if (index == 6) {
-                g.fill(x0, y, x1, y + 1, withAlpha(color, selected ? 246 : 218));
-                if (selected) g.fill(x0 + 5, y, x1 - 5, y + 1, withAlpha(accent, 68));
-            } else {
-                g.fill(x0, y, x1, y + 1, withAlpha(color, selected ? 232 : Math.round(145 + hover * 48)));
-            }
-            // Soft fractional edge pixels reduce the scanline staircase.
-            if (previousY != Integer.MIN_VALUE && y == previousY + 1) {
-                if (x0 != previousLeft) {
-                    int edgeX = Math.min(x0, previousLeft);
-                    g.fill(edgeX, y, edgeX + 1, y + 1, withAlpha(color, 118));
-                }
-                if (x1 != previousRight) {
-                    int edgeX = Math.max(x1, previousRight) - 1;
-                    g.fill(edgeX, y, edgeX + 1, y + 1, withAlpha(color, 118));
-                }
-            }
-            previousLeft = x0;
-            previousRight = x1;
-            previousY = y;
-        }
-    }
-
-    public static void drawSwatch(GuiGraphics g, int x, int y, int w, int h,
+    public static void drawSwatch(    public static void drawSwatch(GuiGraphics g, int x, int y, int w, int h,
                                   int color, boolean selected, boolean hovered) {
         drawSwatch(g, x, y, w, h, color, ApexTheme.current(), selected, hovered);
     }
 
     public static void drawSwatch(GuiGraphics g, int x, int y, int w, int h,
                                   int color, ApexTheme theme, boolean selected, boolean hovered) {
-        int index = theme.index();
-        int outline = selected ? (theme.needsLightTextOutline() ? 0xFF26384A : theme.textPrimary())
-                : theme.borderColor();
-        int outlineAlpha = selected ? 245 : hovered ? 175 : Math.max(45, theme.borderWidth() * 75);
-        int radius = index == 5 ? 1 : Math.min(theme.cornerRadius(), index == 7 ? 8 : 5);
-        if (index == 3) {
-            drawRounded(g, x + 2, y + 3, x + w + 2, y + h + 3, radius,
-                    withAlpha(theme.outerShadowColor(), theme.outerShadowAlpha()));
-            drawRounded(g, x - 1, y - 1, x + w - 1, y + h - 1, radius,
-                    withAlpha(theme.specularColor(), theme.specularAlpha() / 2));
-        }
+        int radius = Math.min(ApexTheme.current().cornerRadius(), Math.min(w, h) / 2);
         if (selected || hovered) {
             drawRounded(g, x - ApexUiMetrics.SWATCH_SELECTION_PAD,
                     y - ApexUiMetrics.SWATCH_SELECTION_PAD,
                     x + w + ApexUiMetrics.SWATCH_SELECTION_PAD,
-                    y + h + ApexUiMetrics.SWATCH_SELECTION_PAD, radius + 2,
-                    withAlpha(outline, outlineAlpha));
+                    y + h + ApexUiMetrics.SWATCH_SELECTION_PAD,
+                    Math.min(radius + 2, Math.min(w, h) / 2 + ApexUiMetrics.SWATCH_SELECTION_PAD),
+                    withAlpha(VisualSettings.accentColor, selected ? 220 : 92));
         }
         drawRounded(g, x, y, x + w, y + h, radius, color);
-        if (index == 4) {
-            drawRounded(g, x + 1, y + 1, x + w - 1, y + 2, 1, 0xBFFFFFFF);
-        }
         if (selected) {
-            int check = theme.needsLightTextOutline() ? 0xFF203246 : 0xFFFFFFFF;
+            int mark = theme.textOnAccent();
             drawRounded(g, x + w / 2 - 3, y + h / 2 - 1,
-                    x + w / 2 + 3, y + h / 2 + 2, 1, check);
+                    x + w / 2 + 3, y + h / 2 + 2, 1, mark);
         }
     }
 
@@ -416,17 +339,7 @@ public final class ApexEditorComponents {
         drawRounded(g, x - 1, thumbY, x + 3, thumbY + thumbHeight, 2, theme.sliderFill());
     }
 
-    /** Legacy name retained for editor callers; it draws a normal Soft surface with no blur. */
-    public static void drawFrostedOverlay(GuiGraphics g, int x1, int y1, int x2, int y2,
-                                          float opacity, int accentColor) {
-        float amount = Math.max(0.0f, Math.min(1.0f, opacity));
-        if (x2 <= x1 || y2 <= y1 || amount <= 0.001f) return;
-        int alpha = Math.round(255.0f * amount);
-        int color = withAlpha(ApexTheme.current().surfaceColor(), alpha);
-        drawRounded(g, x1, y1, x2, y2, ApexTheme.current().cornerRadius(), color);
-    }
-
-    private static void drawSoftShadow(GuiGraphics g, int x1, int y1, int x2, int y2,
+    private static void drawSoftShadow(    private static void drawSoftShadow(GuiGraphics g, int x1, int y1, int x2, int y2,
                                         int radius, int color, int alpha, int spread) {
         drawSoftShadow(g, x1, y1, x2, y2, radius, color, alpha, spread, 1, 2);
     }
