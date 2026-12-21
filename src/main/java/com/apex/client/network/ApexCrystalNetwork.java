@@ -1,4 +1,6 @@
-package com.apex.client;
+package com.apex.client.network;
+
+import com.apex.client.ApexCrystalOptimizer;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientConfigurationConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -18,12 +20,12 @@ public final class ApexCrystalNetwork {
     private ApexCrystalNetwork() {}
 
     public static void register() {
-        PayloadTypeRegistry.clientboundConfiguration().register(OptOutPayload.TYPE, OptOutPayload.STREAM_CODEC);
-        PayloadTypeRegistry.clientboundPlay().register(OptOutPayload.TYPE, OptOutPayload.STREAM_CODEC);
-        PayloadTypeRegistry.clientboundPlay().register(ChallengePayload.TYPE, ChallengePayload.STREAM_CODEC);
-        PayloadTypeRegistry.serverboundPlay().register(OptOutAckPayload.TYPE, OptOutAckPayload.STREAM_CODEC);
-        PayloadTypeRegistry.serverboundPlay().register(VersionPayload.TYPE, VersionPayload.STREAM_CODEC);
-        PayloadTypeRegistry.serverboundPlay().register(ChallengeResponsePayload.TYPE, ChallengeResponsePayload.STREAM_CODEC);
+        PayloadTypeRegistry.configurationS2C().register(OptOutPayload.TYPE, OptOutPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(OptOutPayload.TYPE, OptOutPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playS2C().register(ChallengePayload.TYPE, ChallengePayload.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(OptOutAckPayload.TYPE, OptOutAckPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(VersionPayload.TYPE, VersionPayload.STREAM_CODEC);
+        PayloadTypeRegistry.playC2S().register(ChallengeResponsePayload.TYPE, ChallengeResponsePayload.STREAM_CODEC);
 
         ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
             ApexCrystalOptimizer.onDisconnect();
