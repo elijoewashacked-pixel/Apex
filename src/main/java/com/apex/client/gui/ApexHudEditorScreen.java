@@ -246,10 +246,11 @@ public final class ApexHudEditorScreen extends Screen {
         drawQuickToggle(g, armorHudRect(), "ARMOR", VisualSettings.armorHudEnabled);
         Rect moduleBrowser = moduleBrowserRect();
         ApexEditorComponents.drawPill(g, font, moduleBrowser.x(), moduleBrowser.y(),
-                moduleBrowser.w(), moduleBrowser.h(), "ALL MODULES  ·  " + (HudElementId.values().length - 5),
+                moduleBrowser.w(), moduleBrowser.h(),
+                browsingModules && panelW < 560 ? "MODULES" : "ALL MODULES  ·  " + (HudElementId.values().length - 5),
                 browsingModules, VisualSettings.accentColor);
         ApexEditorComponents.drawText(g, font, browsingModules
-                        ? "Choose any HUD element from the complete list."
+                        ? (panelW < 560 ? "Tap a card to edit." : "Choose any HUD element from the complete list.")
                         : "Drag an item to move it.  ·  TAB cycles widgets.",
                 panelX + 215, browsingModules ? browserToolbarY() + 25 : panelY + 106,
                 ApexTheme.current().textSecondary(), ApexTheme.current());
@@ -775,11 +776,13 @@ public final class ApexHudEditorScreen extends Screen {
     }
 
     private int moduleBrowserColumns() {
-        return panelW < 560 ? 2 : panelW < 850 ? 3 : 4;
+        return panelW < 360 ? 1 : panelW < 560 ? 2 : panelW < 850 ? 3 : 4;
     }
 
     private Rect browserCategoryRect(int index) {
-        int[] widths = {48, 58, 68, 52, 80};
+        int[] widths = panelW < 358
+                ? new int[]{36, 44, 54, 40, 66}
+                : new int[]{48, 58, 68, 52, 80};
         int x = panelX + 14;
         for (int i = 0; i < index; i++) x += widths[i] + 6;
         return new Rect(x, panelY + 51, widths[index], 22);
@@ -877,7 +880,12 @@ public final class ApexHudEditorScreen extends Screen {
                     active ? 0xD82A4056 : hovered ? 0xB91D2B3A : 0x85121C29,
                     active ? 78 : hovered ? 48 : 25, 16, VisualSettings.accentColor);
             drawModuleIcon(g, id, card.x() + 12, card.y() + 21, 32, currentModuleIconTint());
-            ApexEditorComponents.drawText(g, font, id.label(), card.x() + 53, card.y() + 17,
+            String moduleName = id.label();
+            int moduleNameWidth = Math.max(24, card.w() - 84);
+            if (font.width(moduleName) > moduleNameWidth) {
+                moduleName = font.plainSubstrByWidth(moduleName, moduleNameWidth);
+            }
+            ApexEditorComponents.drawText(g, font, moduleName, card.x() + 53, card.y() + 17,
                     ApexTheme.current().textPrimary(), ApexTheme.current());
             String group = isHudCategory(id) ? "HUD" : isVisualCategory(id) ? "VISUAL" : "INFO";
             ApexEditorComponents.drawText(g, font, group, card.x() + 53, card.y() + 34,
