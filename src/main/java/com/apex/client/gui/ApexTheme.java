@@ -87,7 +87,7 @@ public record ApexTheme(
     private static final ApexTheme SOFT_LIGHT = new ApexTheme(
             0xFFE6EAF2, 255, 0, 0xFFFFFFFF, 10, 0xFFD8DFEA, 0, 17,
             0xFFFFFFFF, 178, 0xFF98A5B9, 82, 0xFF9AA7BA, 82,
-            0xFF263246, 0xFF46566F, 0xFF64748B,
+            0xFF263246, 0xFF39485F, 0xFF3D4D65,
             0xFFF1F4F9, 0xFFD6DEEA, 0xFFD4DEED,
             0xFF5C83C2, 0xFFAAB5C6, 0xFFBDC8D8, 0xFF8DA6CA, 0xFFFFFFFF,
             8, 0xFFF0F3F8, 0xFFD6DEEA, 0xFF9BAAC0, 0xFF668DCB);
@@ -117,8 +117,8 @@ public record ApexTheme(
     /** Correct the two light-material secondary colors that need additional contrast. */
     @Override
     public int textMuted() {
-        if (this == SOFT_DARK) return 0xFF9AA6BC;
-        if (this == SOFT_LIGHT) return 0xFF64748B;
+        if (this == SOFT_DARK) return 0xFFADB8CA;
+        if (this == SOFT_LIGHT) return 0xFF3D4D65;
         return switch (index()) {
             case 0 -> 0xFF9A9A9A;
             case 2 -> 0xFFC1CFDC;
@@ -136,7 +136,7 @@ public record ApexTheme(
 
     /** Warning color chosen for the luminance of the active material. */
     public int textWarning() {
-        if (this == SOFT_LIGHT) return 0xFF704800;
+        if (this == SOFT_LIGHT) return 0xFF604000;
         if (this == SOFT_DARK) return 0xFFFFD58F;
         return switch (index()) {
             case 1, 3, 7 -> 0xFF704800;
