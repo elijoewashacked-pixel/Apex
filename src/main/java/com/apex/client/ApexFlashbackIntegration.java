@@ -44,7 +44,7 @@ public final class ApexFlashbackIntegration {
 
     public static String statusText() {
         return switch (state()) {
-            case NOT_INSTALLED -> "OPTIONAL · INSTALL FLASHBACK 0.39.1 FOR 1.21.11";
+            case NOT_INSTALLED -> "OPTIONAL · INSTALL FLASHBACK FOR MC 1.21.11";
             case READY -> "READY · NO ACTIVE RECORDING";
             case RECORDING -> "RECORDING · GAMEPLAY IS BEING RECORDED";
             case PAUSED -> "PAUSED · RECORDING CAN BE RESUMED";
