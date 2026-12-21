@@ -70,10 +70,12 @@ public final class ApexLayoutValidator {
                 violations.add(new Violation("TEXT_OVERFLOW", widget.name(), parentName,
                         text.bounds(), widget.bounds(), "Text box must fit its widget"));
             }
-            if (font.width(text.value()) > text.bounds().width()) {
+            int measuredWidth = text.measuredWidth() >= 0
+                    ? text.measuredWidth() : font.width(text.value());
+            if (measuredWidth > text.bounds().width()) {
                 violations.add(new Violation("TEXT_WIDTH", widget.name(), parentName,
                         text.bounds(), widget.bounds(),
-                        "Measured text width " + font.width(text.value())
+                        "Measured rendered text width " + measuredWidth
                                 + " exceeds text box width " + text.bounds().width()
                                 + ": " + text.value()));
             }
