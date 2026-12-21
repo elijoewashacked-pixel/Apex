@@ -16,6 +16,7 @@ public final class ApexZoomSettingsScreen extends Screen {
     private final Screen parent;
     private int panelX, panelY, panelW, panelH;
     private boolean draggingStrength;
+    private boolean draggingSensitivity;
     private boolean waitingForKey;
 
     public ApexZoomSettingsScreen(Screen parent) {
@@ -26,7 +27,7 @@ public final class ApexZoomSettingsScreen extends Screen {
     @Override
     protected void init() {
         panelW = Math.min(520, width - 24);
-        panelH = Math.min(340, height - 24);
+        panelH = Math.min(370, height - 24);
         panelX = (width - panelW) / 2;
         panelY = (height - panelH) / 2;
     }
@@ -60,14 +61,23 @@ public final class ApexZoomSettingsScreen extends Screen {
                 VisualSettings.accentColor, VisualSettings.zoomEnabled,
                 inside(mouseX, mouseY, sliderX, sliderY, sliderW, 42));
 
+        int sensitivityY = panelY + 220;
+        ApexEditorComponents.drawText(g, font, "LOOK SENSITIVITY AT FULL ZOOM",
+                sliderX + 2, sensitivityY - 17, theme.textSecondary(), theme);
+        ApexEditorComponents.drawSlider(g, font, "Mouse sensitivity",
+                sliderX, sensitivityY, sliderW, 42,
+                VisualSettings.zoomSensitivity, 0.10, 1.0,
+                VisualSettings.accentColor, VisualSettings.zoomEnabled,
+                inside(mouseX, mouseY, sliderX, sensitivityY, sliderW, 42));
+
         String keyLine = waitingForKey
                 ? "PRESS ANY KEY  ·  ESC TO CANCEL"
                 : "HOLD  " + ApexZoom.keyLabel() + "  TO ZOOM";
         ApexEditorComponents.drawText(g, font, keyLine,
-                panelX + 20, panelY + 226,
+                panelX + 20, panelY + 278,
                 waitingForKey ? VisualSettings.accentColor : theme.textPrimary(), theme);
-        ApexEditorComponents.drawText(g, font, "Rebind this key here or in Options  /  Controls.",
-                panelX + 20, panelY + 246, theme.textSecondary(), theme);
+        ApexEditorComponents.drawText(g, font, "Normal sensitivity returns smoothly when zoom is released.",
+                panelX + 20, panelY + 298, theme.textSecondary(), theme);
 
         int buttonY = panelY + panelH - 39;
         ApexEditorComponents.drawButton(g, font, panelX + panelW - 204, buttonY,
@@ -121,6 +131,13 @@ public final class ApexZoomSettingsScreen extends Screen {
             return true;
         }
 
+        int sensitivityY = panelY + 220;
+        if (inside(mx, my, sliderX, sensitivityY, sliderW, 42)) {
+            draggingSensitivity = true;
+            updateSensitivity(mx);
+            return true;
+        }
+
         int buttonY = panelY + panelH - 39;
         if (inside(mx, my, panelX + panelW - 204, buttonY, 92, 24)) {
             waitingForKey = !waitingForKey;
@@ -153,8 +170,12 @@ public final class ApexZoomSettingsScreen extends Screen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dx, double dy) {
-        if (draggingStrength && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && draggingStrength) {
             updateStrength(event.x());
+            return true;
+        }
+        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && draggingSensitivity) {
+            updateSensitivity(event.x());
             return true;
         }
         return super.mouseDragged(event, dx, dy);
@@ -162,8 +183,10 @@ public final class ApexZoomSettingsScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
-        if (draggingStrength && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT
+                && (draggingStrength || draggingSensitivity)) {
             draggingStrength = false;
+            draggingSensitivity = false;
             ClientConfig.save();
             return true;
         }
@@ -178,6 +201,16 @@ public final class ApexZoomSettingsScreen extends Screen {
         double amount = Math.max(0.0, Math.min(1.0, (mouseX - trackX) / trackW));
         VisualSettings.zoomStrength = Math.max(2.0f, Math.min(12.0f,
                 Math.round((float) (2.0 + amount * 10.0))));
+    }
+
+    private void updateSensitivity(double mouseX) {
+        int sliderX = panelX + 18;
+        int sliderW = panelW - 36;
+        int trackX = sliderX + ApexUiMetrics.SLIDER_TRACK_INSET;
+        int trackW = Math.max(1, sliderW - ApexUiMetrics.SLIDER_TRACK_INSET * 2);
+        double amount = Math.max(0.0, Math.min(1.0, (mouseX - trackX) / trackW));
+        VisualSettings.zoomSensitivity = Math.max(0.10f, Math.min(1.0f,
+                Math.round((float) (0.10 + amount * 0.90) * 100.0f) / 100.0f));
     }
 
     private static boolean inside(double mx, double my, int x, int y, int w, int h) {
