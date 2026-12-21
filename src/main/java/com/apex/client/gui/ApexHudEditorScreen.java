@@ -48,6 +48,7 @@ public final class ApexHudEditorScreen extends Screen {
     private boolean guiStateRestored;
     private HudElementId selected = HudElementId.FPS;
     private boolean editingArmorHud;
+    private boolean browsingModules;
     private boolean editingScoreboardHud;
     private boolean draggingArmorHud;
     private boolean draggingArmorPiece;
@@ -180,10 +181,14 @@ public final class ApexHudEditorScreen extends Screen {
 
         drawQuickToggle(g, masterHudRect(), "ALL HUDS", VisualSettings.hudEnabled);
         drawQuickToggle(g, armorHudRect(), "ARMOR", VisualSettings.armorHudEnabled);
-        ApexEditorComponents.drawText(g, font, "Drag an item to move it.", panelX + 215, panelY + 93,
-                ApexTheme.current().textSecondary(), ApexTheme.current());
-        ApexEditorComponents.drawText(g, font, "TAB cycles widgets in this section.", panelX + 215, panelY + 106,
-                ApexTheme.current().textSecondary(), ApexTheme.current());
+        Rect moduleBrowser = moduleBrowserRect();
+        ApexEditorComponents.drawPill(g, font, moduleBrowser.x(), moduleBrowser.y(),
+                moduleBrowser.w(), moduleBrowser.h(), "ALL MODULES  ·  " + HudElementId.values().length,
+                browsingModules, VisualSettings.accentColor);
+        ApexEditorComponents.drawText(g, font, browsingModules
+                        ? "Choose any HUD element from the complete list."
+                        : "Drag an item to move it.  ·  TAB cycles widgets.",
+                panelX + 215, panelY + 106, ApexTheme.current().textSecondary(), ApexTheme.current());
         g.fill(panelX + 12, panelY + 113, panelX + panelW - 12,
                 panelY + 114, ApexEditorComponents.withAlpha(ApexTheme.current().specularColor(), Math.max(12, ApexTheme.current().specularAlpha() / 5)));
 
@@ -228,6 +233,10 @@ public final class ApexHudEditorScreen extends Screen {
         }
         if (editingScoreboardHud) {
             drawScoreboardInspector(g, mouseX, mouseY);
+            return;
+        }
+        if (browsingModules) {
+            drawModuleBrowser(g, mouseX, mouseY);
             return;
         }
 
@@ -549,6 +558,37 @@ public final class ApexHudEditorScreen extends Screen {
         updateContentHeight();
     }
 
+    private Rect moduleBrowserRect() {
+        return new Rect(panelX + 215, panelY + 87, Math.max(1, panelW - 229), 21);
+    }
+
+    private void drawModuleBrowser(GuiGraphics g, int mouseX, int mouseY) {
+        HudElementId[] modules = HudElementId.values();
+        int rowHeight = 31;
+        int gap = 4;
+        int y = baseY();
+        int cardW = Math.max(1, inspectorW - 20);
+        for (int i = 0; i < modules.length; i++) {
+            HudElementId id = modules[i];
+            int cardY = y + i * (rowHeight + gap);
+            boolean active = id == selected;
+            boolean hovered = ApexEditorComponents.contains(mouseX, mouseY,
+                    inspectorX + 10, cardY, cardW, rowHeight);
+            ApexEditorComponents.drawGlassSurface(g, inspectorX + 10, cardY,
+                    inspectorX + 10 + cardW, cardY + rowHeight, 7,
+                    active ? 0xE02A4056 : hovered ? 0xC9233448 : 0x9B142131,
+                    active ? 78 : hovered ? 54 : 28, 18, VisualSettings.accentColor);
+            ApexEditorComponents.drawText(g, font, id.label(), inspectorX + 20, cardY + 6,
+                    active ? ApexTheme.current().textPrimary() : ApexTheme.current().textSecondary(),
+                    ApexTheme.current());
+            String group = id.section() == HudElementId.Section.PVP ? "PVP" : "QOL";
+            int enabledColor = VisualSettings.hudElement(id).enabled ? 0xFF6EE7A8 : 0xFF8996A5;
+            ApexEditorComponents.drawText(g, font,
+                    group + (VisualSettings.hudElement(id).enabled ? "  ·  ON" : "  ·  OFF"),
+                    inspectorX + inspectorW - 78, cardY + 6, enabledColor, ApexTheme.current());
+        }
+    }
+
     private Rect modeRect() {
         return new Rect(panelX + 183, panelY + 51, 104, 22);
     }
@@ -689,6 +729,11 @@ public final class ApexHudEditorScreen extends Screen {
     }
 
     private void updateContentHeight() {
+        if (browsingModules) {
+            int rowsHeight = HudElementId.values().length * 35;
+            contentHeight = Math.max(1, rowsHeight + 20);
+            return;
+        }
         int end = resetRect().y() + resetRect().h() + 12;
         contentHeight = Math.max(1, end - contentTop + scroll);
     }
@@ -1280,6 +1325,29 @@ public final class ApexHudEditorScreen extends Screen {
             VisualSettings.armorHudEnabled = !VisualSettings.armorHudEnabled;
             commitEdit();
             return true;
+        }
+        Rect moduleBrowser = moduleBrowserRect();
+        if (ApexEditorComponents.contains(mx, my, moduleBrowser.x(), moduleBrowser.y(),
+                moduleBrowser.w(), moduleBrowser.h())) {
+            browsingModules = !browsingModules;
+            editingArmorHud = false;
+            editingScoreboardHud = false;
+            draggingWorldElement = false;
+            draggingProperty = null;
+            scroll = 0;
+            updateContentHeight();
+            return true;
+        }
+        if (browsingModules && inPanel(mx, my) && my >= contentTop && my < viewportBottom) {
+            int index = (int) ((my - baseY()) / 35);
+            if (index >= 0 && index < HudElementId.values().length) {
+                selected = HudElementId.values()[index];
+                browsingModules = false;
+                scroll = 0;
+                updateContentHeight();
+                commitEdit();
+                return true;
+            }
         }
         Rect scoreboard = scoreboardRect();
         if (ApexEditorComponents.contains(mx, my, scoreboard.x(), scoreboard.y(),
