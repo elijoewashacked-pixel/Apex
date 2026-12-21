@@ -43,7 +43,7 @@ public final class ApexCrosshair {
         int size = Math.round(VisualSettings.crosshairSize);
         int gap = Math.round(VisualSettings.crosshairGap);
         int thickness = Math.max(1, Math.round(VisualSettings.crosshairThickness));
-        int color = VisualSettings.accentColor;
+        int color = VisualSettings.crosshairColor;
         int alpha = Math.round(VisualSettings.crosshairOpacity * 255.0f);
         switch (VisualSettings.crosshairStyle) {
             case 0 -> {
