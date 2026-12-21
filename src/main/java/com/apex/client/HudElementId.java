@@ -9,6 +9,7 @@ public enum HudElementId {
     DIRECTION("direction", "DIRECTION", 14, 114, false, Section.QUALITY_OF_LIFE),
     ARMOR_STATUS("armorStatus", "ARMOR STATUS", 14, 138, false, Section.QUALITY_OF_LIFE),
     MOUSE_TRACKER("mouseTracker", "MOUSE TRACKER", -1, -1, true, Section.QUALITY_OF_LIFE),
+    INPUT_HUD("inputHud", "INPUT HUD", 178, 44, true, Section.PVP),
     CPS("cps", "CPS", 178, 14, true, Section.PVP),
     KEYSTROKES("keystrokes", "KEYSTROKES", 178, 44, true, Section.PVP),
     LMB("lmb", "LMB INDICATOR", 178, 120, true, Section.PVP),

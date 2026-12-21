@@ -589,6 +589,7 @@ public final class ApexClientScreen extends Screen {
                 hudPreviewCanvasX + hudPreviewCanvasW - 3,
                 hudPreviewCanvasY + hudPreviewCanvasH - 5);
         for (HudElementId id : ids) {
+            if (ApexHud.isLegacyInputElement(id)) continue;
             HudElementSettings element = VisualSettings.hudElement(id);
             if (!element.enabled || rowsDrawn >= maxRows) continue;
             String value = switch (id) {
@@ -612,6 +613,7 @@ public final class ApexClientScreen extends Screen {
                 case MOUSE_TRACKER -> "MOUSE TRACKER";
                 case CPS -> "LMB  0 CPS  ·  RMB  0 CPS";
                 case KEYSTROKES -> "W  A  S  D  ·  MOUSE / SPRINT / SNEAK";
+                case INPUT_HUD -> "W A S D  ·  LMB / RMB  ·  CPS / MOUSE";
                 case LMB -> "LMB";
                 case RMB -> "RMB";
                 case ATTACK_COOLDOWN -> "ATTACK  100%";

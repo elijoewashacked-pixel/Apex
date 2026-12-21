@@ -80,6 +80,17 @@ public final class VisualSettings {
     public static int scoreboardY = 0;
     /** Keep mouse indicators independent in config while optionally combining them with keys. */
     public static boolean combineMouseButtonsWithKeystrokes = true;
+    public static boolean inputHudShowW = true;
+    public static boolean inputHudShowA = true;
+    public static boolean inputHudShowS = true;
+    public static boolean inputHudShowD = true;
+    public static boolean inputHudShowSpace = true;
+    public static boolean inputHudShowLmb = true;
+    public static boolean inputHudShowRmb = true;
+    public static boolean inputHudShowCps = true;
+    public static boolean inputHudShowMouseSensor = true;
+    public static int inputHudIdleColor = 0xFF101810;
+    public static int inputHudPressedColor = 0xFF22C55E;
     public static float mouseTrackerSensitivity = 1.0f;
     public static int keystrokesIdleColor = 0xFF4B535F;
     public static int keystrokesPressedColor = 0xFF22C55E;
@@ -314,6 +325,8 @@ public final class VisualSettings {
         themeIndex = Math.max(0, Math.min(MATERIAL_NAMES.length - 1, themeIndex));
         accentColor |= 0xFF000000;
         secondaryColor |= 0xFF000000;
+        inputHudIdleColor |= 0xFF000000;
+        inputHudPressedColor |= 0xFF000000;
         hudOpacity = clamp(hudOpacity, 0.0f, 1.0f);
         armorHudX = Math.max(-1, Math.min(10000, armorHudX));
         armorHudY = Math.max(0, Math.min(10000, armorHudY));

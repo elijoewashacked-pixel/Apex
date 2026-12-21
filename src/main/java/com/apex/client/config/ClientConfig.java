@@ -105,6 +105,17 @@ public final class ClientConfig {
             root.addProperty("scoreboardX", VisualSettings.scoreboardX);
             root.addProperty("scoreboardY", VisualSettings.scoreboardY);
             root.addProperty("combineMouseButtonsWithKeystrokes", VisualSettings.combineMouseButtonsWithKeystrokes);
+            root.addProperty("inputHudShowW", VisualSettings.inputHudShowW);
+            root.addProperty("inputHudShowA", VisualSettings.inputHudShowA);
+            root.addProperty("inputHudShowS", VisualSettings.inputHudShowS);
+            root.addProperty("inputHudShowD", VisualSettings.inputHudShowD);
+            root.addProperty("inputHudShowSpace", VisualSettings.inputHudShowSpace);
+            root.addProperty("inputHudShowLmb", VisualSettings.inputHudShowLmb);
+            root.addProperty("inputHudShowRmb", VisualSettings.inputHudShowRmb);
+            root.addProperty("inputHudShowCps", VisualSettings.inputHudShowCps);
+            root.addProperty("inputHudShowMouseSensor", VisualSettings.inputHudShowMouseSensor);
+            root.addProperty("inputHudIdleColor", VisualSettings.inputHudIdleColor);
+            root.addProperty("inputHudPressedColor", VisualSettings.inputHudPressedColor);
             root.addProperty("mouseTrackerSensitivity", VisualSettings.mouseTrackerSensitivity);
             root.addProperty("keystrokesIdleColor", VisualSettings.keystrokesIdleColor);
             root.addProperty("keystrokesPressedColor", VisualSettings.keystrokesPressedColor);
@@ -401,6 +412,17 @@ public final class ClientConfig {
             VisualSettings.scoreboardY = integer(root, "scoreboardY", VisualSettings.scoreboardY);
             VisualSettings.combineMouseButtonsWithKeystrokes = bool(root, "combineMouseButtonsWithKeystrokes",
                     VisualSettings.combineMouseButtonsWithKeystrokes);
+            VisualSettings.inputHudShowW = bool(root, "inputHudShowW", VisualSettings.inputHudShowW);
+            VisualSettings.inputHudShowA = bool(root, "inputHudShowA", VisualSettings.inputHudShowA);
+            VisualSettings.inputHudShowS = bool(root, "inputHudShowS", VisualSettings.inputHudShowS);
+            VisualSettings.inputHudShowD = bool(root, "inputHudShowD", VisualSettings.inputHudShowD);
+            VisualSettings.inputHudShowSpace = bool(root, "inputHudShowSpace", VisualSettings.inputHudShowSpace);
+            VisualSettings.inputHudShowLmb = bool(root, "inputHudShowLmb", VisualSettings.inputHudShowLmb);
+            VisualSettings.inputHudShowRmb = bool(root, "inputHudShowRmb", VisualSettings.inputHudShowRmb);
+            VisualSettings.inputHudShowCps = bool(root, "inputHudShowCps", VisualSettings.inputHudShowCps);
+            VisualSettings.inputHudShowMouseSensor = bool(root, "inputHudShowMouseSensor", VisualSettings.inputHudShowMouseSensor);
+            VisualSettings.inputHudIdleColor = integer(root, "inputHudIdleColor", VisualSettings.inputHudIdleColor);
+            VisualSettings.inputHudPressedColor = integer(root, "inputHudPressedColor", VisualSettings.inputHudPressedColor);
             VisualSettings.mouseTrackerSensitivity = decimal(root, "mouseTrackerSensitivity",
                     VisualSettings.mouseTrackerSensitivity);
             VisualSettings.keystrokesIdleColor = integer(root, "keystrokesIdleColor",

@@ -35,6 +35,14 @@ public final class ApexHudEditorScreen extends Screen {
     private static final int MAX_PANEL_HEIGHT = 660;
     private static final int SLIDER_HEIGHT = 36;
     private static final int SLIDER_STEP = 43;
+    private static final int[] INPUT_IDLE_COLORS = {
+            0xFF101810, 0xFF151B24, 0xFF202631, 0xFF303744,
+            0xFF171717, 0xFF232323, 0xFF26332C, 0xFF343434
+    };
+    private static final int[] INPUT_PRESSED_COLORS = {
+            0xFF22C55E, 0xFF16A34A, 0xFF06B6D4, 0xFF3B82F6,
+            0xFFA855F7, 0xFFF59E0B, 0xFFEF4444, 0xFFFFFFFF
+    };
     private static final int[] COLORS = {
             0xFF8BE9FF, 0xFFB9A4FF, 0xFFFFA6C9, 0xFF7EE7A9,
             0xFFFFC98B, 0xFF8CAEFF, 0xFF72E3D5, 0xFFFFFFFF
@@ -231,7 +239,7 @@ public final class ApexHudEditorScreen extends Screen {
         drawQuickToggle(g, armorHudRect(), "ARMOR", VisualSettings.armorHudEnabled);
         Rect moduleBrowser = moduleBrowserRect();
         ApexEditorComponents.drawPill(g, font, moduleBrowser.x(), moduleBrowser.y(),
-                moduleBrowser.w(), moduleBrowser.h(), "ALL MODULES  ·  " + HudElementId.values().length,
+                moduleBrowser.w(), moduleBrowser.h(), "ALL MODULES  ·  " + (HudElementId.values().length - 5),
                 browsingModules, VisualSettings.accentColor);
         ApexEditorComponents.drawText(g, font, browsingModules
                         ? "Choose any HUD element from the complete list."
@@ -286,6 +294,10 @@ public final class ApexHudEditorScreen extends Screen {
         }
         if (browsingModules) {
             drawModuleBrowser(g, mouseX, mouseY);
+            return;
+        }
+        if (selected == HudElementId.INPUT_HUD) {
+            drawInputHudInspector(g, mouseX, mouseY);
             return;
         }
 
@@ -345,6 +357,98 @@ public final class ApexHudEditorScreen extends Screen {
         ApexEditorComponents.drawPill(g, font, reset.x(), reset.y(),
                 reset.w(), reset.h(), "RESET ELEMENT", false, VisualSettings.accentColor);
         ApexEditorComponents.drawText(g, font, "Only " + selected.label() + " is modified.", reset.x() + reset.w() + 9, reset.y() + 8, ApexTheme.current().textSecondary(), ApexTheme.current());
+    }
+
+    private int inputPartsY() {
+        return baseY() + activeProperties().length * SLIDER_STEP + 10;
+    }
+    private Rect inputPartRect(int index) {
+        int colW = Math.max(1, (inspectorW - 32) / 3);
+        int row = index / 3, col = index % 3;
+        return new Rect(inspectorX + 10 + col * (colW + 6), inputPartsY() + row * 29, colW, 24);
+    }
+    private int inputIdlePaletteY() { return inputPartsY() + 3 * 29 + 19; }
+    private int inputPressedPaletteY() { return inputIdlePaletteY() + 37; }
+    private Rect inputColorCell(int index, int y) {
+        int available = Math.max(1, inspectorW - 20), startX = inspectorX + 10;
+        int left = startX + index * available / 8, right = startX + (index + 1) * available / 8;
+        return new Rect(left + 1, y, Math.max(1, right - left - 2), 20);
+    }
+    private Rect inputResetRect() {
+        return new Rect(inspectorX + 10, inputPressedPaletteY() + 29,
+                Math.min(112, Math.max(1, inspectorW - 20)), 24);
+    }
+    private static String[] inputPartLabels() {
+        return new String[]{"W KEY", "A KEY", "S KEY", "D KEY", "SPACE", "LMB", "RMB", "CPS", "MOUSE SENSOR"};
+    }
+    private boolean inputPartEnabled(int index) {
+        return switch (index) {
+            case 0 -> VisualSettings.inputHudShowW;
+            case 1 -> VisualSettings.inputHudShowA;
+            case 2 -> VisualSettings.inputHudShowS;
+            case 3 -> VisualSettings.inputHudShowD;
+            case 4 -> VisualSettings.inputHudShowSpace;
+            case 5 -> VisualSettings.inputHudShowLmb;
+            case 6 -> VisualSettings.inputHudShowRmb;
+            case 7 -> VisualSettings.inputHudShowCps;
+            case 8 -> VisualSettings.inputHudShowMouseSensor;
+            default -> false;
+        };
+    }
+    private void toggleInputPart(int index) {
+        switch (index) {
+            case 0 -> VisualSettings.inputHudShowW = !VisualSettings.inputHudShowW;
+            case 1 -> VisualSettings.inputHudShowA = !VisualSettings.inputHudShowA;
+            case 2 -> VisualSettings.inputHudShowS = !VisualSettings.inputHudShowS;
+            case 3 -> VisualSettings.inputHudShowD = !VisualSettings.inputHudShowD;
+            case 4 -> VisualSettings.inputHudShowSpace = !VisualSettings.inputHudShowSpace;
+            case 5 -> VisualSettings.inputHudShowLmb = !VisualSettings.inputHudShowLmb;
+            case 6 -> VisualSettings.inputHudShowRmb = !VisualSettings.inputHudShowRmb;
+            case 7 -> VisualSettings.inputHudShowCps = !VisualSettings.inputHudShowCps;
+            case 8 -> VisualSettings.inputHudShowMouseSensor = !VisualSettings.inputHudShowMouseSensor;
+        }
+    }
+    private void drawInputHudInspector(GuiGraphics g, int mouseX, int mouseY) {
+        for (Property property : activeProperties()) {
+            Rect rect = sliderRect(property);
+            ApexEditorComponents.drawSlider(g, font, propertyLabel(property),
+                    rect.x(), rect.y(), rect.w(), rect.h(), valueOf(property),
+                    minOf(property), maxOf(property), VisualSettings.accentColor,
+                    settings().enabled,
+                    ApexEditorComponents.contains(mouseX, mouseY, rect.x(), rect.y(), rect.w(), rect.h()));
+        }
+        ApexEditorComponents.drawText(g, font, "VISIBLE COMPONENTS", inspectorX + 10,
+                inputPartsY() - 13, ApexTheme.current().textSecondary(), ApexTheme.current());
+        String[] labels = inputPartLabels();
+        for (int i = 0; i < labels.length; i++) {
+            Rect rect = inputPartRect(i);
+            boolean enabled = inputPartEnabled(i);
+            ApexEditorComponents.drawPill(g, font, rect.x(), rect.y(), rect.w(), rect.h(),
+                    labels[i] + (enabled ? "  ON" : "  OFF"),
+                    enabled || ApexEditorComponents.contains(mouseX, mouseY, rect.x(), rect.y(), rect.w(), rect.h()),
+                    VisualSettings.accentColor);
+        }
+        ApexEditorComponents.drawText(g, font, "IDLE KEY COLOR", inspectorX + 10,
+                inputIdlePaletteY() - 13, ApexTheme.current().textSecondary(), ApexTheme.current());
+        for (int i = 0; i < 8; i++) {
+            Rect cell = inputColorCell(i, inputIdlePaletteY());
+            ApexEditorComponents.drawSwatch(g, cell.x(), cell.y() + 1, cell.w(), 18,
+                    INPUT_IDLE_COLORS[i], ApexTheme.current(),
+                    VisualSettings.inputHudIdleColor == INPUT_IDLE_COLORS[i],
+                    ApexEditorComponents.contains(mouseX, mouseY, cell.x(), cell.y(), cell.w(), cell.h()));
+        }
+        ApexEditorComponents.drawText(g, font, "PRESSED KEY COLOR", inspectorX + 10,
+                inputPressedPaletteY() - 13, ApexTheme.current().textSecondary(), ApexTheme.current());
+        for (int i = 0; i < 8; i++) {
+            Rect cell = inputColorCell(i, inputPressedPaletteY());
+            ApexEditorComponents.drawSwatch(g, cell.x(), cell.y() + 1, cell.w(), 18,
+                    INPUT_PRESSED_COLORS[i], ApexTheme.current(),
+                    VisualSettings.inputHudPressedColor == INPUT_PRESSED_COLORS[i],
+                    ApexEditorComponents.contains(mouseX, mouseY, cell.x(), cell.y(), cell.w(), cell.h()));
+        }
+        Rect reset = inputResetRect();
+        ApexEditorComponents.drawPill(g, font, reset.x(), reset.y(), reset.w(), reset.h(),
+                "RESET INPUT HUD", false, VisualSettings.accentColor);
     }
 
     private void drawArmorInspector(GuiGraphics g, int mouseX, int mouseY) {
@@ -478,6 +582,8 @@ public final class ApexHudEditorScreen extends Screen {
                 Property.ARMOR_TEXT_SCALE, Property.BACKGROUND_OPACITY};
         if (selected == HudElementId.MOUSE_TRACKER)
             return new Property[]{Property.X, Property.Y, Property.SCALE, Property.OPACITY, Property.MOUSE_SENSITIVITY};
+        if (selected == HudElementId.INPUT_HUD)
+            return new Property[]{Property.X, Property.Y, Property.SCALE, Property.OPACITY};
         return settings().backgroundEnabled
                 ? new Property[]{Property.X, Property.Y, Property.SCALE, Property.OPACITY, Property.BACKGROUND_OPACITY}
                 : new Property[]{Property.X, Property.Y, Property.SCALE, Property.OPACITY};
@@ -607,6 +713,7 @@ public final class ApexHudEditorScreen extends Screen {
         String query = browserSearchBox == null ? "" : browserSearchBox.getValue().trim().toLowerCase(java.util.Locale.ROOT);
         java.util.List<HudElementId> result = new java.util.ArrayList<>();
         for (HudElementId id : HudElementId.values()) {
+            if (ApexHud.isLegacyInputElement(id)) continue;
             boolean accepted = switch (browserCategory) {
                 case 1 -> isHudCategory(id);
                 case 2 -> isVisualCategory(id);
@@ -629,7 +736,7 @@ public final class ApexHudEditorScreen extends Screen {
             case ARMOR_STATUS, KEYSTROKES, MOUSE_TRACKER, CPS, LMB, RMB,
                     ATTACK_COOLDOWN, HEALTH, HUNGER, POTION_EFFECTS,
                     INVENTORY_STATUS, INVENTORY_DISPLAY, SPRINT_STATUS, SNEAK_STATUS,
-                    TOTEM_COUNTER, ITEM_COUNTER, SATURATION, BLOCK_INFO -> true;
+                    TOTEM_COUNTER, ITEM_COUNTER, SATURATION, BLOCK_INFO, INPUT_HUD -> true;
             default -> false;
         };
     }
@@ -675,7 +782,7 @@ public final class ApexHudEditorScreen extends Screen {
         return switch (id) {
             case ARMOR_STATUS -> 0;
             case KEYSTROKES, LMB, RMB -> 1;
-            case MOUSE_TRACKER -> 2;
+            case MOUSE_TRACKER, INPUT_HUD -> 2;
             case FPS -> 3;
             case CPS -> 4;
             case COORDINATES, NETHER_COORDINATES -> 5;
@@ -893,6 +1000,7 @@ public final class ApexHudEditorScreen extends Screen {
     }
 
     private Rect resetRect() {
+        if (selected == HudElementId.INPUT_HUD && !editingArmorHud && !editingScoreboardHud) return inputResetRect();
         int y = editingScoreboardHud ? baseY() + activeProperties().length * SLIDER_STEP + 40
                 : editingArmorHud ? armorTogglesY() + (selectedArmorPiece == null ? 287 : 316)
                 : paletteY() + (selected == HudElementId.KEYSTROKES ? 61 : 29);
@@ -1221,6 +1329,7 @@ public final class ApexHudEditorScreen extends Screen {
         HudElementId[] all = HudElementId.values();
         for (int i = all.length - 1; i >= 0; i--) {
             HudElementId id = all[i];
+            if (ApexHud.isLegacyInputElement(id)) continue;
             if (VisualSettings.combineMouseButtonsWithKeystrokes
                     && (id == HudElementId.LMB || id == HudElementId.RMB)) continue;
             HudElementSettings config = VisualSettings.hudElement(id);
@@ -1636,6 +1745,42 @@ public final class ApexHudEditorScreen extends Screen {
                         draggingProperty = property;
                         updateSlider(property, mx);
                         return true;
+                    }
+                }
+                return true;
+            }
+            if (selected == HudElementId.INPUT_HUD && !editingArmorHud && !editingScoreboardHud) {
+                for (int i = 0; i < 9; i++) {
+                    Rect rect = inputPartRect(i);
+                    if (ApexEditorComponents.contains(mx, my, rect.x(), rect.y(), rect.w(), rect.h())) {
+                        toggleInputPart(i); commitEdit(); updateContentHeight(); return true;
+                    }
+                }
+                for (int i = 0; i < 8; i++) {
+                    Rect idle = inputColorCell(i, inputIdlePaletteY());
+                    if (ApexEditorComponents.contains(mx, my, idle.x(), idle.y(), idle.w(), idle.h())) {
+                        VisualSettings.inputHudIdleColor = INPUT_IDLE_COLORS[i]; commitEdit(); return true;
+                    }
+                    Rect active = inputColorCell(i, inputPressedPaletteY());
+                    if (ApexEditorComponents.contains(mx, my, active.x(), active.y(), active.w(), active.h())) {
+                        VisualSettings.inputHudPressedColor = INPUT_PRESSED_COLORS[i]; commitEdit(); return true;
+                    }
+                }
+                Rect reset = inputResetRect();
+                if (ApexEditorComponents.contains(mx, my, reset.x(), reset.y(), reset.w(), reset.h())) {
+                    settings().reset(HudElementId.INPUT_HUD);
+                    VisualSettings.inputHudShowW = VisualSettings.inputHudShowA = VisualSettings.inputHudShowS = VisualSettings.inputHudShowD = true;
+                    VisualSettings.inputHudShowSpace = VisualSettings.inputHudShowLmb = VisualSettings.inputHudShowRmb = true;
+                    VisualSettings.inputHudShowCps = VisualSettings.inputHudShowMouseSensor = true;
+                    VisualSettings.inputHudIdleColor = 0xFF101810;
+                    VisualSettings.inputHudPressedColor = 0xFF22C55E;
+                    commitEdit(); updateContentHeight(); return true;
+                }
+                for (Property property : activeProperties()) {
+                    Rect rect = sliderRect(property);
+                    if (ApexEditorComponents.contains(mx, my, rect.x(), rect.y(), rect.w(), rect.h())
+                            && rect.y() >= contentTop && rect.y() + rect.h() <= viewportBottom) {
+                        draggingProperty = property; updateSlider(property, mx); return true;
                     }
                 }
                 return true;
