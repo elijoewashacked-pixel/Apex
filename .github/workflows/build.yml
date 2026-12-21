@@ -67,6 +67,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Apex Client ${{ env.MOD_VERSION }}
-          path: build/artifacts/apex-client-*.jar
+          path: "build/artifacts/Apex Client *.jar"
           if-no-files-found: error
           compression-level: 0
