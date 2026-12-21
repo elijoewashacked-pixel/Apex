@@ -97,7 +97,7 @@ public record ApexTheme(
     }
 
     public static ApexTheme at(int index) {
-        return THEMES[Math.floorMod(index, THEMES.length)];
+        return index == 3 ? SOFT_LIGHT : SOFT_DARK;
     }
 
     /** Stable material slot used only to select the material's renderer. */
