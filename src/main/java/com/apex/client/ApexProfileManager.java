@@ -96,7 +96,8 @@ public final class ApexProfileManager {
         if (GraphicsEnvironment.isHeadless()) return null;
         try {
             FileDialog picker = new FileDialog((Frame) null, "Import Apex Visual Profile", FileDialog.LOAD);
-            picker.setFile("*.json");
+            picker.setFilenameFilter((directory, file) ->
+                    file.toLowerCase(Locale.ROOT).endsWith(".json"));
             picker.setVisible(true);
             if (picker.getDirectory() == null || picker.getFile() == null) return null;
             Path source = Path.of(picker.getDirectory(), picker.getFile());
