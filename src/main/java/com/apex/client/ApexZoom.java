@@ -10,12 +10,21 @@ import java.util.Locale;
 
 /**
  * Hold-to-zoom behavior implemented through Minecraft's standard FOV pipeline.
- * This remains independent of the active graphics API and never changes player state.
+ *
+ * The key state is sampled on the client tick, but the optical transition is evaluated
+ * when the renderer requests the FOV. This avoids the visible 20 Hz stepping caused by
+ * advancing the zoom only once per game tick.
  */
 public final class ApexZoom {
+    private static final long ZOOM_IN_DURATION_NANOS = 190_000_000L;
+    private static final long ZOOM_OUT_DURATION_NANOS = 220_000_000L;
+
     private static KeyMapping key;
     private static float currentFactor = 1.0f;
-    private static long lastTickNanos;
+    private static float transitionStartFactor = 1.0f;
+    private static float targetFactor = 1.0f;
+    private static long transitionStartedNanos;
+    private static long transitionDurationNanos = ZOOM_IN_DURATION_NANOS;
 
     private ApexZoom() {}
 
@@ -28,41 +37,83 @@ public final class ApexZoom {
         ));
     }
 
+    /**
+     * Samples input and changes the animation target. Actual interpolation is frame-driven
+     * by factor(), which is called from Minecraft's FOV render path.
+     */
     public static void tick(Minecraft client) {
         if (client == null || client.player == null || client.level == null
                 || client.screen != null || !client.isWindowActive()) {
-            currentFactor = 1.0f;
-            lastTickNanos = 0L;
+            reset();
             return;
         }
 
-        float target = VisualSettings.zoomEnabled && key != null && key.isDown()
+        float requestedTarget = VisualSettings.zoomEnabled && key != null && key.isDown()
                 ? clamp(VisualSettings.zoomStrength, 2.0f, 12.0f) : 1.0f;
+
         if (!VisualSettings.zoomSmooth) {
-            currentFactor = target;
-            lastTickNanos = System.nanoTime();
+            currentFactor = requestedTarget;
+            transitionStartFactor = requestedTarget;
+            targetFactor = requestedTarget;
+            transitionStartedNanos = 0L;
             return;
         }
 
-        long now = System.nanoTime();
-        float deltaSeconds = lastTickNanos == 0L ? 0.05f
-                : Math.max(0.0f, Math.min(0.1f, (now - lastTickNanos) / 1_000_000_000.0f));
-        lastTickNanos = now;
-
-        // Exponential easing keeps the transition consistent at different tick rates.
-        float blend = 1.0f - (float) Math.exp(-deltaSeconds / 0.085f);
-        currentFactor += (target - currentFactor) * blend;
-        if (Math.abs(target - currentFactor) < 0.004f) currentFactor = target;
+        if (Math.abs(requestedTarget - targetFactor) > 0.001f) {
+            long now = System.nanoTime();
+            float current = updateTransition(now);
+            transitionStartFactor = current;
+            targetFactor = requestedTarget;
+            transitionStartedNanos = now;
+            transitionDurationNanos = requestedTarget > current
+                    ? ZOOM_IN_DURATION_NANOS : ZOOM_OUT_DURATION_NANOS;
+        }
     }
 
     public static boolean isZoomActive() {
         Minecraft client = Minecraft.getInstance();
-        return currentFactor > 1.001f && client.player != null && client.level != null
-                && client.screen == null && client.isWindowActive();
+        if (client.player == null || client.level == null
+                || client.screen != null || !client.isWindowActive()) {
+            return false;
+        }
+        return updateTransition(System.nanoTime()) > 1.001f;
     }
 
+    /**
+     * Returns the current magnification, updating it at render-frame frequency.
+     * A quintic smoothstep starts and ends with zero velocity; logarithmic interpolation
+     * makes each part of the magnification range feel proportionally consistent.
+     */
     public static float factor() {
+        return updateTransition(System.nanoTime());
+    }
+
+    private static float updateTransition(long now) {
+        if (transitionStartedNanos == 0L) return currentFactor;
+
+        long elapsed = Math.max(0L, now - transitionStartedNanos);
+        float progress = Math.min(1.0f, elapsed / (float) transitionDurationNanos);
+        if (progress >= 1.0f) {
+            currentFactor = targetFactor;
+            transitionStartFactor = targetFactor;
+            transitionStartedNanos = 0L;
+            return currentFactor;
+        }
+
+        float eased = progress * progress * progress
+                * (progress * (progress * 6.0f - 15.0f) + 10.0f);
+        double startLog = Math.log(Math.max(1.0f, transitionStartFactor));
+        double targetLog = Math.log(Math.max(1.0f, targetFactor));
+        currentFactor = (float) Math.exp(startLog + (targetLog - startLog) * eased);
         return currentFactor;
+    }
+
+    private static void reset() {
+        currentFactor = 1.0f;
+        transitionStartFactor = 1.0f;
+        targetFactor = 1.0f;
+        transitionStartedNanos = 0L;
+        transitionDurationNanos = ZOOM_IN_DURATION_NANOS;
     }
 
     public static String keyLabel() {
