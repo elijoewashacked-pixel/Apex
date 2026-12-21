@@ -813,7 +813,7 @@ public final class ApexHud {
             long now = System.nanoTime();
             boolean leftActive = now - lastLeftClickNanos <= CLICK_FLASH_NANOS;
             boolean rightActive = now - lastRightClickNanos <= CLICK_FLASH_NANOS;
-            String cps = "L " + cachedLeftCps + " CPS  ·  R " + cachedRightCps + " CPS";
+            String cps = cachedLeftCps + "  ·  " + cachedRightCps;
             int tw = client.font.width(cps);
             int x = (layout.width() - 104) / 2;
             com.apex.client.gui.ApexEditorComponents.drawRounded(g, x, layout.cpsY(), x + 104,
@@ -856,7 +856,7 @@ public final class ApexHud {
         int textColor = down ? 0xFF092014 : 0xFFF2F5F2;
         if (VisualSettings.inputHudShowCps) {
             int cps = left ? cachedLeftCps : cachedRightCps;
-            String count = cps + " CPS";
+            String count = Integer.toString(cps);
             g.drawString(client.font, label, x + Math.max(1, (32 - client.font.width(label)) / 2), y + 4,
                     withAlpha(textColor, alpha), false);
             String shortCount = client.font.width(count) > 30 ? client.font.plainSubstrByWidth(count, 30) : count;
