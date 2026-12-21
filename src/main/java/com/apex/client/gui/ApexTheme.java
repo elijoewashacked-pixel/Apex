@@ -3,8 +3,10 @@ package com.apex.client.gui;
 import com.apex.client.VisualSettings;
 
 /**
- * Single source of truth for APEX material styling.
- * Colors are ARGB; blur and alpha values are normalized 0..100 values.
+ * Cached design tokens for the one Soft Neumorphic style.
+ *
+ * Legacy theme entry points remain as compatibility shims for editor widgets and
+ * old config migration. They all resolve to this same style; there is no theme list.
  */
 public record ApexTheme(
         int surfaceColor, int surfaceAlpha, int blur,
@@ -20,154 +22,142 @@ public record ApexTheme(
         int elevation, int gradientStart, int gradientEnd,
         int radialIdle, int radialSelected
 ) {
-    private static final ApexTheme[] THEMES = {
-        new ApexTheme(0xFF0A1828, 204, 22, 0xFFB9E5FF, 22, 0xFFB9EFFF, 1, 18,
-                0xFFFFFFFF, 178, 0xFF03101E, 72, 0xFF000000, 112,
-                0xFFF5FAFF, 0xFFD0E0ED, 0xFF9EB2C9, 0xFF2C536F, 0xFF18344A, 0xFF285A73,
-                0xFF32C77A, 0xFF677688, 0xFF344A60, 0xFF78DDF7, 0xFFFFFFFF,
-                6, 0xFF0B1E31, 0xFF163D56, 0xFF9FCBE7, 0xFF4BCBEA),
-        // Frosted Glass deliberately uses a translucent blue-gray fallback and a 27% haze.
-        // With the backdrop pipeline available, the same theme samples a broad blurred world frame.
-        new ApexTheme(0xFF607A95, 82, 90, 0xFFF8FCFF, 70, 0xFFD8E5F1, 1, 20,
-                0xFFFFFFFF, 42, 0xFF526B84, 20, 0xFF0B1B2B, 48,
-                0xFF000000, 0xFF080C10, 0xFF1A232C, 0xFFB8CCDE, 0xFF9CB3C8, 0xFFB7D2E8,
-                0xFF29B979, 0xFF8996A7, 0xFF879BAF, 0xFF3D91BA, 0xFFFFFFFF,
-                4, 0xFFE7F0F8, 0xFFBACBDD, 0xFF9FB7CE, 0xFF4B92BD),
-        new ApexTheme(0xFF0E1D32, 162, 36, 0xFF9CCCF0, 32, 0xFFD6EEFF, 1, 13,
-                0xFFFFFFFF, 112, 0xFF061321, 55, 0xFF000000, 88,
-                0xFFF2F8FF, 0xFFD4E2EF, 0xFFA5B8CC, 0xFF345A78, 0xFF183149, 0xFF2E6385,
-                0xFF31C985, 0xFF65758A, 0xFF2D435A, 0xFF78CFF0, 0xFFFFFFFF,
-                5, 0xFF365A78, 0xFF203A55, 0xFF9ACDEB, 0xFF5ABCE6),
-        new ApexTheme(0xFFD0D8E3, 255, 0, 0xFFFFFFFF, 12, 0xFFD0D8E3, 0, 17,
-                0xFFFFFFFF, 150, 0xFF8090A4, 95, 0xFF66758A, 130,
-                0xFF263448, 0xFF405269, 0xFF637287, 0xFFE1E8F0, 0xFFB6C3D1, 0xFFC3CFDC,
-                0xFF2FBF7B, 0xFF8C98A8, 0xFF9BA9B9, 0xFF537EA8, 0xFFFFFFFF,
-                7, 0xFFE4EAF1, 0xFFC6D0DC, 0xFFADBAC9, 0xFF5D7FA6),
-        new ApexTheme(0xFF534034, 255, 0, 0xFFFFDDB8, 18, 0xFFFFD39B, 2, 9,
-                0xFFFFE5C8, 192, 0xFF211711, 112, 0xFF000000, 150,
-                0xFFFFF2E2, 0xFFE5CFB8, 0xFFC7AE93, 0xFF765B45, 0xFF39291F, 0xFF80624B,
-                0xFF43C987, 0xFF766458, 0xFF30251D, 0xFFD2A16C, 0xFFFFEBD4,
-                5, 0xFF80634C, 0xFF3E2D23, 0xFFB58A62, 0xFFFFCB8B),
-        new ApexTheme(0xFF172B3D, 255, 0, 0xFF172B3D, 0, 0xFF172B3D, 0, 3,
-                0xFF172B3D, 0, 0xFF172B3D, 0, 0xFF172B3D, 0,
-                0xFFFFFFFF, 0xFFD5E0EA, 0xFFAAB9C8, 0xFF24475D, 0xFF0F2030, 0xFF24566A,
-                0xFF2CCB7E, 0xFF69798A, 0xFF4E6173, 0xFF66D9C4, 0xFFFFFFFF,
-                0, 0xFF172B3D, 0xFF172B3D, 0xFF9AB3C7, 0xFF54D2C0),
-        new ApexTheme(0xFF203F60, 255, 0, 0xFFFFFFFF, 12, 0xFF6EA8E8, 1, 6,
-                0xFFFFFFFF, 86, 0xFF10263D, 65, 0xFF000000, 125,
-                0xFFF6FAFF, 0xFFD5E3F2, 0xFF9FB4CB, 0xFF315B83, 0xFF172F49, 0xFF2E6091,
-                0xFF2FC77D, 0xFF66778B, 0xFF344B63, 0xFF5E9FE8, 0xFFFFFFFF,
-                8, 0xFF2D547B, 0xFF1B3857, 0xFF9ABFEA, 0xFF5D9FE9),
-        new ApexTheme(0xFFE1C9DD, 255, 0, 0xFFFFF6FF, 112, 0xFFFFF4FF, 1, 20,
-                0xFFFFFFFF, 155, 0xFF9A7F9B, 58, 0xFF5C4665, 88,
-                0xFF3D2942, 0xFF604B68, 0xFF806C88, 0xFFF1D9EE, 0xFFCDB3D0, 0xFFD6BBD9,
-                0xFF35BE83, 0xFF9B8AA0, 0xFFB9A7C0, 0xFF9F75C4, 0xFFFFFFFF,
-                9, 0xFFF0D9EE, 0xFFD5BBD7, 0xFFC6A8CC, 0xFFB27BCF),
-        new ApexTheme(0xFF111B35, 172, 36, 0xFF82FFE6, 72, 0xFF7DE7E2, 1, 16,
-                0xFFB4FFF4, 145, 0xFF06101F, 75, 0xFF000000, 120,
-                0xFFF0FFFD, 0xFFC5E5E4, 0xFF91B9C0, 0xFF27345F, 0xFF0A1429, 0xFF254E60,
-                0xFF32CC89, 0xFF65758C, 0xFF263B55, 0xFF67E6D8, 0xFFFFFFFF,
-                7, 0xFF1E4160, 0xFF382754, 0xFF8CEBDD, 0xFFB29BFA),
-        new ApexTheme(0xFF122943, 246, 25, 0xFFFF8DE7, 44, 0xFF7FE7F2, 1, 14,
-                0xFFFFFFFF, 168, 0xFF050D1C, 82, 0xFF000000, 132,
-                0xFFF7F8FF, 0xFFD7DCF2, 0xFFA5B2D1, 0xFF314A6C, 0xFF0B1B30, 0xFF285477,
-                0xFF32C987, 0xFF68768F, 0xFF263B58, 0xFF68E5F2, 0xFFFFFFFF,
-                8, 0xFF703EA1, 0xFF267C9B, 0xFFB7A0F6, 0xFF72E8F1)
-    };
+    private static final float BASE_HUE = 218.0f;
+    private static ApexTheme cached;
+    private static int cachedSignature = Integer.MIN_VALUE;
 
+    /** Returns the one active Soft style, recalculating tokens only after a setting changes. */
     public static ApexTheme current() {
-        return at(VisualSettings.themeIndex);
-    }
-
-    public static ApexTheme at(int index) {
-        return THEMES[Math.floorMod(index, THEMES.length)];
-    }
-
-    /** Stable material slot used only to select the material's renderer. */
-    public int index() {
-        for (int i = 0; i < THEMES.length; i++) {
-            if (this == THEMES[i]) return i;
+        int signature = signature();
+        if (cached == null || signature != cachedSignature) {
+            cached = create();
+            cachedSignature = signature;
         }
-        return 0;
+        return cached;
     }
 
-    /** Disabled foreground is muted in hue/value, not made transparent or unreadable. */
+    /** Legacy picker adapter: all historical theme indices resolve to Soft. */
+    public static ApexTheme at(int ignoredLegacyIndex) {
+        return current();
+    }
+
+    /** Stable compatibility value; 3 was the old Neumorphism slot. */
+    public int index() {
+        return 3;
+    }
+
     public int textDisabled() {
-        return blendRgb(textPrimary, textMuted(), 0.68f) | 0xFF000000;
+        return withAlpha(textPrimary, 140);
     }
 
-    /** Correct the two light-material secondary colors that need additional contrast. */
-    @Override
-    public int textMuted() {
-        return switch (index()) {
-            case 0 -> 0xFFB6C8DA;
-            case 2 -> 0xFFC1CFDC;
-            case 3 -> 0xFF4E5D70;
-            case 7 -> 0xFF604B68;
-            default -> textMuted;
-        };
-    }
-
-    /** Foreground selected against the active accent swatch. */
     public int textOnAccent() {
-        return luminance(VisualSettings.accentColor) > 0.42
-                ? 0xFF152235 : 0xFFFFFFFF;
+        return luminance(VisualSettings.accentColor) > 0.43f ? 0xFF152235 : 0xFFFFFFFF;
     }
 
-    /** Warning color chosen for the luminance of the active material. */
     public int textWarning() {
-        return switch (index()) {
-            case 1, 3, 7 -> 0xFF704800;
-            default -> 0xFFFFD58F;
-        };
+        return surfaceToneIsDark() ? 0xFFFFD58F : 0xFF704800;
     }
 
-    /** Small material-specific text shadow or glow. */
     public int textShadowColor() {
-        return switch (index()) {
-            case 1 -> 0x00000000;
-            case 3, 7 -> 0x350B1724;
-            case 4 -> 0xD51B1009;
-            case 9 -> 0xA51C8DCC;
-            default -> 0xC9000712;
-        };
+        return 0x00000000;
     }
 
-    /** Outline tint for light-surface materials; transparent on dark materials. */
     public int textOutlineColor() {
-        return switch (index()) {
-            case 1 -> 0x00000000; // Frosted: plain black text, no light halo
-            case 3 -> 0x55FFFFFF;
-            case 7 -> 0x8FFFFFFF;
-            case 9 -> 0x6659DDF4;
-            default -> 0x00000000;
-        };
+        return 0x00000000;
     }
 
-    /** Backing strip ensures text is independent of the actual world pixels behind glass. */
     public int textBackingColor() {
-        return switch (index()) {
-            case 0 -> 0xFF06111F;
-            case 1 -> 0xFFF4F8FC;
-            default -> surfaceColor;
-        };
+        return surfaceColor;
     }
 
-    /** High backing opacity keeps the worst-case black/white world pixel from lowering contrast. */
     public int textBackingAlpha() {
-        // Frosted Glass uses one panel-wide haze, never individual label chips.
         return 0;
     }
 
     public boolean needsLightTextOutline() {
-        return (textOutlineColor() >>> 24) > 0;
+        return false;
     }
 
-    private static int withAlpha(int color, int alpha) {
-        return (Math.max(0, Math.min(255, alpha)) << 24) | (color & 0x00FFFFFF);
+    private boolean surfaceToneIsDark() {
+        return luminance(surfaceColor) < 0.35f;
     }
 
-    private static int blendRgb(int from, int to, float amount) {
+    private static int signature() {
+        int result = VisualSettings.surfaceTone;
+        result = 31 * result + Float.floatToIntBits(VisualSettings.surfaceHue);
+        result = 31 * result + Float.floatToIntBits(VisualSettings.surfaceLightness);
+        result = 31 * result + VisualSettings.cornerRadiusMode;
+        result = 31 * result + Float.floatToIntBits(VisualSettings.shadowDepth);
+        result = 31 * result + VisualSettings.accentColor;
+        return result;
+    }
+
+    private static ApexTheme create() {
+        float hue = VisualSettings.surfaceTone == 2
+                ? VisualSettings.surfaceHue : BASE_HUE;
+        float lightness = switch (VisualSettings.surfaceTone) {
+            case 0 -> 0.88f;
+            case 1 -> 0.18f;
+            default -> VisualSettings.surfaceLightness;
+        };
+        int surface = hsl(hue, 0.19f, lightness);
+        boolean dark = lightness < 0.42f;
+        int highlight = dark ? hsl(hue, 0.12f, Math.min(0.96f, lightness + 0.12f))
+                : hsl(hue, 0.12f, Math.min(0.98f, lightness + 0.08f));
+        int shadow = dark ? hsl(hue, 0.22f, Math.max(0.045f, lightness - 0.085f))
+                : hsl(hue, 0.16f, Math.max(0.36f, lightness - 0.16f));
+        int text = dark ? 0xFFF6F8FC : 0xFF172236;
+        int muted = text;
+
+        int radius = switch (VisualSettings.cornerRadiusMode) {
+            case 0 -> 4;
+            case 2 -> 28;
+            default -> 14;
+        };
+        int depth = Math.round(VisualSettings.shadowDepth * 8.0f);
+        int hover = blend(surface, dark ? 0xFFFFFFFF : 0xFF000000, dark ? 0.045f : 0.035f);
+        int pressed = blend(surface, dark ? 0xFF000000 : 0xFFFFFFFF, 0.075f);
+        int selected = blend(surface, VisualSettings.accentColor, 0.20f);
+        int track = blend(surface, dark ? 0xFF000000 : 0xFFFFFFFF, 0.12f);
+
+        return new ApexTheme(
+                surface, 255, 0,
+                highlight, 0,
+                shadow, 0, radius,
+                highlight, 150,
+                shadow, 82,
+                shadow, Math.round(34.0f + depth * 9.0f),
+                text, text, muted,
+                hover, pressed, selected,
+                VisualSettings.accentColor, track,
+                track, VisualSettings.accentColor, highlight,
+                depth, highlight, shadow,
+                surface, selected
+        );
+    }
+
+    private static int hsl(float hue, float saturation, float lightness) {
+        float h = ((hue % 360.0f) + 360.0f) % 360.0f / 360.0f;
+        float s = Math.max(0.0f, Math.min(1.0f, saturation));
+        float l = Math.max(0.0f, Math.min(1.0f, lightness));
+        float chroma = (1.0f - Math.abs(2.0f * l - 1.0f)) * s;
+        float sector = h * 6.0f;
+        float x = chroma * (1.0f - Math.abs(sector % 2.0f - 1.0f));
+        float r = 0.0f, g = 0.0f, b = 0.0f;
+        if (sector < 1.0f) { r = chroma; g = x; }
+        else if (sector < 2.0f) { r = x; g = chroma; }
+        else if (sector < 3.0f) { g = chroma; b = x; }
+        else if (sector < 4.0f) { g = x; b = chroma; }
+        else if (sector < 5.0f) { r = x; b = chroma; }
+        else { r = chroma; b = x; }
+        float m = l - chroma * 0.5f;
+        return 0xFF000000
+                | (Math.round((r + m) * 255.0f) << 16)
+                | (Math.round((g + m) * 255.0f) << 8)
+                | Math.round((b + m) * 255.0f);
+    }
+
+    private static int blend(int from, int to, float amount) {
         float t = Math.max(0.0f, Math.min(1.0f, amount));
         int r = Math.round(((from >>> 16) & 255) * (1.0f - t) + ((to >>> 16) & 255) * t);
         int g = Math.round(((from >>> 8) & 255) * (1.0f - t) + ((to >>> 8) & 255) * t);
@@ -184,5 +174,9 @@ public record ApexTheme(
 
     private static double linear(double value) {
         return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
+    }
+
+    private static int withAlpha(int color, int alpha) {
+        return (Math.max(0, Math.min(255, alpha)) << 24) | (color & 0x00FFFFFF);
     }
 }
