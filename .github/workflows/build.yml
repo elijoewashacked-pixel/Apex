@@ -26,6 +26,51 @@ jobs:
         with:
           gradle-version: '9.9.3'
 
+      - name: Generate Minecraft 1.21.11 mapped sources
+        run: gradle genSources --no-daemon --stacktrace
+
+      - name: Extract mapped API sources for verification
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p build/mapped-api
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import sys
+
+          wanted = {
+              "net/minecraft/client/Camera.java",
+              "net/minecraft/client/MouseHandler.java",
+              "net/minecraft/client/Options.java",
+              "net/minecraft/client/CameraType.java",
+              "net/minecraft/client/player/LocalPlayer.java",
+              "net/minecraft/world/entity/Entity.java",
+          }
+          roots = [Path.home() / ".gradle", Path(".gradle"), Path("build")]
+          extracted = set()
+          for root in roots:
+              if not root.exists():
+                  continue
+              for jar in root.rglob("*.jar"):
+                  try:
+                      with ZipFile(jar) as archive:
+                          names = set(archive.namelist())
+                          for name in wanted - extracted:
+                              if name in names:
+                                  target = Path("build/mapped-api") / name
+                                  target.parent.mkdir(parents=True, exist_ok=True)
+                                  target.write_bytes(archive.read(name))
+                                  extracted.add(name)
+                  except Exception:
+                      continue
+          missing = sorted(wanted - extracted)
+          print("Extracted mapped API files:", *sorted(extracted), sep="\\n  ")
+          if missing:
+              print("Mapped source files not found:", *missing, sep="\\n  ", file=sys.stderr)
+              sys.exit(1)
+          PY
+
       - name: Build Fabric client
         run: gradle clean build --no-daemon --stacktrace
 
@@ -66,5 +111,13 @@ jobs:
         with:
           name: ApexClient-${{ env.MOD_VERSION }}
           path: build/artifacts/apex-client-*.jar
+          if-no-files-found: error
+          compression-level: 0
+
+      - name: Upload verified mapped Minecraft sources
+        uses: actions/upload-artifact@v4
+        with:
+          name: Apex-Minecraft-1.21.11-Mapped-API
+          path: build/mapped-api/**
           if-no-files-found: error
           compression-level: 0
