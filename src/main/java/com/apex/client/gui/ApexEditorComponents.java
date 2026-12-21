@@ -12,6 +12,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class ApexEditorComponents {
     private static final Set<String> CONTRAST_CHECKED = ConcurrentHashMap.newKeySet();
     private static final Set<String> CONTRAST_WARNED = ConcurrentHashMap.newKeySet();
+    // Initialized on the first visible slider frame so the reflection enters from the left.
+    private static long sliderShineStartNanos;
 
     private ApexEditorComponents() {}
 
@@ -567,10 +569,12 @@ public final class ApexEditorComponents {
         boolean moving = VisualSettings.animationsEnabled && !VisualSettings.reducedMotion;
         double position = 0.5;
         if (moving) {
-            double seconds = System.nanoTime() / 1_000_000_000.0;
+            long now = System.nanoTime();
+            if (sliderShineStartNanos == 0L) sliderShineStartNanos = now;
+            double elapsedSeconds = Math.max(0L, now - sliderShineStartNanos) / 1_000_000_000.0;
             double angularSpeed = (Math.PI * 2.0 / 2.8)
                     * Math.max(0.15, Math.min(2.5, VisualSettings.animationSpeed));
-            position = 0.5 - 0.5 * Math.cos(seconds * angularSpeed);
+            position = 0.5 - 0.5 * Math.cos(elapsedSeconds * angularSpeed);
         }
 
         int trackWidth = Math.max(1, right - left);
