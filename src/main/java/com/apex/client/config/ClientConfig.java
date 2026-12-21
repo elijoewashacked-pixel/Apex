@@ -7,6 +7,7 @@ import com.apex.client.ArmorHudSlotSettings;
 import com.apex.client.HudElementSettings;
 import com.apex.client.HudAnchorMode;
 import com.apex.client.CustomHudRegistry;
+import com.apex.client.ApexCinematicCamera;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
@@ -22,7 +23,7 @@ import java.nio.file.AtomicMoveNotSupportedException;
 
 public final class ClientConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final int CURRENT_CONFIG_VERSION = 5;
+    private static final int CURRENT_CONFIG_VERSION = 6;
     private static final Path CONFIG_DIR = Minecraft.getInstance().gameDirectory.toPath().resolve("config");
     private static final Path FILE = CONFIG_DIR.resolve("apex-visuals.json");
     private static final Path PRESET_DIR = CONFIG_DIR.resolve("apex-presets");
@@ -38,6 +39,16 @@ public final class ClientConfig {
             root.addProperty("themeIndex", VisualSettings.themeIndex);
             root.addProperty("accentColor", VisualSettings.accentColor);
             root.addProperty("secondaryColor", VisualSettings.secondaryColor);
+            root.addProperty("neonHudEnabled", VisualSettings.neonHudEnabled);
+            root.addProperty("neonHudDynamic", VisualSettings.neonHudDynamic);
+            root.addProperty("neonHudBackgrounds", VisualSettings.neonHudBackgrounds);
+            root.addProperty("neonHudGlow", VisualSettings.neonHudGlow);
+            root.addProperty("crosshairColor", VisualSettings.crosshairColor);
+            root.addProperty("cinematicSmoothingEnabled", VisualSettings.cinematicSmoothingEnabled);
+            root.addProperty("cinematicSmoothing", VisualSettings.cinematicSmoothing);
+            root.addProperty("cinematicFovEnabled", VisualSettings.cinematicFovEnabled);
+            root.addProperty("cinematicFov", VisualSettings.cinematicFov);
+            root.add("cinematicKeyframes", ApexCinematicCamera.toJsonArray());
             root.addProperty("moduleIconColorMode", VisualSettings.moduleIconColorMode);
 
             root.addProperty("hudEnabled", VisualSettings.hudEnabled);
@@ -338,6 +349,18 @@ public final class ClientConfig {
             VisualSettings.themeIndex = integer(root, "themeIndex", VisualSettings.themeIndex);
             VisualSettings.accentColor = integer(root, "accentColor", VisualSettings.accentColor);
             VisualSettings.secondaryColor = integer(root, "secondaryColor", VisualSettings.secondaryColor);
+            VisualSettings.neonHudEnabled = bool(root, "neonHudEnabled", VisualSettings.neonHudEnabled);
+            VisualSettings.neonHudDynamic = bool(root, "neonHudDynamic", VisualSettings.neonHudDynamic);
+            VisualSettings.neonHudBackgrounds = bool(root, "neonHudBackgrounds", VisualSettings.neonHudBackgrounds);
+            VisualSettings.neonHudGlow = decimal(root, "neonHudGlow", VisualSettings.neonHudGlow);
+            VisualSettings.crosshairColor = integer(root, "crosshairColor", VisualSettings.crosshairColor);
+            VisualSettings.cinematicSmoothingEnabled = bool(root, "cinematicSmoothingEnabled", VisualSettings.cinematicSmoothingEnabled);
+            VisualSettings.cinematicSmoothing = decimal(root, "cinematicSmoothing", VisualSettings.cinematicSmoothing);
+            VisualSettings.cinematicFovEnabled = bool(root, "cinematicFovEnabled", VisualSettings.cinematicFovEnabled);
+            VisualSettings.cinematicFov = decimal(root, "cinematicFov", VisualSettings.cinematicFov);
+            ApexCinematicCamera.loadKeyframes(root.has("cinematicKeyframes")
+                    && root.get("cinematicKeyframes").isJsonArray()
+                    ? root.getAsJsonArray("cinematicKeyframes") : null);
             VisualSettings.moduleIconColorMode = Math.max(0, Math.min(1, integer(root, "moduleIconColorMode", VisualSettings.moduleIconColorMode)));
 
             VisualSettings.hudEnabled = bool(root, "hudEnabled", VisualSettings.hudEnabled);
