@@ -20,7 +20,7 @@ public abstract class MouseHandlerMixin {
     @ModifyArgs(
             method = "turnPlayer",
             at = @At(value = "INVOKE",
-                    target = "Lnet/minecraft/world/entity/Entity;turn(DD)V")
+                    target = "Lnet/minecraft/client/player/LocalPlayer;turn(DD)V")
     )
     private void apex$reduceMouseSensitivityWhileZoomed(Args args) {
         double multiplier = ApexZoom.mouseSensitivityScale();
