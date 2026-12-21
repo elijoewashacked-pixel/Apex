@@ -75,7 +75,9 @@ public final class ApexFreelook {
 
         if (active) {
             if (!isValidSession(client)) {
-                stop(client, true, true);
+                // World, player identity, death and spectator changes terminate immediately;
+                // never run a return animation against a stale camera entity or level.
+                stop(client, true, false);
             } else if (client.options.getCameraType() != CameraType.THIRD_PERSON_BACK) {
                 // Vanilla has already cycled the perspective (normally via F5).
                 // Do not overwrite the user's new camera type with our saved one.
