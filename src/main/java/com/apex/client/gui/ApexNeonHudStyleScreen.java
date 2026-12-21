@@ -27,7 +27,7 @@ public final class ApexNeonHudStyleScreen extends Screen {
     @Override
     protected void init() {
         panelW = Math.min(520, width - 24);
-        panelH = Math.min(430, height - 24);
+        panelH = Math.min(470, height - 24);
         panelX = (width - panelW) / 2;
         panelY = (height - panelH) / 2;
     }
