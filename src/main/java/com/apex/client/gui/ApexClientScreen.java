@@ -138,7 +138,7 @@ public final class ApexClientScreen extends Screen {
 
     public ApexClientScreen() {
         super(Component.literal("The Apex v" + FabricLoader.getInstance().getModContainer("apex")
-                .map(container -> container.getMetadata().getVersion().getFriendlyString()).orElse("0.10.0")));
+                .map(container -> container.getMetadata().getVersion().getFriendlyString()).orElse("0.11.0")));
     }
 
     @Override
@@ -283,7 +283,7 @@ public final class ApexClientScreen extends Screen {
         ApexEditorComponents.drawTextScaled(g, font, "THE APEX", panelX + 24, panelY + 17,
                 1.24f, theme.textPrimary(), theme);
         String version = "v" + FabricLoader.getInstance().getModContainer("apex")
-                .map(container -> container.getMetadata().getVersion().getFriendlyString()).orElse("0.10.0");
+                .map(container -> container.getMetadata().getVersion().getFriendlyString()).orElse("0.11.0");
         ApexEditorComponents.drawText(g, font, version,
                 panelX + panelW - font.width(version) - 26, panelY + 22,
                 theme.textSecondary(), theme);
@@ -337,8 +337,9 @@ public final class ApexClientScreen extends Screen {
 
     private void drawDetailPanel(GuiGraphics g, int mouseX, int mouseY, long now) {
         int right = detailX + detailW;
-        drawGlassSurface(g, detailX, detailY, right, detailY + detailH,
-                15, 0x7A07111F, 54, 24);
+        ApexEditorComponents.drawSurface(g, detailX, detailY, right, detailY + detailH,
+                ApexTheme.current(), VisualSettings.accentColor, VisualSettings.secondaryColor,
+                false, false, false);
         g.fill(detailX + 13, detailY + 13, detailX + 15, detailY + 43,
                 withAlpha(VisualSettings.accentColor, 220));
         Page page = PAGES[selectedPage];
