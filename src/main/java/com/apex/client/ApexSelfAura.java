@@ -509,7 +509,7 @@ public final class ApexSelfAura {
                 gold, clamp8(Math.round(98 * alpha)), lx, ly, lz, ux, uy, uz);
     }
 
-    private static void drawSmokeShell(    private static void drawSmokeShell(VertexConsumer smoke, PoseStack.Pose pose,
+    private static void drawSmokeShell(VertexConsumer smoke, PoseStack.Pose pose,
                                        double time, float alpha, int black, int violet) {
         for (int yBand = 0; yBand < 12; yBand++) {
             float y0 = 0.06f + yBand * 0.15f;
