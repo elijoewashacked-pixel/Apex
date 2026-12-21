@@ -146,6 +146,16 @@ public final class VisualSettings {
     public static boolean freelookEnabled = true;
     /** GLFW key code; Left Alt by default. */
     public static int freelookKeyCode = 342;
+    /** Separate key that latches Freelook until pressed a second time; Right Control by default. */
+    public static int freelookToggleKeyCode = 345;
+    /** Limit the camera to a realistic shoulder arc while detached. */
+    public static boolean freelookLimitYaw = true;
+    /** Maximum yaw offset from the player's original facing direction, in degrees. */
+    public static float freelookYawLimit = 100.0f;
+    /** Blend the detached camera back to the player's facing direction after release. */
+    public static boolean freelookSmoothReturn = true;
+    /** Duration of the return blend, in seconds. */
+    public static float freelookReturnDuration = 0.20f;
     public static boolean fullbrightEnabled = false;
     public static boolean hudBackground = false;
     public static boolean hudDynamicColor = true;
@@ -458,6 +468,8 @@ public final class VisualSettings {
         glassBlurStrength = Math.max(0, Math.min(100, glassBlurStrength));
         selfAuraIntensity = clamp(selfAuraIntensity, 0.0f, 1.0f);
         selfAuraStyle = Math.max(0, Math.min(ApexAuraStyle.count() - 1, selfAuraStyle));
+        freelookYawLimit = clamp(freelookYawLimit, 15.0f, 180.0f);
+        freelookReturnDuration = clamp(freelookReturnDuration, 0.05f, 1.0f);
         animationSpeed = clamp(animationSpeed, 0.15f, 2.5f);
         uiSurfaceOpacity = clamp(uiSurfaceOpacity, 0.35f, 1.0f);
         uiCornerScale = clamp(uiCornerScale, 0.50f, 1.50f);
