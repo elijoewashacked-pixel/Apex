@@ -12,6 +12,9 @@ import com.apex.client.VisualSettings;
 import com.apex.client.config.ClientConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -50,6 +53,9 @@ public final class ApexHudEditorScreen extends Screen {
     private boolean editingArmorHud;
     private boolean browsingModules;
     private boolean editingScoreboardHud;
+    private boolean inspectorHidden;
+    private int browserCategory;
+    private EditBox browserSearchBox;
     private boolean draggingArmorHud;
     private boolean draggingArmorPiece;
     private ArmorHudSlotId selectedArmorPiece;
@@ -88,14 +94,23 @@ public final class ApexHudEditorScreen extends Screen {
 
     @Override
     protected void init() {
-        panelW = Math.max(1, Math.min(PANEL_WIDTH, width - 16));
-        panelH = (editingArmorHud || editingScoreboardHud)
-                ? Math.max(1, Math.min(460, height - 88))
-                : Math.max(1, Math.min(MAX_PANEL_HEIGHT, height - 16));
-        panelX = editingScoreboardHud ? 8 : Math.max(8, width - panelW - 8);
-        panelY = (editingArmorHud || editingScoreboardHud)
-                ? Math.max(8, height - panelH - 8)
-                : Math.max(8, (height - panelH) / 2);
+        clearWidgets();
+        browserSearchBox = null;
+        if (browsingModules) {
+            panelW = Math.max(1, Math.min(1160, width - 16));
+            panelH = Math.max(1, Math.min(760, height - 16));
+        } else {
+            panelW = Math.max(1, Math.min(PANEL_WIDTH, width - 16));
+            panelH = (editingArmorHud || editingScoreboardHud)
+                    ? Math.max(1, Math.min(460, height - 88))
+                    : Math.max(1, Math.min(MAX_PANEL_HEIGHT, height - 16));
+        }
+        panelX = browsingModules ? Math.max(8, (width - panelW) / 2)
+                : editingScoreboardHud ? 8 : Math.max(8, width - panelW - 8);
+        panelY = browsingModules ? Math.max(8, (height - panelH) / 2)
+                : (editingArmorHud || editingScoreboardHud)
+                    ? Math.max(8, height - panelH - 8)
+                    : Math.max(8, (height - panelH) / 2);
         inspectorX = panelX + 14;
         inspectorW = Math.max(1, panelW - 28);
         contentTop = panelY + 119;
@@ -103,9 +118,20 @@ public final class ApexHudEditorScreen extends Screen {
         viewportHeight = Math.max(1, viewportBottom - contentTop);
         updateContentHeight();
         scroll = Math.max(0, Math.min(scroll, maxScroll()));
+        if (browsingModules) {
+            int searchWidth = Math.max(160, Math.min(280, panelW - 420));
+            browserSearchBox = new EditBox(font, panelX + panelW - searchWidth - 20,
+                    panelY + 51, searchWidth, 22, Component.empty());
+            browserSearchBox.setHint(Component.literal("Search HUD modules"));
+            browserSearchBox.setMaxLength(64);
+            browserSearchBox.setBordered(false);
+            browserSearchBox.setTextColor(0xFFE8EEF7);
+            browserSearchBox.setResponder(value -> { scroll = 0; updateContentHeight(); });
+            addRenderableWidget(browserSearchBox);
+        }
         VisualSettings.hudEditorActive = true;
-        // Hide Minecraft's hotbar/status UI, but ApexHud remains visible for direct selection.
-        Minecraft.getInstance().options.hideGui = !editingScoreboardHud;
+        // Canvas mode leaves the live Minecraft HUD and world visible.
+        Minecraft.getInstance().options.hideGui = !editingScoreboardHud && !inspectorHidden;
     }
 
     private HudElementSettings settings() {
@@ -133,6 +159,12 @@ public final class ApexHudEditorScreen extends Screen {
             ApexArmorHud.renderEditorPreview(g);
         }
 
+        if (inspectorHidden) {
+            drawFocusToolbar(g, mouseX, mouseY);
+            super.render(g, mouseX, mouseY, delta);
+            return;
+        }
+
         ApexEditorComponents.drawGlassSurface(g, panelX, panelY, panelX + panelW,
                 panelY + panelH, 16, 0xD50A1422, 66, 42, VisualSettings.accentColor);
         ApexEditorComponents.drawText(g, font, "APEX  /  HUD STUDIO", panelX + 15, panelY + 12,
@@ -143,9 +175,29 @@ public final class ApexHudEditorScreen extends Screen {
                 panelY + 10, 62, 22, "SAVE", false, VisualSettings.accentColor);
         ApexEditorComponents.drawPill(g, font, panelX + panelW - 145,
                 panelY + 10, 62, 22, "DISCARD", false, VisualSettings.accentColor);
+        Rect hidePanel = hideInspectorRect();
+        ApexEditorComponents.drawPill(g, font, hidePanel.x(), hidePanel.y(), hidePanel.w(), hidePanel.h(),
+                "CANVAS", false, VisualSettings.accentColor);
 
         g.fill(panelX + 12, panelY + 43, panelX + panelW - 12,
                 panelY + 44, ApexEditorComponents.withAlpha(ApexTheme.current().specularColor(), Math.max(14, ApexTheme.current().specularAlpha() / 4)));
+        if (browsingModules) {
+            String[] tabs = {"ALL", "HUD", "VISUAL", "INFO", "FAVORITES"};
+            for (int i = 0; i < tabs.length; i++) {
+                Rect tab = browserCategoryRect(i);
+                boolean hovered = ApexEditorComponents.contains(mouseX, mouseY,
+                        tab.x(), tab.y(), tab.w(), tab.h());
+                ApexEditorComponents.drawPill(g, font, tab.x(), tab.y(), tab.w(), tab.h(),
+                        tabs[i], browserCategory == i || hovered, VisualSettings.accentColor);
+            }
+            if (browserSearchBox != null) {
+                ApexEditorComponents.drawGlassSurface(g, browserSearchBox.getX() - 8,
+                        browserSearchBox.getY() - 3,
+                        browserSearchBox.getX() + browserSearchBox.getWidth() + 8,
+                        browserSearchBox.getY() + browserSearchBox.getHeight() + 3, 7,
+                        0xB90C1724, 42, 24, VisualSettings.accentColor);
+            }
+        } else {
         ApexEditorComponents.drawPill(g, font, sectionRect(HudElementId.Section.PVP).x(),
                 sectionRect(HudElementId.Section.PVP).y(), sectionRect(HudElementId.Section.PVP).w(),
                 sectionRect(HudElementId.Section.PVP).h(), "PVP HUD",
@@ -158,11 +210,14 @@ public final class ApexHudEditorScreen extends Screen {
                 !editingArmorHud && !editingScoreboardHud
                         && selected.section() == HudElementId.Section.QUALITY_OF_LIFE,
                 VisualSettings.accentColor);
+        }
         String inspectorHeading = editingScoreboardHud ? "SCOREBOARD"
                 : editingArmorHud ? "ARMOR HUD" : selected.label();
-        ApexEditorComponents.drawText(g, font, inspectorHeading,
-                inspectorX + 2, panelY + 70, ApexTheme.current().textPrimary(), ApexTheme.current());
-        if (!editingScoreboardHud) {
+        if (!browsingModules) {
+            ApexEditorComponents.drawText(g, font, inspectorHeading,
+                    inspectorX + 2, panelY + 70, ApexTheme.current().textPrimary(), ApexTheme.current());
+        }
+        if (!editingScoreboardHud && !browsingModules) {
             Rect enabled = toggleRect(Toggle.ENABLED);
             ApexEditorComponents.drawText(g, font, "VIS", enabled.x(), enabled.y() + 7,
                     ApexTheme.current().textPrimary(), ApexTheme.current());
@@ -172,12 +227,14 @@ public final class ApexHudEditorScreen extends Screen {
                     enabled.y() + 2, 34, 18, targetEnabled ? 1.0f : 0.0f);
         }
 
+        if (!browsingModules) {
         ApexEditorComponents.drawPill(g, font, modeRect().x(), modeRect().y(),
                 modeRect().w(), modeRect().h(), editingArmorHud ? "HUD WIDGETS" : "ARMOR HUD",
                 false, VisualSettings.accentColor);
         ApexEditorComponents.drawPill(g, font, scoreboardRect().x(), scoreboardRect().y(),
                 scoreboardRect().w(), scoreboardRect().h(), "SCOREBOARD",
                 editingScoreboardHud, VisualSettings.accentColor);
+        }
 
         drawQuickToggle(g, masterHudRect(), "ALL HUDS", VisualSettings.hudEnabled);
         drawQuickToggle(g, armorHudRect(), "ARMOR", VisualSettings.armorHudEnabled);
@@ -221,6 +278,7 @@ public final class ApexHudEditorScreen extends Screen {
         } else if (!editingArmorHud && !settings().enabled) {
             ApexEditorComponents.drawText(g, font, "This widget is hidden in-game. A dim preview is shown while editing.", panelX + 15, panelY + panelH - 50, ApexTheme.current().textWarning(), ApexTheme.current());
         }
+        super.render(g, mouseX, mouseY, delta);
     }
 
     private void drawInspector(GuiGraphics g, int mouseX, int mouseY) {
@@ -558,34 +616,164 @@ public final class ApexHudEditorScreen extends Screen {
         updateContentHeight();
     }
 
+    private Rect hideInspectorRect() { return new Rect(panelX + panelW - 214, panelY + 10, 62, 22); }
+    private Rect focusToolbarRect() { return new Rect(Math.max(8, (width - 320) / 2), 8, Math.min(320, width - 16), 34); }
+    private Rect focusShowPanelRect() { Rect r = focusToolbarRect(); return new Rect(r.x() + r.w() - 156, r.y() + 6, 92, 22); }
+    private Rect focusSaveRect() { Rect r = focusToolbarRect(); return new Rect(r.x() + r.w() - 58, r.y() + 6, 50, 22); }
+
+    private void drawFocusToolbar(GuiGraphics g, int mouseX, int mouseY) {
+        Rect r = focusToolbarRect();
+        ApexEditorComponents.drawGlassSurface(g, r.x(), r.y(), r.x() + r.w(), r.y() + r.h(),
+                10, 0xD50A1422, 60, 34, VisualSettings.accentColor);
+        String title = editingArmorHud ? "APEX  /  ARMOR HUD"
+                : editingScoreboardHud ? "APEX  /  SCOREBOARD" : "APEX  /  " + selected.label();
+        ApexEditorComponents.drawText(g, font, title, r.x() + 12, r.y() + 12,
+                ApexTheme.current().textPrimary(), ApexTheme.current());
+        Rect show = focusShowPanelRect(), save = focusSaveRect();
+        ApexEditorComponents.drawPill(g, font, show.x(), show.y(), show.w(), show.h(), "SHOW PANEL",
+                ApexEditorComponents.contains(mouseX, mouseY, show.x(), show.y(), show.w(), show.h()), VisualSettings.accentColor);
+        ApexEditorComponents.drawPill(g, font, save.x(), save.y(), save.w(), save.h(), "SAVE",
+                ApexEditorComponents.contains(mouseX, mouseY, save.x(), save.y(), save.w(), save.h()), VisualSettings.accentColor);
+    }
+
+    private java.util.List<HudElementId> filteredHudElements() {
+        String query = browserSearchBox == null ? "" : browserSearchBox.getValue().trim().toLowerCase(java.util.Locale.ROOT);
+        java.util.List<HudElementId> result = new java.util.ArrayList<>();
+        for (HudElementId id : HudElementId.values()) {
+            boolean accepted = switch (browserCategory) {
+                case 1 -> isHudCategory(id);
+                case 2 -> isVisualCategory(id);
+                case 3 -> isInfoCategory(id);
+                case 4 -> VisualSettings.favoriteHudElements.contains(id.configKey());
+                default -> true;
+            };
+            if (!accepted) continue;
+            if (!query.isEmpty()) {
+                String haystack = (id.label() + " " + id.configKey() + " " + id.section().label()).toLowerCase(java.util.Locale.ROOT);
+                if (!haystack.contains(query)) continue;
+            }
+            result.add(id);
+        }
+        return result;
+    }
+
+    private static boolean isHudCategory(HudElementId id) {
+        return switch (id) {
+            case ARMOR_STATUS, KEYSTROKES, MOUSE_TRACKER, CPS, LMB, RMB,
+                    ATTACK_COOLDOWN, HEALTH, HUNGER, POTION_EFFECTS,
+                    INVENTORY_STATUS, INVENTORY_DISPLAY, SPRINT_STATUS, SNEAK_STATUS -> true;
+            default -> false;
+        };
+    }
+    private static boolean isVisualCategory(HudElementId id) {
+        return switch (id) {
+            case BIOME, DIRECTION, DIMENSION, LIGHT_LEVEL, WEATHER, PITCH, COMPASS -> true;
+            default -> false;
+        };
+    }
+    private static boolean isInfoCategory(HudElementId id) { return !isHudCategory(id) && !isVisualCategory(id); }
+
+    private Rect browserCategoryRect(int index) {
+        int[] widths = {48, 58, 68, 52, 80};
+        int x = panelX + 14;
+        for (int i = 0; i < index; i++) x += widths[i] + 6;
+        return new Rect(x, panelY + 51, widths[index], 22);
+    }
+    private Rect browserCardRect(int index) {
+        int columns = 4, gap = 8;
+        int cardW = Math.max(1, (inspectorW - 20 - gap * 3) / 4);
+        int cardH = 78;
+        return new Rect(inspectorX + 10 + (index % columns) * (cardW + gap),
+                contentTop + 5 - scroll + (index / columns) * (cardH + gap), cardW, cardH);
+    }
+    private Rect browserFavoriteRect(Rect card) { return new Rect(card.x() + card.w() - 26, card.y() + 5, 20, 18); }
+    private Rect browserSettingsRect(Rect card) { return new Rect(card.x() + card.w() - 48, card.y() + 5, 18, 18); }
+    private Rect browserToggleRect(Rect card) { return new Rect(card.x() + card.w() - 60, card.y() + card.h() - 23, 52, 18); }
+
+    private static int iconIndexFor(HudElementId id) {
+        return switch (id) {
+            case ARMOR_STATUS -> 0;
+            case KEYSTROKES, LMB, RMB -> 1;
+            case MOUSE_TRACKER -> 2;
+            case FPS -> 3;
+            case CPS -> 4;
+            case COORDINATES, NETHER_COORDINATES -> 5;
+            case COMPASS, DIRECTION -> 7;
+            case SPEED -> 8;
+            case PING -> 9;
+            case MEMORY_USAGE -> 11;
+            case POTION_EFFECTS -> 12;
+            case INVENTORY_DISPLAY -> 13;
+            case ATTACK_COOLDOWN -> 33;
+            case HEALTH, HUNGER -> 0;
+            case BIOME, DIMENSION -> 18;
+            case LIGHT_LEVEL -> 17;
+            case WEATHER -> 19;
+            case PITCH -> 21;
+            case INVENTORY_STATUS -> 22;
+            case SERVER_ADDRESS -> 23;
+            case DAY_COUNTER -> 25;
+            case REAL_CLOCK -> 26;
+            case WORLD_TIME -> 27;
+            case PLAYTIME -> 29;
+            case SPRINT_STATUS -> 30;
+            case SNEAK_STATUS -> 31;
+        };
+    }
+    private void drawModuleIcon(GuiGraphics g, HudElementId id, int x, int y, int size, int color) {
+        drawModuleIconIndex(g, iconIndexFor(id), x, y, size, color);
+    }
+    private void drawModuleIconIndex(GuiGraphics g, int index, int x, int y, int size, int color) {
+        int u = (index % 8) * 24, v = (index / 8) * 24;
+        Identifier atlas = Identifier.fromNamespaceAndPath("apex", "textures/gui/apex_hud_icons.png");
+        g.blit(RenderPipelines.GUI_TEXTURED, atlas, x, y, (float) u, (float) v,
+                size, size, 24, 24, 192, 120, color);
+    }
+    private void toggleHudFavorite(HudElementId id) {
+        if (!VisualSettings.favoriteHudElements.remove(id.configKey())) VisualSettings.favoriteHudElements.add(id.configKey());
+        ClientConfig.save();
+        commitEdit();
+    }
+
     private Rect moduleBrowserRect() {
         return new Rect(panelX + 215, panelY + 87, Math.max(1, panelW - 229), 21);
     }
 
     private void drawModuleBrowser(GuiGraphics g, int mouseX, int mouseY) {
-        HudElementId[] modules = HudElementId.values();
-        int rowHeight = 31;
-        int gap = 4;
-        int y = baseY();
-        int cardW = Math.max(1, inspectorW - 20);
-        for (int i = 0; i < modules.length; i++) {
-            HudElementId id = modules[i];
-            int cardY = y + i * (rowHeight + gap);
+        java.util.List<HudElementId> modules = filteredHudElements();
+        for (int i = 0; i < modules.size(); i++) {
+            HudElementId id = modules.get(i);
+            Rect card = browserCardRect(i);
             boolean active = id == selected;
             boolean hovered = ApexEditorComponents.contains(mouseX, mouseY,
-                    inspectorX + 10, cardY, cardW, rowHeight);
-            ApexEditorComponents.drawGlassSurface(g, inspectorX + 10, cardY,
-                    inspectorX + 10 + cardW, cardY + rowHeight, 7,
-                    active ? 0xE02A4056 : hovered ? 0xC9233448 : 0x9B142131,
-                    active ? 78 : hovered ? 54 : 28, 18, VisualSettings.accentColor);
-            ApexEditorComponents.drawText(g, font, id.label(), inspectorX + 20, cardY + 6,
-                    active ? ApexTheme.current().textPrimary() : ApexTheme.current().textSecondary(),
-                    ApexTheme.current());
-            String group = id.section() == HudElementId.Section.PVP ? "PVP" : "QOL";
-            int enabledColor = VisualSettings.hudElement(id).enabled ? 0xFF6EE7A8 : 0xFF8996A5;
-            ApexEditorComponents.drawText(g, font,
-                    group + (VisualSettings.hudElement(id).enabled ? "  ·  ON" : "  ·  OFF"),
-                    inspectorX + inspectorW - 78, cardY + 6, enabledColor, ApexTheme.current());
+                    card.x(), card.y(), card.w(), card.h());
+            ApexEditorComponents.drawGlassSurface(g, card.x(), card.y(),
+                    card.x() + card.w(), card.y() + card.h(), 9,
+                    active ? 0xD82A4056 : hovered ? 0xB91D2B3A : 0x85121C29,
+                    active ? 78 : hovered ? 48 : 25, 16, VisualSettings.accentColor);
+            drawModuleIcon(g, id, card.x() + 12, card.y() + 21, 32, active ? 0xFFFFFFFF : 0xFFCDD5DF);
+            ApexEditorComponents.drawText(g, font, id.label(), card.x() + 53, card.y() + 17,
+                    ApexTheme.current().textPrimary(), ApexTheme.current());
+            String group = isHudCategory(id) ? "HUD" : isVisualCategory(id) ? "VISUAL" : "INFO";
+            ApexEditorComponents.drawText(g, font, group, card.x() + 53, card.y() + 34,
+                    ApexTheme.current().textSecondary(), ApexTheme.current());
+
+            Rect gear = browserSettingsRect(card);
+            drawModuleIconIndex(g, 38, gear.x() + 2, gear.y() + 2, 14, ApexTheme.current().textSecondary());
+            Rect favorite = browserFavoriteRect(card);
+            boolean isFavorite = VisualSettings.favoriteHudElements.contains(id.configKey());
+            g.drawString(font, isFavorite ? "♥" : "♡", favorite.x() + 4, favorite.y() + 3,
+                    isFavorite ? 0xFFFFA7C7 : ApexTheme.current().textSecondary(), false);
+            boolean enabled = VisualSettings.hudElement(id).enabled;
+            Rect toggle = browserToggleRect(card);
+            ApexEditorComponents.drawPill(g, font, toggle.x(), toggle.y(), toggle.w(), toggle.h(),
+                    enabled ? "ENABLED" : "DISABLED", enabled, VisualSettings.accentColor);
+        }
+        if (modules.isEmpty()) {
+            String message = browserCategory == 4 ? "No favorites yet. Tap the heart on a module card."
+                    : "No HUD modules match your search.";
+            ApexEditorComponents.drawText(g, font, message, inspectorX + 14,
+                    contentTop + 54, ApexTheme.current().textSecondary(), ApexTheme.current());
         }
     }
 
@@ -730,8 +918,8 @@ public final class ApexHudEditorScreen extends Screen {
 
     private void updateContentHeight() {
         if (browsingModules) {
-            int rowsHeight = HudElementId.values().length * 35;
-            contentHeight = Math.max(1, rowsHeight + 20);
+            int rows = (filteredHudElements().size() + 3) / 4;
+            contentHeight = Math.max(1, rows * 86 + 12);
             return;
         }
         int end = resetRect().y() + resetRect().h() + 12;
@@ -966,7 +1154,7 @@ public final class ApexHudEditorScreen extends Screen {
     }
 
     private void drawWorldSelection(GuiGraphics g) {
-        if (editingScoreboardHud || (!editingArmorHud && !VisualSettings.hudEnabled)) return;
+        if (editingScoreboardHud || (!editingArmorHud && !VisualSettings.hudEnabled && !inspectorHidden)) return;
         Minecraft client = Minecraft.getInstance();
         if (client.player == null) {
             drawAlignmentGuides(g);
@@ -1044,7 +1232,7 @@ public final class ApexHudEditorScreen extends Screen {
 
     private HudElementId hitTestHud(double mx, double my) {
         Minecraft client = Minecraft.getInstance();
-        if (client.player == null || !VisualSettings.hudEnabled) return null;
+        if (client.player == null || (!VisualSettings.hudEnabled && !inspectorHidden)) return null;
         HudElementId[] all = HudElementId.values();
         for (int i = all.length - 1; i >= 0; i--) {
             HudElementId id = all[i];
@@ -1304,6 +1492,30 @@ public final class ApexHudEditorScreen extends Screen {
         double mx = event.x();
         double my = event.y();
 
+        if (inspectorHidden) {
+            Rect showPanel = focusShowPanelRect(), save = focusSaveRect();
+            if (ApexEditorComponents.contains(mx, my, showPanel.x(), showPanel.y(), showPanel.w(), showPanel.h())) { inspectorHidden = false; init(); return true; }
+            if (ApexEditorComponents.contains(mx, my, save.x(), save.y(), save.w(), save.h())) { onClose(); return true; }
+            if (editingScoreboardHud) {
+                Rect board = scoreboardEditBounds();
+                if (ApexEditorComponents.contains(mx, my, board.x(), board.y(), board.w(), board.h())) beginScoreboardDrag(mx, my);
+                return true;
+            }
+            if ((editingArmorHud || (VisualSettings.hudEnabled && VisualSettings.armorHudEnabled)) && VisualSettings.armorHudIndependentPiecesEnabled) {
+                for (ArmorHudSlotId id : ArmorHudSlotId.values()) {
+                    ApexArmorHud.Bounds piece = ApexArmorHud.getSlotBounds(Minecraft.getInstance(), id);
+                    if (piece != null && ApexEditorComponents.contains(mx, my, piece.x(), piece.y(), piece.renderWidth(), piece.renderHeight())) { editingArmorHud = true; beginArmorPieceDrag(mx, my, id); return true; }
+                }
+            }
+            if (editingArmorHud || (VisualSettings.hudEnabled && VisualSettings.armorHudEnabled)) {
+                ApexArmorHud.Bounds armor = ApexArmorHud.getBounds(Minecraft.getInstance());
+                if (armor != null && ApexEditorComponents.contains(mx, my, armor.x(), armor.y(), armor.renderWidth(), armor.renderHeight())) { editingArmorHud = true; beginArmorWorldDrag(mx, my); return true; }
+            }
+            HudElementId hit = hitTestHud(mx, my);
+            if (hit != null) { beginWorldDrag(mx, my, hit); return true; }
+            return true;
+        }
+
         int discardX = panelX + panelW - 145;
         if (ApexEditorComponents.contains(mx, my, discardX, panelY + 10, 62, 22)) {
             discardAndClose();
@@ -1313,6 +1525,16 @@ public final class ApexHudEditorScreen extends Screen {
         if (ApexEditorComponents.contains(mx, my, doneX, panelY + 10, 62, 22)) {
             onClose();
             return true;
+        }
+        Rect hidePanel = hideInspectorRect();
+        if (ApexEditorComponents.contains(mx, my, hidePanel.x(), hidePanel.y(), hidePanel.w(), hidePanel.h())) {
+            inspectorHidden = true;
+            Minecraft.getInstance().options.hideGui = false;
+            return true;
+        }
+        if (browsingModules && browserSearchBox != null && ApexEditorComponents.contains(mx, my,
+                browserSearchBox.getX(), browserSearchBox.getY(), browserSearchBox.getWidth(), browserSearchBox.getHeight())) {
+            return super.mouseClicked(event, doubleClick);
         }
         if (ApexEditorComponents.contains(mx, my, masterHudRect().x(), masterHudRect().y(),
                 masterHudRect().w(), masterHudRect().h())) {
@@ -1335,20 +1557,42 @@ public final class ApexHudEditorScreen extends Screen {
             draggingWorldElement = false;
             draggingProperty = null;
             scroll = 0;
-            updateContentHeight();
+            init();
             return true;
         }
-        if (browsingModules && inPanel(mx, my) && my >= contentTop && my < viewportBottom) {
-            int index = (int) ((my - baseY()) / 35);
-            if (index >= 0 && index < HudElementId.values().length) {
-                selected = HudElementId.values()[index];
-                browsingModules = false;
-                scroll = 0;
-                updateContentHeight();
-                commitEdit();
+        if (browsingModules) {
+            for (int tabIndex = 0; tabIndex < 5; tabIndex++) {
+                Rect tab = browserCategoryRect(tabIndex);
+                if (ApexEditorComponents.contains(mx, my, tab.x(), tab.y(), tab.w(), tab.h())) {
+                    browserCategory = tabIndex;
+                    scroll = 0;
+                    updateContentHeight();
+                    return true;
+                }
+            }
+            if (inPanel(mx, my) && my >= contentTop && my < viewportBottom) {
+                java.util.List<HudElementId> modules = filteredHudElements();
+                for (int i = 0; i < modules.size(); i++) {
+                    HudElementId id = modules.get(i);
+                    Rect card = browserCardRect(i);
+                    if (!ApexEditorComponents.contains(mx, my, card.x(), card.y(), card.w(), card.h())) continue;
+                    Rect favorite = browserFavoriteRect(card), settingsButton = browserSettingsRect(card), toggle = browserToggleRect(card);
+                    if (ApexEditorComponents.contains(mx, my, favorite.x(), favorite.y(), favorite.w(), favorite.h())) {
+                        toggleHudFavorite(id); updateContentHeight(); return true;
+                    }
+                    if (ApexEditorComponents.contains(mx, my, toggle.x(), toggle.y(), toggle.w(), toggle.h())) {
+                        VisualSettings.hudElement(id).enabled = !VisualSettings.hudElement(id).enabled;
+                        commitEdit(); return true;
+                    }
+                    if (ApexEditorComponents.contains(mx, my, settingsButton.x(), settingsButton.y(), settingsButton.w(), settingsButton.h())
+                            || ApexEditorComponents.contains(mx, my, card.x(), card.y(), card.w(), card.h())) {
+                        selected = id; browsingModules = false; scroll = 0; init(); commitEdit(); return true;
+                    }
+                }
                 return true;
             }
         }
+        if (!browsingModules) {
         Rect scoreboard = scoreboardRect();
         if (ApexEditorComponents.contains(mx, my, scoreboard.x(), scoreboard.y(),
                 scoreboard.w(), scoreboard.h())) {
@@ -1385,6 +1629,8 @@ public final class ApexHudEditorScreen extends Screen {
             scroll = 0;
             init();
             return true;
+        }
+
         }
 
         if (inPanel(mx, my)) {
@@ -1646,6 +1892,7 @@ public final class ApexHudEditorScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY,
                                  double horizontalAmount, double verticalAmount) {
+        if (inspectorHidden) return true;
         if (ApexEditorComponents.contains(mouseX, mouseY,
                 inspectorX + 2, contentTop, inspectorW - 4, viewportHeight)) {
             scroll = Math.max(0, Math.min(maxScroll(),
@@ -1710,6 +1957,12 @@ public final class ApexHudEditorScreen extends Screen {
 
     @Override
     public boolean keyPressed(KeyEvent event) {
+        if (browsingModules && browserSearchBox != null && browserSearchBox.isFocused()) return super.keyPressed(event);
+        if (event.key() == GLFW.GLFW_KEY_H) {
+            inspectorHidden = !inspectorHidden;
+            Minecraft.getInstance().options.hideGui = !editingScoreboardHud && !inspectorHidden;
+            return true;
+        }
         boolean control = (event.modifiers() & GLFW.GLFW_MOD_CONTROL) != 0;
         boolean shift = (event.modifiers() & GLFW.GLFW_MOD_SHIFT) != 0;
         if (control && event.key() == GLFW.GLFW_KEY_Z) {

@@ -1,6 +1,8 @@
 package com.apex.client;
 
 import java.util.EnumMap;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 public final class VisualSettings {
     public static final String[] MATERIAL_NAMES = {
@@ -189,6 +191,8 @@ public final class VisualSettings {
 
     public static final EnumMap<HudElementId, HudElementSettings> HUD_ELEMENTS =
             new EnumMap<>(HudElementId.class);
+    /** Persistent favorites used by HUD Studio's module browser. */
+    public static final Set<String> favoriteHudElements = new LinkedHashSet<>();
 
     static {
         for (HudElementId id : HudElementId.values()) {

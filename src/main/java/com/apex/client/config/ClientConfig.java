@@ -146,6 +146,11 @@ public final class ClientConfig {
                 hudElements.add(id.configKey(), element);
             }
             root.add("hudElements", hudElements);
+            com.google.gson.JsonArray favoriteHudElements = new com.google.gson.JsonArray();
+            for (HudElementId id : HudElementId.values()) {
+                if (VisualSettings.favoriteHudElements.contains(id.configKey())) favoriteHudElements.add(id.configKey());
+            }
+            root.add("favoriteHudElements", favoriteHudElements);
             root.add("customHudModules", CustomHudRegistry.toJson());
 
             root.addProperty("customCrosshairEnabled", VisualSettings.customCrosshairEnabled);
@@ -538,6 +543,17 @@ public final class ClientConfig {
                     settings.fade = VisualSettings.hudFade;
                 }
                 settings.sanitize(id);
+            }
+
+            VisualSettings.favoriteHudElements.clear();
+            if (root.has("favoriteHudElements") && root.get("favoriteHudElements").isJsonArray()) {
+                for (var favorite : root.getAsJsonArray("favoriteHudElements")) {
+                    if (!favorite.isJsonPrimitive()) continue;
+                    String key = favorite.getAsString();
+                    for (HudElementId id : HudElementId.values()) {
+                        if (id.configKey().equals(key)) { VisualSettings.favoriteHudElements.add(key); break; }
+                    }
+                }
             }
 
             VisualSettings.animationsEnabled = bool(root, "animationsEnabled", VisualSettings.animationsEnabled);

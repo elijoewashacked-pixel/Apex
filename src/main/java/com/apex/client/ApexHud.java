@@ -2,6 +2,8 @@ package com.apex.client;
 
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Gui;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.Identifier;
@@ -469,6 +471,13 @@ public final class ApexHud {
         } else if (id == HudElementId.ARMOR_STATUS) {
             width = 132;
             height = 31;
+        } else if (id == HudElementId.POTION_EFFECTS) {
+            java.util.List<MobEffectInstance> effects = visiblePotionEffects(client);
+            int longest = client.font.width("NO ACTIVE EFFECTS");
+            for (MobEffectInstance effect : effects) longest = Math.max(longest, client.font.width(potionEffectTitle(effect)));
+            int maxWidth = Math.max(72, client.getWindow().getGuiScaledWidth() - 24);
+            width = Math.max(72, Math.min(maxWidth, longest + 34));
+            height = Math.max(18, Math.max(1, effects.size()) * POTION_ROW_HEIGHT);
         } else {
             String line = visibleText(client, id, settings);
             if (line.isEmpty()) return null;
@@ -610,6 +619,8 @@ public final class ApexHud {
             drawAttackCooldown(graphics, client, baseColor, textAlpha);
         } else if (id == HudElementId.ARMOR_STATUS) {
             drawArmorBars(graphics, client, baseColor, textAlpha);
+        } else if (id == HudElementId.POTION_EFFECTS) {
+            drawPotionEffectsWidget(graphics, client, textAlpha, Math.max(1, bounds.width() - 28));
         } else {
             String line = visibleText(client, id, settings);
             if (textAlpha > 0) {
@@ -626,6 +637,60 @@ public final class ApexHud {
             }
         }
         graphics.pose().popMatrix();
+    }
+
+    private static final int POTION_ROW_HEIGHT = 35;
+
+    private static java.util.List<MobEffectInstance> visiblePotionEffects(Minecraft client) {
+        if (client == null || client.player == null) return java.util.List.of();
+        return client.player.getActiveEffects().stream()
+                .filter(MobEffectInstance::showIcon)
+                .filter(effect -> effect.isInfiniteDuration() || effect.getDuration() > 0)
+                .toList();
+    }
+
+    private static String potionEffectTitle(MobEffectInstance effect) {
+        String name = effect.getEffect().value().getDisplayName().getString();
+        int level = effect.getAmplifier() + 1;
+        return level <= 1 ? name : name + " " + romanPotionLevel(level);
+    }
+
+    private static String romanPotionLevel(int level) {
+        return switch (level) {
+            case 1 -> "I"; case 2 -> "II"; case 3 -> "III"; case 4 -> "IV"; case 5 -> "V";
+            case 6 -> "VI"; case 7 -> "VII"; case 8 -> "VIII"; case 9 -> "IX"; case 10 -> "X";
+            default -> Integer.toString(level);
+        };
+    }
+
+    private static String potionDuration(MobEffectInstance effect) {
+        if (effect.isInfiniteDuration()) return "∞";
+        int totalSeconds = Math.max(0, effect.getDuration() / 20);
+        int hours = totalSeconds / 3600;
+        int minutes = (totalSeconds / 60) % 60;
+        int seconds = totalSeconds % 60;
+        return hours > 0
+                ? String.format(java.util.Locale.ROOT, "%d:%02d:%02d", hours, minutes, seconds)
+                : String.format(java.util.Locale.ROOT, "%d:%02d", minutes, seconds);
+    }
+
+    /** Draw one live effect per vertical row: icon, name/amplifier, then remaining time. */
+    private static void drawPotionEffectsWidget(GuiGraphics g, Minecraft client, int alpha, int maxTextWidth) {
+        java.util.List<MobEffectInstance> effects = visiblePotionEffects(client);
+        if (effects.isEmpty()) {
+            g.drawString(client.font, "NO ACTIVE EFFECTS", 0, 3, withAlpha(0xFFD7DEE8, alpha), true);
+            return;
+        }
+        int y = 0;
+        for (MobEffectInstance effect : effects) {
+            Identifier sprite = Gui.getMobEffectSprite(effect.getEffect());
+            g.blitSprite(RenderPipelines.GUI_TEXTURED, sprite, 0, y + 1, 18, 18);
+            String title = client.font.plainSubstrByWidth(potionEffectTitle(effect), maxTextWidth);
+            g.drawString(client.font, title, 25, y + 1, withAlpha(0xFFFFFFFF, alpha), true);
+            g.drawString(client.font, potionDuration(effect), 25, y + 13,
+                    withAlpha(0xFFD7DEE8, alpha), true);
+            y += POTION_ROW_HEIGHT;
+        }
     }
 
     private static void drawInventoryDisplay(GuiGraphics g, Minecraft client, int alpha) {
