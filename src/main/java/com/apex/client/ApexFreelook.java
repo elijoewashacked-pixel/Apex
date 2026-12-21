@@ -187,6 +187,7 @@ public final class ApexFreelook {
 
     /** Camera.setup redirect: supplies interpolated camera yaw before third-person back-off. */
     public static float cameraYaw(Entity entity, float partialTick) {
+        if (entity == null) return 0.0f;
         if (!shouldOverrideCamera(entity)) return entity.getViewYRot(partialTick);
         if (active) return lerpAngle(previousCameraYaw, cameraYaw, partialTick);
         updateReturn(Minecraft.getInstance());
@@ -195,6 +196,7 @@ public final class ApexFreelook {
 
     /** Camera.setup redirect: supplies interpolated camera pitch before third-person back-off. */
     public static float cameraPitch(Entity entity, float partialTick) {
+        if (entity == null) return 0.0f;
         if (!shouldOverrideCamera(entity)) return entity.getViewXRot(partialTick);
         if (active) return clamp(lerp(previousCameraPitch, cameraPitch, partialTick), -90.0f, 90.0f);
         updateReturn(Minecraft.getInstance());
