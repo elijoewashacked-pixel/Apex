@@ -201,19 +201,6 @@ public final class ApexHudEditorScreen extends Screen {
                         browserSearchBox.getY() + browserSearchBox.getHeight() + 3, 7,
                         0xB90C1724, 42, 24, VisualSettings.accentColor);
             }
-        } else {
-        ApexEditorComponents.drawPill(g, font, sectionRect(HudElementId.Section.PVP).x(),
-                sectionRect(HudElementId.Section.PVP).y(), sectionRect(HudElementId.Section.PVP).w(),
-                sectionRect(HudElementId.Section.PVP).h(), "PVP HUD",
-                !editingArmorHud && !editingScoreboardHud
-                        && selected.section() == HudElementId.Section.PVP, VisualSettings.accentColor);
-        ApexEditorComponents.drawPill(g, font, sectionRect(HudElementId.Section.QUALITY_OF_LIFE).x(),
-                sectionRect(HudElementId.Section.QUALITY_OF_LIFE).y(),
-                sectionRect(HudElementId.Section.QUALITY_OF_LIFE).w(),
-                sectionRect(HudElementId.Section.QUALITY_OF_LIFE).h(), "QOL HUD",
-                !editingArmorHud && !editingScoreboardHud
-                        && selected.section() == HudElementId.Section.QUALITY_OF_LIFE,
-                VisualSettings.accentColor);
         }
         String inspectorHeading = editingScoreboardHud ? "SCOREBOARD"
                 : editingArmorHud ? "ARMOR HUD" : selected.label();
@@ -594,30 +581,6 @@ public final class ApexHudEditorScreen extends Screen {
             ApexEditorComponents.drawSwatch(g, x, y, cellW, 17, COLORS[i], ApexTheme.current(),
                     COLORS[i] == ((selectedColor & 0x00FFFFFF) | 0xFF000000), false);
         }
-    }
-
-    private Rect sectionRect(HudElementId.Section section) {
-        return section == HudElementId.Section.PVP
-                ? new Rect(panelX + 14, panelY + 51, 82, 22)
-                : new Rect(panelX + 101, panelY + 51, 82, 22);
-    }
-
-    private void selectSection(HudElementId.Section section) {
-        editingArmorHud = false;
-        editingScoreboardHud = false;
-        draggingWorldElement = false;
-        draggingArmorHud = false;
-        draggingArmorPiece = false;
-        draggingScoreboardHud = false;
-        draggingProperty = null;
-        for (HudElementId id : HudElementId.values()) {
-            if (id.section() == section) {
-                selected = id;
-                break;
-            }
-        }
-        scroll = 0;
-        updateContentHeight();
     }
 
     private Rect hideInspectorRect() { return new Rect(panelX + panelW - 214, panelY + 10, 62, 22); }
@@ -1630,20 +1593,6 @@ public final class ApexHudEditorScreen extends Screen {
             draggingProperty = null;
             scroll = 0;
             init();
-            return true;
-        }
-        Rect pvpSection = sectionRect(HudElementId.Section.PVP);
-        if (ApexEditorComponents.contains(mx, my, pvpSection.x(), pvpSection.y(),
-                pvpSection.w(), pvpSection.h())) {
-            selectSection(HudElementId.Section.PVP);
-            commitEdit();
-            return true;
-        }
-        Rect qolSection = sectionRect(HudElementId.Section.QUALITY_OF_LIFE);
-        if (ApexEditorComponents.contains(mx, my, qolSection.x(), qolSection.y(),
-                qolSection.w(), qolSection.h())) {
-            selectSection(HudElementId.Section.QUALITY_OF_LIFE);
-            commitEdit();
             return true;
         }
         if (ApexEditorComponents.contains(mx, my, modeRect().x(), modeRect().y(),

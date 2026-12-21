@@ -130,7 +130,7 @@ public final class ApexEditorComponents {
         boolean hovered = !selected && rimAlpha >= 50;
         boolean pressed = false;
         drawSurface(g, x1, y1, x2, y2, theme, accentColor,
-                VisualSettings.secondaryColor, hovered, pressed, selected, true);
+                VisualSettings.secondaryColor, hovered, pressed, selected, false);
     }
 
     /** All material surfaces are rendered here; the explicit Theme argument also powers picker previews. */
@@ -375,7 +375,7 @@ public final class ApexEditorComponents {
     public static void drawButton(GuiGraphics g, Font font, int x, int y, int w, int h,
                                   String label, ApexTheme theme, int accent, int secondary,
                                   boolean enabled, boolean hovered, boolean selected) {
-        drawSurface(g, x, y, x + w, y + h, theme, accent, secondary, hovered, false, selected);
+        drawSurface(g, x, y, x + w, y + h, theme, accent, secondary, hovered, false, selected, false);
         String display = font.width(label) > w - 12
                 ? font.plainSubstrByWidth(label, Math.max(1, w - 12)) : label;
         int color = enabled ? theme.textPrimary() : theme.textDisabled();
@@ -392,7 +392,7 @@ public final class ApexEditorComponents {
     public static void drawTab(GuiGraphics g, Font font, int x, int y, int w, int h,
                                String label, ApexTheme theme, int accent, int secondary,
                                boolean active, boolean hovered) {
-        drawSurface(g, x, y, x + w, y + h, theme, accent, secondary, hovered, false, active);
+        drawSurface(g, x, y, x + w, y + h, theme, accent, secondary, hovered, false, active, false);
         if (active) {
             drawRounded(g, x + 8, y + 1, x + w - 8, y + 2, 1, withAlpha(accent, 220));
             drawRounded(g, x + 8, y + h - 2, x + w - 8, y + h - 1, 1, withAlpha(secondary, 170));
@@ -549,7 +549,7 @@ public final class ApexEditorComponents {
                                 ApexTheme theme, boolean hovered, boolean selected) {
         drawSurface(g, x, y, x + w, y + h, theme,
                 VisualSettings.accentColor, VisualSettings.secondaryColor,
-                hovered, false, selected);
+                hovered, false, selected, false);
     }
 
     public static void drawRow(GuiGraphics g, int x, int y, int w, int h,

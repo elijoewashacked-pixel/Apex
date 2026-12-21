@@ -379,6 +379,10 @@ public final class ApexClientScreen extends Screen {
         ApexEditorComponents.drawText(g, font, page.subtitle(), detailX + 25, detailY + 29,
                 ApexTheme.current().textSecondary(), ApexTheme.current());
 
+        // One outer clip applies to every tab, including pages with previews or preset cards.
+        // Nested clips below further restrict scrollable controls without allowing texture bleed.
+        g.enableScissor(detailX + 2, detailY + 54,
+                detailX + detailW - 2, detailY + detailH - 8);
         if (selectedPage == 3) {
             drawAuraStylePreview(g, now);
             ensureControlsBuilt();
@@ -414,6 +418,7 @@ public final class ApexClientScreen extends Screen {
             ensureControlsBuilt();
             drawControls(g, mouseX, mouseY);
         }
+        g.disableScissor();
     }
 
     /** Small animated material preview; changing the cycle control also updates the in-world aura immediately. */
