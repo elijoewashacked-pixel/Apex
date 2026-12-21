@@ -50,6 +50,7 @@ public final class ApexClient implements ClientModInitializer {
 
         ClientConfig.load();
         ApexCrystalNetwork.register();
+        ApexSnapLook.register(category);
         ApexFreeLook.register(category);
         ApexZoom.register(category);
         ApexFullbright.register(category);
@@ -62,6 +63,7 @@ public final class ApexClient implements ClientModInitializer {
     }
 
     private static void onClientTick(Minecraft client) {
+        ApexSnapLook.tick(client);
         ApexFreeLook.tick(client);
         ApexZoom.tick(client);
         ApexCinematicCamera.tick(client);

@@ -27,12 +27,13 @@ public final class ApexFreeLook {
         ));
     }
 
-    public static void setKeyCode(int keyCode) {
-        if (key == null || keyCode < 0) return;
+    public static boolean setKeyCode(int keyCode) {
+        if (key == null || keyCode < 0 || keyCode == VisualSettings.snaplookKeyCode) return false;
         VisualSettings.freelookKeyCode = keyCode;
         key.setKey(InputConstants.Type.KEYSYM.getOrCreate(keyCode));
         KeyMapping.resetMapping();
         stop();
+        return true;
     }
 
     public static String keyLabel() {
@@ -46,6 +47,7 @@ public final class ApexFreeLook {
         }
         boolean shouldBeActive = VisualSettings.freelookEnabled
                 && key != null && key.isDown()
+                && !ApexSnapLook.isActive()
                 && client.player != null
                 && client.level != null
                 && client.screen == null
