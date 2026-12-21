@@ -116,7 +116,7 @@ public final class ApexProfileManager {
             String unique = candidate;
             int suffix = 2;
             while (Files.exists(DIRECTORY.resolve(unique + ".json"))) {
-                String ending = " (" + suffix++ + ")";
+                String ending = "-" + suffix++;
                 unique = candidate.substring(0, Math.min(candidate.length(), 32 - ending.length())) + ending;
             }
             Files.copy(source, DIRECTORY.resolve(unique + ".json"));
