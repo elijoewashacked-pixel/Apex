@@ -53,16 +53,17 @@ public final class ApexCustomHudCreatorScreen extends Screen {
         editorX = panelX + 222;
         rightX = panelX + panelW - 254;
 
-        int nameWidth = Math.max(100, rightX - editorX - 14);
+        int nameWidth = editorColumnWidth();
         nameField = new EditBox(font, editorX, panelY + 89, nameWidth, 22,
                 Component.literal("Module name"));
         templateField = new EditBox(font, editorX, panelY + 139, nameWidth, 24,
                 Component.literal("Template"));
         searchField = new EditBox(font, rightX, panelY + 89, 232, 22,
                 Component.literal("Search variables"));
-        xField = new EditBox(font, editorX, panelY + 202, 70, 22, Component.literal("X"));
-        yField = new EditBox(font, editorX + 84, panelY + 202, 70, 22, Component.literal("Y"));
-        scaleField = new EditBox(font, editorX + 168, panelY + 202, 70, 22, Component.literal("Scale"));
+        int positionWidth = positionFieldWidth();
+        xField = new EditBox(font, positionFieldX(0), panelY + 202, positionWidth, 22, Component.literal("X"));
+        yField = new EditBox(font, positionFieldX(1), panelY + 202, positionWidth, 22, Component.literal("Y"));
+        scaleField = new EditBox(font, positionFieldX(2), panelY + 202, positionWidth, 22, Component.literal("Scale"));
         nameField.setMaxLength(32);
         templateField.setMaxLength(512);
         searchField.setMaxLength(64);
@@ -242,8 +243,8 @@ public final class ApexCustomHudCreatorScreen extends Screen {
         ApexEditorComponents.drawText(g, font, "POSITION / SCALE", editorX, panelY + 184,
                 theme.textPrimary(), theme);
         ApexEditorComponents.drawText(g, font, "X", editorX, panelY + 228, theme.textMuted(), theme);
-        ApexEditorComponents.drawText(g, font, "Y", editorX + 84, panelY + 228, theme.textMuted(), theme);
-        ApexEditorComponents.drawText(g, font, "Scale", editorX + 168, panelY + 228,
+        ApexEditorComponents.drawText(g, font, "Y", positionFieldX(1), panelY + 228, theme.textMuted(), theme);
+        ApexEditorComponents.drawText(g, font, "Scale", positionFieldX(2), panelY + 228,
                 theme.textMuted(), theme);
 
         drawStyleControls(g, theme);
@@ -265,17 +266,49 @@ public final class ApexCustomHudCreatorScreen extends Screen {
         super.render(g, mouseX, mouseY, delta);
     }
 
+    private int editorColumnWidth() {
+        return Math.max(1, rightX - editorX - 14);
+    }
+
+    private int positionFieldWidth() {
+        return Math.max(1, (editorColumnWidth() - 12) / 3);
+    }
+
+    private int positionFieldX(int index) {
+        return editorX + index * (positionFieldWidth() + 6);
+    }
+
+    private int styleButtonWidth() {
+        return Math.max(1, (editorColumnWidth() - 8) / 2);
+    }
+
+    private int styleButtonX(int index) {
+        return editorX + index * (styleButtonWidth() + 8);
+    }
+
+    private int styleSwatchSize() {
+        return Math.max(10, Math.min(20, (editorColumnWidth() - 14) / COLORS.length));
+    }
+
+    private int styleSwatchX(int index) {
+        int size = styleSwatchSize();
+        int gap = COLORS.length <= 1 ? 0
+                : Math.max(0, (editorColumnWidth() - size * COLORS.length) / (COLORS.length - 1));
+        return editorX + index * (size + gap);
+    }
+
     private void drawStyleControls(GuiGraphics g, ApexTheme theme) {
         CustomHudModule m = selected();
         if (m == null) return;
         int x = editorX;
         int y = panelY + 261;
-        ApexEditorComponents.drawPill(g, font, x, y, 104, 23,
+        ApexEditorComponents.drawPill(g, font, styleButtonX(0), y, styleButtonWidth(), 23,
                 m.enabled ? "ENABLED" : "DISABLED", m.enabled, VisualSettings.accentColor);
-        ApexEditorComponents.drawPill(g, font, x + 112, y, 116, 23,
+        ApexEditorComponents.drawPill(g, font, styleButtonX(1), y, styleButtonWidth(), 23,
                 "BACKGROUND", m.backgroundEnabled, VisualSettings.accentColor);
+        int swatchSize = styleSwatchSize();
         for (int i = 0; i < COLORS.length; i++) {
-            ApexEditorComponents.drawSwatch(g, x + i * 25, y + 32, 20, 16, COLORS[i],
+            ApexEditorComponents.drawSwatch(g, styleSwatchX(i), y + 32, swatchSize, 16, COLORS[i],
                     theme, m.textColor == COLORS[i], false);
         }
     }
@@ -328,16 +361,16 @@ public final class ApexCustomHudCreatorScreen extends Screen {
             CustomHudModule m = selected();
             if (m != null) {
                 int styleY = panelY + 261;
-                if (contains(mx, my, editorX, styleY, 104, 23)) {
+                if (contains(mx, my, styleButtonX(0), styleY, styleButtonWidth(), 23)) {
                     m.enabled = !m.enabled;
                     return true;
                 }
-                if (contains(mx, my, editorX + 112, styleY, 116, 23)) {
+                if (contains(mx, my, styleButtonX(1), styleY, styleButtonWidth(), 23)) {
                     m.backgroundEnabled = !m.backgroundEnabled;
                     return true;
                 }
                 for (int i = 0; i < COLORS.length; i++) {
-                    if (contains(mx, my, editorX + i * 25, styleY + 32, 20, 16)) {
+                    if (contains(mx, my, styleSwatchX(i), styleY + 32, styleSwatchSize(), 16)) {
                         m.textColor = COLORS[i];
                         return true;
                     }
