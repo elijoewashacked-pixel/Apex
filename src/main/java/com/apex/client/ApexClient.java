@@ -60,6 +60,7 @@ public final class ApexClient implements ClientModInitializer {
 
     private static void onClientTick(Minecraft client) {
         ApexFreeLook.tick(client);
+        ApexCinematicCamera.tick(client);
         ApexFullbright.tick(client);
         PerformanceMonitor.tick(client);
         AdaptiveOptimizer.tick(client);
