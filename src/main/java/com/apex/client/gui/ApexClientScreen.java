@@ -81,7 +81,7 @@ public final class ApexClientScreen extends Screen {
             new Page("THEMES", "Choose the client's material language", Items.AMETHYST_SHARD),
             new Page("VIEWMODEL", "Tune the first-person hand and item", Items.SPYGLASS),
             new Page("MOTION & UI", "Tune interface styling, movement and effects", Items.CLOCK),
-            new Page("TOOLS", "Presets, screenshots and replays", Items.BOOK),
+            new Page("TOOLS", "Presets, zoom, screenshots and replays", Items.BOOK),
             new Page("PERFORMANCE", "Tune render load and inspect optimization support", Items.REDSTONE)
     };
 
@@ -1262,8 +1262,10 @@ public final class ApexClientScreen extends Screen {
         }
 
         int resetY = y + 3 * 72 + 8;
-        drawActionCard(g, x, resetY, w - 116, 52, "RESET VISUAL SETTINGS",
-                "Restore the default theme, HUD, motion and viewmodel values.", false);
+        drawActionCard(g, x, resetY, w - 218, 52, "RESET VISUAL SETTINGS",
+                "Restore the default theme, HUD, zoom, motion and viewmodel values.", false);
+        drawPresetButton(g, mouseX, mouseY, x + w - 208, resetY + 13, 96, 26,
+                "ZOOM STUDIO", true);
         drawPresetButton(g, mouseX, mouseY, x + w - 106, resetY + 13, 96, 26,
                 "CAMERA STUDIO", true);
         ApexEditorComponents.drawText(g, font, "Stored locally in config/apex-presets/", x + 2, resetY + 66, ApexTheme.current().textSecondary(), ApexTheme.current());
@@ -1808,11 +1810,15 @@ public final class ApexClientScreen extends Screen {
         }
 
         int resetY = y + 3 * 72 + 8;
+        if (inside(mouseX, mouseY, x + w - 208, resetY + 13, 96, 26)) {
+            Minecraft.getInstance().setScreen(new ApexZoomSettingsScreen(this));
+            return true;
+        }
         if (inside(mouseX, mouseY, x + w - 106, resetY + 13, 96, 26)) {
             Minecraft.getInstance().setScreen(new ApexCinematicCameraScreen(this));
             return true;
         }
-        if (inside(mouseX, mouseY, x, resetY, w - 116, 52)) {
+        if (inside(mouseX, mouseY, x, resetY, w - 218, 52)) {
             VisualSettings.setTheme(0);
             VisualSettings.neonHudEnabled = true;
             VisualSettings.neonHudDynamic = true;
@@ -1823,6 +1829,9 @@ public final class ApexClientScreen extends Screen {
             VisualSettings.cinematicSmoothing = 0.35f;
             VisualSettings.cinematicFovEnabled = false;
             VisualSettings.cinematicFov = 90.0f;
+            VisualSettings.zoomEnabled = true;
+            VisualSettings.zoomStrength = 4.0f;
+            VisualSettings.zoomSmooth = true;
             ApexCinematicCamera.clearPath();
             VisualSettings.hudEnabled = true;
             VisualSettings.hudBackground = false;

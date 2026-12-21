@@ -10,6 +10,7 @@
     "LivingEntityRendererMixin",
     "EntityFreelookMixin",
     "CameraFreelookMixin",
+    "GameRendererZoomMixin",
     "LightTextureMixin"
   ],
   "injectors": {

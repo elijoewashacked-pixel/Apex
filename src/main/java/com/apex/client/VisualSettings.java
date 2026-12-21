@@ -37,6 +37,11 @@ public final class VisualSettings {
     public static boolean cinematicFovEnabled = false;
     public static float cinematicFov = 90.0f;
 
+    // Hold-to-zoom camera FOV effect; strength is a multiplier rather than a renderer scale.
+    public static boolean zoomEnabled = true;
+    public static float zoomStrength = 4.0f;
+    public static boolean zoomSmooth = true;
+
     public static boolean hudEnabled = true;
     public static boolean armorHudEnabled = true;
     /** Negative X keeps the armor HUD centered until the user repositions it. */
@@ -342,6 +347,7 @@ public final class VisualSettings {
         neonHudGlow = clamp(neonHudGlow, 0.0f, 1.0f);
         cinematicSmoothing = clamp(cinematicSmoothing, 0.05f, 1.0f);
         cinematicFov = clamp(cinematicFov, 70.0f, 110.0f);
+        zoomStrength = clamp(zoomStrength, 2.0f, 12.0f);
         inputHudIdleColor |= 0xFF000000;
         inputHudPressedColor |= 0xFF000000;
         hudOpacity = clamp(hudOpacity, 0.0f, 1.0f);

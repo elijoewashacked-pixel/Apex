@@ -23,7 +23,7 @@ import java.nio.file.AtomicMoveNotSupportedException;
 
 public final class ClientConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final int CURRENT_CONFIG_VERSION = 6;
+    private static final int CURRENT_CONFIG_VERSION = 7;
     private static final Path CONFIG_DIR = Minecraft.getInstance().gameDirectory.toPath().resolve("config");
     private static final Path FILE = CONFIG_DIR.resolve("apex-visuals.json");
     private static final Path PRESET_DIR = CONFIG_DIR.resolve("apex-presets");
@@ -48,6 +48,9 @@ public final class ClientConfig {
             root.addProperty("cinematicSmoothing", VisualSettings.cinematicSmoothing);
             root.addProperty("cinematicFovEnabled", VisualSettings.cinematicFovEnabled);
             root.addProperty("cinematicFov", VisualSettings.cinematicFov);
+            root.addProperty("zoomEnabled", VisualSettings.zoomEnabled);
+            root.addProperty("zoomStrength", VisualSettings.zoomStrength);
+            root.addProperty("zoomSmooth", VisualSettings.zoomSmooth);
             root.add("cinematicKeyframes", ApexCinematicCamera.toJsonArray());
             root.addProperty("moduleIconColorMode", VisualSettings.moduleIconColorMode);
 
@@ -358,6 +361,9 @@ public final class ClientConfig {
             VisualSettings.cinematicSmoothing = decimal(root, "cinematicSmoothing", VisualSettings.cinematicSmoothing);
             VisualSettings.cinematicFovEnabled = bool(root, "cinematicFovEnabled", VisualSettings.cinematicFovEnabled);
             VisualSettings.cinematicFov = decimal(root, "cinematicFov", VisualSettings.cinematicFov);
+            VisualSettings.zoomEnabled = bool(root, "zoomEnabled", VisualSettings.zoomEnabled);
+            VisualSettings.zoomStrength = decimal(root, "zoomStrength", VisualSettings.zoomStrength);
+            VisualSettings.zoomSmooth = bool(root, "zoomSmooth", VisualSettings.zoomSmooth);
             ApexCinematicCamera.loadKeyframes(root.has("cinematicKeyframes")
                     && root.get("cinematicKeyframes").isJsonArray()
                     ? root.getAsJsonArray("cinematicKeyframes") : null);

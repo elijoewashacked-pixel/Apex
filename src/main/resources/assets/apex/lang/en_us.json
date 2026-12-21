@@ -3,5 +3,6 @@
   "key.apex.open_menu": "Open Apex menu",
   "key.apex.capture_copy": "Capture screenshot and copy image",
   "key.apex.flashback_toggle": "Start or finish Flashback recording",
-  "key.apex.flashback_pause": "Pause or resume Flashback recording"
+  "key.apex.flashback_pause": "Pause or resume Flashback recording",
+  "key.apex.zoom": "Hold to zoom"
 }
