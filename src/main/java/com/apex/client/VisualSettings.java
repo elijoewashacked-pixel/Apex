@@ -24,6 +24,19 @@ public final class VisualSettings {
     public static int accentColor = THEME_ACCENTS[0];
     public static int secondaryColor = THEME_SECONDARIES[0];
 
+    // Unified color language shared by every Apex HUD element.
+    public static boolean neonHudEnabled = true;
+    public static boolean neonHudDynamic = false;
+    public static boolean neonHudBackgrounds = false;
+    public static float neonHudGlow = 0.68f;
+    public static int crosshairColor = 0xFFFF4FCB;
+
+    // Optional client-side cinematic camera treatment.
+    public static boolean cinematicSmoothingEnabled = false;
+    public static float cinematicSmoothing = 0.35f;
+    public static boolean cinematicFovEnabled = false;
+    public static float cinematicFov = 90.0f;
+
     public static boolean hudEnabled = true;
     public static boolean armorHudEnabled = true;
     /** Negative X keeps the armor HUD centered until the user repositions it. */
@@ -325,6 +338,10 @@ public final class VisualSettings {
         themeIndex = Math.max(0, Math.min(MATERIAL_NAMES.length - 1, themeIndex));
         accentColor |= 0xFF000000;
         secondaryColor |= 0xFF000000;
+        crosshairColor |= 0xFF000000;
+        neonHudGlow = clamp(neonHudGlow, 0.0f, 1.0f);
+        cinematicSmoothing = clamp(cinematicSmoothing, 0.05f, 1.0f);
+        cinematicFov = clamp(cinematicFov, 70.0f, 110.0f);
         inputHudIdleColor |= 0xFF000000;
         inputHudPressedColor |= 0xFF000000;
         hudOpacity = clamp(hudOpacity, 0.0f, 1.0f);
