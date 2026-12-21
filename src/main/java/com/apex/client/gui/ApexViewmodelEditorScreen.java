@@ -85,6 +85,18 @@ public final class ApexViewmodelEditorScreen extends Screen {
                 v -> VisualSettings.viewmodelScale = (float) v, 0.5, 1.6, offset); offset += ROW_HEIGHT;
         add("Swing intensity", () -> VisualSettings.swingIntensity,
                 v -> VisualSettings.swingIntensity = (float) v, 0.0, 1.5, offset); offset += ROW_HEIGHT;
+        add("Swing speed", () -> VisualSettings.swingSpeed,
+                v -> VisualSettings.swingSpeed = (float) v, 0.25, 2.5, offset); offset += ROW_HEIGHT;
+        add("Swing duration", () -> VisualSettings.swingDuration,
+                v -> VisualSettings.swingDuration = (float) v, 0.25, 2.0, offset); offset += ROW_HEIGHT;
+        add("Swing depth", () -> VisualSettings.swingDepth,
+                v -> VisualSettings.swingDepth = (float) v, 0.0, 0.35, offset); offset += ROW_HEIGHT;
+        add("Swing pitch", () -> VisualSettings.swingPitch,
+                v -> VisualSettings.swingPitch = (float) v, 0.0, 25.0, offset); offset += ROW_HEIGHT;
+        add("Swing smoothness", () -> VisualSettings.swingSmoothness,
+                v -> VisualSettings.swingSmoothness = (float) v, 0.0, 1.0, offset); offset += ROW_HEIGHT;
+        add("Swing transition speed", () -> VisualSettings.swingTransitionSpeed,
+                v -> VisualSettings.swingTransitionSpeed = (float) v, 0.25, 2.5, offset); offset += ROW_HEIGHT;
         return offset;
     }
 
@@ -274,7 +286,7 @@ public final class ApexViewmodelEditorScreen extends Screen {
             VisualSettings.viewmodelRotationY = 0.0f;
             VisualSettings.viewmodelRotationZ = 0.0f;
             VisualSettings.viewmodelScale = 1.0f;
-            VisualSettings.swingIntensity = 0.75f;
+            VisualSettings.resetHitSwingAnimation();
         } else {
             VisualSettings.offhandViewmodelX = 0.0f;
             VisualSettings.offhandViewmodelY = 0.0f;
