@@ -664,9 +664,6 @@ public final class ApexClientScreen extends Screen {
                 addToggle(x, y, w, h, "Interface animations", VisualSettings.animationsEnabled,
                         value -> VisualSettings.animationsEnabled = value);
                 y += h + gap;
-                addToggle(x, y, w, h, "Reduced motion", VisualSettings.reducedMotion,
-                        value -> VisualSettings.reducedMotion = value);
-                y += h + gap;
                 addToggle(x, y, w, h, "Self cosmetic aura", VisualSettings.selfAuraEnabled,
                         value -> VisualSettings.selfAuraEnabled = value);
                 y += h + gap;
@@ -718,14 +715,6 @@ public final class ApexClientScreen extends Screen {
                         value -> VisualSettings.freelookStayThirdPerson = value);
             }
             case 6 -> {
-                addCycleControl(x, y, w, h, "Accent color",
-                        String.format(java.util.Locale.ROOT, "#%06X", VisualSettings.accentColor & 0xFFFFFF),
-                        () -> VisualSettings.accentColor = nextPaletteColor(VisualSettings.accentColor));
-                y += h + gap;
-                addCycleControl(x, y, w, h, "Secondary color",
-                        String.format(java.util.Locale.ROOT, "#%06X", VisualSettings.secondaryColor & 0xFFFFFF),
-                        () -> VisualSettings.secondaryColor = nextPaletteColor(VisualSettings.secondaryColor));
-                y += h + gap;
                 addCycleControl(x, y, w, h, "Surface tone",
                         switch (VisualSettings.surfaceTone) {
                             case 0 -> "SOFT LIGHT";
@@ -778,6 +767,15 @@ public final class ApexClientScreen extends Screen {
                 y += h + gap;
                 addSlider(x, y, w, h, "Animation speed", VisualSettings.animationSpeed, 0.15, 2.5,
                         value -> VisualSettings.animationSpeed = (float) value);
+                y += h + gap;
+                addSlider(x, y, w, h, "Accent hue", hueOf(VisualSettings.accentColor), 0, 360,
+                        value -> VisualSettings.accentColor = withHue(VisualSettings.accentColor, (float) value));
+                y += h + gap;
+                addSlider(x, y, w, h, "Secondary hue", hueOf(VisualSettings.secondaryColor), 0, 360,
+                        value -> VisualSettings.secondaryColor = withHue(VisualSettings.secondaryColor, (float) value));
+                y += h + gap;
+                addToggle(x, y, w, h, "Reduced motion", VisualSettings.reducedMotion,
+                        value -> VisualSettings.reducedMotion = value);
             }
             case 5 -> {
                 Minecraft client = Minecraft.getInstance();
@@ -874,6 +872,51 @@ public final class ApexClientScreen extends Screen {
             installed[i] = FabricLoader.getInstance().isModLoaded(PERFORMANCE_MODS[i][1]);
         }
         return installed;
+    }
+
+    private static float hueOf(int argb) {
+        float r = ((argb >>> 16) & 255) / 255.0f;
+        float g = ((argb >>> 8) & 255) / 255.0f;
+        float b = (argb & 255) / 255.0f;
+        float max = Math.max(r, Math.max(g, b));
+        float min = Math.min(r, Math.min(g, b));
+        float delta = max - min;
+        if (delta <= 0.00001f) return 0.0f;
+        float hue;
+        if (max == r) hue = 60.0f * (((g - b) / delta) % 6.0f);
+        else if (max == g) hue = 60.0f * ((b - r) / delta + 2.0f);
+        else hue = 60.0f * ((r - g) / delta + 4.0f);
+        return (hue + 360.0f) % 360.0f;
+    }
+
+    /** Changes hue while preserving the selected color's HSL saturation and lightness. */
+    private static int withHue(int argb, float requestedHue) {
+        float r = ((argb >>> 16) & 255) / 255.0f;
+        float g = ((argb >>> 8) & 255) / 255.0f;
+        float b = (argb & 255) / 255.0f;
+        float max = Math.max(r, Math.max(g, b));
+        float min = Math.min(r, Math.min(g, b));
+        float lightness = (max + min) * 0.5f;
+        float delta = max - min;
+        float saturation = delta <= 0.00001f ? 0.0f
+                : delta / (1.0f - Math.abs(2.0f * lightness - 1.0f));
+
+        float hue = ((requestedHue % 360.0f) + 360.0f) % 360.0f;
+        float chroma = (1.0f - Math.abs(2.0f * lightness - 1.0f)) * saturation;
+        float sector = hue / 60.0f;
+        float x = chroma * (1.0f - Math.abs((sector % 2.0f) - 1.0f));
+        float rr, gg, bb;
+        if (sector < 1.0f) { rr = chroma; gg = x; bb = 0.0f; }
+        else if (sector < 2.0f) { rr = x; gg = chroma; bb = 0.0f; }
+        else if (sector < 3.0f) { rr = 0.0f; gg = chroma; bb = x; }
+        else if (sector < 4.0f) { rr = 0.0f; gg = x; bb = chroma; }
+        else if (sector < 5.0f) { rr = x; gg = 0.0f; bb = chroma; }
+        else { rr = chroma; gg = 0.0f; bb = x; }
+        float m = lightness - chroma * 0.5f;
+        int red = Math.max(0, Math.min(255, Math.round((rr + m) * 255.0f)));
+        int green = Math.max(0, Math.min(255, Math.round((gg + m) * 255.0f)));
+        int blue = Math.max(0, Math.min(255, Math.round((bb + m) * 255.0f)));
+        return (argb & 0xFF000000) | (red << 16) | (green << 8) | blue;
     }
 
     private static int nextPaletteColor(int current) {
