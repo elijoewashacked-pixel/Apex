@@ -8,7 +8,7 @@ import net.minecraft.world.entity.Entity;
 
 /**
  * Hold-to-look freelook. The local player's body rotation is kept unchanged while
- * the render camera follows mouse input independently.
+ * the render camera follows mouse input independently in first- or third-person.
  */
 public final class ApexFreeLook {
     private static KeyMapping key;
@@ -51,7 +51,6 @@ public final class ApexFreeLook {
                 && client.player != null
                 && client.level != null
                 && client.screen == null
-                && !client.options.getCameraType().isFirstPerson()
                 && client.isWindowActive();
 
         if (shouldBeActive && !active) {
