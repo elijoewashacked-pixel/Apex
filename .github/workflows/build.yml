@@ -44,6 +44,13 @@ jobs:
               "net/minecraft/client/MouseHandler.java",
               "net/minecraft/client/Options.java",
               "net/minecraft/client/CameraType.java",
+              "net/minecraft/client/KeyMapping.java",
+              "net/minecraft/client/input/KeyEvent.java",
+              "net/minecraft/client/gui/GuiGraphics.java",
+              "net/minecraft/client/gui/screens/Screen.java",
+              "net/minecraft/client/renderer/RenderPipelines.java",
+              "net/minecraft/client/renderer/texture/TextureManager.java",
+              "net/minecraft/client/renderer/texture/DynamicTexture.java",
               "net/minecraft/client/player/LocalPlayer.java",
               "net/minecraft/world/entity/Entity.java",
           }
