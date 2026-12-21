@@ -2,6 +2,8 @@ package com.apex.client.gui;
 
 import com.apex.client.ApexAuraStyle;
 import com.apex.client.ApexHud;
+import com.apex.client.ApexCaptureTools;
+import com.apex.client.ApexFlashbackIntegration;
 import com.apex.client.VisualSettings;
 import com.apex.client.HudElementId;
 import com.apex.client.HudElementSettings;
@@ -77,7 +79,7 @@ public final class ApexClientScreen extends Screen {
             new Page("THEMES", "Choose the client's material language", Items.AMETHYST_SHARD),
             new Page("VIEWMODEL", "Tune the first-person hand and item", Items.SPYGLASS),
             new Page("MOTION & UI", "Tune interface styling, movement and effects", Items.CLOCK),
-            new Page("PRESETS", "Save or restore your visual setup", Items.BOOK),
+            new Page("TOOLS", "Presets, screenshots and replays", Items.BOOK),
             new Page("PERFORMANCE", "Tune render load and inspect optimization support", Items.REDSTONE)
     };
 
@@ -1258,6 +1260,51 @@ public final class ApexClientScreen extends Screen {
                 "Restore the default theme, HUD, motion and viewmodel values.", false);
         ApexEditorComponents.drawText(g, font, "Stored locally in config/apex-presets/", x + 2, resetY + 66, ApexTheme.current().textSecondary(), ApexTheme.current());
         ApexEditorComponents.drawText(g, font, "Your active settings continue to autosave.", x + 2, resetY + 81, ApexTheme.current().textSecondary(), ApexTheme.current());
+
+        int captureY = y + 314;
+        drawGlassSurface(g, x, captureY, x + w, captureY + 50, 9,
+                0x85131F2D, 34, 20);
+        ApexEditorComponents.drawText(g, font, "SCREENSHOT  ·  SAVE + COPY",
+                x + 10, captureY + 8, ApexTheme.current().textPrimary(), ApexTheme.current());
+        String captureStatus = ApexCaptureTools.status();
+        int captureStatusWidth = Math.max(40, w - 150);
+        if (font.width(captureStatus) > captureStatusWidth) {
+            captureStatus = font.plainSubstrByWidth(captureStatus, captureStatusWidth);
+        }
+        ApexEditorComponents.drawText(g, font, captureStatus,
+                x + 10, captureY + 27, ApexTheme.current().textSecondary(), ApexTheme.current());
+        drawPresetButton(g, mouseX, mouseY, x + w - 132, captureY + 12, 122, 26,
+                ApexCaptureTools.isCapturing() ? "CAPTURING…" : "CAPTURE + COPY",
+                !ApexCaptureTools.isCapturing());
+
+        int replayY = y + 368;
+        drawGlassSurface(g, x, replayY, x + w, replayY + 62, 9,
+                0x85131F2D, 34, 20);
+        ApexEditorComponents.drawText(g, font, "FLASHBACK  ·  REPLAY RECORDING",
+                x + 10, replayY + 7, ApexTheme.current().textPrimary(), ApexTheme.current());
+        String replayStatus = ApexFlashbackIntegration.statusText();
+        int replayStatusWidth = Math.max(50, w - 248);
+        if (font.width(replayStatus) > replayStatusWidth) {
+            replayStatus = font.plainSubstrByWidth(replayStatus, replayStatusWidth);
+        }
+        ApexEditorComponents.drawText(g, font, replayStatus,
+                x + 10, replayY + 26, ApexTheme.current().textSecondary(), ApexTheme.current());
+
+        if (!ApexFlashbackIntegration.isInstalled()) {
+            drawPresetButton(g, mouseX, mouseY, x + w - 142, replayY + 20, 132, 26,
+                    "GET FLASHBACK", true);
+        } else {
+            ApexFlashbackIntegration.State replayState = ApexFlashbackIntegration.state();
+            boolean recording = replayState == ApexFlashbackIntegration.State.RECORDING
+                    || replayState == ApexFlashbackIntegration.State.PAUSED;
+            int controlsX = x + w - 226;
+            drawPresetButton(g, mouseX, mouseY, controlsX, replayY + 20, 64, 26,
+                    ApexFlashbackIntegration.recordButtonText(), true);
+            drawPresetButton(g, mouseX, mouseY, controlsX + 70, replayY + 20, 64, 26,
+                    ApexFlashbackIntegration.pauseButtonText(), recording);
+            drawPresetButton(g, mouseX, mouseY, controlsX + 140, replayY + 20, 86, 26,
+                    "REPLAYS", true);
+        }
     }
 
     private void drawPresetButton(GuiGraphics g, int mouseX, int mouseY,
@@ -1705,6 +1752,37 @@ public final class ApexClientScreen extends Screen {
             if (inside(mouseX, mouseY, loadX, cardY + 18, buttonW, 25)
                     && ClientConfig.hasPreset(slot)) {
                 ClientConfig.loadPreset(slot);
+                return true;
+            }
+        }
+
+        int captureY = y + 314;
+        if (inside(mouseX, mouseY, x + w - 132, captureY + 12, 122, 26)) {
+            ApexCaptureTools.captureAndCopy(Minecraft.getInstance());
+            return true;
+        }
+
+        int replayY = y + 368;
+        if (!ApexFlashbackIntegration.isInstalled()) {
+            if (inside(mouseX, mouseY, x + w - 142, replayY + 20, 132, 26)) {
+                ApexFlashbackIntegration.openProjectPage();
+                return true;
+            }
+        } else {
+            ApexFlashbackIntegration.State replayState = ApexFlashbackIntegration.state();
+            boolean recording = replayState == ApexFlashbackIntegration.State.RECORDING
+                    || replayState == ApexFlashbackIntegration.State.PAUSED;
+            int controlsX = x + w - 226;
+            if (inside(mouseX, mouseY, controlsX, replayY + 20, 64, 26)) {
+                ApexFlashbackIntegration.toggleRecording();
+                return true;
+            }
+            if (inside(mouseX, mouseY, controlsX + 70, replayY + 20, 64, 26) && recording) {
+                ApexFlashbackIntegration.togglePause();
+                return true;
+            }
+            if (inside(mouseX, mouseY, controlsX + 140, replayY + 20, 86, 26)) {
+                ApexFlashbackIntegration.openReplayFolder();
                 return true;
             }
         }

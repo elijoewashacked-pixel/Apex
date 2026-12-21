@@ -14,6 +14,9 @@ import org.lwjgl.glfw.GLFW;
 
 public final class ApexClient implements ClientModInitializer {
     private static KeyMapping openMenu;
+    private static KeyMapping captureAndCopyScreenshot;
+    private static KeyMapping toggleFlashbackRecording;
+    private static KeyMapping pauseFlashbackRecording;
 
     @Override
     public void onInitializeClient() {
@@ -23,6 +26,24 @@ public final class ApexClient implements ClientModInitializer {
                 "key.apex.open_menu",
                 com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM,
                 GLFW.GLFW_KEY_RIGHT_SHIFT,
+                category
+        ));
+        captureAndCopyScreenshot = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.apex.capture_copy",
+                com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM,
+                GLFW.GLFW_KEY_F6,
+                category
+        ));
+        toggleFlashbackRecording = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.apex.flashback_toggle",
+                com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM,
+                GLFW.GLFW_KEY_F7,
+                category
+        ));
+        pauseFlashbackRecording = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.apex.flashback_pause",
+                com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM,
+                GLFW.GLFW_KEY_F8,
                 category
         ));
 
@@ -42,6 +63,15 @@ public final class ApexClient implements ClientModInitializer {
         ApexFullbright.tick(client);
         PerformanceMonitor.tick(client);
         AdaptiveOptimizer.tick(client);
+        while (captureAndCopyScreenshot.consumeClick()) {
+            ApexCaptureTools.captureAndCopy(client);
+        }
+        while (toggleFlashbackRecording.consumeClick()) {
+            ApexFlashbackIntegration.toggleRecording();
+        }
+        while (pauseFlashbackRecording.consumeClick()) {
+            ApexFlashbackIntegration.togglePause();
+        }
         while (openMenu.consumeClick()) {
             if (client.screen instanceof ApexClientScreen) {
                 client.setScreen(null);

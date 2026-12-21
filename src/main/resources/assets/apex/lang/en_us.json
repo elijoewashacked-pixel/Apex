@@ -1,5 +1,7 @@
 {
-  "key.categories.apex.client": "Apex Visual Client",
-  "key.apex.open_menu": "Open Apex Visual Studio",
-  "key.apex.freelook": "Freelook"
+  "key.categories.apex.client": "Apex",
+  "key.apex.open_menu": "Open Apex menu",
+  "key.apex.capture_copy": "Capture screenshot and copy image",
+  "key.apex.flashback_toggle": "Start or finish Flashback recording",
+  "key.apex.flashback_pause": "Pause or resume Flashback recording"
 }

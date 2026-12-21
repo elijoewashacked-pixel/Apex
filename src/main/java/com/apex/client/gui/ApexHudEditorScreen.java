@@ -320,18 +320,25 @@ public final class ApexHudEditorScreen extends Screen {
         drawToggle(g, Toggle.FADE, "FADE ANIMATION", toggleRect(Toggle.FADE));
 
         int alignY = alignmentY();
-        ApexEditorComponents.drawText(g, font, "SCREEN ANCHORS", inspectorX + 10, alignY + 5,
+        ApexEditorComponents.drawText(g, font, "SCREEN POSITION ANCHORS",
+                inspectorX + 10, alignY + 2,
                 ApexTheme.current().textSecondary(), ApexTheme.current());
         Rect horizontalAnchor = horizontalAnchorRect();
         Rect verticalAnchor = verticalAnchorRect();
         ApexEditorComponents.drawPill(g, font, horizontalAnchor.x(), horizontalAnchor.y(),
                 horizontalAnchor.w(), horizontalAnchor.h(),
-                "H  " + anchorLabel(settings().horizontalAnchor, settings().anchorSettingsConfigured),
+                "HORIZONTAL  ·  " + anchorLabel(settings().horizontalAnchor,
+                        settings().anchorSettingsConfigured, true),
                 false, VisualSettings.accentColor);
         ApexEditorComponents.drawPill(g, font, verticalAnchor.x(), verticalAnchor.y(),
                 verticalAnchor.w(), verticalAnchor.h(),
-                "V  " + anchorLabel(settings().verticalAnchor, settings().anchorSettingsConfigured),
+                "VERTICAL  ·  " + anchorLabel(settings().verticalAnchor,
+                        settings().anchorSettingsConfigured, false),
                 false, VisualSettings.accentColor);
+        ApexEditorComponents.drawText(g, font,
+                "AUTO snaps to the nearest edge or center when you drag.",
+                inspectorX + 10, alignY + 44,
+                ApexTheme.current().textMuted(), ApexTheme.current());
 
         int colorY = paletteY();
         boolean keystrokes = selected == HudElementId.KEYSTROKES;
@@ -926,16 +933,22 @@ public final class ApexHudEditorScreen extends Screen {
 
     private Rect horizontalAnchorRect() {
         int columnW = Math.max(1, (inspectorW - 31) / 2);
-        return new Rect(inspectorX + 10, alignmentY(), columnW, 23);
+        return new Rect(inspectorX + 10, alignmentY() + 17, columnW, 23);
     }
 
     private Rect verticalAnchorRect() {
         int columnW = Math.max(1, (inspectorW - 31) / 2);
-        return new Rect(inspectorX + 21 + columnW, alignmentY(), columnW, 23);
+        return new Rect(inspectorX + 21 + columnW, alignmentY() + 17, columnW, 23);
     }
 
-    private String anchorLabel(HudAnchorMode mode, boolean configured) {
-        return configured ? mode.name() : "AUTO";
+    private String anchorLabel(HudAnchorMode mode, boolean configured, boolean horizontal) {
+        if (!configured || mode == HudAnchorMode.AUTO) return "AUTO";
+        return switch (mode) {
+            case START -> horizontal ? "LEFT" : "TOP";
+            case CENTER -> "CENTER";
+            case END -> horizontal ? "RIGHT" : "BOTTOM";
+            case AUTO -> "AUTO";
+        };
     }
 
     private void initializeAnchorSettings() {
@@ -992,7 +1005,7 @@ public final class ApexHudEditorScreen extends Screen {
     }
 
     private int paletteY() {
-        return alignmentY() + 42;
+        return alignmentY() + 74;
     }
 
     private int idlePaletteY() {
