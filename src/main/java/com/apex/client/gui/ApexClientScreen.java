@@ -145,7 +145,8 @@ public final class ApexClientScreen extends Screen {
     private boolean freelookKeyConflict;
 
     public ApexClientScreen() {
-        super(Component.literal("Apex Visual Client"));
+        super(Component.literal("The Apex v" + FabricLoader.getInstance().getModContainer("apex")
+                .map(container -> container.getMetadata().getVersion().getFriendlyString()).orElse("0.10.0")));
     }
 
     @Override
@@ -302,19 +303,13 @@ public final class ApexClientScreen extends Screen {
 
     private void drawHeader(GuiGraphics g, long now) {
         ApexTheme theme = ApexTheme.current();
-        ApexEditorComponents.drawTextScaled(g, font, "APEX", panelX + 24, panelY + 15,
+        ApexEditorComponents.drawTextScaled(g, font, "THE APEX", panelX + 24, panelY + 17,
                 1.24f, theme.textPrimary(), theme);
-        ApexEditorComponents.drawTextScaled(g, font, "VISUAL CLIENT", panelX + 80, panelY + 18,
-                1.14f, theme.textPrimary(), theme);
-        ApexEditorComponents.drawText(g, font, "1.21.11  /  PERSONALIZATION STUDIO",
-                panelX + 24, panelY + 39, theme.textSecondary(), theme);
-        String state = (VisualSettings.gtaInterface ? "GTA RADIAL  ·  " : "STUDIO TABS  ·  ")
-                + THEME_LABELS[VisualSettings.themeIndex];
-        int stateX = panelX + panelW - font.width(state) - 26;
-        ApexEditorComponents.drawText(g, font, state, stateX, panelY + 20,
-                theme.textPrimary(), theme);
-        ApexEditorComponents.drawText(g, font, "RIGHT SHIFT  ·  CLOSE",
-                panelX + panelW - 150, panelY + 39, theme.textMuted(), theme);
+        String version = "v" + FabricLoader.getInstance().getModContainer("apex")
+                .map(container -> container.getMetadata().getVersion().getFriendlyString()).orElse("0.10.0");
+        ApexEditorComponents.drawText(g, font, version,
+                panelX + panelW - font.width(version) - 26, panelY + 22,
+                theme.textSecondary(), theme);
     }
 
     private void drawWheel(GuiGraphics g, int mouseX, int mouseY, float delta, long now) {
@@ -1492,11 +1487,7 @@ public final class ApexClientScreen extends Screen {
     }
 
     private void drawFooter(GuiGraphics g) {
-        ApexTheme theme = ApexTheme.current();
-        ApexEditorComponents.drawTextScaled(g, font, "VISUALS ONLY  ·  SETTINGS SAVE AUTOMATICALLY",
-                panelX + 24, panelY + panelH - 22, 1.08f, theme.textSecondary(), theme);
-        ApexEditorComponents.drawTextScaled(g, font, "APEX", panelX + panelW - 54,
-                panelY + panelH - 22, 1.16f, theme.textSecondary(), theme);
+        // Intentionally minimal: the product name and version live in the header.
     }
 
     private int hudContentBottom() {
