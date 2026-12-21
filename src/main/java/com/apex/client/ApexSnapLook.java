@@ -31,7 +31,9 @@ public final class ApexSnapLook {
     }
 
     public static boolean setKeyCode(int keyCode) {
-        if (key == null || keyCode < 0 || keyCode == VisualSettings.freelookKeyCode) return false;
+        if (key == null || keyCode < 0
+                || keyCode == VisualSettings.freelookKeyCode
+                || keyCode == VisualSettings.freelookToggleKeyCode) return false;
         VisualSettings.snaplookKeyCode = keyCode;
         key.setKey(InputConstants.Type.KEYSYM.getOrCreate(keyCode));
         KeyMapping.resetMapping();
