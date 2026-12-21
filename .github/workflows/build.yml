@@ -58,14 +58,15 @@ jobs:
 
           echo "MOD_VERSION=$mod_version" >> "$GITHUB_ENV"
           mkdir -p build/artifacts
-          cp "${runtime_jars[0]}" "build/artifacts/apex-client-$mod_version.jar"
-          test -s "build/artifacts/apex-client-$mod_version.jar"
-          ls -lh "build/artifacts/apex-client-$mod_version.jar"
+          jar_name="Apex Client $mod_version.jar"
+          cp "${runtime_jars[0]}" "build/artifacts/$jar_name"
+          test -s "build/artifacts/$jar_name"
+          ls -lh "build/artifacts/$jar_name"
 
       - name: Upload Apex Client artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ApexClient-${{ env.MOD_VERSION }}
+          name: Apex Client ${{ env.MOD_VERSION }}
           path: build/artifacts/apex-client-*.jar
           if-no-files-found: error
           compression-level: 0
