@@ -2,8 +2,10 @@ package com.apex.client.gui;
 
 import com.apex.client.ApexAuraStyle;
 import com.apex.client.ApexHud;
+import com.apex.client.ApexProfileManager;
 import com.apex.client.ApexCaptureTools;
 import com.apex.client.ApexFlashbackIntegration;
+import com.apex.client.ApexCinematicCamera;
 import com.apex.client.VisualSettings;
 import com.apex.client.HudElementId;
 import com.apex.client.HudElementSettings;
@@ -795,11 +797,11 @@ public final class ApexClientScreen extends Screen {
                 addSlider(x, y, w, h, "Reticle opacity", VisualSettings.crosshairOpacity, 0.1, 1.0,
                         value -> VisualSettings.crosshairOpacity = (float) value);
                 y += h + gap;
-                addActionControl(x, y, w, h, "EDIT HUD ELEMENTS",
+                addActionControl(x, y, w, h, "OPEN HUD STUDIO",
                         () -> Minecraft.getInstance().setScreen(new ApexHudEditorScreen(this)));
                 y += h + gap;
-                addActionControl(x, y, w, h, "CUSTOM HUD CREATOR",
-                        () -> Minecraft.getInstance().setScreen(new ApexCustomHudCreatorScreen(this)));
+                addActionControl(x, y, w, h, "NEON HUD STYLE",
+                        () -> Minecraft.getInstance().setScreen(new ApexNeonHudStyleScreen(this)));
             }
             case 2 -> {
                 addSlider(x, y, w, h, "Position X", VisualSettings.viewmodelX, -0.5, 0.5,
@@ -1234,6 +1236,10 @@ public final class ApexClientScreen extends Screen {
         int x = detailX + 14;
         int y = detailY + 76;
         int w = detailW - 28;
+        ApexEditorComponents.drawText(g, font, "LOCAL CONFIGURATION PROFILES",
+                x + 2, y - 26, ApexTheme.current().textSecondary(), ApexTheme.current());
+        drawPresetButton(g, mouseX, mouseY, x + w - 106, y - 34, 96, 24,
+                "PROFILES", true);
         for (int slot = 1; slot <= 3; slot++) {
             int cardY = y + (slot - 1) * 72;
             boolean saved = ClientConfig.hasPreset(slot);
@@ -1256,8 +1262,10 @@ public final class ApexClientScreen extends Screen {
         }
 
         int resetY = y + 3 * 72 + 8;
-        drawActionCard(g, x, resetY, w, 52, "RESET VISUAL SETTINGS",
+        drawActionCard(g, x, resetY, w - 116, 52, "RESET VISUAL SETTINGS",
                 "Restore the default theme, HUD, motion and viewmodel values.", false);
+        drawPresetButton(g, mouseX, mouseY, x + w - 106, resetY + 13, 96, 26,
+                "CAMERA STUDIO", true);
         ApexEditorComponents.drawText(g, font, "Stored locally in config/apex-presets/", x + 2, resetY + 66, ApexTheme.current().textSecondary(), ApexTheme.current());
         ApexEditorComponents.drawText(g, font, "Your active settings continue to autosave.", x + 2, resetY + 81, ApexTheme.current().textSecondary(), ApexTheme.current());
 
@@ -1267,15 +1275,17 @@ public final class ApexClientScreen extends Screen {
         ApexEditorComponents.drawText(g, font, "SCREENSHOT  ·  SAVE + COPY",
                 x + 10, captureY + 8, ApexTheme.current().textPrimary(), ApexTheme.current());
         String captureStatus = ApexCaptureTools.status();
-        int captureStatusWidth = Math.max(40, w - 150);
+        int captureStatusWidth = Math.max(40, w - 230);
         if (font.width(captureStatus) > captureStatusWidth) {
             captureStatus = font.plainSubstrByWidth(captureStatus, captureStatusWidth);
         }
         ApexEditorComponents.drawText(g, font, captureStatus,
                 x + 10, captureY + 27, ApexTheme.current().textSecondary(), ApexTheme.current());
-        drawPresetButton(g, mouseX, mouseY, x + w - 132, captureY + 12, 122, 26,
+        drawPresetButton(g, mouseX, mouseY, x + w - 208, captureY + 12, 112, 26,
                 ApexCaptureTools.isCapturing() ? "CAPTURING…" : "CAPTURE + COPY",
                 !ApexCaptureTools.isCapturing());
+        drawPresetButton(g, mouseX, mouseY, x + w - 88, captureY + 12, 78, 26,
+                "OPEN FOLDER", true);
 
         int replayY = y + 368;
         drawGlassSurface(g, x, replayY, x + w, replayY + 62, 9,
@@ -1756,9 +1766,19 @@ public final class ApexClientScreen extends Screen {
             }
         }
 
+        int profilesY = y - 34;
+        if (inside(mouseX, mouseY, x + w - 106, profilesY, 96, 24)) {
+            Minecraft.getInstance().setScreen(new ApexProfileManagerScreen(this));
+            return true;
+        }
+
         int captureY = y + 314;
-        if (inside(mouseX, mouseY, x + w - 132, captureY + 12, 122, 26)) {
+        if (inside(mouseX, mouseY, x + w - 208, captureY + 12, 112, 26)) {
             ApexCaptureTools.captureAndCopy(Minecraft.getInstance());
+            return true;
+        }
+        if (inside(mouseX, mouseY, x + w - 88, captureY + 12, 78, 26)) {
+            ApexCaptureTools.openScreenshotFolder();
             return true;
         }
 
@@ -1788,8 +1808,22 @@ public final class ApexClientScreen extends Screen {
         }
 
         int resetY = y + 3 * 72 + 8;
-        if (inside(mouseX, mouseY, x, resetY, w, 52)) {
+        if (inside(mouseX, mouseY, x + w - 106, resetY + 13, 96, 26)) {
+            Minecraft.getInstance().setScreen(new ApexCinematicCameraScreen(this));
+            return true;
+        }
+        if (inside(mouseX, mouseY, x, resetY, w - 116, 52)) {
             VisualSettings.setTheme(0);
+            VisualSettings.neonHudEnabled = true;
+            VisualSettings.neonHudDynamic = false;
+            VisualSettings.neonHudBackgrounds = false;
+            VisualSettings.neonHudGlow = 0.68f;
+            VisualSettings.crosshairColor = 0xFFFF4FCB;
+            VisualSettings.cinematicSmoothingEnabled = false;
+            VisualSettings.cinematicSmoothing = 0.35f;
+            VisualSettings.cinematicFovEnabled = false;
+            VisualSettings.cinematicFov = 90.0f;
+            ApexCinematicCamera.clearPath();
             VisualSettings.hudEnabled = true;
             VisualSettings.hudBackground = false;
             VisualSettings.hudDynamicColor = true;
