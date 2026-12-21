@@ -21,11 +21,12 @@ public record ApexTheme(
         int radialIdle, int radialSelected
 ) {
     private static final ApexTheme[] THEMES = {
-        new ApexTheme(0xFF0A1828, 204, 22, 0xFFB9E5FF, 22, 0xFFB9EFFF, 1, 18,
-                0xFFFFFFFF, 178, 0xFF03101E, 72, 0xFF000000, 112,
-                0xFFF5FAFF, 0xFFD0E0ED, 0xFF9EB2C9, 0xFF2C536F, 0xFF18344A, 0xFF285A73,
-                0xFF32C77A, 0xFF677688, 0xFF344A60, 0xFF78DDF7, 0xFFFFFFFF,
-                6, 0xFF0B1E31, 0xFF163D56, 0xFF9FCBE7, 0xFF4BCBEA),
+        // APEX Glass: near-black frosted acrylic with restrained crimson interaction states.
+        new ApexTheme(0xFF101010, 222, 18, 0xFF3B1115, 14, 0xFF6B252B, 1, 18,
+                0xFFFFFFFF, 75, 0xFF050505, 72, 0xFF000000, 110,
+                0xFFF5F5F5, 0xFFC8C8C8, 0xFF858585, 0xFF291316, 0xFF1D0C0F, 0xFF3A1015,
+                0xFFE50914, 0xFF676767, 0xFF343434, 0xFFE50914, 0xFFFFFFFF,
+                6, 0xFF17090B, 0xFF2B0D12, 0xFF4A1B22, 0xFFE50914),
         // Frosted Glass uses a translucent blue-gray panel and a restrained 27% haze.
         new ApexTheme(0xFF607A95, 82, 90, 0xFFF8FCFF, 70, 0xFFD8E5F1, 1, 20,
                 0xFFFFFFFF, 42, 0xFF526B84, 20, 0xFF0B1B2B, 48,
@@ -99,7 +100,7 @@ public record ApexTheme(
     @Override
     public int textMuted() {
         return switch (index()) {
-            case 0 -> 0xFFB6C8DA;
+            case 0 -> 0xFF9A9A9A;
             case 2 -> 0xFFC1CFDC;
             case 3 -> 0xFF4E5D70;
             case 7 -> 0xFF604B68;
@@ -128,7 +129,7 @@ public record ApexTheme(
             case 3, 7 -> 0x350B1724;
             case 4 -> 0xD51B1009;
             case 9 -> 0xA51C8DCC;
-            default -> 0xC9000712;
+            default -> 0xC9000000;
         };
     }
 
@@ -146,7 +147,7 @@ public record ApexTheme(
     /** Backing strip ensures text is independent of the actual world pixels behind glass. */
     public int textBackingColor() {
         return switch (index()) {
-            case 0 -> 0xFF06111F;
+            case 0 -> 0xFF090909;
             case 1 -> 0xFFF4F8FC;
             default -> surfaceColor;
         };

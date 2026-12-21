@@ -66,14 +66,14 @@ public final class ApexClientScreen extends Screen {
     };
     private static final boolean[] PERFORMANCE_MODS_INSTALLED = detectPerformanceMods();
     private static final String[] THEME_LABELS = {
-            "SATIN ACRYLIC", "FROSTED GLASS", "TRANSLUCENT GLASS", "NEUMORPHISM",
+            "APEX GLASS", "FROSTED GLASS", "TRANSLUCENT GLASS", "NEUMORPHISM",
             "SKEUOMORPHIC", "FLAT DESIGN", "MATERIAL DESIGN", "CLAYMORPHISM",
             "AURORA UI", "HOLOGRAPHIC UI"
     };
 
     private static final int[] PALETTE = {
-            0xFF8BE9FF, 0xFFB9A4FF, 0xFFFF9EC7, 0xFF83E6B2,
-            0xFFFFCA7A, 0xFF86AFFF, 0xFF80E8E0, 0xFFFFFFFF
+            0xFFE50914, 0xFFA8000B, 0xFFFF3344, 0xFFFF6B73,
+            0xFFFFA34A, 0xFF6EA8FF, 0xFF9B7BFF, 0xFFF5F5F5
     };
 
     private static final Page[] PAGES = {

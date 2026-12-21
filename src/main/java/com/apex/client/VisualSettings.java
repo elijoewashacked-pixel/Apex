@@ -12,11 +12,11 @@ public final class VisualSettings {
     };
 
     private static final int[] THEME_ACCENTS = {
-            0xFFFF4FCB, 0xFFB9D9FF, 0xFF78C9F4, 0xFF8EA6C9, 0xFFFFC98B,
+            0xFFE50914, 0xFFB9D9FF, 0xFF78C9F4, 0xFF8EA6C9, 0xFFFFC98B,
             0xFF66D9C4, 0xFF8CAEFF, 0xFFFFA6C9, 0xFFB89CFF, 0xFF80F0E5
     };
     private static final int[] THEME_SECONDARIES = {
-            0xFFB56CFF, 0xFF8AAEFF, 0xFFB9A4FF, 0xFF667B9A, 0xFFFF8F80,
+            0xFFA8000B, 0xFF8AAEFF, 0xFFB9A4FF, 0xFF667B9A, 0xFFFF8F80,
             0xFF7EE7A9, 0xFFB5C8FF, 0xFFB59AFF, 0xFF72E3D5, 0xFFFF82D7
     };
 
@@ -29,7 +29,7 @@ public final class VisualSettings {
     public static boolean neonHudDynamic = true;
     public static boolean neonHudBackgrounds = false;
     public static float neonHudGlow = 0.68f;
-    public static int crosshairColor = 0xFFFF4FCB;
+    public static int crosshairColor = 0xFFE50914;
 
     // Optional client-side cinematic camera treatment.
     public static boolean cinematicSmoothingEnabled = false;

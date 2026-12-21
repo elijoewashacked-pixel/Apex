@@ -23,7 +23,7 @@ import java.nio.file.AtomicMoveNotSupportedException;
 
 public final class ClientConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final int CURRENT_CONFIG_VERSION = 10;
+    private static final int CURRENT_CONFIG_VERSION = 11;
     private static final Path CONFIG_DIR = Minecraft.getInstance().gameDirectory.toPath().resolve("config");
     private static final Path FILE = CONFIG_DIR.resolve("apex-visuals.json");
     private static final Path PRESET_DIR = CONFIG_DIR.resolve("apex-presets");
@@ -363,6 +363,13 @@ public final class ClientConfig {
             VisualSettings.neonHudBackgrounds = bool(root, "neonHudBackgrounds", VisualSettings.neonHudBackgrounds);
             VisualSettings.neonHudGlow = decimal(root, "neonHudGlow", VisualSettings.neonHudGlow);
             VisualSettings.crosshairColor = integer(root, "crosshairColor", VisualSettings.crosshairColor);
+            // Rebrand the former built-in pink defaults to Apex black/red without overwriting
+            // any colors the player deliberately customized.
+            if (storedVersion < 11) {
+                if (VisualSettings.accentColor == 0xFFFF4FCB) VisualSettings.accentColor = 0xFFE50914;
+                if (VisualSettings.secondaryColor == 0xFFB56CFF) VisualSettings.secondaryColor = 0xFFA8000B;
+                if (VisualSettings.crosshairColor == 0xFFFF4FCB) VisualSettings.crosshairColor = 0xFFE50914;
+            }
             VisualSettings.cinematicSmoothingEnabled = bool(root, "cinematicSmoothingEnabled", VisualSettings.cinematicSmoothingEnabled);
             VisualSettings.cinematicSmoothing = decimal(root, "cinematicSmoothing", VisualSettings.cinematicSmoothing);
             VisualSettings.cinematicFovEnabled = bool(root, "cinematicFovEnabled", VisualSettings.cinematicFovEnabled);
