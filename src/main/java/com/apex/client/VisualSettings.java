@@ -41,6 +41,8 @@ public final class VisualSettings {
     public static boolean zoomEnabled = true;
     public static float zoomStrength = 4.0f;
     public static boolean zoomSmooth = true;
+    /** Remaining mouse-look sensitivity at maximum zoom (0.35 = 35%). */
+    public static float zoomSensitivity = 0.35f;
 
     // Optional crystal cleanup prediction; always disabled when a compatible server opts out.
     public static boolean crystalOptimizerEnabled = true;
@@ -182,8 +184,8 @@ public final class VisualSettings {
     public static float selfAuraIntensity = 0.65f;
     /** 0 = Rings, 1 = Gold Redemption, 2 = Dark Celestia, 3 = SoundPhile Heaven, 4 = Glass Form. */
     public static int selfAuraStyle = 0;
-    /** False keeps the Studio tab navigation; true switches to the GTA-style radial wheel. */
-    public static boolean gtaInterface = false;
+    /** The radial GTA-style inventory navigation is the default APEX interface. */
+    public static boolean gtaInterface = true;
     public static float animationSpeed = 1.0f;
     /** APEX interface surface opacity, applied by the shared GUI primitives. */
     public static float uiSurfaceOpacity = 0.88f;
@@ -362,6 +364,7 @@ public final class VisualSettings {
         cinematicSmoothing = clamp(cinematicSmoothing, 0.05f, 1.0f);
         cinematicFov = clamp(cinematicFov, 70.0f, 110.0f);
         zoomStrength = clamp(zoomStrength, 2.0f, 12.0f);
+        zoomSensitivity = clamp(zoomSensitivity, 0.10f, 1.0f);
         inputHudIdleColor |= 0xFF000000;
         inputHudPressedColor |= 0xFF000000;
         hudOpacity = clamp(hudOpacity, 0.0f, 1.0f);
