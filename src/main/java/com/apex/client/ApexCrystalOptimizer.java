@@ -4,6 +4,7 @@ import com.apex.client.crystal.CrystalBreaker;
 import com.apex.client.crystal.KeptCrystals;
 import com.apex.client.crystal.PastKeptCrystal;
 import com.apex.client.gui.ApexCrystalOptimizerScreen;
+import com.apex.client.network.ApexCrystalNetwork;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
