@@ -45,6 +45,10 @@ Press **Right Shift** in-game to open or close the Apex menu.
 - Food preview based on the food component of the item currently held.
 - Saturation is drawn as a thin outline around the food icons. It does not tint or cover the middle of the food bar. The saturation/food preview color is configurable.
 - Custom crosshair options and an editable first-person viewmodel for main hand and off hand.
+- The main menu uses a unified Soft UI sidebar with Soft Dark and Soft Light surface modes; the older radial navigation and theme grid are no longer the active menu.
+- The Style page has independent Primary and Secondary color editors with a saturation/brightness field, hue strip, editable hexadecimal value, RGB sliders, live/saved previews, and separate reset actions.
+- Primary and Secondary colors update shared UI accents live and are saved in `config/apex-visuals.json`; changing the surface mode does not overwrite either custom color.
+- All sliders use the shared reflective track treatment. The accent-tinted highlight loops from end to end, follows the global UI animation speed, and becomes stationary when Reduced Motion is enabled.
 - Material, color, spacing, and motion settings are configurable through the Apex interface.
 - Custom text HUD modules can be created from supported text templates.
 
@@ -150,7 +154,7 @@ Apex is a client-side Fabric mod. Optional integrations such as Flashback are no
 
 ## 0.11.0 update notes
 
-This version's documented feature set includes the separate Snaplook and Freelook camera behaviours, configurable Freelook/Snaplook controls, persistent client-side Fullbright, the current smooth zoom/cinematic camera tools, HUD and armor customization, food/saturation outlines with configurable color, Crystal Optimizer controls and server opt-out handling, and screenshot/optional Flashback integration.
+This 0.11.0 UI update replaces the visible radial/top-tab navigation with a shared sidebar layout, keeps the existing HUD, viewmodel, motion, tools, and performance pages, and introduces the unified Soft Dark/Soft Light surfaces. It also adds independently editable, live Primary and Secondary colors plus the shared continuously moving slider reflection. These UI changes do not remove or replace the existing HUD modules or their settings. The rest of the documented feature set includes separate Snaplook and Freelook behaviours, persistent Fullbright, zoom/cinematic camera tools, HUD and armor customization, configurable food/saturation outlines, Crystal Optimizer controls and server opt-out handling, and screenshot/optional Flashback integration.
 
 ## Development and release notes
 
