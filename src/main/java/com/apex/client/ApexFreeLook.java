@@ -40,6 +40,10 @@ public final class ApexFreeLook {
     }
 
     public static void tick(Minecraft client) {
+        if (ApexCinematicCamera.isPlaybackActive()) {
+            stop();
+            return;
+        }
         boolean shouldBeActive = VisualSettings.freelookEnabled
                 && key != null && key.isDown()
                 && client.player != null
