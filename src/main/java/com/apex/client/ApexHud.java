@@ -123,8 +123,8 @@ public final class ApexHud {
         if (Math.abs(yawDelta) > 90.0f || Math.abs(pitchDelta) > 90.0f) return;
 
         float sensitivity = VisualSettings.mouseTrackerSensitivity;
-        trackerOffsetX = VisualSettings.clamp(trackerOffsetX + yawDelta * sensitivity * 0.70f, -32.0f, 32.0f);
-        trackerOffsetY = VisualSettings.clamp(trackerOffsetY + pitchDelta * sensitivity * 0.70f, -7.0f, 7.0f);
+        trackerOffsetX = VisualSettings.clamp(trackerOffsetX + yawDelta * sensitivity * 2.8f, -32.0f, 32.0f);
+        trackerOffsetY = VisualSettings.clamp(trackerOffsetY + pitchDelta * sensitivity * 2.8f, -7.0f, 7.0f);
     }
 
     private static int recentClicks(long[] samples, int write, int count, long now) {
