@@ -86,7 +86,17 @@ public abstract class GuiMixin {
     }
 
     /**
-     * Render Apex's food/saturation previews after vanilla has drawn the hunger bar.
+     * Draw the saturation halo first; vanilla then renders its normal food sprites
+     * on top, preserving every pixel of the food bar itself.
+     */
+    @Inject(method = "renderFood", at = @At("HEAD"))
+    private void apex$renderSaturationHalo(GuiGraphics graphics, Player player,
+                                           int top, int right, CallbackInfo ci) {
+        ApexFoodHud.renderSaturationOutline(graphics, player, top, right);
+    }
+
+    /**
+     * Render held-food restoration previews after vanilla has drawn the hunger bar.
      * The preview reuses Minecraft's GUI food sprites, so resource packs remain in control.
      */
     @Inject(method = "renderFood", at = @At("TAIL"))
