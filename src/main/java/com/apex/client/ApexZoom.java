@@ -9,22 +9,23 @@ import org.lwjgl.glfw.GLFW;
 import java.util.Locale;
 
 /**
- * Hold-to-zoom behavior implemented through Minecraft's standard FOV pipeline.
+ * Hold-to-zoom using the same two-stage timing model as modern zoom mods:
+ * advance the transition on client ticks, then interpolate previous/current
+ * transition state with Minecraft's render tick progress for every rendered frame.
  *
- * The key state is sampled on the client tick, but the optical transition is evaluated
- * when the renderer requests the FOV. This avoids the visible 20 Hz stepping caused by
- * advancing the zoom only once per game tick.
+ * The implementation stays in Minecraft's standard FOV pipeline and is renderer-neutral.
  */
 public final class ApexZoom {
-    private static final long ZOOM_IN_DURATION_NANOS = 190_000_000L;
-    private static final long ZOOM_OUT_DURATION_NANOS = 220_000_000L;
+    private static final double TICK_SECONDS = 0.05;
+    private static final double ZOOM_IN_SECONDS = 0.19;
+    private static final double ZOOM_OUT_SECONDS = 0.22;
 
     private static KeyMapping key;
-    private static float currentFactor = 1.0f;
     private static float transitionStartFactor = 1.0f;
     private static float targetFactor = 1.0f;
-    private static long transitionStartedNanos;
-    private static long transitionDurationNanos = ZOOM_IN_DURATION_NANOS;
+    private static double previousProgress = 1.0;
+    private static double progress = 1.0;
+    private static boolean transitioning;
 
     private ApexZoom() {}
 
@@ -37,10 +38,7 @@ public final class ApexZoom {
         ));
     }
 
-    /**
-     * Samples input and changes the animation target. Actual interpolation is frame-driven
-     * by factor(), which is called from Minecraft's FOV render path.
-     */
+    /** Advances the zoom state once per client tick; rendering interpolates between these states. */
     public static void tick(Minecraft client) {
         if (client == null || client.player == null || client.level == null
                 || client.screen != null || !client.isWindowActive()) {
@@ -52,21 +50,36 @@ public final class ApexZoom {
                 ? clamp(VisualSettings.zoomStrength, 2.0f, 12.0f) : 1.0f;
 
         if (!VisualSettings.zoomSmooth) {
-            currentFactor = requestedTarget;
             transitionStartFactor = requestedTarget;
             targetFactor = requestedTarget;
-            transitionStartedNanos = 0L;
+            previousProgress = 1.0;
+            progress = 1.0;
+            transitioning = false;
             return;
         }
 
         if (Math.abs(requestedTarget - targetFactor) > 0.001f) {
-            long now = System.nanoTime();
-            float current = updateTransition(now);
+            // Preserve the exact currently displayed magnification when the key is
+            // pressed/released mid-transition, instead of jumping to an old endpoint.
+            float current = factor(1.0f);
             transitionStartFactor = current;
             targetFactor = requestedTarget;
-            transitionStartedNanos = now;
-            transitionDurationNanos = requestedTarget > current
-                    ? ZOOM_IN_DURATION_NANOS : ZOOM_OUT_DURATION_NANOS;
+            previousProgress = 0.0;
+            progress = 0.0;
+            transitioning = Math.abs(current - requestedTarget) > 0.001f;
+        }
+
+        if (transitioning) {
+            previousProgress = progress;
+            double duration = targetFactor > transitionStartFactor
+                    ? ZOOM_IN_SECONDS : ZOOM_OUT_SECONDS;
+            progress = Math.min(1.0, progress + TICK_SECONDS / duration);
+            if (progress >= 1.0) {
+                transitionStartFactor = targetFactor;
+                previousProgress = 1.0;
+                progress = 1.0;
+                transitioning = false;
+            }
         }
     }
 
@@ -76,47 +89,38 @@ public final class ApexZoom {
                 || client.screen != null || !client.isWindowActive()) {
             return false;
         }
-        updateTransition(System.nanoTime());
-        // Keep the FOV hook active from the first frame of zoom-in, even before
-        // the interpolated magnification crosses the small visual-change threshold.
-        return currentFactor > 1.001f || targetFactor > 1.001f;
+        return transitioning || targetFactor > 1.001f || transitionStartFactor > 1.001f;
     }
 
     /**
-     * Returns the current magnification, updating it at render-frame frequency.
-     * A quintic smoothstep starts and ends with zero velocity; logarithmic interpolation
-     * makes each part of the magnification range feel proportionally consistent.
+     * Calculates magnification at the current rendered frame. Minecraft supplies
+     * tickProgress in [0, 1], so the zoom is not visually quantized to 20 updates/sec.
      */
-    public static float factor() {
-        return updateTransition(System.nanoTime());
+    public static float factor(float tickProgress) {
+        if (!VisualSettings.zoomSmooth) return targetFactor;
+        return factor(clamp(tickProgress, 0.0f, 1.0f));
     }
 
-    private static float updateTransition(long now) {
-        if (transitionStartedNanos == 0L) return currentFactor;
+    private static float factor(double tickProgress) {
+        if (!transitioning && progress >= 1.0) return targetFactor;
 
-        long elapsed = Math.max(0L, now - transitionStartedNanos);
-        float progress = Math.min(1.0f, elapsed / (float) transitionDurationNanos);
-        if (progress >= 1.0f) {
-            currentFactor = targetFactor;
-            transitionStartFactor = targetFactor;
-            transitionStartedNanos = 0L;
-            return currentFactor;
-        }
+        double interpolated = previousProgress
+                + (progress - previousProgress) * Math.max(0.0, Math.min(1.0, tickProgress));
+        double t = Math.max(0.0, Math.min(1.0, interpolated));
 
-        float eased = progress * progress * progress
-                * (progress * (progress * 6.0f - 15.0f) + 10.0f);
-        double startLog = Math.log(Math.max(1.0f, transitionStartFactor));
-        double targetLog = Math.log(Math.max(1.0f, targetFactor));
-        currentFactor = (float) Math.exp(startLog + (targetLog - startLog) * eased);
-        return currentFactor;
+        // Quintic smootherstep: zero velocity and acceleration at both ends.
+        double eased = t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
+        double startLog = Math.log(Math.max(1.0, transitionStartFactor));
+        double targetLog = Math.log(Math.max(1.0, targetFactor));
+        return (float) Math.exp(startLog + (targetLog - startLog) * eased);
     }
 
     private static void reset() {
-        currentFactor = 1.0f;
         transitionStartFactor = 1.0f;
         targetFactor = 1.0f;
-        transitionStartedNanos = 0L;
-        transitionDurationNanos = ZOOM_IN_DURATION_NANOS;
+        previousProgress = 1.0;
+        progress = 1.0;
+        transitioning = false;
     }
 
     public static String keyLabel() {
@@ -130,6 +134,10 @@ public final class ApexZoom {
     }
 
     private static float clamp(float value, float min, float max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
+    private static double clamp(double value, double min, double max) {
         return Math.max(min, Math.min(max, value));
     }
 }
