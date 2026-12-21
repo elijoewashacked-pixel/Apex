@@ -10,20 +10,20 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
-/** Crystal optimizer settings using Apex's shared glass controls. */
+/** Combined tool settings for crystal optimization and resource-pack-aware food previews. */
 public final class ApexCrystalOptimizerScreen extends Screen {
     private final Screen parent;
     private int panelX, panelY, panelW, panelH;
 
     public ApexCrystalOptimizerScreen(Screen parent) {
-        super(Component.literal("Apex Crystal Optimizer Studio"));
+        super(Component.literal("Apex Tools Studio"));
         this.parent = parent;
     }
 
     @Override
     protected void init() {
         panelW = Math.min(560, width - 24);
-        panelH = Math.min(360, height - 24);
+        panelH = Math.min(430, height - 24);
         panelX = (width - panelW) / 2;
         panelY = (height - panelH) / 2;
     }
@@ -39,17 +39,19 @@ public final class ApexCrystalOptimizerScreen extends Screen {
         ApexEditorComponents.drawGlassSurface(g, panelX, panelY,
                 panelX + panelW, panelY + panelH, 16,
                 0xE20A1322, 92, 56, VisualSettings.accentColor);
-        ApexEditorComponents.drawText(g, font, "APEX  /  CRYSTAL OPTIMIZER",
+        ApexEditorComponents.drawText(g, font, "APEX  /  TOOLS STUDIO",
                 panelX + 20, panelY + 18, theme.textPrimary(), theme);
-        ApexEditorComponents.drawText(g, font, "CLIENT-SIDE ENTITY CLEANUP  ·  SERVER AUTHORITATIVE",
+        ApexEditorComponents.drawText(g, font, "CRYSTAL OPTIMIZER  +  RESOURCE-PACK-AWARE FOOD HUD",
                 panelX + 20, panelY + 39, theme.textSecondary(), theme);
 
+        ApexEditorComponents.drawText(g, font, "CRYSTAL OPTIMIZER",
+                panelX + 20, panelY + 72, theme.textPrimary(), theme);
         drawToggle(g, mouseX, mouseY, "CRYSTAL SPEED OPTIMIZER",
-                VisualSettings.crystalOptimizerEnabled, panelY + 86);
+                VisualSettings.crystalOptimizerEnabled, panelY + 91);
         drawToggle(g, mouseX, mouseY, "KEEP BROKEN CRYSTAL VISIBLE",
-                VisualSettings.crystalOptimizerKeepRender, panelY + 129);
+                VisualSettings.crystalOptimizerKeepRender, panelY + 125);
 
-        int statusY = panelY + 184;
+        int statusY = panelY + 164;
         ApexEditorComponents.drawRow(g, panelX + 18, statusY, panelW - 36, 42,
                 theme, false, false);
         ApexEditorComponents.drawText(g, font, "SERVER POLICY",
@@ -61,17 +63,18 @@ public final class ApexCrystalOptimizerScreen extends Screen {
                 panelX + 30, statusY + 23,
                 ApexCrystalOptimizer.isServerOptedOut() ? 0xFFFF8585 : 0xFF9BE7BD, theme);
 
-        ApexEditorComponents.drawText(g, font, "WHAT IT DOES",
-                panelX + 20, panelY + 244, theme.textPrimary(), theme);
+        ApexEditorComponents.drawText(g, font, "FOOD BAR PREVIEW",
+                panelX + 20, panelY + 220, theme.textPrimary(), theme);
+        drawToggle(g, mouseX, mouseY, "ENABLE FOOD BAR OVERLAYS",
+                VisualSettings.foodHudEnabled, panelY + 238);
+        drawToggle(g, mouseX, mouseY, "HELD FOOD RESTORATION PREVIEW",
+                VisualSettings.foodHudShowFoodPreview, panelY + 272);
+        drawToggle(g, mouseX, mouseY, "SATURATION COVERAGE PREVIEW",
+                VisualSettings.foodHudShowSaturation, panelY + 306);
+
         ApexEditorComponents.drawText(g, font,
-                "Hides a crystal locally after a valid hit so the next placement is not",
-                panelX + 20, panelY + 263, theme.textSecondary(), theme);
-        ApexEditorComponents.drawText(g, font,
-                "blocked while waiting for the server's removal update. No auto-aim or",
-                panelX + 20, panelY + 278, theme.textSecondary(), theme);
-        ApexEditorComponents.drawText(g, font,
-                "automatic attacks. Server opt-out is always respected.",
-                panelX + 20, panelY + 293, theme.textSecondary(), theme);
+                "Uses the active pack's hud/food sprites; no vanilla-only icon art is bundled.",
+                panelX + 20, panelY + 345, theme.textSecondary(), theme);
 
         int buttonY = panelY + panelH - 39;
         ApexEditorComponents.drawButton(g, font, panelX + panelW - 104, buttonY,
@@ -98,16 +101,32 @@ public final class ApexCrystalOptimizerScreen extends Screen {
         double mx = event.x(), my = event.y();
         int x = panelX + 18, w = panelW - 36;
 
-        if (inside(mx, my, x, panelY + 81, w, 30)) {
+        if (inside(mx, my, x, panelY + 86, w, 30)) {
             VisualSettings.crystalOptimizerEnabled = !VisualSettings.crystalOptimizerEnabled;
             ClientConfig.save();
             return true;
         }
-        if (inside(mx, my, x, panelY + 124, w, 30)) {
+        if (inside(mx, my, x, panelY + 120, w, 30)) {
             VisualSettings.crystalOptimizerKeepRender = !VisualSettings.crystalOptimizerKeepRender;
             ClientConfig.save();
             return true;
         }
+        if (inside(mx, my, x, panelY + 233, w, 30)) {
+            VisualSettings.foodHudEnabled = !VisualSettings.foodHudEnabled;
+            ClientConfig.save();
+            return true;
+        }
+        if (inside(mx, my, x, panelY + 267, w, 30)) {
+            VisualSettings.foodHudShowFoodPreview = !VisualSettings.foodHudShowFoodPreview;
+            ClientConfig.save();
+            return true;
+        }
+        if (inside(mx, my, x, panelY + 301, w, 30)) {
+            VisualSettings.foodHudShowSaturation = !VisualSettings.foodHudShowSaturation;
+            ClientConfig.save();
+            return true;
+        }
+
         int buttonY = panelY + panelH - 39;
         if (inside(mx, my, panelX + panelW - 104, buttonY, 84, 24)) {
             onClose();

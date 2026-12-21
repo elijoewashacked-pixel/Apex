@@ -1,11 +1,13 @@
 package com.apex.client.mixin;
 
 import com.apex.client.VisualSettings;
+import com.apex.client.ApexFoodHud;
 import com.apex.client.HudElementId;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -81,5 +83,15 @@ public abstract class GuiMixin {
             graphics.pose().popMatrix();
             apex$scoreboardMatrixPushed = false;
         }
+    }
+
+    /**
+     * Render Apex's food/saturation previews after vanilla has drawn the hunger bar.
+     * The preview reuses Minecraft's GUI food sprites, so resource packs remain in control.
+     */
+    @Inject(method = "renderFood", at = @At("TAIL"))
+    private void apex$renderFoodPreviews(GuiGraphics graphics, Player player,
+                                         int top, int right, CallbackInfo ci) {
+        ApexFoodHud.renderPreview(graphics, player, top, right);
     }
 }

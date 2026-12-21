@@ -81,7 +81,7 @@ public final class ApexClientScreen extends Screen {
             new Page("THEMES", "Choose the client's material language", Items.AMETHYST_SHARD),
             new Page("VIEWMODEL", "Tune the first-person hand and item", Items.SPYGLASS),
             new Page("MOTION & UI", "Tune interface styling, movement and effects", Items.CLOCK),
-            new Page("TOOLS", "Presets, zoom, screenshots and replays", Items.BOOK),
+            new Page("TOOLS", "Presets, food previews, zoom and replays", Items.BOOK),
             new Page("PERFORMANCE", "Tune render load and inspect optimization support", Items.REDSTONE)
     };
 
@@ -1263,9 +1263,9 @@ public final class ApexClientScreen extends Screen {
 
         int resetY = y + 3 * 72 + 8;
         drawActionCard(g, x, resetY, w - 322, 52, "RESET VISUAL SETTINGS",
-                "Restore the default theme, HUD, zoom, crystal, motion and viewmodel values.", false);
+                "Restore the default theme, HUD, food previews, zoom, motion and viewmodel values.", false);
         drawPresetButton(g, mouseX, mouseY, x + w - 310, resetY + 13, 96, 26,
-                "CRYSTAL STUDIO", true);
+                "TOOLS STUDIO", true);
         drawPresetButton(g, mouseX, mouseY, x + w - 208, resetY + 13, 96, 26,
                 "ZOOM STUDIO", true);
         drawPresetButton(g, mouseX, mouseY, x + w - 106, resetY + 13, 96, 26,

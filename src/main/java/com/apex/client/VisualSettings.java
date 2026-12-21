@@ -46,6 +46,11 @@ public final class VisualSettings {
     public static boolean crystalOptimizerEnabled = true;
     public static boolean crystalOptimizerKeepRender = false;
 
+    // AppleSkin-style food information, rendered with Minecraft's resource-pack GUI sprites.
+    public static boolean foodHudEnabled = true;
+    public static boolean foodHudShowFoodPreview = true;
+    public static boolean foodHudShowSaturation = true;
+
     public static boolean hudEnabled = true;
     public static boolean armorHudEnabled = true;
     /** Negative X keeps the armor HUD centered until the user repositions it. */
