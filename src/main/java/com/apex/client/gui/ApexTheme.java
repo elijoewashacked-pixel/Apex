@@ -75,8 +75,25 @@ public record ApexTheme(
                 8, 0xFF703EA1, 0xFF267C9B, 0xFFB7A0F6, 0xFF72E8F1)
     };
 
+    // The client uses one shared Soft UI material in two surface modes.
+    // Legacy theme indices remain readable so existing configurations stay compatible.
+    private static final ApexTheme SOFT_DARK = new ApexTheme(
+            0xFF1B2030, 255, 0, 0xFF30394C, 12, 0xFF2B3448, 0, 17,
+            0xFF8793AA, 62, 0xFF090D17, 96, 0xFF060911, 148,
+            0xFFF2F5FC, 0xFFC3CCDE, 0xFF9AA6BC,
+            0xFF252D40, 0xFF131A29, 0xFF2B354C,
+            0xFF6E8FE0, 0xFF66748C, 0xFF111827, 0xFF35415B, 0xFFF5F7FC,
+            8, 0xFF303B55, 0xFF20283B, 0xFF7184AD, 0xFF88A8F1);
+    private static final ApexTheme SOFT_LIGHT = new ApexTheme(
+            0xFFE6EAF2, 255, 0, 0xFFFFFFFF, 10, 0xFFD8DFEA, 0, 17,
+            0xFFFFFFFF, 178, 0xFF98A5B9, 82, 0xFF9AA7BA, 82,
+            0xFF263246, 0xFF46566F, 0xFF64748B,
+            0xFFF1F4F9, 0xFFD6DEEA, 0xFFD4DEED,
+            0xFF5C83C2, 0xFFAAB5C6, 0xFFBDC8D8, 0xFF8DA6CA, 0xFFFFFFFF,
+            8, 0xFFF0F3F8, 0xFFD6DEEA, 0xFF9BAAC0, 0xFF668DCB);
+
     public static ApexTheme current() {
-        return at(VisualSettings.themeIndex);
+        return VisualSettings.themeIndex == 3 ? SOFT_LIGHT : SOFT_DARK;
     }
 
     public static ApexTheme at(int index) {
@@ -85,10 +102,11 @@ public record ApexTheme(
 
     /** Stable material slot used only to select the material's renderer. */
     public int index() {
+        if (this == SOFT_DARK || this == SOFT_LIGHT) return 3;
         for (int i = 0; i < THEMES.length; i++) {
             if (this == THEMES[i]) return i;
         }
-        return 0;
+        return 3;
     }
 
     /** Disabled foreground is muted in hue/value, not made transparent or unreadable. */
@@ -99,6 +117,8 @@ public record ApexTheme(
     /** Correct the two light-material secondary colors that need additional contrast. */
     @Override
     public int textMuted() {
+        if (this == SOFT_DARK) return 0xFF9AA6BC;
+        if (this == SOFT_LIGHT) return 0xFF64748B;
         return switch (index()) {
             case 0 -> 0xFF9A9A9A;
             case 2 -> 0xFFC1CFDC;
