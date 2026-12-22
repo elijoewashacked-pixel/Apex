@@ -4,10 +4,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.HoverEvent;
-import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.util.Util;
 
 import java.awt.EventQueue;
@@ -39,11 +36,11 @@ import java.util.concurrent.atomic.AtomicInteger;
 public final class ApexCaptureTools {
     private static final AtomicInteger PENDING_COPIES = new AtomicInteger();
     private static final AtomicInteger SCREENSHOT_SEQUENCE = new AtomicInteger();
+    private static final Object CLIPBOARD_LOCK = new Object();
     private static final DateTimeFormatter FILE_TIME =
             DateTimeFormatter.ofPattern("yyyy-MM-dd_HH.mm.ss.SSS");
     private static final String COPY_COMMAND = "apexcopy";
-    private static final String FILE_PATTERN =
-            "Apex_\\d{4}-\\d{2}-\\d{2}_\\d{2}\\.\\d{2}\\.\\d{2}\\.\\d{3}_\\d+\\.png";
+    private static final String FILE_PATTERN = "[A-Za-z0-9 _().-]{1,180}\\.png";
     private static volatile String status = "Ready · Take a screenshot with F2 or F6";
 
     private ApexCaptureTools() {}
@@ -106,12 +103,14 @@ public final class ApexCaptureTools {
                         final String verificationError = saveError;
                         client.execute(() -> {
                             if (screenshotSaved) {
-                                status = "Screenshot saved · click [Copy] in chat";
+                                status = "Screenshot saved · copying to clipboard…";
                                 ApexScreenshotGallery.screenshotSaved(client, savedFile);
                                 if (client.gui != null) {
                                     client.gui.getChat().addMessage(
                                             createScreenshotTakenMessage(client, fileName));
                                 }
+                                // Copy only after Minecraft confirms the PNG exists.
+                                copySavedScreenshot(fileName);
                             } else {
                                 String detail = !verificationError.isBlank() ? verificationError
                                         : !callbackResult.isBlank() ? callbackResult
@@ -144,23 +143,8 @@ public final class ApexCaptureTools {
     }
 
     private static Component createScreenshotTakenMessage(Minecraft client, String fileName) {
-        Component message = Component.literal("Screenshot Taken!")
+        return Component.literal("Screenshot Taken · copying image to clipboard")
                 .withStyle(ChatFormatting.GREEN);
-
-        // RunCommand click events require an in-game player connection. When a
-        // screenshot is taken outside a world, keep the save confirmation plain.
-        if (client.player == null) return message;
-
-        Component copyButton = Component.literal(" [Copy]")
-                .withStyle(style -> style
-                        .withColor(ChatFormatting.AQUA)
-                        .withBold(true)
-                        .withUnderlined(true)
-                        .withClickEvent(new ClickEvent.RunCommand(
-                                COPY_COMMAND + " " + fileName))
-                        .withHoverEvent(new HoverEvent.ShowText(Component.literal(
-                                "Click to copy this screenshot image to your clipboard"))));
-        return message.copy().append(copyButton);
     }
 
     /**
@@ -189,9 +173,27 @@ public final class ApexCaptureTools {
     }
 
     /**
-     * Reads the PNG Minecraft already saved, then copies those pixels to the OS
-     * clipboard. Each chat action carries its own filename, so older [Copy] messages
-     * continue to refer to their corresponding screenshots.
+     * Copies a screenshot selected in the gallery. Only files directly inside
+     * Minecraft's screenshots folder are accepted; arbitrary paths are rejected.
+     */
+    public static void copyScreenshot(Path requestedFile) {
+        if (requestedFile == null) return;
+        Path screenshots = Minecraft.getInstance().gameDirectory.toPath()
+                .resolve("screenshots").toAbsolutePath().normalize();
+        Path target = requestedFile.toAbsolutePath().normalize();
+        if (!screenshots.equals(target.getParent())
+                || !target.getFileName().toString().matches(FILE_PATTERN)) {
+            status = "Clipboard copy rejected · invalid screenshot path";
+            showClipboardMessage(Minecraft.getInstance(),
+                    "Cannot copy screenshot: invalid screenshot path.");
+            return;
+        }
+        copySavedScreenshot(target.getFileName().toString());
+    }
+
+    /**
+     * Reads the saved PNG and transfers its image pixels to the operating-system
+     * clipboard off the render thread.
      */
     private static void copySavedScreenshot(String fileName) {
         if (!fileName.matches(FILE_PATTERN)) {
@@ -225,7 +227,9 @@ public final class ApexCaptureTools {
                     throw new IOException("Saved PNG could not be decoded");
                 }
 
-                copyImageToClipboard(image);
+                synchronized (CLIPBOARD_LOCK) {
+                    copyImageToClipboard(image);
+                }
                 status = "Screenshot copied · Ctrl+V to paste";
                 showClipboardMessage(Minecraft.getInstance(),
                         "Screenshot copied to clipboard. Press Ctrl+V to paste.");
@@ -241,13 +245,16 @@ public final class ApexCaptureTools {
 
     public static boolean openScreenshotFolder() {
         try {
-            Path screenshots = Minecraft.getInstance().gameDirectory.toPath().resolve("screenshots");
+            Path screenshots = Minecraft.getInstance().gameDirectory.toPath()
+                    .toAbsolutePath().normalize().resolve("screenshots");
             Files.createDirectories(screenshots);
-            if (!java.awt.Desktop.isDesktopSupported()) return false;
-            java.awt.Desktop.getDesktop().open(screenshots.toFile());
+            // Use Minecraft's OS launcher instead of optional AWT Desktop integration.
+            Util.getPlatform().openFile(screenshots.toFile());
+            status = "Opened screenshots folder";
             return true;
-        } catch (IOException | UnsupportedOperationException | SecurityException error) {
+        } catch (IOException | RuntimeException error) {
             status = "Screenshot folder unavailable · " + shortError(error);
+            showClipboardMessage(Minecraft.getInstance(), status);
             return false;
         }
     }
@@ -262,15 +269,26 @@ public final class ApexCaptureTools {
     }
 
     private static void copyImageToClipboard(BufferedImage image) throws Exception {
+        if (isWindows()) {
+            // Windows has clipboard-ownership quirks in Java's AWT image bridge.
+            // Use the native Windows STA clipboard first, then try AWT as a fallback.
+            try {
+                copyWithWindowsClipboard(image);
+                return;
+            } catch (Exception windowsFailure) {
+                try {
+                    copyWithAwtClipboard(image);
+                    return;
+                } catch (Exception awtFailure) {
+                    windowsFailure.addSuppressed(awtFailure);
+                    throw windowsFailure;
+                }
+            }
+        }
         if (GraphicsEnvironment.isHeadless()) {
             throw new IllegalStateException("Desktop clipboard is unavailable in headless mode");
         }
-
-        if (isWindows()) {
-            copyWithWindowsClipboard(image);
-        } else {
-            copyWithAwtClipboard(image);
-        }
+        copyWithAwtClipboard(image);
     }
 
     /**
@@ -292,10 +310,12 @@ public final class ApexCaptureTools {
                     + "$img = [System.Drawing.Image]::FromFile('" + imagePath + "'); "
                     + "try { "
                     + "$copied = $false; "
-                    + "for ($i = 0; $i -lt 12; $i++) { "
+                    + "for ($i = 0; $i -lt 20; $i++) { "
                     + "try { [System.Windows.Forms.Clipboard]::SetImage($img); "
+                    + "if (-not [System.Windows.Forms.Clipboard]::ContainsImage()) { "
+                    + "throw 'Clipboard did not retain image data' }; "
                     + "$copied = $true; break } "
-                    + "catch { if ($i -eq 11) { throw }; Start-Sleep -Milliseconds 200 } "
+                    + "catch { if ($i -eq 19) { throw }; Start-Sleep -Milliseconds 150 } "
                     + "}; "
                     + "if (-not $copied) { throw 'Windows clipboard remained busy' } "
                     + "} finally { $img.Dispose() }";
