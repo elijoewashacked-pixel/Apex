@@ -31,6 +31,6 @@ public abstract class KeyboardHandlerScreenshotMixin {
             RenderTarget renderTarget,
             Consumer<Component> vanillaCallback
     ) {
-        ApexCaptureTools.captureAndOfferCopy(Minecraft.getInstance());
+        ApexCaptureTools.captureAndOfferCopy(Minecraft.getInstance(), gameDirectory, renderTarget);
     }
 }

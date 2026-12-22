@@ -1,9 +1,9 @@
 package com.apex.client;
 
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
@@ -17,6 +17,7 @@ import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.Transferable;
 import java.awt.datatransfer.UnsupportedFlavorException;
 import java.awt.image.BufferedImage;
+import java.io.File;
 import javax.imageio.ImageIO;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
@@ -61,33 +62,64 @@ public final class ApexCaptureTools {
      */
     public static void captureAndOfferCopy(Minecraft client) {
         if (client == null) return;
+        captureAndOfferCopy(client, client.gameDirectory, client.getMainRenderTarget());
+    }
+
+    /**
+     * Uses the exact render target and game directory supplied by Minecraft's F2
+     * path. F6 and the Tools button enter through the same method with the live
+     * main target. The saved PNG is verified on disk before the chat action appears.
+     */
+    public static void captureAndOfferCopy(Minecraft client, File gameDirectory, RenderTarget renderTarget) {
+        if (client == null) return;
+        if (gameDirectory == null || renderTarget == null) {
+            status = "Screenshot failed · Minecraft render target is unavailable";
+            showClipboardMessage(client, status);
+            return;
+        }
 
         try {
-            Path screenshots = FabricLoader.getInstance().getGameDir().resolve("screenshots");
+            Path gamePath = gameDirectory.toPath().toAbsolutePath().normalize();
+            Path screenshots = gamePath.resolve("screenshots");
             Files.createDirectories(screenshots);
             String fileName = createScreenshotFileName(screenshots);
+            Path savedFile = screenshots.resolve(fileName).normalize();
 
             status = "Taking screenshot…";
             Screenshot.grab(
-                    client.gameDirectory,
+                    gameDirectory,
                     fileName,
-                    client.getMainRenderTarget(),
+                    renderTarget,
                     1,
                     result -> {
-                        boolean saved = result.getContents() instanceof TranslatableContents translated
-                                && "screenshot.success".equals(translated.getKey());
+                        boolean saved = false;
+                        String callbackText = result == null ? "" : result.getString();
+                        String saveError = "";
+                        try {
+                            saved = Files.isRegularFile(savedFile) && Files.size(savedFile) > 0L;
+                        } catch (IOException error) {
+                            saveError = shortError(error);
+                        }
 
+                        final boolean screenshotSaved = saved;
+                        final String callbackResult = callbackText;
+                        final String verificationError = saveError;
                         client.execute(() -> {
-                            if (client.gui == null) return;
-
-                            if (saved) {
+                            if (screenshotSaved) {
                                 status = "Screenshot saved · click [Copy] in chat";
-                                client.gui.getChat().addMessage(
-                                        createScreenshotTakenMessage(client, fileName));
+                                if (client.gui != null) {
+                                    client.gui.getChat().addMessage(
+                                            createScreenshotTakenMessage(client, fileName));
+                                }
                             } else {
-                                status = "Screenshot save failed";
-                                client.gui.getChat().addMessage(
-                                        Component.literal("[Apex] Screenshot could not be saved."));
+                                String detail = !verificationError.isBlank() ? verificationError
+                                        : !callbackResult.isBlank() ? callbackResult
+                                        : "PNG was not created";
+                                status = "Screenshot save failed · " + detail;
+                                if (client.gui != null) {
+                                    client.gui.getChat().addMessage(Component.literal(
+                                            "[Apex] Screenshot could not be saved: " + detail));
+                                }
                             }
                         });
                     }
@@ -168,7 +200,8 @@ public final class ApexCaptureTools {
             return;
         }
 
-        Path screenshots = FabricLoader.getInstance().getGameDir()
+        Minecraft client = Minecraft.getInstance();
+        Path screenshots = client.gameDirectory.toPath()
                 .resolve("screenshots").toAbsolutePath().normalize();
         Path target = screenshots.resolve(fileName).normalize();
         if (!screenshots.equals(target.getParent())) {
@@ -207,7 +240,7 @@ public final class ApexCaptureTools {
 
     public static boolean openScreenshotFolder() {
         try {
-            Path screenshots = FabricLoader.getInstance().getGameDir().resolve("screenshots");
+            Path screenshots = Minecraft.getInstance().gameDirectory.toPath().resolve("screenshots");
             Files.createDirectories(screenshots);
             if (!java.awt.Desktop.isDesktopSupported()) return false;
             java.awt.Desktop.getDesktop().open(screenshots.toFile());
@@ -245,6 +278,7 @@ public final class ApexCaptureTools {
      */
     private static void copyWithWindowsClipboard(BufferedImage image) throws Exception {
         Path temporaryPng = Files.createTempFile("apex-clipboard-", ".png");
+        Path diagnostics = Files.createTempFile("apex-clipboard-", ".log");
         try {
             if (!ImageIO.write(image, "png", temporaryPng.toFile())) {
                 throw new IOException("Could not encode the screenshot as PNG");
@@ -257,10 +291,10 @@ public final class ApexCaptureTools {
                     + "$img = [System.Drawing.Image]::FromFile('" + imagePath + "'); "
                     + "try { "
                     + "$copied = $false; "
-                    + "for ($i = 0; $i -lt 8; $i++) { "
+                    + "for ($i = 0; $i -lt 12; $i++) { "
                     + "try { [System.Windows.Forms.Clipboard]::SetImage($img); "
                     + "$copied = $true; break } "
-                    + "catch { if ($i -eq 7) { throw }; Start-Sleep -Milliseconds 150 } "
+                    + "catch { if ($i -eq 11) { throw }; Start-Sleep -Milliseconds 200 } "
                     + "}; "
                     + "if (-not $copied) { throw 'Windows clipboard remained busy' } "
                     + "} finally { $img.Dispose() }";
@@ -270,18 +304,21 @@ public final class ApexCaptureTools {
                     "-NoLogo",
                     "-NoProfile",
                     "-NonInteractive",
+                    "-ExecutionPolicy", "Bypass",
                     "-STA",
                     "-WindowStyle", "Hidden",
                     "-Command", script
-            ).redirectErrorStream(true).start();
+            ).redirectErrorStream(true).redirectOutput(diagnostics.toFile()).start();
 
-            if (!process.waitFor(12, TimeUnit.SECONDS)) {
+            // Drain output to a file while PowerShell runs. Waiting before reading
+            // a full process pipe can deadlock on verbose PowerShell error output.
+            if (!process.waitFor(30, TimeUnit.SECONDS)) {
                 process.destroyForcibly();
-                throw new IOException("Windows clipboard helper timed out");
+                process.waitFor(2, TimeUnit.SECONDS);
+                throw new IOException("Windows clipboard helper timed out after 30 seconds");
             }
 
-            String output = new String(process.getInputStream().readAllBytes(),
-                    StandardCharsets.UTF_8).trim();
+            String output = Files.readString(diagnostics, StandardCharsets.UTF_8).trim();
             if (process.exitValue() != 0) {
                 throw new IOException(output.isBlank()
                         ? "Windows clipboard helper failed (exit " + process.exitValue() + ")"
@@ -289,6 +326,7 @@ public final class ApexCaptureTools {
             }
         } finally {
             Files.deleteIfExists(temporaryPng);
+            Files.deleteIfExists(diagnostics);
         }
     }
 

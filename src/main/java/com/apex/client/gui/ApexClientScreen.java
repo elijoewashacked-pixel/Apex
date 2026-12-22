@@ -148,6 +148,7 @@ public final class ApexClientScreen extends Screen {
     private int performanceScroll;
     private int hudScroll;
     private int motionScroll;
+    private int toolsScroll;
     private boolean waitingForSnaplookKey;
     private boolean waitingForFreelookKey;
     private boolean waitingForFreelookToggleKey;
@@ -193,6 +194,7 @@ public final class ApexClientScreen extends Screen {
         performanceScroll = Math.min(performanceScroll, maxPerformanceScroll());
         hudScroll = Math.min(hudScroll, maxHudScroll());
         motionScroll = Math.min(motionScroll, maxMotionScroll());
+        toolsScroll = Math.min(toolsScroll, maxToolsScroll());
         controlsDirty = true;
         controlsPage = -1;
         lastFrameNanos = System.nanoTime();
@@ -389,6 +391,15 @@ public final class ApexClientScreen extends Screen {
                 ApexTheme.current().textPrimary(), ApexTheme.current());
         ApexEditorComponents.drawText(g, font, page.subtitle(), detailX + 25, detailY + 29,
                 ApexTheme.current().textSecondary(), ApexTheme.current());
+        if (selectedPage == 4) {
+            int buttonW = 90;
+            int gap = 8;
+            int right = detailX + detailW - 12;
+            drawPresetButton(g, mouseX, mouseY, right - buttonW * 2 - gap,
+                    detailY + 11, buttonW, 27, "SERVER LIST", true);
+            drawPresetButton(g, mouseX, mouseY, right - buttonW,
+                    detailY + 11, buttonW, 27, "PROFILES", true);
+        }
 
         // One outer clip applies to every tab, including pages with previews or preset cards.
         // Nested clips below further restrict scrollable controls without allowing texture bleed.
@@ -404,6 +415,7 @@ public final class ApexClientScreen extends Screen {
         } else if (selectedPage == 4) {
             ensureControlsBuilt();
             drawPresets(g, mouseX, mouseY);
+            drawToolsScrollbar(g);
         } else if (selectedPage == 5) {
             int clipTop = detailY + 55;
             int clipBottom = detailY + detailH - 9;
@@ -1668,14 +1680,10 @@ public final class ApexClientScreen extends Screen {
 
     private void drawPresets(GuiGraphics g, int mouseX, int mouseY) {
         int x = detailX + 14;
-        int y = detailY + 76;
+        int y = detailY + 84 - toolsScroll;
         int w = detailW - 28;
         ApexEditorComponents.drawText(g, font, "LOCAL CONFIGURATION PROFILES",
-                x + 2, y - 26, ApexTheme.current().textSecondary(), ApexTheme.current());
-        drawPresetButton(g, mouseX, mouseY, x + w - 208, y - 34, 96, 24,
-                "SERVER LIST", true);
-        drawPresetButton(g, mouseX, mouseY, x + w - 106, y - 34, 96, 24,
-                "PROFILES", true);
+                x + 2, y - 14, ApexTheme.current().textSecondary(), ApexTheme.current());
         for (int slot = 1; slot <= 3; slot++) {
             int cardY = y + (slot - 1) * 72;
             boolean saved = ClientConfig.hasPreset(slot);
@@ -1755,6 +1763,45 @@ public final class ApexClientScreen extends Screen {
             drawPresetButton(g, mouseX, mouseY, controlsX + 140, replayY + 20, 86, 26,
                     "REPLAYS", true);
         }
+
+        int quickY = y + 438;
+        drawGlassSurface(g, x, quickY, x + w, quickY + 80, 9,
+                0x80131F2D, 34, 20);
+        ApexEditorComponents.drawText(g, font, "QUICK REFERENCE",
+                x + 10, quickY + 8, ApexTheme.current().textPrimary(), ApexTheme.current());
+        ApexEditorComponents.drawText(g, font,
+                "F2 / F6  ·  Save a screenshot, then click [Copy] in chat to copy it.",
+                x + 10, quickY + 29, ApexTheme.current().textSecondary(), ApexTheme.current());
+        ApexEditorComponents.drawText(g, font,
+                "F7  ·  Start / stop Flashback     F8  ·  Pause / resume",
+                x + 10, quickY + 49, ApexTheme.current().textSecondary(), ApexTheme.current());
+    }
+
+    private int toolsContentBottom() {
+        // Relative to detailY; includes the quick-reference card at the bottom.
+        return 84 + 438 + 80;
+    }
+
+    private int maxToolsScroll() {
+        return Math.max(0, toolsContentBottom() - (detailH - 9));
+    }
+
+    private void drawToolsScrollbar(GuiGraphics g) {
+        int maxScroll = maxToolsScroll();
+        if (maxScroll <= 0) return;
+
+        int trackX = detailX + detailW - 4;
+        int trackY = detailY + 58;
+        int trackBottom = detailY + detailH - 12;
+        int trackHeight = Math.max(1, trackBottom - trackY);
+        int contentHeight = toolsContentBottom() - 54;
+        int thumbHeight = Math.max(24,
+                Math.min(trackHeight, Math.round(trackHeight * (trackHeight / (float) contentHeight))));
+        int travel = trackHeight - thumbHeight;
+        int thumbY = trackY + Math.round(travel * (toolsScroll / (float) maxScroll));
+        g.fill(trackX, trackY, trackX + 2, trackBottom, 0x553D5065);
+        round(g, trackX - 1, thumbY, trackX + 3, thumbY + thumbHeight,
+                2, withAlpha(VisualSettings.accentColor, 210));
     }
 
     private void drawPresetButton(GuiGraphics g, int mouseX, int mouseY,
@@ -2004,6 +2051,13 @@ public final class ApexClientScreen extends Screen {
             motionScroll = Math.max(0, Math.min(maxMotionScroll(),
                     motionScroll - (int) Math.round(verticalAmount * 24.0)));
             controlsDirty = true;
+            return true;
+        }
+        if (selectedPage == 4 && verticalAmount != 0.0
+                && inside(virtualMouseX, virtualMouseY,
+                detailX, detailY + 54, detailW, detailH - 63)) {
+            toolsScroll = Math.max(0, Math.min(maxToolsScroll(),
+                    toolsScroll - (int) Math.round(verticalAmount * 28.0)));
             return true;
         }
         if (selectedPage == 5 && inside(virtualMouseX, virtualMouseY,
@@ -2259,9 +2313,24 @@ public final class ApexClientScreen extends Screen {
 
     private boolean clickPreset(double mouseX, double mouseY) {
         int x = detailX + 14;
-        int y = detailY + 76;
+        int y = detailY + 84 - toolsScroll;
         int w = detailW - 28;
-        int buttonW = 48;
+
+        int buttonW = 90;
+        int gap = 8;
+        int right = detailX + detailW - 12;
+        int headerY = detailY + 11;
+        if (inside(mouseX, mouseY, right - buttonW * 2 - gap, headerY, buttonW, 27)) {
+            // Use Minecraft's own saved multiplayer list, preserving existing servers.
+            Minecraft.getInstance().setScreen(new JoinMultiplayerScreen(this));
+            return true;
+        }
+        if (inside(mouseX, mouseY, right - buttonW, headerY, buttonW, 27)) {
+            Minecraft.getInstance().setScreen(new ApexProfileManagerScreen(this));
+            return true;
+        }
+
+        buttonW = 48;
         for (int slot = 1; slot <= 3; slot++) {
             int cardY = y + (slot - 1) * 72;
             int saveX = x + w - buttonW * 2 - 18;
@@ -2275,18 +2344,6 @@ public final class ApexClientScreen extends Screen {
                 ClientConfig.loadPreset(slot);
                 return true;
             }
-        }
-
-        int profilesY = y - 34;
-        if (inside(mouseX, mouseY, x + w - 208, profilesY, 96, 24)) {
-            // Use Minecraft's own saved multiplayer list so existing entries,
-            // favorites, server icons, LAN discovery and direct join remain intact.
-            Minecraft.getInstance().setScreen(new JoinMultiplayerScreen(this));
-            return true;
-        }
-        if (inside(mouseX, mouseY, x + w - 106, profilesY, 96, 24)) {
-            Minecraft.getInstance().setScreen(new ApexProfileManagerScreen(this));
-            return true;
         }
 
         int captureY = y + 314;
