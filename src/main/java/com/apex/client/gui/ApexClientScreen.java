@@ -2,6 +2,7 @@ package com.apex.client.gui;
 
 import com.apex.client.ApexAuraStyle;
 import com.apex.client.ApexHud;
+import com.apex.client.ApexScreenshotGallery;
 import com.apex.client.ApexProfileManager;
 import com.apex.client.ApexCaptureTools;
 import com.apex.client.ApexFlashbackIntegration;
