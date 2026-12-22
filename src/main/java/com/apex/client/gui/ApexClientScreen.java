@@ -394,10 +394,10 @@ public final class ApexClientScreen extends Screen {
         if (selectedPage == 4) {
             int buttonW = 90;
             int gap = 8;
-            int right = detailX + detailW - 12;
-            drawPresetButton(g, mouseX, mouseY, right - buttonW * 2 - gap,
+            int toolsHeaderRight = detailX + detailW - 12;
+            drawPresetButton(g, mouseX, mouseY, toolsHeaderRight - buttonW * 2 - gap,
                     detailY + 11, buttonW, 27, "SERVER LIST", true);
-            drawPresetButton(g, mouseX, mouseY, right - buttonW,
+            drawPresetButton(g, mouseX, mouseY, toolsHeaderRight - buttonW,
                     detailY + 11, buttonW, 27, "PROFILES", true);
         }
 
