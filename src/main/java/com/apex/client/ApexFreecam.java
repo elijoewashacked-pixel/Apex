@@ -132,8 +132,11 @@ public final class ApexFreecam {
 
         double forward = (client.options.keyUp.isDown() ? 1.0 : 0.0)
                 - (client.options.keyDown.isDown() ? 1.0 : 0.0);
-        double strafe = (client.options.keyRight.isDown() ? 1.0 : 0.0)
-                - (client.options.keyLeft.isDown() ? 1.0 : 0.0);
+        // Minecraft's side-key input is applied from the camera's right axis.
+        // Reverse the key difference so A/Left moves the camera left and D/Right
+        // moves it right relative to the current view direction.
+        double strafe = (client.options.keyLeft.isDown() ? 1.0 : 0.0)
+                - (client.options.keyRight.isDown() ? 1.0 : 0.0);
         double vertical = (client.options.keyJump.isDown() ? 1.0 : 0.0)
                 - (client.options.keyShift.isDown() ? 1.0 : 0.0);
         double magnitude = Math.sqrt(forward * forward + strafe * strafe + vertical * vertical);

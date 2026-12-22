@@ -2055,9 +2055,9 @@ public final class ApexClientScreen extends Screen {
         }
         if (selectedPage == 4 && verticalAmount != 0.0
                 && inside(virtualMouseX, virtualMouseY,
-                detailX, detailY + 54, detailW, detailH - 63)) {
+                detailX, detailY + 42, detailW, detailH - 51)) {
             toolsScroll = Math.max(0, Math.min(maxToolsScroll(),
-                    toolsScroll - (int) Math.round(verticalAmount * 28.0)));
+                    toolsScroll - (int) Math.round(verticalAmount * 42.0)));
             return true;
         }
         if (selectedPage == 5 && inside(virtualMouseX, virtualMouseY,
@@ -2140,6 +2140,15 @@ public final class ApexClientScreen extends Screen {
             if (event.key() == GLFW.GLFW_KEY_UNKNOWN || event.key() < 0) return true;
             if (!ApexFreecam.setMovementKeyCode(event.key())) { freecamMovementKeyConflict = true; controlsDirty = true; return true; }
             waitingForFreecamMovementKey = false; freecamMovementKeyConflict = false; ClientConfig.save(); controlsDirty = true; return true;
+        }
+        if (selectedPage == 4 && event.key() == GLFW.GLFW_KEY_PAGE_UP) {
+            toolsScroll = Math.max(0, toolsScroll - Math.max(80, detailH / 2));
+            return true;
+        }
+        if (selectedPage == 4 && event.key() == GLFW.GLFW_KEY_PAGE_DOWN) {
+            toolsScroll = Math.min(maxToolsScroll(),
+                    toolsScroll + Math.max(80, detailH / 2));
+            return true;
         }
         return super.keyPressed(event);
     }
