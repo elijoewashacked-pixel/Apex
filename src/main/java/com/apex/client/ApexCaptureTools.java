@@ -1,10 +1,13 @@
 package com.apex.client;
 
-import com.mojang.blaze3d.platform.NativeImage;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.util.Util;
 
 import java.awt.EventQueue;
@@ -20,17 +23,27 @@ import java.lang.reflect.InvocationTargetException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Uses Minecraft's normal screenshot-save pipeline and mirrors the captured pixels
- * to the desktop image clipboard. The NativeImage pixels are copied before vanilla
- * transfers ownership of the original image to its asynchronous PNG writer.
+ * Saves screenshots through Minecraft's normal screenshot writer.
+ *
+ * A successful save produces a clickable "Screenshot Taken! [Copy]" chat message.
+ * The image is transferred to the operating-system clipboard only after the user
+ * clicks [Copy]. The click command is intercepted locally and never sent to a server.
  */
 public final class ApexCaptureTools {
     private static final AtomicInteger PENDING_COPIES = new AtomicInteger();
-    private static volatile String status = "F2  ·  Vanilla screenshot + clipboard  |  F6  ·  Apex shortcut";
+    private static final AtomicInteger SCREENSHOT_SEQUENCE = new AtomicInteger();
+    private static final DateTimeFormatter FILE_TIME =
+            DateTimeFormatter.ofPattern("yyyy-MM-dd_HH.mm.ss.SSS");
+    private static final String COPY_COMMAND = "apexcopy";
+    private static final String FILE_PATTERN =
+            "Apex_\\d{4}-\\d{2}-\\d{2}_\\d{2}\\.\\d{2}\\.\\d{2}\\.\\d{3}_\\d+\\.png";
+    private static volatile String status = "Ready · Take a screenshot with F2 or F6";
 
     private ApexCaptureTools() {}
 
@@ -38,65 +51,154 @@ public final class ApexCaptureTools {
         return status;
     }
 
-    public static boolean isCapturing() {
+    public static boolean isCopying() {
         return PENDING_COPIES.get() > 0;
     }
 
     /**
-     * F6 and the Apex Tools button use precisely the same save path as Minecraft F2.
-     * ScreenshotMixin also adds clipboard copying to the normal vanilla F2 screenshot.
+     * F2 is redirected here; Apex F6 and the Tools-page button call this same method.
+     * Minecraft still captures and writes the PNG using its own Screenshot.grab API.
      */
-    public static void captureAndCopy(Minecraft client) {
+    public static void captureAndOfferCopy(Minecraft client) {
         if (client == null) return;
 
-        status = "Capturing screenshot…";
         try {
-            Screenshot.grab(client.gameDirectory, client.getMainRenderTarget(), message ->
-                    client.execute(() -> {
-                        if (client.gui != null) {
-                            client.gui.getChat().addMessage(message);
-                        }
-                    }));
+            Path screenshots = FabricLoader.getInstance().getGameDir().resolve("screenshots");
+            Files.createDirectories(screenshots);
+            String fileName = createScreenshotFileName(screenshots);
+
+            status = "Taking screenshot…";
+            Screenshot.grab(
+                    client.gameDirectory,
+                    fileName,
+                    client.getMainRenderTarget(),
+                    1,
+                    result -> {
+                        boolean saved = result.getContents() instanceof TranslatableContents translated
+                                && "screenshot.success".equals(translated.getKey());
+
+                        client.execute(() -> {
+                            if (client.gui == null) return;
+
+                            if (saved) {
+                                status = "Screenshot saved · click [Copy] in chat";
+                                client.gui.getChat().addMessage(
+                                        createScreenshotTakenMessage(client, fileName));
+                            } else {
+                                status = "Screenshot save failed";
+                                client.gui.getChat().addMessage(
+                                        Component.literal("[Apex] Screenshot could not be saved."));
+                            }
+                        });
+                    }
+            );
         } catch (Throwable error) {
             status = "Screenshot failed · " + shortError(error);
             showClipboardMessage(client, "Screenshot failed: " + shortError(error));
         }
     }
 
-    /**
-     * Called from the screenshot callback wrapper before vanilla's save callback
-     * receives (and later closes) the NativeImage.
-     */
-    public static void copyScreenshotToClipboard(NativeImage image) {
-        if (image == null) return;
+    private static String createScreenshotFileName(Path screenshots) throws IOException {
+        String timestamp = FILE_TIME.format(LocalDateTime.now());
+        String fileName;
+        Path target;
+        do {
+            int sequence = SCREENSHOT_SEQUENCE.incrementAndGet();
+            fileName = "Apex_" + timestamp + "_" + sequence + ".png";
+            target = screenshots.resolve(fileName);
+        } while (Files.exists(target));
+        return fileName;
+    }
 
-        final int width = image.getWidth();
-        final int height = image.getHeight();
-        final int[] pixels;
-        try {
-            // NativeImage#getPixels returns an owned ARGB copy, safe after vanilla
-            // closes its NativeImage once the PNG write completes.
-            pixels = image.getPixels();
-        } catch (Throwable error) {
-            status = "Screenshot captured · pixel copy failed (" + shortError(error) + ")";
+    private static Component createScreenshotTakenMessage(Minecraft client, String fileName) {
+        Component message = Component.literal("Screenshot Taken!")
+                .withStyle(ChatFormatting.GREEN);
+
+        // RunCommand click events require an in-game player connection. When a
+        // screenshot is taken outside a world, keep the save confirmation plain.
+        if (client.player == null) return message;
+
+        Component copyButton = Component.literal(" [Copy]")
+                .withStyle(style -> style
+                        .withColor(ChatFormatting.AQUA)
+                        .withBold(true)
+                        .withUnderlined(true)
+                        .withClickEvent(new ClickEvent.RunCommand(
+                                COPY_COMMAND + " " + fileName))
+                        .withHoverEvent(new HoverEvent.ShowText(Component.literal(
+                                "Click to copy this screenshot image to your clipboard"))));
+        return message.copy().append(copyButton);
+    }
+
+    /**
+     * Called by ScreenshotCopyCommandMixin when the player clicks [Copy].
+     * The local command is intercepted before Minecraft can send it to the server.
+     */
+    public static boolean handleScreenshotCopyCommand(String command) {
+        if (command == null) return false;
+
+        String normalized = command.trim();
+        if (normalized.startsWith("/")) normalized = normalized.substring(1);
+        if (!normalized.equals(COPY_COMMAND) && !normalized.startsWith(COPY_COMMAND + " ")) {
+            return false;
+        }
+
+        String fileName = normalized.length() == COPY_COMMAND.length()
+                ? "" : normalized.substring(COPY_COMMAND.length()).trim();
+        if (fileName.isEmpty()) {
+            showClipboardMessage(Minecraft.getInstance(),
+                    "No screenshot was specified. Take another screenshot and click its [Copy] action.");
+            return true;
+        }
+
+        copySavedScreenshot(fileName);
+        return true;
+    }
+
+    /**
+     * Reads the PNG Minecraft already saved, then copies those pixels to the OS
+     * clipboard. Each chat action carries its own filename, so older [Copy] messages
+     * continue to refer to their corresponding screenshots.
+     */
+    private static void copySavedScreenshot(String fileName) {
+        if (!fileName.matches(FILE_PATTERN)) {
+            status = "Clipboard copy rejected · invalid screenshot name";
+            showClipboardMessage(Minecraft.getInstance(),
+                    "Cannot copy screenshot: invalid screenshot reference.");
+            return;
+        }
+
+        Path screenshots = FabricLoader.getInstance().getGameDir()
+                .resolve("screenshots").toAbsolutePath().normalize();
+        Path target = screenshots.resolve(fileName).normalize();
+        if (!screenshots.equals(target.getParent())) {
+            status = "Clipboard copy rejected · invalid screenshot path";
+            showClipboardMessage(Minecraft.getInstance(),
+                    "Cannot copy screenshot: invalid screenshot path.");
             return;
         }
 
         PENDING_COPIES.incrementAndGet();
-        status = "Saving + copying screenshot…";
+        status = "Copying screenshot to clipboard…";
         Util.ioPool().execute(() -> {
             try {
-                BufferedImage clipboardImage =
-                        new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
-                clipboardImage.setRGB(0, 0, width, height, pixels, 0, width);
-                copyImageToClipboard(clipboardImage);
+                if (!Files.isRegularFile(target)) {
+                    throw new IOException("Screenshot file no longer exists");
+                }
+
+                BufferedImage image = ImageIO.read(target.toFile());
+                if (image == null) {
+                    throw new IOException("Saved PNG could not be decoded");
+                }
+
+                copyImageToClipboard(image);
                 status = "Screenshot copied · Ctrl+V to paste";
                 showClipboardMessage(Minecraft.getInstance(),
                         "Screenshot copied to clipboard. Press Ctrl+V to paste.");
             } catch (Throwable error) {
                 status = "Screenshot clipboard failed · " + shortError(error);
                 showClipboardMessage(Minecraft.getInstance(),
-                        "Screenshot saved, but clipboard copy failed: " + shortError(error));
+                        "Screenshot could not be copied: " + shortError(error));
             } finally {
                 PENDING_COPIES.decrementAndGet();
             }
@@ -138,10 +240,8 @@ public final class ApexCaptureTools {
     }
 
     /**
-     * Windows' AWT clipboard bridge can fail with an unhelpful IllegalStateException
-     * when the native clipboard is busy. Use the built-in Windows PowerShell + WinForms
-     * clipboard API instead; it runs in its own STA process and requires no extra mod
-     * or bundled native dependency.
+     * Uses built-in Windows PowerShell + WinForms clipboard API on a dedicated STA
+     * process. No extra mod or bundled native dependency is required.
      */
     private static void copyWithWindowsClipboard(BufferedImage image) throws Exception {
         Path temporaryPng = Files.createTempFile("apex-clipboard-", ".png");
@@ -165,9 +265,8 @@ public final class ApexCaptureTools {
                     + "if (-not $copied) { throw 'Windows clipboard remained busy' } "
                     + "} finally { $img.Dispose() }";
 
-            String powershell = windowsPowerShellExecutable();
             Process process = new ProcessBuilder(
-                    powershell,
+                    windowsPowerShellExecutable(),
                     "-NoLogo",
                     "-NoProfile",
                     "-NonInteractive",

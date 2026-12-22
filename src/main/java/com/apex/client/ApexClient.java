@@ -73,7 +73,7 @@ public final class ApexClient implements ClientModInitializer {
         PerformanceMonitor.tick(client);
         AdaptiveOptimizer.tick(client);
         while (captureAndCopyScreenshot.consumeClick()) {
-            ApexCaptureTools.captureAndCopy(client);
+            ApexCaptureTools.captureAndOfferCopy(client);
         }
         while (toggleFlashbackRecording.consumeClick()) {
             ApexFlashbackIntegration.toggleRecording();

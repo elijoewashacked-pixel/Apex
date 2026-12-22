@@ -1678,7 +1678,7 @@ public final class ApexClientScreen extends Screen {
         int captureY = y + 314;
         drawGlassSurface(g, x, captureY, x + w, captureY + 50, 9,
                 0x85131F2D, 34, 20);
-        ApexEditorComponents.drawText(g, font, "SCREENSHOT  ·  SAVE + COPY",
+        ApexEditorComponents.drawText(g, font, "SCREENSHOT  ·  SAVE + OPTIONAL COPY",
                 x + 10, captureY + 8, ApexTheme.current().textPrimary(), ApexTheme.current());
         String captureStatus = ApexCaptureTools.status();
         int captureStatusWidth = Math.max(40, w - 230);
@@ -1688,8 +1688,8 @@ public final class ApexClientScreen extends Screen {
         ApexEditorComponents.drawText(g, font, captureStatus,
                 x + 10, captureY + 27, ApexTheme.current().textSecondary(), ApexTheme.current());
         drawPresetButton(g, mouseX, mouseY, x + w - 208, captureY + 12, 112, 26,
-                ApexCaptureTools.isCapturing() ? "CAPTURING…" : "CAPTURE + COPY",
-                !ApexCaptureTools.isCapturing());
+                ApexCaptureTools.isCopying() ? "COPYING…" : "TAKE SCREENSHOT",
+                !ApexCaptureTools.isCopying());
         drawPresetButton(g, mouseX, mouseY, x + w - 88, captureY + 12, 78, 26,
                 "OPEN FOLDER", true);
 
@@ -2251,7 +2251,7 @@ public final class ApexClientScreen extends Screen {
 
         int captureY = y + 314;
         if (inside(mouseX, mouseY, x + w - 208, captureY + 12, 112, 26)) {
-            ApexCaptureTools.captureAndCopy(Minecraft.getInstance());
+            ApexCaptureTools.captureAndOfferCopy(Minecraft.getInstance());
             return true;
         }
         if (inside(mouseX, mouseY, x + w - 88, captureY + 12, 78, 26)) {

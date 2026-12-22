@@ -1,6 +1,6 @@
 # APEX — Visual Client
 
-**Current version: 0.12.6**  
+**Current version: 0.12.7**  
 Minecraft **1.21.11** · Fabric · Java **21**
 
 Apex is a visual-first Fabric client with customizable HUDs, first-person presentation, camera tools, and client-side quality-of-life features. Its interface and render-facing features are designed to use Minecraft's GUI/rendering APIs rather than relying on a single custom shader backend.
@@ -19,7 +19,7 @@ Some features, such as the Crystal Optimizer, interact with local client predict
 ### Install the client
 
 1. Install Fabric for Minecraft 1.21.11 and launch it once.
-2. Download the **Apex 0.12.6** JAR from the repository's successful GitHub Actions build artifact, or build it yourself using the instructions below.
+2. Download the **Apex 0.12.7** JAR from the repository's successful GitHub Actions build artifact, or build it yourself using the instructions below.
 3. Open the Minecraft mods folder:
    - Press `Win + R`
    - Enter `%appdata%\\.minecraft\\mods`
@@ -128,9 +128,10 @@ Actual FPS gains depend on hardware, drivers, shaders, resource packs, and other
 
 ### Screenshots and Flashback
 
-- Press Minecraft's normal **F2** screenshot key to save a screenshot and automatically copy the same captured image to the system clipboard. Paste it with **Ctrl+V**.
-- Apex's **F6** key and the Tools-page **CAPTURE + COPY** button are shortcuts to the same vanilla screenshot-save pipeline; screenshots are saved normally in Minecraft's `screenshots` folder.
-- Clipboard copying uses a pixel copy of Minecraft's captured image before the vanilla screenshot writer closes its image. On Windows, Apex now uses the built-in PowerShell/WinForms clipboard API in a dedicated STA process instead of the failing Java AWT image clipboard bridge; other desktop platforms retain the AWT path. The screenshot itself is never captured a second time.
+- Press Minecraft's normal **F2** key, Apex's **F6** key, or **Tools → TAKE SCREENSHOT** to save a screenshot through Minecraft's normal screenshot writer.
+- After a successful save, Apex adds a clickable **Screenshot Taken! [Copy]** message to the in-game chat. Click **[Copy]** only when you want the image placed on your operating-system clipboard; then use **Ctrl+V** in Discord, Paint or another application that accepts pasted images.
+- Each **[Copy]** action refers to its own saved PNG, so you can return to an earlier screenshot message and copy that specific image later. If the screenshot file has been deleted, Apex reports that it cannot be copied.
+- Clicking **[Copy]** runs an Apex-local action. The action is intercepted on the client before it can be sent to a multiplayer server. Clipboard copying uses Windows PowerShell/WinForms in a dedicated STA process on Windows; other desktop platforms retain the AWT path.
 - **F7** starts or finishes a Flashback recording.
 - **F8** pauses or resumes a Flashback recording.
 - Flashback support is optional. Install a compatible Flashback build separately; Apex does not bundle Flashback. The F7/F8 integration reports unavailable when Flashback is not installed.
@@ -147,8 +148,8 @@ Actual FPS gains depend on hardware, drivers, shaders, resource packs, and other
 | J | Switch between camera and player movement |
 | C | Hold to zoom |
 | G | Toggle Fullbright |
-| F2 | Vanilla screenshot; Apex also copies it to the clipboard |
-| F6 | Apex screenshot shortcut (same save + copy pipeline) |
+| F2 | Save screenshot and show **Screenshot Taken! [Copy]** in chat |
+| F6 | Apex screenshot shortcut; shows the same chat **[Copy]** action |
 | F7 | Start/finish Flashback recording (Flashback required) |
 | F8 | Pause/resume Flashback recording (Flashback required) |
 
@@ -167,7 +168,7 @@ From the repository root:
 gradle clean build --no-daemon --stacktrace
 ```
 
-The remapped runtime JAR is produced under `build/libs/` as `apex-0.12.6.jar`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex 0.12.6** when the build succeeds.
+The remapped runtime JAR is produced under `build/libs/` as `apex-0.12.7.jar`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex 0.12.7** when the build succeeds.
 
 ## Compatibility
 
@@ -179,6 +180,14 @@ The remapped runtime JAR is produced under `build/libs/` as `apex-0.12.6.jar`. T
 | Java | 21 |
 
 Apex is a client-side Fabric mod. Optional integrations such as Flashback are not bundled. VulkanMod and other renderer combinations should be tested with the exact versions used by the player; Apex does not bundle, patch, or replace those renderers.
+
+## 0.12.7 update notes
+
+- Changes screenshot copying from automatic-on-capture to an explicit clickable chat action: **Screenshot Taken! [Copy]**.
+- F2, F6, and the Tools screenshot button now save through Minecraft's native screenshot writer and display the Copy action only after a successful save.
+- Clicking **[Copy]** reads that screenshot's saved PNG and places its image on the operating-system clipboard; each chat action keeps the filename of its own screenshot.
+- Intercepts the `apexcopy` click command locally before it can be sent to a multiplayer server.
+- Keeps the Windows PowerShell/WinForms STA clipboard helper and updates the Tools button/status wording to reflect optional copying.
 
 ## 0.12.6 update notes
 
