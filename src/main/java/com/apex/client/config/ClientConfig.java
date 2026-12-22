@@ -24,7 +24,7 @@ import java.nio.file.AtomicMoveNotSupportedException;
 
 public final class ClientConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final int CURRENT_CONFIG_VERSION = 15;
+    private static final int CURRENT_CONFIG_VERSION = 16;
     private static final Path CONFIG_DIR = Minecraft.getInstance().gameDirectory.toPath().resolve("config");
     private static final Path FILE = CONFIG_DIR.resolve("apex-visuals.json");
     private static final Path PRESET_DIR = CONFIG_DIR.resolve("apex-presets");
@@ -157,8 +157,8 @@ public final class ClientConfig {
             root.addProperty("freelookEnabled", VisualSettings.freelookEnabled);
             root.addProperty("freelookKeyCode", VisualSettings.freelookKeyCode);
             root.addProperty("freelookToggleKeyCode", VisualSettings.freelookToggleKeyCode);
-            root.addProperty("freelookLimitYaw", VisualSettings.freelookLimitYaw);
-            root.addProperty("freelookYawLimit", VisualSettings.freelookYawLimit);
+            root.remove("freelookLimitYaw");
+            root.remove("freelookYawLimit");
             root.addProperty("freecamEnabled", VisualSettings.freecamEnabled);
             root.addProperty("freecamKeyCode", VisualSettings.freecamKeyCode);
             root.addProperty("freecamMovementKeyCode", VisualSettings.freecamMovementKeyCode);
@@ -521,8 +521,6 @@ public final class ClientConfig {
             VisualSettings.freelookKeyCode = integer(root, "freelookKeyCode", VisualSettings.freelookKeyCode);
             VisualSettings.freelookToggleKeyCode = integer(root, "freelookToggleKeyCode",
                     VisualSettings.freelookToggleKeyCode);
-            VisualSettings.freelookLimitYaw = bool(root, "freelookLimitYaw", VisualSettings.freelookLimitYaw);
-            VisualSettings.freelookYawLimit = decimal(root, "freelookYawLimit", VisualSettings.freelookYawLimit);
             VisualSettings.freecamEnabled = bool(root, "freecamEnabled", VisualSettings.freecamEnabled);
             VisualSettings.freecamKeyCode = integer(root, "freecamKeyCode", VisualSettings.freecamKeyCode);
             VisualSettings.freecamMovementKeyCode = integer(root, "freecamMovementKeyCode",

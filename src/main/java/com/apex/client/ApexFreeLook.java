@@ -2,6 +2,7 @@ package com.apex.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.minecraft.client.CameraType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
@@ -15,7 +16,7 @@ public final class ApexFreeLook {
     private static boolean toggleLatched;
     private static float cameraYaw;
     private static float cameraPitch;
-    private static float anchorYaw;
+    private static CameraType previousCameraType;
 
     private ApexFreeLook() {}
 
@@ -73,8 +74,9 @@ public final class ApexFreeLook {
         while (toggleModeKey != null && toggleModeKey.consumeClick()) toggleLatched = !toggleLatched;
         boolean requested = (key != null && key.isDown()) || toggleLatched;
         if (requested && state == State.INACTIVE) {
-            anchorYaw = client.player.getYRot();
-            cameraYaw = anchorYaw;
+            previousCameraType = client.options.getCameraType();
+            client.options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            cameraYaw = client.player.getYRot();
             cameraPitch = client.player.getXRot();
             state = State.ACTIVE;
         } else if (!requested && state == State.ACTIVE) {
@@ -85,13 +87,11 @@ public final class ApexFreeLook {
     public static boolean captureTurn(Entity entity, double deltaYaw, double deltaPitch) {
         Minecraft client = Minecraft.getInstance();
         if (state != State.ACTIVE || client.player != entity || client.screen != null) return false;
-        cameraYaw += (float) (deltaYaw * 0.15);
-        cameraPitch = Math.max(-90.0f, Math.min(90.0f, cameraPitch + (float) (deltaPitch * 0.15)));
-        if (VisualSettings.freelookLimitYaw) {
-            float relativeYaw = wrapDegrees(cameraYaw - anchorYaw);
-            float limit = Math.max(15.0f, Math.min(180.0f, VisualSettings.freelookYawLimit));
-            cameraYaw = anchorYaw + Math.max(-limit, Math.min(limit, relativeYaw));
-        }
+        // Keep yaw normalized for numerical stability, but never clamp its range:
+        // Freelook must be able to orbit continuously through a full 360 degrees.
+        cameraYaw = wrapDegrees(cameraYaw + (float) (deltaYaw * 0.15));
+        cameraPitch = Math.max(-90.0f, Math.min(90.0f,
+                cameraPitch + (float) (deltaPitch * 0.15)));
         return true;
     }
 
@@ -108,6 +108,17 @@ public final class ApexFreeLook {
 
     /** Immediate reset. Rendering falls back to the player's current camera rotation. */
     public static void stop() {
+        if (state == State.ACTIVE && previousCameraType != null) {
+            Minecraft client = Minecraft.getInstance();
+            // Restore only if Apex still owns the third-person-back camera mode.
+            // If the player changed perspective manually while Freelook was active,
+            // do not overwrite that newer choice.
+            if (client != null && client.options != null
+                    && client.options.getCameraType() == CameraType.THIRD_PERSON_BACK) {
+                client.options.setCameraType(previousCameraType);
+            }
+        }
+        previousCameraType = null;
         state = State.INACTIVE;
         toggleLatched = false;
     }

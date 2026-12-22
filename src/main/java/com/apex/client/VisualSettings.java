@@ -148,10 +148,6 @@ public final class VisualSettings {
     public static int freelookKeyCode = 342;
     /** Separate key that latches Freelook until pressed a second time; Right Control by default. */
     public static int freelookToggleKeyCode = 345;
-    /** Limit the camera to a realistic shoulder arc while detached. */
-    public static boolean freelookLimitYaw = true;
-    /** Maximum yaw offset from the player's original facing direction, in degrees. */
-    public static float freelookYawLimit = 100.0f;
     /** Client-side independent free-flight camera. */
     public static boolean freecamEnabled = true;
     /** GLFW key code; H toggles Freecam by default. */
@@ -472,7 +468,6 @@ public final class VisualSettings {
         glassBlurStrength = Math.max(0, Math.min(100, glassBlurStrength));
         selfAuraIntensity = clamp(selfAuraIntensity, 0.0f, 1.0f);
         selfAuraStyle = Math.max(0, Math.min(ApexAuraStyle.count() - 1, selfAuraStyle));
-        freelookYawLimit = clamp(freelookYawLimit, 15.0f, 180.0f);
         freecamSpeed = clamp(freecamSpeed, 0.5f, 30.0f);
         animationSpeed = clamp(animationSpeed, 0.15f, 2.5f);
         uiSurfaceOpacity = clamp(uiSurfaceOpacity, 0.35f, 1.0f);

@@ -885,12 +885,6 @@ public final class ApexClientScreen extends Screen {
                             freelookToggleKeyConflict = false;
                         });
                 y += h + gap;
-                addToggle(x, y, w, h, "Limit horizontal look", VisualSettings.freelookLimitYaw,
-                        value -> VisualSettings.freelookLimitYaw = value);
-                y += h + gap;
-                addSlider(x, y, w, h, "Freelook yaw limit", VisualSettings.freelookYawLimit, 30, 180,
-                        value -> VisualSettings.freelookYawLimit = (float) value);
-                y += h + gap;
                 addToggle(x, y, w, h, "Freecam · independent camera", VisualSettings.freecamEnabled,
                         value -> {
                             VisualSettings.freecamEnabled = value;

@@ -44,8 +44,10 @@ public abstract class CameraFreelookMixin {
     private float apex$useFreelookYaw(Entity entity, float partialTick) {
         float fallback = entity.getViewYRot(partialTick);
         float cinematic = ApexCinematicCamera.cameraYaw(entity, partialTick, fallback);
-        return ApexFreecam.isActive() && !ApexCinematicCamera.isPlaybackActive()
-                ? ApexFreecam.cameraYaw() : cinematic;
+        if (ApexCinematicCamera.isPlaybackActive()) return cinematic;
+        if (ApexFreecam.isActive()) return ApexFreecam.cameraYaw();
+        return ApexFreeLook.isActive() && entity == Minecraft.getInstance().player
+                ? ApexFreeLook.cameraYaw() : cinematic;
     }
 
     @Redirect(
@@ -58,7 +60,9 @@ public abstract class CameraFreelookMixin {
     private float apex$useFreelookPitch(Entity entity, float partialTick) {
         float fallback = entity.getViewXRot(partialTick);
         float cinematic = ApexCinematicCamera.cameraPitch(entity, partialTick, fallback);
-        return ApexFreecam.isActive() && !ApexCinematicCamera.isPlaybackActive()
-                ? ApexFreecam.cameraPitch() : cinematic;
+        if (ApexCinematicCamera.isPlaybackActive()) return cinematic;
+        if (ApexFreecam.isActive()) return ApexFreecam.cameraPitch();
+        return ApexFreeLook.isActive() && entity == Minecraft.getInstance().player
+                ? ApexFreeLook.cameraPitch() : cinematic;
     }
 }

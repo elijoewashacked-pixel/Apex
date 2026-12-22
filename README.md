@@ -1,6 +1,6 @@
 # APEX — Visual Client
 
-**Current version: 0.12.4**  
+**Current version: 0.12.5**  
 Minecraft **1.21.11** · Fabric · Java **21**
 
 Apex is a visual-first Fabric client with customizable HUDs, first-person presentation, camera tools, and client-side quality-of-life features. Its interface and render-facing features are designed to use Minecraft's GUI/rendering APIs rather than relying on a single custom shader backend.
@@ -19,7 +19,7 @@ Some features, such as the Crystal Optimizer, interact with local client predict
 ### Install the client
 
 1. Install Fabric for Minecraft 1.21.11 and launch it once.
-2. Download the **Apex 0.12.4** JAR from the repository's successful GitHub Actions build artifact, or build it yourself using the instructions below.
+2. Download the **Apex 0.12.5** JAR from the repository's successful GitHub Actions build artifact, or build it yourself using the instructions below.
 3. Open the Minecraft mods folder:
    - Press `Win + R`
    - Enter `%appdata%\\.minecraft\\mods`
@@ -64,9 +64,9 @@ These are separate camera modes and are designed not to override each other.
 | **Freelook (hold)** | Left Alt | Detaches camera yaw and pitch from the player's body rotation while held. |
 | **Freelook (toggle)** | Right Control | Latches the detached camera on; press it again to return. Left Alt remains available as the normal hold input. |
 
-Freelook keeps the player's actual body direction unchanged while the camera orbits independently. Mouse sensitivity and invert-Y continue to use Minecraft's normal settings. Vertical look is clamped to the normal pitch range. Horizontal look is limited to a 100-degree shoulder arc by default; the limit can be disabled or adjusted from 30 to 180 degrees.
+Freelook automatically switches to **third-person back** while active. The camera orbits independently through a full **360 degrees**, including behind the player; there is no shoulder arc or horizontal yaw limit. Mouse movement changes only the camera yaw and pitch. The player's body direction and facing stay fixed while you look around, so looking behind you does not turn your character. Vertical camera pitch remains clamped to the normal range.
 
-When Freelook is released or toggled off, the camera immediately returns to the player's current facing direction. There is no easing or delayed pullback. The separate Freelook hold key and toggle key are both rebindable in **Motion & UI**.
+When Freelook is released or toggled off, the camera immediately returns to the player's current facing direction and Apex restores the perspective that was active before Freelook started (unless you manually changed perspective while it was active). There is no easing or delayed pullback. The separate Freelook hold key and toggle key are both rebindable in **Motion & UI**.
 
 Snaplook waits while Freelook is active; Freelook does not start while Snaplook is active. Freecam takes priority over both manual camera modes, and cinematic camera playback takes priority over Freecam. Opening a menu, losing window focus, disabling a camera mode, respawning, disconnecting, or starting a higher-priority camera mode safely resets the active camera state.
 
@@ -167,7 +167,7 @@ From the repository root:
 gradle clean build --no-daemon --stacktrace
 ```
 
-The remapped runtime JAR is produced under `build/libs/` as `apex-0.12.4.jar`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex 0.12.4** when the build succeeds.
+The remapped runtime JAR is produced under `build/libs/` as `apex-0.12.5.jar`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex 0.12.5** when the build succeeds.
 
 ## Compatibility
 
@@ -179,6 +179,13 @@ The remapped runtime JAR is produced under `build/libs/` as `apex-0.12.4.jar`. T
 | Java | 21 |
 
 Apex is a client-side Fabric mod. Optional integrations such as Flashback are not bundled. VulkanMod and other renderer combinations should be tested with the exact versions used by the player; Apex does not bundle, patch, or replace those renderers.
+
+## 0.12.5 update notes
+
+- Corrects Freelook to automatically enter third-person back while active, then return to the player's original perspective when it ends.
+- Fixes the camera mixin so Freelook's independent yaw and pitch actually drive the third-person camera orbit.
+- Removes the incorrect shoulder-arc / horizontal yaw limiter. Freelook can now rotate continuously through 360 degrees without changing the player's body direction.
+- Removes the old yaw-limit controls and stale saved settings; increments the Apex config schema.
 
 ## 0.12.4 update notes
 
@@ -213,8 +220,7 @@ Apex is a client-side Fabric mod. Optional integrations such as Flashback are no
 - Bumps the client release and Fabric mod metadata to **0.12.0**.
 - Refines Freelook with separate hold and toggle inputs: Left Alt holds Freelook, while Right Control latches it on or off. Snaplook remains separate on Right Alt.
 - Keeps the player's body direction independent from the detached camera while Freelook is active.
-- Adds a configurable horizontal shoulder-angle limit (100 degrees by default, adjustable from 30 to 180 degrees), normal vertical pitch limits, and optional smooth return to the player's facing direction (0.20 seconds by default).
-- Adds settings in **Motion & UI** for the Freelook toggle key, horizontal look limit, and smooth-return behaviour/duration. The keys remain independently rebindable and conflict-protected.
+- Adds settings in **Motion & UI** for the Freelook toggle key; the keys remain independently rebindable and conflict-protected.
 
 ## 0.11.0 update notes
 
