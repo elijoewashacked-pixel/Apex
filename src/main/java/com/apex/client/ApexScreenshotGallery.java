@@ -6,7 +6,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
 
 import javax.imageio.ImageIO;
@@ -47,7 +47,7 @@ public final class ApexScreenshotGallery {
 
     private static final AtomicBoolean SCANNING = new AtomicBoolean();
     private static final AtomicBoolean RESCAN_REQUESTED = new AtomicBoolean();
-    private static final Set<ResourceLocation> REGISTERED_TEXTURES = new HashSet<>();
+    private static final Set<Identifier> REGISTERED_TEXTURES = new HashSet<>();
     private static volatile List<Entry> recent = List.of();
     private static volatile Entry toastEntry;
     private static volatile String pendingToastFileName;
@@ -62,11 +62,11 @@ public final class ApexScreenshotGallery {
                     .atZone(ZoneId.systemDefault()));
         }
 
-        public ResourceLocation textureId() {
+        public Identifier textureId() {
             String identity = fileName + ":" + modifiedMillis;
             String token = UUID.nameUUIDFromBytes(identity.getBytes(StandardCharsets.UTF_8))
                     .toString().replace("-", "");
-            return ResourceLocation.fromNamespaceAndPath("apex", "screenshots/" + token);
+            return Identifier.fromNamespaceAndPath("apex", "screenshots/" + token);
         }
     }
 
@@ -116,11 +116,11 @@ public final class ApexScreenshotGallery {
     }
 
     private static void synchronizeTextureCache(Minecraft client, List<Entry> scanned) {
-        Set<ResourceLocation> active = new HashSet<>();
+        Set<Identifier> active = new HashSet<>();
         for (Entry entry : scanned) active.add(entry.textureId());
         var iterator = REGISTERED_TEXTURES.iterator();
         while (iterator.hasNext()) {
-            ResourceLocation id = iterator.next();
+            Identifier id = iterator.next();
             if (!active.contains(id)) {
                 client.getTextureManager().release(id);
                 iterator.remove();
@@ -224,8 +224,8 @@ public final class ApexScreenshotGallery {
         }
     }
 
-    private static ResourceLocation ensurePreviewTexture(Entry entry) {
-        ResourceLocation id = entry.textureId();
+    private static Identifier ensurePreviewTexture(Entry entry) {
+        Identifier id = entry.textureId();
         if (REGISTERED_TEXTURES.contains(id)) return id;
 
         int[] pixels = entry.previewPixels();
@@ -267,7 +267,7 @@ public final class ApexScreenshotGallery {
         graphics.fill(x, y, x + width, y + height, 0xFF070D15);
         if (entry == null) return;
 
-        ResourceLocation texture;
+        Identifier texture;
         try {
             texture = ensurePreviewTexture(entry);
         } catch (RuntimeException error) {
