@@ -23,6 +23,7 @@ import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.input.KeyEvent;
 import com.apex.client.ApexFreeLook;
 import com.apex.client.ApexSnapLook;
@@ -89,7 +90,7 @@ public final class ApexClientScreen extends Screen {
             new Page("STYLE", "Customize accents and Soft UI surfaces", Items.RED_DYE),
             new Page("VIEWMODEL", "Tune the first-person hand and item", Items.SPYGLASS),
             new Page("MOTION & UI", "Tune movement, animations and effects", Items.CLOCK),
-            new Page("TOOLS", "Presets, food previews, zoom and replays", Items.BOOK),
+            new Page("TOOLS", "Presets, saved servers, screenshots and replays", Items.BOOK),
             new Page("PERFORMANCE", "Tune render load and inspect optimization support", Items.REDSTONE)
     };
 
@@ -1671,6 +1672,8 @@ public final class ApexClientScreen extends Screen {
         int w = detailW - 28;
         ApexEditorComponents.drawText(g, font, "LOCAL CONFIGURATION PROFILES",
                 x + 2, y - 26, ApexTheme.current().textSecondary(), ApexTheme.current());
+        drawPresetButton(g, mouseX, mouseY, x + w - 208, y - 34, 96, 24,
+                "SERVER LIST", true);
         drawPresetButton(g, mouseX, mouseY, x + w - 106, y - 34, 96, 24,
                 "PROFILES", true);
         for (int slot = 1; slot <= 3; slot++) {
@@ -2275,6 +2278,12 @@ public final class ApexClientScreen extends Screen {
         }
 
         int profilesY = y - 34;
+        if (inside(mouseX, mouseY, x + w - 208, profilesY, 96, 24)) {
+            // Use Minecraft's own saved multiplayer list so existing entries,
+            // favorites, server icons, LAN discovery and direct join remain intact.
+            Minecraft.getInstance().setScreen(new JoinMultiplayerScreen(this));
+            return true;
+        }
         if (inside(mouseX, mouseY, x + w - 106, profilesY, 96, 24)) {
             Minecraft.getInstance().setScreen(new ApexProfileManagerScreen(this));
             return true;
