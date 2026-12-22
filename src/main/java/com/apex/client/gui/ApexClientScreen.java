@@ -1736,7 +1736,7 @@ public final class ApexClientScreen extends Screen {
         int captureY = y + 314;
         drawGlassSurface(g, x, captureY, x + w, captureY + 50, 9,
                 0x85131F2D, 34, 20);
-        ApexEditorComponents.drawText(g, font, "SCREENSHOT  ·  SAVE + OPTIONAL COPY",
+        ApexEditorComponents.drawText(g, font, "SCREENSHOT  ·  SAVE + CLIPBOARD COPY",
                 x + 10, captureY + 8, ApexTheme.current().textPrimary(), ApexTheme.current());
         String captureStatus = ApexCaptureTools.status();
         int captureStatusWidth = Math.max(40, w - 230);
@@ -1786,7 +1786,7 @@ public final class ApexClientScreen extends Screen {
         ApexEditorComponents.drawText(g, font, "QUICK REFERENCE",
                 x + 10, quickY + 8, ApexTheme.current().textPrimary(), ApexTheme.current());
         ApexEditorComponents.drawText(g, font,
-                "F2 / F6  ·  Save a screenshot, then click [Copy] in chat to copy it.",
+                "F2 / F6  ·  Save and copy a screenshot automatically.",
                 x + 10, quickY + 29, ApexTheme.current().textSecondary(), ApexTheme.current());
         ApexEditorComponents.drawText(g, font,
                 "F7  ·  Start / stop Flashback     F8  ·  Pause / resume",
@@ -2045,7 +2045,7 @@ public final class ApexClientScreen extends Screen {
         int gap = 9;
         int cardGap = 9;
         int cardW = Math.max(1, (w - gap) / columns);
-        int cardH = 94;
+        int cardH = 112;
         int visibleBottom = clipBottom + screenshotScroll;
         for (int i = 0; i < shots.size(); i++) {
             int row = i / columns;
@@ -2058,10 +2058,11 @@ public final class ApexClientScreen extends Screen {
             boolean hovered = inside(mouseX, mouseY, cardX, cardY, cardW, cardH);
             ApexEditorComponents.drawCard(g, cardX, cardY, cardW, cardH,
                     ApexTheme.current(), hovered, false);
-            ApexScreenshotGallery.drawThumbnail(g, shot, cardX + 7, cardY + 8, 104, 58);
+            // Show the actual screenshot at full thumbnail resolution, not a mosaic.
+            ApexScreenshotGallery.drawThumbnail(g, shot, cardX + 8, cardY + 8, 140, 79);
 
-            int textX = cardX + 120;
-            int textMaxWidth = Math.max(32, cardW - 188);
+            int textX = cardX + 158;
+            int textMaxWidth = Math.max(32, cardW - 170);
             String name = shot.fileName();
             if (font.width(name) > textMaxWidth) {
                 name = font.plainSubstrByWidth(name, textMaxWidth);
@@ -2073,15 +2074,17 @@ public final class ApexClientScreen extends Screen {
             ApexEditorComponents.drawText(g, font,
                     shot.width() + " × " + shot.height(),
                     textX, cardY + 46, ApexTheme.current().textMuted(), ApexTheme.current());
-            drawPresetButton(g, mouseX, mouseY, cardX + cardW - 58,
-                    cardY + 62, 50, 23, "OPEN", true);
+            drawPresetButton(g, mouseX, mouseY, cardX + 158,
+                    cardY + 79, 52, 23, "COPY", true);
+            drawPresetButton(g, mouseX, mouseY, cardX + 216,
+                    cardY + 79, 50, 23, "OPEN", true);
         }
     }
 
     private int screenshotContentBottom() {
         int entries = ApexScreenshotGallery.recent().size();
         int rows = Math.max(1, (entries + 1) / 2);
-        return 66 + 24 + rows * (94 + 9) + 16;
+        return 66 + 24 + rows * (112 + 9) + 16;
     }
 
     private int maxScreenshotScroll() {
@@ -2389,15 +2392,18 @@ public final class ApexClientScreen extends Screen {
         int columns = 2;
         int gapX = 9;
         int cardW = Math.max(1, (w - gapX) / columns);
-        int cardH = 94;
+        int cardH = 112;
         int rowGap = 9;
         for (int i = 0; i < shots.size(); i++) {
             int row = i / columns;
             int column = i % columns;
             int cardX = x + column * (cardW + gapX);
             int cardY = y + row * (cardH + rowGap);
-            int openX = cardX + cardW - 58;
-            if (inside(mouseX, mouseY, openX, cardY + 62, 50, 23)) {
+            if (inside(mouseX, mouseY, cardX + 158, cardY + 79, 52, 23)) {
+                ApexCaptureTools.copyScreenshot(shots.get(i).path());
+                return true;
+            }
+            if (inside(mouseX, mouseY, cardX + 216, cardY + 79, 50, 23)) {
                 ApexScreenshotGallery.open(shots.get(i));
                 return true;
             }
