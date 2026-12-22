@@ -150,6 +150,7 @@ public final class ApexHud {
 
     private static void render(GuiGraphics graphics, net.minecraft.client.DeltaTracker tickCounter) {
         Minecraft client = Minecraft.getInstance();
+        ApexScreenshotGallery.renderToast(graphics);
         long now = System.nanoTime();
         if (VisualSettings.viewmodelEditorActive || VisualSettings.hudEditorActive
                 || client.player == null) {

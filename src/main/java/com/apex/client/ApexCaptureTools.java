@@ -107,6 +107,7 @@ public final class ApexCaptureTools {
                         client.execute(() -> {
                             if (screenshotSaved) {
                                 status = "Screenshot saved · click [Copy] in chat";
+                                ApexScreenshotGallery.screenshotSaved(client, savedFile);
                                 if (client.gui != null) {
                                     client.gui.getChat().addMessage(
                                             createScreenshotTakenMessage(client, fileName));

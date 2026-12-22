@@ -91,7 +91,8 @@ public final class ApexClientScreen extends Screen {
             new Page("VIEWMODEL", "Tune the first-person hand and item", Items.SPYGLASS),
             new Page("MOTION & UI", "Tune movement, animations and effects", Items.CLOCK),
             new Page("TOOLS", "Presets, saved servers, screenshots and replays", Items.BOOK),
-            new Page("PERFORMANCE", "Tune render load and inspect optimization support", Items.REDSTONE)
+            new Page("PERFORMANCE", "Tune render load and inspect optimization support", Items.REDSTONE),
+            new Page("SCREENSHOTS", "Browse recent screenshots and open saved images", Items.PAINTING)
     };
 
     private static final ItemStack[] PAGE_ICON_STACKS = createPageIconStacks();
@@ -149,6 +150,7 @@ public final class ApexClientScreen extends Screen {
     private int hudScroll;
     private int motionScroll;
     private int toolsScroll;
+    private int screenshotScroll;
     private boolean waitingForSnaplookKey;
     private boolean waitingForFreelookKey;
     private boolean waitingForFreelookToggleKey;
@@ -195,6 +197,8 @@ public final class ApexClientScreen extends Screen {
         hudScroll = Math.min(hudScroll, maxHudScroll());
         motionScroll = Math.min(motionScroll, maxMotionScroll());
         toolsScroll = Math.min(toolsScroll, maxToolsScroll());
+        screenshotScroll = Math.min(screenshotScroll, maxScreenshotScroll());
+        ApexScreenshotGallery.refresh(Minecraft.getInstance());
         controlsDirty = true;
         controlsPage = -1;
         lastFrameNanos = System.nanoTime();
@@ -399,6 +403,14 @@ public final class ApexClientScreen extends Screen {
                     detailY + 11, buttonW, 27, "SERVER LIST", true);
             drawPresetButton(g, mouseX, mouseY, toolsHeaderRight - buttonW,
                     detailY + 11, buttonW, 27, "PROFILES", true);
+        } else if (selectedPage == 6) {
+            int buttonW = 88;
+            int gap = 8;
+            int galleryHeaderRight = detailX + detailW - 12;
+            drawPresetButton(g, mouseX, mouseY, galleryHeaderRight - buttonW * 2 - gap,
+                    detailY + 11, buttonW, 27, "REFRESH", true);
+            drawPresetButton(g, mouseX, mouseY, galleryHeaderRight - buttonW,
+                    detailY + 11, buttonW, 27, "OPEN FOLDER", true);
         }
 
         // One outer clip applies to every tab, including pages with previews or preset cards.
@@ -416,6 +428,9 @@ public final class ApexClientScreen extends Screen {
             ensureControlsBuilt();
             drawPresets(g, mouseX, mouseY);
             drawToolsScrollbar(g);
+        } else if (selectedPage == 6) {
+            drawScreenshotGallery(g, mouseX, mouseY);
+            drawScreenshotScrollbar(g);
         } else if (selectedPage == 5) {
             int clipTop = detailY + 55;
             int clipBottom = detailY + detailH - 9;
@@ -2003,6 +2018,92 @@ public final class ApexClientScreen extends Screen {
                 2, withAlpha(VisualSettings.accentColor, 210));
     }
 
+    private void drawScreenshotGallery(GuiGraphics g, int mouseX, int mouseY) {
+        int x = detailX + 14;
+        int y = detailY + 66 - screenshotScroll;
+        int w = detailW - 28;
+        List<ApexScreenshotGallery.Entry> shots = ApexScreenshotGallery.recent();
+        int clipTop = detailY + 54;
+        int clipBottom = detailY + detailH - 9;
+
+        ApexEditorComponents.drawText(g, font,
+                ApexScreenshotGallery.isScanning() ? "SCANNING SCREENSHOTS…" : "RECENT SCREENSHOTS",
+                x + 2, y, ApexTheme.current().textSecondary(), ApexTheme.current());
+
+        if (shots.isEmpty()) {
+            int cardY = y + 24;
+            ApexEditorComponents.drawCard(g, x, cardY, w, 104, ApexTheme.current(), false, false);
+            ApexEditorComponents.drawText(g, font, "NO SCREENSHOTS FOUND",
+                    x + 14, cardY + 16, ApexTheme.current().textPrimary(), ApexTheme.current());
+            ApexEditorComponents.drawText(g, font, "Take one with F2 or F6. It will appear here automatically.",
+                    x + 14, cardY + 42, ApexTheme.current().textSecondary(), ApexTheme.current());
+            return;
+        }
+
+        int columns = 2;
+        int gap = 9;
+        int cardGap = 9;
+        int cardW = Math.max(1, (w - gap) / columns);
+        int cardH = 94;
+        int visibleBottom = clipBottom + screenshotScroll;
+        for (int i = 0; i < shots.size(); i++) {
+            int row = i / columns;
+            int column = i % columns;
+            int cardX = x + column * (cardW + gap);
+            int cardY = y + 24 + row * (cardH + cardGap);
+            if (cardY + cardH < clipTop || cardY > visibleBottom) continue;
+
+            ApexScreenshotGallery.Entry shot = shots.get(i);
+            boolean hovered = inside(mouseX, mouseY, cardX, cardY, cardW, cardH);
+            ApexEditorComponents.drawCard(g, cardX, cardY, cardW, cardH,
+                    ApexTheme.current(), hovered, false);
+            ApexScreenshotGallery.drawThumbnail(g, shot, cardX + 7, cardY + 8, 104, 58);
+
+            int textX = cardX + 120;
+            int textMaxWidth = Math.max(32, cardW - 188);
+            String name = shot.fileName();
+            if (font.width(name) > textMaxWidth) {
+                name = font.plainSubstrByWidth(name, textMaxWidth);
+            }
+            ApexEditorComponents.drawText(g, font, name, textX, cardY + 10,
+                    ApexTheme.current().textPrimary(), ApexTheme.current());
+            ApexEditorComponents.drawText(g, font, shot.dateLabel(),
+                    textX, cardY + 29, ApexTheme.current().textSecondary(), ApexTheme.current());
+            ApexEditorComponents.drawText(g, font,
+                    shot.width() + " × " + shot.height(),
+                    textX, cardY + 46, ApexTheme.current().textMuted(), ApexTheme.current());
+            drawPresetButton(g, mouseX, mouseY, cardX + cardW - 58,
+                    cardY + 62, 50, 23, "OPEN", true);
+        }
+    }
+
+    private int screenshotContentBottom() {
+        int entries = ApexScreenshotGallery.recent().size();
+        int rows = Math.max(1, (entries + 1) / 2);
+        return 66 + 24 + rows * (94 + 9) + 16;
+    }
+
+    private int maxScreenshotScroll() {
+        return Math.max(0, screenshotContentBottom() - (detailH - 9));
+    }
+
+    private void drawScreenshotScrollbar(GuiGraphics g) {
+        int maxScroll = maxScreenshotScroll();
+        if (maxScroll <= 0) return;
+        int trackX = detailX + detailW - 4;
+        int trackY = detailY + 58;
+        int trackBottom = detailY + detailH - 12;
+        int trackHeight = Math.max(1, trackBottom - trackY);
+        int contentHeight = screenshotContentBottom() - 54;
+        int thumbHeight = Math.max(26,
+                Math.min(trackHeight, Math.round(trackHeight * (trackHeight / (float) contentHeight))));
+        int travel = trackHeight - thumbHeight;
+        int thumbY = trackY + Math.round(travel * (screenshotScroll / (float) maxScroll));
+        g.fill(trackX, trackY, trackX + 2, trackBottom, 0x553D5065);
+        round(g, trackX - 1, thumbY, trackX + 3, thumbY + thumbHeight,
+                2, withAlpha(VisualSettings.accentColor, 210));
+    }
+
     private int performanceContentBottom() {
         return PERFORMANCE_CONTROLS_TOP
                 + (PERFORMANCE_CONTROL_COUNT - 1) * (PERFORMANCE_ROW_HEIGHT + PERFORMANCE_ROW_GAP)
@@ -2058,6 +2159,13 @@ public final class ApexClientScreen extends Screen {
                 detailX, detailY + 42, detailW, detailH - 51)) {
             toolsScroll = Math.max(0, Math.min(maxToolsScroll(),
                     toolsScroll - (int) Math.round(verticalAmount * 42.0)));
+            return true;
+        }
+        if (selectedPage == 6 && verticalAmount != 0.0
+                && inside(virtualMouseX, virtualMouseY,
+                detailX, detailY + 42, detailW, detailH - 51)) {
+            screenshotScroll = Math.max(0, Math.min(maxScreenshotScroll(),
+                    screenshotScroll - (int) Math.round(verticalAmount * 42.0)));
             return true;
         }
         if (selectedPage == 5 && inside(virtualMouseX, virtualMouseY,
@@ -2150,6 +2258,15 @@ public final class ApexClientScreen extends Screen {
                     toolsScroll + Math.max(80, detailH / 2));
             return true;
         }
+        if (selectedPage == 6 && event.key() == GLFW.GLFW_KEY_PAGE_UP) {
+            screenshotScroll = Math.max(0, screenshotScroll - Math.max(80, detailH / 2));
+            return true;
+        }
+        if (selectedPage == 6 && event.key() == GLFW.GLFW_KEY_PAGE_DOWN) {
+            screenshotScroll = Math.min(maxScreenshotScroll(),
+                    screenshotScroll + Math.max(80, detailH / 2));
+            return true;
+        }
         return super.keyPressed(event);
     }
 
@@ -2192,6 +2309,7 @@ public final class ApexClientScreen extends Screen {
         if (selectedPage == 1 && clickStyleCustomizer(mouseX, mouseY)) return true;
         if (selectedPage == 4 && clickPreset(mouseX, mouseY)) return true;
         if (selectedPage == 5 && clickPerformanceProfile(mouseX, mouseY)) return true;
+        if (selectedPage == 6 && clickScreenshotGallery(mouseX, mouseY)) return true;
 
         for (Control control : controls) {
             if (!inside(mouseX, mouseY, control.x(), control.y(), control.w(), control.h())) continue;
@@ -2247,6 +2365,43 @@ public final class ApexClientScreen extends Screen {
         double amount = Math.max(0.0, Math.min(1.0, (mouseX - trackX) / trackW));
         double value = control.min() + (control.max() - control.min()) * amount;
         control.slider().accept(value);
+    }
+
+    private boolean clickScreenshotGallery(double mouseX, double mouseY) {
+        int buttonW = 88;
+        int gap = 8;
+        int right = detailX + detailW - 12;
+        int headerY = detailY + 11;
+        if (inside(mouseX, mouseY, right - buttonW * 2 - gap, headerY, buttonW, 27)) {
+            ApexScreenshotGallery.refresh(Minecraft.getInstance());
+            return true;
+        }
+        if (inside(mouseX, mouseY, right - buttonW, headerY, buttonW, 27)) {
+            ApexCaptureTools.openScreenshotFolder();
+            return true;
+        }
+
+        List<ApexScreenshotGallery.Entry> shots = ApexScreenshotGallery.recent();
+        int x = detailX + 14;
+        int y = detailY + 66 - screenshotScroll + 24;
+        int w = detailW - 28;
+        int columns = 2;
+        int gapX = 9;
+        int cardW = Math.max(1, (w - gapX) / columns);
+        int cardH = 94;
+        int rowGap = 9;
+        for (int i = 0; i < shots.size(); i++) {
+            int row = i / columns;
+            int column = i % columns;
+            int cardX = x + column * (cardW + gapX);
+            int cardY = y + row * (cardH + rowGap);
+            int openX = cardX + cardW - 58;
+            if (inside(mouseX, mouseY, openX, cardY + 62, 50, 23)) {
+                ApexScreenshotGallery.open(shots.get(i));
+                return true;
+            }
+        }
+        return false;
     }
 
     private boolean clickPerformanceProfile(double mouseX, double mouseY) {
