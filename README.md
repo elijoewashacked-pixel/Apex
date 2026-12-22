@@ -1,6 +1,6 @@
 # APEX — Visual Client
 
-**Current version: 0.12.5**  
+**Current version: 0.12.6**  
 Minecraft **1.21.11** · Fabric · Java **21**
 
 Apex is a visual-first Fabric client with customizable HUDs, first-person presentation, camera tools, and client-side quality-of-life features. Its interface and render-facing features are designed to use Minecraft's GUI/rendering APIs rather than relying on a single custom shader backend.
@@ -19,7 +19,7 @@ Some features, such as the Crystal Optimizer, interact with local client predict
 ### Install the client
 
 1. Install Fabric for Minecraft 1.21.11 and launch it once.
-2. Download the **Apex 0.12.5** JAR from the repository's successful GitHub Actions build artifact, or build it yourself using the instructions below.
+2. Download the **Apex 0.12.6** JAR from the repository's successful GitHub Actions build artifact, or build it yourself using the instructions below.
 3. Open the Minecraft mods folder:
    - Press `Win + R`
    - Enter `%appdata%\\.minecraft\\mods`
@@ -130,7 +130,7 @@ Actual FPS gains depend on hardware, drivers, shaders, resource packs, and other
 
 - Press Minecraft's normal **F2** screenshot key to save a screenshot and automatically copy the same captured image to the system clipboard. Paste it with **Ctrl+V**.
 - Apex's **F6** key and the Tools-page **CAPTURE + COPY** button are shortcuts to the same vanilla screenshot-save pipeline; screenshots are saved normally in Minecraft's `screenshots` folder.
-- Clipboard copying is performed from a pixel copy of Minecraft's captured image before the vanilla screenshot writer closes its image. The screenshot itself is never captured a second time.
+- Clipboard copying uses a pixel copy of Minecraft's captured image before the vanilla screenshot writer closes its image. On Windows, Apex now uses the built-in PowerShell/WinForms clipboard API in a dedicated STA process instead of the failing Java AWT image clipboard bridge; other desktop platforms retain the AWT path. The screenshot itself is never captured a second time.
 - **F7** starts or finishes a Flashback recording.
 - **F8** pauses or resumes a Flashback recording.
 - Flashback support is optional. Install a compatible Flashback build separately; Apex does not bundle Flashback. The F7/F8 integration reports unavailable when Flashback is not installed.
@@ -167,7 +167,7 @@ From the repository root:
 gradle clean build --no-daemon --stacktrace
 ```
 
-The remapped runtime JAR is produced under `build/libs/` as `apex-0.12.5.jar`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex 0.12.5** when the build succeeds.
+The remapped runtime JAR is produced under `build/libs/` as `apex-0.12.6.jar`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex 0.12.6** when the build succeeds.
 
 ## Compatibility
 
@@ -179,6 +179,13 @@ The remapped runtime JAR is produced under `build/libs/` as `apex-0.12.5.jar`. T
 | Java | 21 |
 
 Apex is a client-side Fabric mod. Optional integrations such as Flashback are not bundled. VulkanMod and other renderer combinations should be tested with the exact versions used by the player; Apex does not bundle, patch, or replace those renderers.
+
+## 0.12.6 update notes
+
+- Fixes Windows screenshot clipboard copying by using the built-in PowerShell/WinForms image clipboard API on a dedicated STA thread/process instead of relying on Java AWT's Windows image clipboard bridge.
+- Adds retries for a temporarily busy Windows clipboard and cleans up the temporary PNG after the clipboard helper exits.
+- Shows the underlying clipboard error detail in Apex's chat/status message instead of only reporting `IllegalStateException`.
+- Keeps Minecraft F2, Apex F6, and the Tools-page screenshot button on the same vanilla screenshot-save pipeline.
 
 ## 0.12.5 update notes
 

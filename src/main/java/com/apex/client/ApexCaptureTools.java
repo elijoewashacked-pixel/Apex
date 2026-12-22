@@ -14,10 +14,13 @@ import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.Transferable;
 import java.awt.datatransfer.UnsupportedFlavorException;
 import java.awt.image.BufferedImage;
+import javax.imageio.ImageIO;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -127,6 +130,85 @@ public final class ApexCaptureTools {
             throw new IllegalStateException("Desktop clipboard is unavailable in headless mode");
         }
 
+        if (isWindows()) {
+            copyWithWindowsClipboard(image);
+        } else {
+            copyWithAwtClipboard(image);
+        }
+    }
+
+    /**
+     * Windows' AWT clipboard bridge can fail with an unhelpful IllegalStateException
+     * when the native clipboard is busy. Use the built-in Windows PowerShell + WinForms
+     * clipboard API instead; it runs in its own STA process and requires no extra mod
+     * or bundled native dependency.
+     */
+    private static void copyWithWindowsClipboard(BufferedImage image) throws Exception {
+        Path temporaryPng = Files.createTempFile("apex-clipboard-", ".png");
+        try {
+            if (!ImageIO.write(image, "png", temporaryPng.toFile())) {
+                throw new IOException("Could not encode the screenshot as PNG");
+            }
+
+            String imagePath = temporaryPng.toAbsolutePath().toString().replace("'", "''");
+            String script = "$ErrorActionPreference = 'Stop'; "
+                    + "Add-Type -AssemblyName System.Windows.Forms; "
+                    + "Add-Type -AssemblyName System.Drawing; "
+                    + "$img = [System.Drawing.Image]::FromFile('" + imagePath + "'); "
+                    + "try { "
+                    + "$copied = $false; "
+                    + "for ($i = 0; $i -lt 8; $i++) { "
+                    + "try { [System.Windows.Forms.Clipboard]::SetImage($img); "
+                    + "$copied = $true; break } "
+                    + "catch { if ($i -eq 7) { throw }; Start-Sleep -Milliseconds 150 } "
+                    + "}; "
+                    + "if (-not $copied) { throw 'Windows clipboard remained busy' } "
+                    + "} finally { $img.Dispose() }";
+
+            String powershell = windowsPowerShellExecutable();
+            Process process = new ProcessBuilder(
+                    powershell,
+                    "-NoLogo",
+                    "-NoProfile",
+                    "-NonInteractive",
+                    "-STA",
+                    "-WindowStyle", "Hidden",
+                    "-Command", script
+            ).redirectErrorStream(true).start();
+
+            if (!process.waitFor(12, TimeUnit.SECONDS)) {
+                process.destroyForcibly();
+                throw new IOException("Windows clipboard helper timed out");
+            }
+
+            String output = new String(process.getInputStream().readAllBytes(),
+                    StandardCharsets.UTF_8).trim();
+            if (process.exitValue() != 0) {
+                throw new IOException(output.isBlank()
+                        ? "Windows clipboard helper failed (exit " + process.exitValue() + ")"
+                        : output);
+            }
+        } finally {
+            Files.deleteIfExists(temporaryPng);
+        }
+    }
+
+    private static String windowsPowerShellExecutable() {
+        String systemRoot = System.getenv("SystemRoot");
+        if (systemRoot != null && !systemRoot.isBlank()) {
+            Path executable = Path.of(systemRoot, "System32", "WindowsPowerShell",
+                    "v1.0", "powershell.exe");
+            if (Files.isRegularFile(executable)) return executable.toString();
+        }
+        return "powershell.exe";
+    }
+
+    private static boolean isWindows() {
+        return System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT)
+                .contains("win");
+    }
+
+    private static void copyWithAwtClipboard(BufferedImage image) throws Exception {
         ImageTransferable transferable = new ImageTransferable(image);
         Throwable lastFailure = null;
         for (int attempt = 0; attempt < 6; attempt++) {
@@ -157,8 +239,18 @@ public final class ApexCaptureTools {
     }
 
     private static String shortError(Throwable error) {
-        String name = error.getClass().getSimpleName();
-        return name.isBlank() ? "unknown error" : name;
+        Throwable detail = error;
+        while (detail.getCause() != null && detail.getCause() != detail) {
+            detail = detail.getCause();
+        }
+        String name = detail.getClass().getSimpleName();
+        String message = detail.getMessage();
+        if (message == null || message.isBlank()) {
+            return name.isBlank() ? "unknown error" : name;
+        }
+        String compact = message.replaceAll("\\s+", " ").trim();
+        if (compact.length() > 140) compact = compact.substring(0, 137) + "...";
+        return (name.isBlank() ? "error" : name) + ": " + compact;
     }
 
     private record ImageTransferable(BufferedImage image) implements Transferable {
