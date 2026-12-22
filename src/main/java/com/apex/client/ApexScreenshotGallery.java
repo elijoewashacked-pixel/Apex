@@ -219,7 +219,7 @@ public final class ApexScreenshotGallery {
             if (!directory.equals(file.getParent()) || !Files.isRegularFile(file)) return false;
             Util.getPlatform().openFile(file.toFile());
             return true;
-        } catch (RuntimeException | SecurityException error) {
+        } catch (RuntimeException error) {
             return false;
         }
     }
