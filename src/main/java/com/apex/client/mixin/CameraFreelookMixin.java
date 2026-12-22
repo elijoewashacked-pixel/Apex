@@ -5,7 +5,7 @@ import com.apex.client.ApexFreecam;
 import com.apex.client.ApexCinematicCamera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Camera;
-import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -26,7 +26,7 @@ public abstract class CameraFreelookMixin {
     @Shadow protected abstract void setRotation(float yaw, float pitch);
 
     @Inject(method = "setup", at = @At("TAIL"))
-    private void apex$applyFreecamPose(BlockGetter level, Entity entity, boolean detached,
+    private void apex$applyFreecamPose(Level level, Entity entity, boolean detached,
                                        boolean mirrored, float partialTick, CallbackInfo ci) {
         if (ApexFreecam.isActive() && !ApexCinematicCamera.isPlaybackActive()) {
             setPosition(ApexFreecam.cameraPosition(partialTick));
