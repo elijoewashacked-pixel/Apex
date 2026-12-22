@@ -1,14 +1,21 @@
 package com.apex.client;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Util;
 
 import javax.imageio.ImageIO;
-import java.awt.Desktop;
+import java.awt.Color;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
@@ -17,19 +24,22 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Stream;
 
 /**
- * Lightweight screenshot browser and compact in-game capture toast.
- * Thumbnails are decoded off-thread and reduced to a tiny colour grid so the
- * gallery never uploads textures or retains full-resolution screenshot images.
+ * Screenshot browser with real image previews backed by Minecraft dynamic textures.
+ * Full-resolution PNGs are read off-thread and smoothly scaled to a 320x180 preview;
+ * only these small previews stay in memory and are uploaded to the GPU on the render thread.
  */
 public final class ApexScreenshotGallery {
-    public static final int THUMBNAIL_WIDTH = 24;
-    public static final int THUMBNAIL_HEIGHT = 14;
+    public static final int PREVIEW_WIDTH = 320;
+    public static final int PREVIEW_HEIGHT = 180;
     private static final int MAX_ENTRIES = 24;
     private static final long TOAST_DURATION_NANOS = 3_600_000_000L;
     private static final DateTimeFormatter DATE_FORMAT =
@@ -37,6 +47,7 @@ public final class ApexScreenshotGallery {
 
     private static final AtomicBoolean SCANNING = new AtomicBoolean();
     private static final AtomicBoolean RESCAN_REQUESTED = new AtomicBoolean();
+    private static final Set<ResourceLocation> REGISTERED_TEXTURES = new HashSet<>();
     private static volatile List<Entry> recent = List.of();
     private static volatile Entry toastEntry;
     private static volatile String pendingToastFileName;
@@ -45,10 +56,17 @@ public final class ApexScreenshotGallery {
     private ApexScreenshotGallery() {}
 
     public record Entry(String fileName, Path path, long modifiedMillis,
-                        int width, int height, int[] thumbnail) {
+                        int width, int height, int[] previewPixels) {
         public String dateLabel() {
             return DATE_FORMAT.format(Instant.ofEpochMilli(modifiedMillis)
                     .atZone(ZoneId.systemDefault()));
+        }
+
+        public ResourceLocation textureId() {
+            String identity = fileName + ":" + modifiedMillis;
+            String token = UUID.nameUUIDFromBytes(identity.getBytes(StandardCharsets.UTF_8))
+                    .toString().replace("-", "");
+            return ResourceLocation.fromNamespaceAndPath("apex", "screenshots/" + token);
         }
     }
 
@@ -72,6 +90,7 @@ public final class ApexScreenshotGallery {
         Util.ioPool().execute(() -> {
             List<Entry> scanned = scan(directory);
             client.execute(() -> {
+                synchronizeTextureCache(client, scanned);
                 recent = List.copyOf(scanned);
                 String requestedName = pendingToastFileName;
                 Entry selected = null;
@@ -94,6 +113,19 @@ public final class ApexScreenshotGallery {
                 if (RESCAN_REQUESTED.getAndSet(false)) refresh(client);
             });
         });
+    }
+
+    private static void synchronizeTextureCache(Minecraft client, List<Entry> scanned) {
+        Set<ResourceLocation> active = new HashSet<>();
+        for (Entry entry : scanned) active.add(entry.textureId());
+        var iterator = REGISTERED_TEXTURES.iterator();
+        while (iterator.hasNext()) {
+            ResourceLocation id = iterator.next();
+            if (!active.contains(id)) {
+                client.getTextureManager().release(id);
+                iterator.remove();
+            }
+        }
     }
 
     public static void screenshotSaved(Minecraft client, Path file) {
@@ -133,32 +165,48 @@ public final class ApexScreenshotGallery {
     }
 
     private static Entry readEntry(Path file) {
+        BufferedImage source = null;
+        BufferedImage preview = null;
         try {
-            BufferedImage image = ImageIO.read(file.toFile());
-            if (image == null) return null;
-            int width = image.getWidth();
-            int height = image.getHeight();
-            if (width <= 0 || height <= 0) {
-                image.flush();
-                return null;
+            source = ImageIO.read(file.toFile());
+            if (source == null) return null;
+            int width = source.getWidth();
+            int height = source.getHeight();
+            if (width <= 0 || height <= 0) return null;
+
+            preview = new BufferedImage(PREVIEW_WIDTH, PREVIEW_HEIGHT, BufferedImage.TYPE_INT_ARGB);
+            Graphics2D graphics = preview.createGraphics();
+            try {
+                graphics.setColor(new Color(7, 13, 21));
+                graphics.fillRect(0, 0, PREVIEW_WIDTH, PREVIEW_HEIGHT);
+                graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                        RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+                graphics.setRenderingHint(RenderingHints.KEY_RENDERING,
+                        RenderingHints.VALUE_RENDER_QUALITY);
+                graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
+                        RenderingHints.VALUE_ANTIALIAS_ON);
+
+                double scale = Math.min(PREVIEW_WIDTH / (double) width,
+                        PREVIEW_HEIGHT / (double) height);
+                int scaledWidth = Math.max(1, (int) Math.round(width * scale));
+                int scaledHeight = Math.max(1, (int) Math.round(height * scale));
+                int drawX = (PREVIEW_WIDTH - scaledWidth) / 2;
+                int drawY = (PREVIEW_HEIGHT - scaledHeight) / 2;
+                graphics.drawImage(source, drawX, drawY, scaledWidth, scaledHeight, null);
+            } finally {
+                graphics.dispose();
             }
 
-            int[] thumbnail = new int[THUMBNAIL_WIDTH * THUMBNAIL_HEIGHT];
-            for (int y = 0; y < THUMBNAIL_HEIGHT; y++) {
-                int sourceY = Math.min(height - 1,
-                        (int) ((y + 0.5) * height / THUMBNAIL_HEIGHT));
-                for (int x = 0; x < THUMBNAIL_WIDTH; x++) {
-                    int sourceX = Math.min(width - 1,
-                            (int) ((x + 0.5) * width / THUMBNAIL_WIDTH));
-                    thumbnail[y * THUMBNAIL_WIDTH + x] = image.getRGB(sourceX, sourceY);
-                }
-            }
-            image.flush();
+            int[] previewPixels = preview.getRGB(0, 0, PREVIEW_WIDTH, PREVIEW_HEIGHT,
+                    null, 0, PREVIEW_WIDTH);
             FileTime modified = Files.getLastModifiedTime(file);
             return new Entry(file.getFileName().toString(), file.toAbsolutePath().normalize(),
-                    modified.toMillis(), width, height, thumbnail);
+                    modified.toMillis(), width, height, previewPixels);
         } catch (IOException | RuntimeException ignored) {
             return null;
+        } finally {
+            if (source != null) source.flush();
+            if (preview != null) preview.flush();
         }
     }
 
@@ -169,36 +217,69 @@ public final class ApexScreenshotGallery {
                     .toAbsolutePath().normalize().resolve("screenshots");
             Path file = entry.path().toAbsolutePath().normalize();
             if (!directory.equals(file.getParent()) || !Files.isRegularFile(file)) return false;
-            if (!Desktop.isDesktopSupported()) return false;
-            Desktop.getDesktop().open(file.toFile());
+            Util.getPlatform().openFile(file.toFile());
             return true;
-        } catch (IOException | UnsupportedOperationException | SecurityException ignored) {
+        } catch (RuntimeException | SecurityException error) {
             return false;
         }
+    }
+
+    private static ResourceLocation ensurePreviewTexture(Entry entry) {
+        ResourceLocation id = entry.textureId();
+        if (REGISTERED_TEXTURES.contains(id)) return id;
+
+        int[] pixels = entry.previewPixels();
+        if (pixels == null || pixels.length != PREVIEW_WIDTH * PREVIEW_HEIGHT) return null;
+
+        NativeImage nativeImage = new NativeImage(PREVIEW_WIDTH, PREVIEW_HEIGHT, false);
+        try {
+            for (int y = 0; y < PREVIEW_HEIGHT; y++) {
+                for (int x = 0; x < PREVIEW_WIDTH; x++) {
+                    nativeImage.setPixelABGR(x, y,
+                            argbToAbgr(pixels[y * PREVIEW_WIDTH + x]));
+                }
+            }
+
+            DynamicTexture texture = new DynamicTexture(
+                    () -> "Apex screenshot preview", nativeImage);
+            try {
+                Minecraft.getInstance().getTextureManager().register(id, texture);
+                REGISTERED_TEXTURES.add(id);
+            } catch (RuntimeException error) {
+                texture.close();
+                throw error;
+            }
+            return id;
+        } catch (RuntimeException error) {
+            nativeImage.close();
+            throw error;
+        }
+    }
+
+    private static int argbToAbgr(int argb) {
+        return (argb & 0xFF00FF00)
+                | ((argb & 0x00FF0000) >>> 16)
+                | ((argb & 0x000000FF) << 16);
     }
 
     public static void drawThumbnail(GuiGraphics graphics, Entry entry,
                                      int x, int y, int width, int height) {
         graphics.fill(x, y, x + width, y + height, 0xFF070D15);
-        if (entry == null || entry.thumbnail() == null
-                || entry.thumbnail().length != THUMBNAIL_WIDTH * THUMBNAIL_HEIGHT) {
+        if (entry == null) return;
+
+        ResourceLocation texture;
+        try {
+            texture = ensurePreviewTexture(entry);
+        } catch (RuntimeException error) {
             return;
         }
+        if (texture == null) return;
 
-        int[] pixels = entry.thumbnail();
-        for (int row = 0; row < THUMBNAIL_HEIGHT; row++) {
-            int y0 = y + row * height / THUMBNAIL_HEIGHT;
-            int y1 = y + (row + 1) * height / THUMBNAIL_HEIGHT;
-            for (int col = 0; col < THUMBNAIL_WIDTH; col++) {
-                int x0 = x + col * width / THUMBNAIL_WIDTH;
-                int x1 = x + (col + 1) * width / THUMBNAIL_WIDTH;
-                int color = pixels[row * THUMBNAIL_WIDTH + col] | 0xFF000000;
-                graphics.fill(x0, y0, Math.max(x0 + 1, x1), Math.max(y0 + 1, y1), color);
-            }
-        }
+        graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y,
+                0.0F, 0.0F, width, height, PREVIEW_WIDTH, PREVIEW_HEIGHT);
     }
 
-    /** Small capture confirmation rendered at the left edge of the in-game HUD. */
+    /** Small capture confirmation with the actual screenshot, not an enlarged pixel grid. */
     public static void renderToast(GuiGraphics graphics) {
         Entry entry = toastEntry;
         long remaining = toastExpiresAtNanos - System.nanoTime();
@@ -215,16 +296,16 @@ public final class ApexScreenshotGallery {
                 ? Math.max(0, Math.min(230, (int) (remaining * 230L / 450_000_000L)))
                 : 230;
         int x = 12;
-        int y = Math.max(12, (client.getWindow().getGuiScaledHeight() - 104) / 2);
-        int width = 164;
-        int height = 104;
+        int y = Math.max(12, (client.getWindow().getGuiScaledHeight() - 132) / 2);
+        int width = 184;
+        int height = 132;
         graphics.fill(x, y, x + width, y + height, withAlpha(0xFF08111D, alpha));
         graphics.fill(x, y, x + width, y + 2, withAlpha(VisualSettings.accentColor, alpha));
         graphics.drawString(font, "SCREENSHOT SAVED", x + 8, y + 7,
                 withAlpha(0xFFF4F8FF, alpha), false);
-        drawThumbnail(graphics, entry, x + 8, y + 24, width - 16, 58);
+        drawThumbnail(graphics, entry, x + 8, y + 23, width - 16, 94);
         graphics.drawString(font, "Saved · " + entry.width() + "×" + entry.height(),
-                x + 8, y + 87, withAlpha(0xFFB8C6D8, alpha), false);
+                x + 8, y + 120, withAlpha(0xFFB8C6D8, alpha), false);
     }
 
     private static int withAlpha(int color, int alpha) {
