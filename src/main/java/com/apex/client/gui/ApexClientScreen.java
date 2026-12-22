@@ -20,6 +20,7 @@ import net.minecraft.client.CloudStatus;
 import net.minecraft.client.TextureFilteringMethod;
 import net.minecraft.client.PrioritizeChunkUpdates;
 import net.minecraft.server.level.ParticleStatus;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
@@ -33,6 +34,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import org.lwjgl.glfw.GLFW;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -41,6 +44,15 @@ import java.util.List;
 import java.util.function.DoubleConsumer;
 
 public final class ApexClientScreen extends Screen {
+    private static final Logger LOGGER = LoggerFactory.getLogger(ApexClientScreen.class);
+
+    /*
+     * Screen.font is final and captures the font during the Screen constructor.
+     * Keep a separate live reference so a screen created while the font is being
+     * initialized or reloaded can recover before its first text draw.
+     */
+    private Font font;
+    private boolean missingFontLogged;
     private enum ColorDragMode { NONE, SATURATION_BRIGHTNESS, HUE, RED, GREEN, BLUE }
 
     private static final int PERFORMANCE_BODY_TOP = 55;
@@ -153,6 +165,7 @@ public final class ApexClientScreen extends Screen {
 
     @Override
     protected void init() {
+        refreshUiFont();
         float availableWidth = Math.max(1.0f, width - 16.0f);
         float availableHeight = Math.max(1.0f, height - 16.0f);
         uiScale = Math.max(0.10f, Math.min(1.0f,
@@ -214,8 +227,26 @@ public final class ApexClientScreen extends Screen {
         graphics.fill(0, 0, width, height, tint);
     }
 
+    private boolean refreshUiFont() {
+        Font liveFont = Minecraft.getInstance().font;
+        if (liveFont != null) {
+            font = liveFont;
+            missingFontLogged = false;
+            return true;
+        }
+        if (!missingFontLogged) {
+            LOGGER.warn("Apex GUI skipped a frame because Minecraft's live font is not ready yet; it will retry next frame.");
+            missingFontLogged = true;
+        }
+        return false;
+    }
+
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
+        if (!refreshUiFont()) {
+            graphics.fill(0, 0, width, height, 0xFF050A14);
+            return;
+        }
         int virtualMouseX = Math.round(mouseX / uiScale);
         int virtualMouseY = Math.round(mouseY / uiScale);
         graphics.pose().pushMatrix();

@@ -1,15 +1,21 @@
 package com.apex.client.gui;
 
 import com.apex.client.VisualSettings;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /** Shared, theme-parameterized primitives for the main APEX UI and both live editors. */
 public final class ApexEditorComponents {
+    private static final Logger LOGGER = LoggerFactory.getLogger(ApexEditorComponents.class);
+    private static final AtomicBoolean NULL_FONT_RECOVERY_LOGGED = new AtomicBoolean();
     private static final Set<String> CONTRAST_CHECKED = ConcurrentHashMap.newKeySet();
     private static final Set<String> CONTRAST_WARNED = ConcurrentHashMap.newKeySet();
     // Shared monotonic animation clock: only advances while the interface is being rendered.
@@ -18,44 +24,72 @@ public final class ApexEditorComponents {
 
     private ApexEditorComponents() {}
 
+    /**
+     * Screen instances can retain a null font captured before Minecraft finishes
+     * initializing its renderer. Prefer the caller's valid font, then recover from
+     * the live client font. If neither exists, skip this text draw and log once.
+     */
+    private static Font resolveFont(Font supplied) {
+        if (supplied != null) return supplied;
+
+        Minecraft client = Minecraft.getInstance();
+        Font liveFont = client == null ? null : client.font;
+        if (liveFont != null) {
+            if (NULL_FONT_RECOVERY_LOGGED.compareAndSet(false, true)) {
+                LOGGER.warn("Apex GUI recovered a null screen font from Minecraft's live font renderer.");
+            }
+            return liveFont;
+        }
+
+        if (NULL_FONT_RECOVERY_LOGGED.compareAndSet(false, true)) {
+            LOGGER.error("Apex GUI skipped text rendering because both the screen font and Minecraft's live font are unavailable.");
+        }
+        return null;
+    }
+
     public static int primaryText() { return ApexTheme.current().textPrimary(); }
     public static int secondaryText() { return ApexTheme.current().textSecondary(); }
     public static int mutedText() { return ApexTheme.current().textMuted(); }
 
     public static void drawTextScaled(GuiGraphics g, Font font, String text,
                                        int x, int y, float scale, int color, ApexTheme theme) {
+        if (text == null || text.isEmpty()) return;
+        Font usableFont = resolveFont(font);
+        if (usableFont == null) return;
         float safeScale = Math.max(0.75f, Math.min(1.8f, scale));
         g.pose().pushMatrix();
         g.pose().translate(x, y);
         g.pose().scale(safeScale, safeScale);
-        drawText(g, font, text, 0, 0, color, theme);
+        drawText(g, usableFont, text, 0, 0, color, theme);
         g.pose().popMatrix();
     }
 
     public static void drawText(GuiGraphics g, Font font, String text, int x, int y,
                                 int color, ApexTheme theme) {
         if (text == null || text.isEmpty()) return;
-        int width = font.width(text);
+        Font usableFont = resolveFont(font);
+        if (usableFont == null) return;
+        int width = usableFont.width(text);
         int backingAlpha = theme.textBackingAlpha();
         if (backingAlpha > 0) {
             drawRounded(g, x - ApexUiMetrics.TEXT_BACKING_PAD_X, y - ApexUiMetrics.TEXT_BACKING_PAD_Y,
                     x + width + ApexUiMetrics.TEXT_BACKING_PAD_X,
-                    y + font.lineHeight + ApexUiMetrics.TEXT_BACKING_PAD_Y,
+                    y + usableFont.lineHeight + ApexUiMetrics.TEXT_BACKING_PAD_Y,
                     Math.min(4, theme.cornerRadius()),
                     withAlpha(theme.textBackingColor(), backingAlpha));
         }
 
         int outline = theme.textOutlineColor();
         if ((outline >>> 24) > 0) {
-            g.drawString(font, text, x - 1, y, outline, false);
-            g.drawString(font, text, x + 1, y, outline, false);
-            g.drawString(font, text, x, y - 1, outline, false);
-            g.drawString(font, text, x, y + 1, outline, false);
+            g.drawString(usableFont, text, x - 1, y, outline, false);
+            g.drawString(usableFont, text, x + 1, y, outline, false);
+            g.drawString(usableFont, text, x, y - 1, outline, false);
+            g.drawString(usableFont, text, x, y + 1, outline, false);
         } else {
             int shadow = theme.textShadowColor();
-            if ((shadow >>> 24) > 0) g.drawString(font, text, x + 1, y + 1, shadow, false);
+            if ((shadow >>> 24) > 0) g.drawString(usableFont, text, x + 1, y + 1, shadow, false);
         }
-        g.drawString(font, text, x, y, color, false);
+        g.drawString(usableFont, text, x, y, color, false);
         warnIfLowContrast(text, color, theme);
     }
 
