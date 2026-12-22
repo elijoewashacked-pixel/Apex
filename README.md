@@ -1,6 +1,6 @@
 # APEX — Visual Client
 
-**Current version: 0.12.3**  
+**Current version: 0.12.4**  
 Minecraft **1.21.11** · Fabric · Java **21**
 
 Apex is a visual-first Fabric client with customizable HUDs, first-person presentation, camera tools, and client-side quality-of-life features. Its interface and render-facing features are designed to use Minecraft's GUI/rendering APIs rather than relying on a single custom shader backend.
@@ -19,7 +19,7 @@ Some features, such as the Crystal Optimizer, interact with local client predict
 ### Install the client
 
 1. Install Fabric for Minecraft 1.21.11 and launch it once.
-2. Download the **Apex 0.12.3** JAR from the repository's successful GitHub Actions build artifact, or build it yourself using the instructions below.
+2. Download the **Apex 0.12.4** JAR from the repository's successful GitHub Actions build artifact, or build it yourself using the instructions below.
 3. Open the Minecraft mods folder:
    - Press `Win + R`
    - Enter `%appdata%\\.minecraft\\mods`
@@ -128,7 +128,9 @@ Actual FPS gains depend on hardware, drivers, shaders, resource packs, and other
 
 ### Screenshots and Flashback
 
-- Press **F6** to capture a screenshot, save it in Minecraft's `screenshots` folder, and attempt to copy the image to the desktop clipboard.
+- Press Minecraft's normal **F2** screenshot key to save a screenshot and automatically copy the same captured image to the system clipboard. Paste it with **Ctrl+V**.
+- Apex's **F6** key and the Tools-page **CAPTURE + COPY** button are shortcuts to the same vanilla screenshot-save pipeline; screenshots are saved normally in Minecraft's `screenshots` folder.
+- Clipboard copying is performed from a pixel copy of Minecraft's captured image before the vanilla screenshot writer closes its image. The screenshot itself is never captured a second time.
 - **F7** starts or finishes a Flashback recording.
 - **F8** pauses or resumes a Flashback recording.
 - Flashback support is optional. Install a compatible Flashback build separately; Apex does not bundle Flashback. The F7/F8 integration reports unavailable when Flashback is not installed.
@@ -145,7 +147,8 @@ Actual FPS gains depend on hardware, drivers, shaders, resource packs, and other
 | J | Switch between camera and player movement |
 | C | Hold to zoom |
 | G | Toggle Fullbright |
-| F6 | Capture screenshot and copy image |
+| F2 | Vanilla screenshot; Apex also copies it to the clipboard |
+| F6 | Apex screenshot shortcut (same save + copy pipeline) |
 | F7 | Start/finish Flashback recording (Flashback required) |
 | F8 | Pause/resume Flashback recording (Flashback required) |
 
@@ -164,7 +167,7 @@ From the repository root:
 gradle clean build --no-daemon --stacktrace
 ```
 
-The remapped runtime JAR is produced under `build/libs/` as `apex-0.12.3.jar`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex 0.12.3** when the build succeeds.
+The remapped runtime JAR is produced under `build/libs/` as `apex-0.12.4.jar`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex 0.12.4** when the build succeeds.
 
 ## Compatibility
 
@@ -176,6 +179,13 @@ The remapped runtime JAR is produced under `build/libs/` as `apex-0.12.3.jar`. T
 | Java | 21 |
 
 Apex is a client-side Fabric mod. Optional integrations such as Flashback are not bundled. VulkanMod and other renderer combinations should be tested with the exact versions used by the player; Apex does not bundle, patch, or replace those renderers.
+
+## 0.12.4 update notes
+
+- Reworks screenshot capture around Minecraft's native `Screenshot.grab` save pipeline instead of Apex writing its own PNG.
+- Hooks the vanilla screenshot callback so **F2** screenshots are saved normally and their captured pixels are copied to the desktop image clipboard.
+- Keeps the Apex **F6** shortcut and Tools-page capture button, both using the same vanilla save path. Adds a clipboard status message and retries when the desktop clipboard is temporarily busy.
+- Updates the documented and packaged version to 0.12.4.
 
 ## 0.12.3 update notes
 

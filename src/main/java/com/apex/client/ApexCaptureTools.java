@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.NativeImage;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.network.chat.Component;
 import net.minecraft.util.Util;
 
 import java.awt.EventQueue;
@@ -13,25 +14,20 @@ import java.awt.datatransfer.DataFlavor;
 import java.awt.datatransfer.Transferable;
 import java.awt.datatransfer.UnsupportedFlavorException;
 import java.awt.image.BufferedImage;
-import javax.imageio.ImageIO;
 import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
-import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Renderer-agnostic screenshot capture using Minecraft's active RenderTarget pipeline.
- * The resulting PNG is saved locally and copied to the desktop image clipboard where
- * the operating system exposes one.
+ * Uses Minecraft's normal screenshot-save pipeline and mirrors the captured pixels
+ * to the desktop image clipboard. The NativeImage pixels are copied before vanilla
+ * transfers ownership of the original image to its asynchronous PNG writer.
  */
 public final class ApexCaptureTools {
-    private static final AtomicBoolean CAPTURE_PENDING = new AtomicBoolean(false);
-    private static final DateTimeFormatter FILE_TIME =
-            DateTimeFormatter.ofPattern("yyyy-MM-dd_HH.mm.ss.SSS");
-    private static volatile String status = "F6  ·  Capture screenshot and copy it";
+    private static final AtomicInteger PENDING_COPIES = new AtomicInteger();
+    private static volatile String status = "F2  ·  Vanilla screenshot + clipboard  |  F6  ·  Apex shortcut";
 
     private ApexCaptureTools() {}
 
@@ -40,25 +36,68 @@ public final class ApexCaptureTools {
     }
 
     public static boolean isCapturing() {
-        return CAPTURE_PENDING.get();
+        return PENDING_COPIES.get() > 0;
     }
 
+    /**
+     * F6 and the Apex Tools button use precisely the same save path as Minecraft F2.
+     * ScreenshotMixin also adds clipboard copying to the normal vanilla F2 screenshot.
+     */
     public static void captureAndCopy(Minecraft client) {
         if (client == null) return;
-        if (!CAPTURE_PENDING.compareAndSet(false, true)) {
-            status = "Screenshot already processing…";
-            return;
-        }
 
         status = "Capturing screenshot…";
         try {
-            // No direct OpenGL/Vulkan calls: Minecraft owns framebuffer capture.
-            Screenshot.takeScreenshot(client.getMainRenderTarget(), image ->
-                    Util.ioPool().execute(() -> saveAndCopy(image)));
+            Screenshot.grab(client.gameDirectory, client.getMainRenderTarget(), message ->
+                    client.execute(() -> {
+                        if (client.gui != null) {
+                            client.gui.getChat().addMessage(message);
+                        }
+                    }));
         } catch (Throwable error) {
-            CAPTURE_PENDING.set(false);
             status = "Screenshot failed · " + shortError(error);
+            showClipboardMessage(client, "Screenshot failed: " + shortError(error));
         }
+    }
+
+    /**
+     * Called from the screenshot callback wrapper before vanilla's save callback
+     * receives (and later closes) the NativeImage.
+     */
+    public static void copyScreenshotToClipboard(NativeImage image) {
+        if (image == null) return;
+
+        final int width = image.getWidth();
+        final int height = image.getHeight();
+        final int[] pixels;
+        try {
+            // NativeImage#getPixels returns an owned ARGB copy, safe after vanilla
+            // closes its NativeImage once the PNG write completes.
+            pixels = image.getPixels();
+        } catch (Throwable error) {
+            status = "Screenshot captured · pixel copy failed (" + shortError(error) + ")";
+            return;
+        }
+
+        PENDING_COPIES.incrementAndGet();
+        status = "Saving + copying screenshot…";
+        Util.ioPool().execute(() -> {
+            try {
+                BufferedImage clipboardImage =
+                        new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
+                clipboardImage.setRGB(0, 0, width, height, pixels, 0, width);
+                copyImageToClipboard(clipboardImage);
+                status = "Screenshot copied · Ctrl+V to paste";
+                showClipboardMessage(Minecraft.getInstance(),
+                        "Screenshot copied to clipboard. Press Ctrl+V to paste.");
+            } catch (Throwable error) {
+                status = "Screenshot clipboard failed · " + shortError(error);
+                showClipboardMessage(Minecraft.getInstance(),
+                        "Screenshot saved, but clipboard copy failed: " + shortError(error));
+            } finally {
+                PENDING_COPIES.decrementAndGet();
+            }
+        });
     }
 
     public static boolean openScreenshotFolder() {
@@ -69,46 +108,18 @@ public final class ApexCaptureTools {
             java.awt.Desktop.getDesktop().open(screenshots.toFile());
             return true;
         } catch (IOException | UnsupportedOperationException | SecurityException error) {
-            status = "Screenshot folder unavailable";
+            status = "Screenshot folder unavailable · " + shortError(error);
             return false;
         }
     }
 
-    private static void saveAndCopy(NativeImage image) {
-        try {
-            Path screenshots = FabricLoader.getInstance().getGameDir().resolve("screenshots");
-            Files.createDirectories(screenshots);
-
-            String stamp = FILE_TIME.format(LocalDateTime.now());
-            Path target = screenshots.resolve("Apex_" + stamp + ".png");
-            int suffix = 1;
-            while (Files.exists(target)) {
-                target = screenshots.resolve("Apex_" + stamp + "_" + suffix++ + ".png");
+    private static void showClipboardMessage(Minecraft client, String message) {
+        if (client == null) return;
+        client.execute(() -> {
+            if (client.gui != null) {
+                client.gui.getChat().addMessage(Component.literal("[Apex] " + message));
             }
-
-            image.writeToFile(target);
-            BufferedImage clipboardImage = ImageIO.read(target.toFile());
-            if (clipboardImage == null) {
-                status = "Screenshot saved · clipboard image could not be decoded";
-                return;
-            }
-
-            try {
-                copyImageToClipboard(clipboardImage);
-                status = "Saved + copied · " + target.getFileName();
-            } catch (Throwable clipboardError) {
-                status = "Saved · clipboard copy failed (" + shortError(clipboardError) + ")";
-            }
-        } catch (Throwable error) {
-            status = "Screenshot save failed · " + shortError(error);
-        } finally {
-            try {
-                image.close();
-            } catch (Throwable ignored) {
-                // Keep cleanup errors from leaving the capture lock set.
-            }
-            CAPTURE_PENDING.set(false);
-        }
+        });
     }
 
     private static void copyImageToClipboard(BufferedImage image) throws Exception {
@@ -118,7 +129,7 @@ public final class ApexCaptureTools {
 
         ImageTransferable transferable = new ImageTransferable(image);
         Throwable lastFailure = null;
-        for (int attempt = 0; attempt < 5; attempt++) {
+        for (int attempt = 0; attempt < 6; attempt++) {
             try {
                 if (EventQueue.isDispatchThread()) {
                     setClipboardContents(transferable);
@@ -128,13 +139,14 @@ public final class ApexCaptureTools {
                 return;
             } catch (InvocationTargetException error) {
                 lastFailure = error.getCause() == null ? error : error.getCause();
-                if (!(lastFailure instanceof IllegalStateException) || attempt == 4) break;
+                if (!(lastFailure instanceof IllegalStateException) || attempt == 5) break;
             } catch (InterruptedException error) {
                 Thread.currentThread().interrupt();
                 throw error;
             }
             Thread.sleep(100L * (attempt + 1));
         }
+
         if (lastFailure instanceof Exception exception) throw exception;
         if (lastFailure instanceof Error error) throw error;
         throw new IllegalStateException("Could not access the desktop image clipboard", lastFailure);

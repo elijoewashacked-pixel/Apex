@@ -12,6 +12,7 @@
     "CameraFreelookMixin",
     "GameRendererZoomMixin",
     "ItemUseDelayMixin",
+    "ScreenshotMixin",
     "crystal.ApexClientLevelMixin",
     "crystal.ApexEndCrystalItemMixin",
     "crystal.ApexEndCrystalMixin",
