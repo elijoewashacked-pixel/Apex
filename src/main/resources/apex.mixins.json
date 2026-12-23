@@ -3,8 +3,7 @@
   "package": "com.apex.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "OptionInstanceAccessor",
-    "VulkanRendererCompatMixin"
+    "OptionInstanceAccessor"
   ],
   "injectors": {
     "defaultRequire": 1
