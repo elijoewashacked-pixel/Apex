@@ -452,12 +452,9 @@ public final class ApexClientScreen extends Screen {
     }
 
     private void renderPerformance(GuiGraphics g, int contentX, float rgbPhase, float rgbPulse) {
-        int contentW = panelX + panelW - 18 - contentX;
         int y = panelY + 270;
-        drawSettingButton(g, contentX, y, contentW, 26, "Scan budget: " + ModuleRegistry.blockScanSectionsPerTick + " sections / tick", rgbPhase + 0.08f, rgbPulse);
-        drawSettingButton(g, contentX, y + 36, contentW, 26, "Block overlay cap: " + ModuleRegistry.blockTargetCap, rgbPhase + 0.20f, rgbPulse);
-        drawSettingButton(g, contentX, y + 72, contentW, 26, "Block tracer cap: " + ModuleRegistry.blockTracerCap, rgbPhase + 0.32f, rgbPulse);
-        drawSettingButton(g, contentX, y + 108, contentW, 26, "Entity overlay range: " + ModuleRegistry.renderDistance, rgbPhase + 0.44f, rgbPulse);
+        g.drawString(font, "APEX-OWNED PERFORMANCE", contentX, y, theme.text(), false);
+        g.drawString(font, "These options reduce Apex HUD overhead only.", contentX, y + 20, theme.muted(), false);
         String telemetry = PerformanceController.hasFrameSamples()
                 ? String.format(Locale.ROOT, "Average: %.0f FPS  ·  1%% low: %.0f FPS",
                         PerformanceController.averageFps(), PerformanceController.onePercentLowFps())
@@ -466,9 +463,12 @@ public final class ApexClientScreen extends Screen {
                 ? String.format(Locale.ROOT, "Worst frame: %.1f ms  ·  Stutters in last minute: %d",
                         PerformanceController.worstFrameMillis(), PerformanceController.stuttersLastMinute())
                 : "Stutter tracking starts after a few frame samples.";
-        g.drawString(font, telemetry, contentX, y + 151, theme.secondary(), false);
-        g.drawString(font, stability, contentX, y + 166, theme.secondary(), false);
-        g.drawString(font, "Adaptive Workload also considers low-percentile frame pacing.", contentX, y + 181, theme.muted(), false);
+        g.drawString(font, telemetry, contentX, y + 55, theme.secondary(), false);
+        g.drawString(font, stability, contentX, y + 73, theme.secondary(), false);
+        g.drawString(font, "Adaptive Workload adjusts HUD animation cadence using recent frame pacing.", contentX, y + 105, theme.muted(), false);
+        g.drawString(font, "Low-Impact Rendering caps Apex HUD animation updates to reduce overlay work.", contentX, y + 123, theme.muted(), false);
+        g.drawString(font, "HUD Animation Throttling limits transition updates to 30 Hz.", contentX, y + 141, theme.muted(), false);
+        g.drawString(font, "No game ticks, movement, combat, or other mods are modified.", contentX, y + 168, theme.muted(), false);
     }
 
     private static int nextValue(int[] values, int current) {
