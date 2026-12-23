@@ -1,5 +1,6 @@
 package com.apex.client;
 
+import com.apex.client.gui.ApexClientScreen;
 import com.apex.client.module.Module;
 import com.apex.client.module.ModuleCategory;
 import com.apex.client.module.ModuleRegistry;
@@ -15,6 +16,11 @@ import java.util.Map;
 
 public final class ApexHud {
     private static final Map<String, Float> MODULE_PROGRESS = new HashMap<>();
+    private static int activeHudLeft = -1;
+    private static int activeHudTop = -1;
+    private static int activeHudRight = -1;
+    private static int activeHudBottom = -1;
+
     private ApexHud() {}
 
     public static void register() {
@@ -24,7 +30,9 @@ public final class ApexHud {
     private static void render(GuiGraphics graphics, net.minecraft.client.DeltaTracker tickCounter) {
         Minecraft client = Minecraft.getInstance();
         PerformanceController.recordFrame();
-        if (client.options.hideGui || client.player == null) return;
+        activeHudLeft = activeHudTop = activeHudRight = activeHudBottom = -1;
+        // Avoid painting the in-game HUD over the Apex configuration window itself.
+        if (client.options.hideGui || client.player == null || client.screen instanceof ApexClientScreen) return;
 
         if (ModuleRegistry.hudVisible) {
             long now = System.nanoTime();
@@ -48,7 +56,7 @@ public final class ApexHud {
 
             float scale = Math.max(0.60f, Math.min(1.50f, ModuleRegistry.hudScale));
             graphics.pose().pushMatrix();
-            graphics.pose().translate((float) ModuleRegistry.hudX, (float) ModuleRegistry.hudY);
+            graphics.pose().translate((float) safeHudX, (float) safeHudY);
             graphics.pose().scale(scale, scale);
             int style = Math.max(0, Math.min(3, ModuleRegistry.hudStyle));
             int accent = ModuleRegistry.hudAccentColor | 0xFF000000;
@@ -56,6 +64,12 @@ public final class ApexHud {
             float pulse = 0.78f + 0.22f * (float) (0.5 + 0.5 * Math.sin(now / 360_000_000.0));
             int headerWidth = style == 3 ? 108 : 146;
             int headerHeight = style == 3 ? 18 : 23;
+            int screenWidth = client.getWindow().getGuiScaledWidth();
+            int screenHeight = client.getWindow().getGuiScaledHeight();
+            int safeHudX = clamp(ModuleRegistry.hudX, 4,
+                    Math.max(4, screenWidth - (int) Math.ceil(190.0 * scale) - 4));
+            int safeHudY = clamp(ModuleRegistry.hudY, 4,
+                    Math.max(4, screenHeight - (int) Math.ceil((headerHeight + 5.0) * scale) - 4));
             if (style == 1) {
                 graphics.drawString(client.font, "APEX", x + 2, y + 2, accent, false);
                 graphics.drawString(client.font, "ACTIVE MODULES", x + 45, y + 2, 0xFFD4DCE7, false);
@@ -75,7 +89,7 @@ public final class ApexHud {
                 graphics.drawString(client.font, "CLIENT  /  ACTIVE", x + 52, y + 7, 0xFFD4DCE7, false);
             }
             y += headerHeight + 5;
-            int bottom = (int) ((client.getWindow().getGuiScaledHeight() - 18 - ModuleRegistry.hudY) / scale);
+            int maxHudWidth = headerWidth;
             for (Module module : ModuleRegistry.all()) {
                 if (module.category() == ModuleCategory.PERFORMANCE) continue;
                 float progress = MODULE_PROGRESS.getOrDefault(module.name(), 0.0f);
@@ -83,7 +97,10 @@ public final class ApexHud {
                 int labelWidth = client.font.width(module.name());
                 int rowWidth = Math.min(190, labelWidth + (style == 3 ? 10 : 20));
                 int rowHeight = style == 3 ? 13 : 17;
-                int slideX = x - (int) ((1.0f - progress) * 24.0f);
+                // Do not draw a row unless its complete scaled bounds fit the screen.
+                if (safeHudY + (int) Math.ceil((y + rowHeight) * scale) > screenHeight - 4) break;
+                int slideX = Math.max(0, x - (int) ((1.0f - progress) * 24.0f));
+                maxHudWidth = Math.max(maxHudWidth, rowWidth);
                 int rowAlpha = Math.max(0, Math.min(220, (int) (205 * progress)));
                 int textColor = withAlpha(0xFFF3F6FB, (int) (255 * progress));
                 int accentColor = withAlpha(accent, (int) (255 * progress));
@@ -104,9 +121,12 @@ public final class ApexHud {
                     graphics.drawString(client.font, module.name(), slideX + 7, y + 2, textColor, false);
                 }
                 y += rowHeight + (style == 3 ? 1 : 3);
-                if (y >= bottom) break;
             }
             graphics.pose().popMatrix();
+            activeHudLeft = Math.max(0, safeHudX - 24);
+            activeHudTop = safeHudY;
+            activeHudRight = Math.min(screenWidth, safeHudX + (int) Math.ceil(maxHudWidth * scale));
+            activeHudBottom = Math.min(screenHeight, safeHudY + (int) Math.ceil(y * scale));
         }
         if (ApexClient.isEnabled("Performance Monitor")) drawPerformanceMonitor(graphics, client);
     }
@@ -139,20 +159,55 @@ public final class ApexHud {
         }
 
         int screenWidth = client.getWindow().getGuiScaledWidth();
-        int availableWidth = Math.max(80, screenWidth - 24);
-        String lineOne = fontSafe(client, monitorLineOne, availableWidth - 16);
-        String lineTwo = fontSafe(client, monitorLineTwo, availableWidth - 16);
-        int width = Math.max(client.font.width(lineOne), client.font.width(lineTwo));
-        int x = Math.max(8, screenWidth - width - 18);
-        graphics.fill(x - 7, 7, screenWidth - 7, 42, 0xC90A101B);
-        graphics.fill(x - 7, 7, x - 5, 42, ModuleRegistry.hudAccentColor | 0xFF000000);
-        graphics.drawString(client.font, lineOne, x, 12, 0xFFF0F5FA, false);
-        graphics.drawString(client.font, lineTwo, x, 26, 0xFFB8C7D8, false);
+        int screenHeight = client.getWindow().getGuiScaledHeight();
+        int maxTextWidth = Math.max(24, screenWidth - 40);
+        String lineOne = fontSafe(client, monitorLineOne, maxTextWidth);
+        String lineTwo = fontSafe(client, monitorLineTwo, maxTextWidth);
+        int textWidth = Math.min(maxTextWidth,
+                Math.max(client.font.width(lineOne), client.font.width(lineTwo)));
+        int boxWidth = textWidth + 16;
+        int boxHeight = 35;
+
+        int rightX = Math.max(8, screenWidth - boxWidth - 8);
+        int leftX = 8;
+        int topY = 7;
+        int bottomY = Math.max(7, screenHeight - boxHeight - 7);
+        int[] candidateX = {rightX, leftX, rightX, leftX};
+        int[] candidateY = {topY, topY, bottomY, bottomY};
+        int x = rightX;
+        int y = topY;
+        for (int i = 0; i < candidateX.length; i++) {
+            int cx = candidateX[i];
+            int cy = candidateY[i];
+            if (!intersects(cx - 7, cy, cx + boxWidth + 7, cy + boxHeight,
+                    activeHudLeft, activeHudTop, activeHudRight, activeHudBottom)) {
+                x = cx;
+                y = cy;
+                break;
+            }
+        }
+
+        graphics.fill(x - 7, y, x + boxWidth + 7, y + boxHeight, 0xC90A101B);
+        graphics.fill(x - 7, y, x - 5, y + boxHeight, ModuleRegistry.hudAccentColor | 0xFF000000);
+        graphics.drawString(client.font, lineOne, x, y + 5, 0xFFF0F5FA, false);
+        graphics.drawString(client.font, lineTwo, x, y + 19, 0xFFB8C7D8, false);
+    }
+
+    private static boolean intersects(int left, int top, int right, int bottom,
+                                      int otherLeft, int otherTop, int otherRight, int otherBottom) {
+        return otherLeft >= 0 && otherTop >= 0
+                && left < otherRight && right > otherLeft
+                && top < otherBottom && bottom > otherTop;
+    }
+
+    private static int clamp(int value, int min, int max) {
+        return Math.max(min, Math.min(max, value));
     }
 
     private static String fontSafe(Minecraft client, String value, int maxWidth) {
-        return client.font.width(value) <= maxWidth
-                ? value : client.font.plainSubstrByWidth(value, Math.max(1, maxWidth - 8)) + "…";
+        if (client.font.width(value) <= maxWidth) return value;
+        String clipped = client.font.plainSubstrByWidth(value, Math.max(1, maxWidth - client.font.width("…")));
+        return clipped + "…";
     }
 
     private static int withAlpha(int color, int alpha) {
