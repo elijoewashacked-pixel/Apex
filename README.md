@@ -12,6 +12,7 @@ Apex focuses on a polished, responsive interface and lightweight client-side pre
 - Theme-specific surface radii and border treatments, plus independently adjustable primary and secondary accent colors.
 - Responsive 760×470 logical interface with scaled pointer coordinates and proportional control layout.
 - Dedicated HUD editor for layout, style, animation, visibility, scale, and HUD appearance sharing.
+- HUD widgets for current FPS, block coordinates, facing direction, connection ping, and live keystrokes.
 - Active-module HUD controls for alphabetical sorting, compact spacing, row backgrounds, text shadow, and visible-entry limits.
 - Performance panel with rolling FPS, frame-time, 1% low approximation, worst-frame, and stutter telemetry.
 
