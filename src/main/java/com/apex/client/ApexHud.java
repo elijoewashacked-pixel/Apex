@@ -2,7 +2,6 @@ package com.apex.client;
 
 import com.apex.client.gui.ApexClientScreen;
 import com.apex.client.module.Module;
-import com.apex.client.module.ModuleCategory;
 import com.apex.client.module.ModuleRegistry;
 import com.apex.client.performance.PerformanceController;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -11,6 +10,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.Identifier;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -40,16 +40,19 @@ public final class ApexHud {
         // Avoid painting the in-game HUD over the Apex configuration window itself.
         if (client.options.hideGui || client.player == null || client.screen instanceof ApexClientScreen) return;
 
+        List<Module> moduleOrder = ModuleRegistry.hudModuleSortAlphabetically
+                ? ModuleRegistry.alphabetical() : ModuleRegistry.all();
+
         if (ModuleRegistry.hudVisible) {
             long now = System.nanoTime();
             boolean updateAnimation = PerformanceController.shouldUpdateHudAnimations(now);
             if (!ModuleRegistry.hudAnimations) {
                 MODULE_PROGRESS.clear();
-                for (Module module : ModuleRegistry.all()) {
+                for (Module module : moduleOrder) {
                     if (module.enabled()) MODULE_PROGRESS.put(module.name(), 1.0f);
                 }
             } else if (updateAnimation) {
-                for (Module module : ModuleRegistry.all()) {
+                for (Module module : moduleOrder) {
                     float old = MODULE_PROGRESS.getOrDefault(module.name(), 0.0f);
                     float target = module.enabled() ? 1.0f : 0.0f;
                     float next = old < target ? Math.min(target, old + 0.25f) : Math.max(target, old - 0.25f);
@@ -99,37 +102,55 @@ public final class ApexHud {
             }
             y += headerHeight + 5;
             int maxHudWidth = headerWidth;
-            if (ModuleRegistry.hudModuleListVisible) for (Module module : ModuleRegistry.all()) {
-                if (module.category() == ModuleCategory.PERFORMANCE) continue;
-                float progress = MODULE_PROGRESS.getOrDefault(module.name(), 0.0f);
-                if (progress <= 0.008f) continue;
-                int labelWidth = client.font.width(module.name());
-                int rowWidth = Math.min(190, labelWidth + (style == 3 ? 10 : 20));
-                int rowHeight = style == 3 ? 13 : 17;
-                // Do not draw a row unless its complete scaled bounds fit the screen.
-                if (safeHudY + (int) Math.ceil((y + rowHeight) * scale) > screenHeight - 4) break;
-                int slideX = Math.max(2, x - (int) ((1.0f - progress) * 24.0f));
-                maxHudWidth = Math.max(maxHudWidth, rowWidth);
-                int rowAlpha = Math.max(0, Math.min(220, (int) (205 * progress)));
-                int textColor = withAlpha(0xFFF3F6FB, (int) (255 * progress));
-                int accentColor = withAlpha(accent, (int) (255 * progress));
-                if (style == 0) {
-                    graphics.fill(slideX, y, slideX + rowWidth, y + rowHeight, withAlpha(0xB90A101B, rowAlpha));
-                    graphics.fill(slideX, y, slideX + 2, y + rowHeight, accentColor);
-                    graphics.drawString(client.font, module.name(), slideX + 8, y + 4, textColor, false);
-                } else if (style == 1) {
-                    graphics.fill(slideX, y + 3, slideX + 3, y + 12, accentColor);
-                    graphics.drawString(client.font, module.name(), slideX + 8, y + 3, textColor, false);
-                } else if (style == 2) {
-                    graphics.fill(slideX - 1, y - 1, slideX + rowWidth + 1, y + rowHeight + 1, withAlpha(accent, (int) (45 * progress)));
-                    graphics.fill(slideX, y, slideX + rowWidth, y + rowHeight, withAlpha(0xE009101B, rowAlpha));
-                    border(graphics, slideX, y, slideX + rowWidth, y + rowHeight, withAlpha(accent, (int) (220 * progress)));
-                    graphics.drawString(client.font, module.name(), slideX + 7, y + 4, textColor, false);
-                } else {
-                    graphics.fill(slideX, y + 2, slideX + 2, y + 11, accentColor);
-                    graphics.drawString(client.font, module.name(), slideX + 7, y + 2, textColor, false);
+            if (ModuleRegistry.hudModuleListVisible) {
+                int displayedModules = 0;
+                int maxEntries = clamp(ModuleRegistry.hudModuleMaxEntries, 1, 5);
+                for (Module module : moduleOrder) {
+                    float progress = MODULE_PROGRESS.getOrDefault(module.name(), 0.0f);
+                    if (progress <= 0.008f) continue;
+                    if (displayedModules >= maxEntries) break;
+
+                    int labelWidth = client.font.width(module.name());
+                    int rowWidth = Math.min(190, labelWidth + (style == 3 ? 10 : 20));
+                    int rowHeight = ModuleRegistry.hudModuleCompact ? 12 : (style == 3 ? 13 : 17);
+                    if (safeHudY + (int) Math.ceil((y + rowHeight) * scale) > screenHeight - 4) break;
+
+                    int slideX = Math.max(2, x - (int) ((1.0f - progress) * 24.0f));
+                    maxHudWidth = Math.max(maxHudWidth, rowWidth);
+                    int rowAlpha = Math.max(0, Math.min(220, (int) (205 * progress)));
+                    int textColor = withAlpha(0xFFF3F6FB, (int) (255 * progress));
+                    int accentColor = withAlpha(accent, (int) (255 * progress));
+                    int textY = y + Math.max(1, (rowHeight - 9) / 2);
+                    boolean shadow = ModuleRegistry.hudModuleTextShadow;
+
+                    if (style == 0) {
+                        if (ModuleRegistry.hudModuleBackground) {
+                            graphics.fill(slideX, y, slideX + rowWidth, y + rowHeight, withAlpha(0xB90A101B, rowAlpha));
+                        }
+                        graphics.fill(slideX, y, slideX + 2, y + rowHeight, accentColor);
+                        graphics.drawString(client.font, module.name(), slideX + 8, textY, textColor, shadow);
+                    } else if (style == 1) {
+                        graphics.fill(slideX, y + 2, slideX + 3, y + rowHeight - 2, accentColor);
+                        graphics.drawString(client.font, module.name(), slideX + 8, textY, textColor, shadow);
+                    } else if (style == 2) {
+                        if (ModuleRegistry.hudModuleBackground) {
+                            graphics.fill(slideX - 1, y - 1, slideX + rowWidth + 1, y + rowHeight + 1,
+                                    withAlpha(accent, (int) (45 * progress)));
+                            graphics.fill(slideX, y, slideX + rowWidth, y + rowHeight, withAlpha(0xE009101B, rowAlpha));
+                            border(graphics, slideX, y, slideX + rowWidth, y + rowHeight,
+                                    withAlpha(accent, (int) (220 * progress)));
+                        }
+                        graphics.drawString(client.font, module.name(), slideX + 7, textY, textColor, shadow);
+                    } else {
+                        if (ModuleRegistry.hudModuleBackground) {
+                            graphics.fill(slideX, y, slideX + rowWidth, y + rowHeight, withAlpha(0xAA0A101B, rowAlpha));
+                        }
+                        graphics.fill(slideX, y + 2, slideX + 2, y + rowHeight - 2, accentColor);
+                        graphics.drawString(client.font, module.name(), slideX + 7, textY, textColor, shadow);
+                    }
+                    y += rowHeight + (ModuleRegistry.hudModuleCompact ? 1 : (style == 3 ? 1 : 3));
+                    displayedModules++;
                 }
-                y += rowHeight + (style == 3 ? 1 : 3);
             }
             graphics.pose().popMatrix();
             activeHudLeft = Math.max(0, safeHudX - 24);
