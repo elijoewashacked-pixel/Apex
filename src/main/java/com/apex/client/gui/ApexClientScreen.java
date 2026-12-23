@@ -42,6 +42,8 @@ public final class ApexClientScreen extends Screen {
     private boolean blockSearchFocused;
     private int blockPage;
     private int panelX, panelY, panelW, panelH;
+    private float uiScale = 1.0f;
+    private float uiOffsetX, uiOffsetY;
     private double pointerX, pointerY;
     private String hudShareStatus = "Shares contain HUD appearance and layout only.";
     private ApexTheme.Palette theme = ApexTheme.get(2);
@@ -70,10 +72,18 @@ public final class ApexClientScreen extends Screen {
 
     @Override
     protected void init() {
-        panelW = Math.min(760, width - 32);
-        panelH = Math.min(470, height - 32);
-        panelX = (width - panelW) / 2;
-        panelY = (height - panelH) / 2;
+        // All UI geometry is authored against a 760×470 logical canvas. Uniform scaling
+        // keeps every panel, label, footer and hitbox inside shorter or narrower windows.
+        float availableWidth = Math.max(1.0f, width - 24.0f);
+        float availableHeight = Math.max(1.0f, height - 24.0f);
+        uiScale = Math.min(1.0f, Math.min(availableWidth / 760.0f, availableHeight / 470.0f));
+        if (!Float.isFinite(uiScale) || uiScale <= 0.0f) uiScale = 0.1f;
+        panelW = 760;
+        panelH = 470;
+        panelX = 0;
+        panelY = 0;
+        uiOffsetX = Math.round((width - panelW * uiScale) * 0.5f);
+        uiOffsetY = Math.round((height - panelH * uiScale) * 0.5f);
 
         // Use the live block registry, so vanilla blocks and blocks added by loaded mods
         // are all selectable without maintaining a manually curated list.
@@ -90,13 +100,19 @@ public final class ApexClientScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
+        // Paint the dim layer in screen coordinates, then switch to logical UI coordinates.
+        g.fill(0, 0, width, height, ApexTheme.get(ModuleRegistry.uiTheme).overlay());
+        mouseX = (int) Math.floor(toUiX(mouseX));
+        mouseY = (int) Math.floor(toUiY(mouseY));
         pointerX = mouseX;
         pointerY = mouseY;
         theme = ApexTheme.get(ModuleRegistry.uiTheme);
         // Do not call renderBackground or super.render: both can request Minecraft's global blur.
         rows.clear();
         blockRows.clear();
-        g.fill(0, 0, width, height, theme.overlay());
+        g.pose().pushMatrix();
+        g.pose().translate(uiOffsetX, uiOffsetY);
+        g.pose().scale(uiScale, uiScale);
         long now = System.currentTimeMillis();
         float rgbPhase = (now % 7000L) / 7000.0f;
         float rgbPulse = 0.82f + 0.18f * (0.5f + 0.5f * (float) Math.sin(now / 420.0));
@@ -109,7 +125,7 @@ public final class ApexClientScreen extends Screen {
         g.blit(RenderPipelines.GUI_TEXTURED, APEX_LOGO,
                 panelX + 17, panelY + 9, 0.0f, 0.0f, 34, 36, 64, 64);
         g.drawString(font, "APEX", panelX + 63, panelY + 10, theme.text(), false);
-        g.drawString(font, "CLIENT  /  0.9.0 ALPHA", panelX + 63, panelY + 28, theme.accent(), false);
+        g.drawString(font, "CLIENT  /  0.9.1 ALPHA", panelX + 63, panelY + 28, theme.accent(), false);
         g.drawString(font, "RIGHT SHIFT  ·  CLOSE", panelX + panelW - 160, panelY + 20, theme.muted(), false);
 
         int sideX = panelX + 16;
@@ -180,6 +196,7 @@ public final class ApexClientScreen extends Screen {
         // Draw the main frame last so the animated RGB edge remains visible above the header.
         rgbGlowFrame(g, panelX, panelY, panelX + panelW, panelY + panelH, rgbPhase, 1.0f * rgbPulse);
         drawThemeDecorations(g);
+        g.pose().popMatrix();
     }
 
     private int[] blockControlWidths(int contentW) {
@@ -524,8 +541,8 @@ public final class ApexClientScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        double mouseX = event.x();
-        double mouseY = event.y();
+        double mouseX = toUiX(event.x());
+        double mouseY = toUiY(event.y());
         if (event.button() != GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             return super.mouseClicked(event, doubleClick);
         }
@@ -787,8 +804,8 @@ public final class ApexClientScreen extends Screen {
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
         if (draggingHudPreview && selected == ModuleCategory.CUSTOMIZE) {
-            hudDragPointerX += dragX;
-            hudDragPointerY += dragY;
+            hudDragPointerX += dragX / uiScale;
+            hudDragPointerY += dragY / uiScale;
             int maxPreviewX = Math.max(hudPreviewCanvasX,
                     hudPreviewCanvasX + hudPreviewCanvasW - hudPreviewBoxW);
             int maxPreviewY = Math.max(hudPreviewCanvasY,
@@ -820,6 +837,8 @@ public final class ApexClientScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount, double verticalAmount) {
+        mouseX = toUiX(mouseX);
+        mouseY = toUiY(mouseY);
         if (selected == ModuleCategory.BLOCKS && verticalAmount != 0.0) {
             int contentX = panelX + 164;
             int contentRight = panelX + panelW - 18;
@@ -877,6 +896,14 @@ public final class ApexClientScreen extends Screen {
 
     @Override
     public boolean isPauseScreen() { return false; }
+
+    private double toUiX(double screenX) {
+        return (screenX - uiOffsetX) / Math.max(0.001f, uiScale);
+    }
+
+    private double toUiY(double screenY) {
+        return (screenY - uiOffsetY) / Math.max(0.001f, uiScale);
+    }
 
     private static boolean inside(double mx, double my, int x, int y, int w, int h) {
         return mx >= x && mx <= x + w && my >= y && my <= y + h;
@@ -943,6 +970,8 @@ public final class ApexClientScreen extends Screen {
     /** Minecraft item icons frame the UI and change with the selected theme. */
     private void drawThemeDecorations(GuiGraphics g) {
         int id = ModuleRegistry.uiTheme;
+        // Float the item ornaments just beyond the frame. The logical canvas keeps
+        // a 12px screen margin, so these remain fully visible without covering controls.
         int topY = panelY - 7;
         int bottomY = panelY + panelH - 9;
         int sideY = panelY + panelH / 2 - 8;
