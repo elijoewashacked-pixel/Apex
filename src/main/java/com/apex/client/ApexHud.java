@@ -99,7 +99,7 @@ public final class ApexHud {
                 int rowHeight = style == 3 ? 13 : 17;
                 // Do not draw a row unless its complete scaled bounds fit the screen.
                 if (safeHudY + (int) Math.ceil((y + rowHeight) * scale) > screenHeight - 4) break;
-                int slideX = Math.max(0, x - (int) ((1.0f - progress) * 24.0f));
+                int slideX = Math.max(2, x - (int) ((1.0f - progress) * 24.0f));
                 maxHudWidth = Math.max(maxHudWidth, rowWidth);
                 int rowAlpha = Math.max(0, Math.min(220, (int) (205 * progress)));
                 int textColor = withAlpha(0xFFF3F6FB, (int) (255 * progress));
@@ -125,8 +125,8 @@ public final class ApexHud {
             graphics.pose().popMatrix();
             activeHudLeft = Math.max(0, safeHudX - 24);
             activeHudTop = safeHudY;
-            activeHudRight = Math.min(screenWidth, safeHudX + (int) Math.ceil(maxHudWidth * scale));
-            activeHudBottom = Math.min(screenHeight, safeHudY + (int) Math.ceil(y * scale));
+            activeHudRight = Math.min(screenWidth, safeHudX + (int) Math.ceil((maxHudWidth + 2) * scale));
+            activeHudBottom = Math.min(screenHeight, safeHudY + (int) Math.ceil((y + 2) * scale));
         }
         if (ApexClient.isEnabled("Performance Monitor")) drawPerformanceMonitor(graphics, client);
     }
