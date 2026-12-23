@@ -125,7 +125,7 @@ public final class ApexClientScreen extends Screen {
         g.blit(RenderPipelines.GUI_TEXTURED, APEX_LOGO,
                 panelX + 17, panelY + 9, 0.0f, 0.0f, 34, 36, 64, 64);
         g.drawString(font, "APEX", panelX + 63, panelY + 10, theme.text(), false);
-        g.drawString(font, "CLIENT  /  0.9.0 ALPHA", panelX + 63, panelY + 28, theme.accent(), false);
+        g.drawString(font, "CLIENT  /  0.9.1 ALPHA", panelX + 63, panelY + 28, theme.accent(), false);
         g.drawString(font, "RIGHT SHIFT  ·  CLOSE", panelX + panelW - 160, panelY + 20, theme.muted(), false);
 
         int sideX = panelX + 16;
