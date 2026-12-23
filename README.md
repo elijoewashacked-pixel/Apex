@@ -1,20 +1,34 @@
-# Apex Client 0.9.2-alpha
+# Apex Client 0.9.5-alpha
 
-A visual-only Fabric client for Minecraft Java 1.21.11 (Java 21).
+A visual-only Fabric client for Minecraft Java 1.21.11, built for Java 21.
 
-## Scope
+## Design goals
 
-Apex is limited to interface customization, HUD presentation, screenshots and local performance tools. It does not include movement exploits, combat automation, reach modification, packet/knockback manipulation, entity or block ESP, tracers, container highlighting, or X-ray.
+Apex focuses on a polished, responsive interface and lightweight client-side presentation tools. It does not include movement exploits, combat automation, reach changes, packet or knockback manipulation, ESP, tracers, container highlighting, or X-ray.
 
-## Features
+## Interface
 
-- Three selectable interface themes: Kawaii, Gothic, and Apex Triumph.
-- Responsive 760×470 configuration interface with scaled pointer and drag handling.
-- HUD customization, draggable placement, animation controls, and HUD appearance sharing.
-- Performance Monitor with FPS and frame-time telemetry.
-- Adaptive workload and low-impact overlay rendering controls.
-- Local Fullbright display preference.
-- Right Shift opens the Apex interface.
+- Thirteen distinct appearance presets: Kawaii, Gothic, Apex Triumph, Liquid Glass, Glassmorphism, Neumorphic, Skeuomorphic, Flat/Solid, Material, Claymorphic, Aurora, Holographic, and Frosted Glass.
+- Theme-specific surface radii and border treatments, plus independently adjustable primary and secondary accent colors.
+- Responsive 760×470 logical interface with scaled pointer coordinates and proportional control layout.
+- Dedicated HUD editor for layout, style, animation, visibility, scale, and HUD appearance sharing.
+- Active-module HUD controls for alphabetical sorting, compact spacing, row backgrounds, text shadow, and visible-entry limits.
+- Performance panel with rolling FPS, frame-time, 1% low approximation, worst-frame, and stutter telemetry.
+
+## Performance and F3
+
+Apex uses precomputed module views and fixed-size telemetry buffers to avoid avoidable per-frame list and sample allocations. Adaptive Workload, Low-Impact Rendering, and HUD Animation Throttling adjust only Apex-owned HUD animation cadence; they do not change Minecraft simulation, player input, networking, world rendering, or another mod's work.
+
+When the Minecraft F3 debug overlay is open, Apex skips its own HUD drawing and resets its frame-time baseline so the debug overlay interval is not counted as an Apex frame hitch. This removes Apex HUD overhead while F3 is open; it cannot eliminate the cost of Minecraft's own debug overlay or other mods' debug renderers.
+
+## Compatibility
+
+- Minecraft 1.21.11
+- Fabric Loader 0.20.1 or newer compatible loader
+- Fabric API for 1.21.11
+- Java 21
+
+Apex uses Fabric APIs for HUD registration and does not inject into third-party renderer internals. This is intended to reduce conflicts with other client mods and renderers, but it is not a guarantee that every mod combination or graphics driver is compatible. Test new combinations in a separate instance before relying on them.
 
 ## Build
 
@@ -24,16 +38,4 @@ Use Java 21 and run:
 gradle clean build --no-daemon
 ```
 
-The runtime JAR is produced in `build/libs`. The GitHub Actions workflow builds and uploads the remapped runtime JAR.
-
-## Safety and compatibility
-
-The runtime registers only the menu key and the local display preference. No gameplay movement, combat, interaction, targeting, or world-information overlay hooks are installed. Server-side gameplay remains controlled by the server.
-
-
-## 0.9.4-alpha
-
-- Added an independent active-module HUD list visibility toggle in Customize.
-- Active-module HUD now includes enabled performance modules as well as visual modules.
-- Adaptive Workload and Low-Impact Rendering now adjust Apex HUD animation cadence based on measured frame pacing; they do not alter Minecraft simulation, world rendering, input, networking, or other mods.
-- Replaced obsolete overlay-tuning controls with accurate Apex-owned performance information.
+The runtime JAR is produced in `build/libs`. GitHub Actions builds and uploads the remapped runtime JAR for each branch update.
