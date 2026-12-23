@@ -35,6 +35,11 @@ public final class ClientConfig {
             root.addProperty("hudAnimations", ModuleRegistry.hudAnimations);
             root.addProperty("hudVisible", ModuleRegistry.hudVisible);
             root.addProperty("hudModuleListVisible", ModuleRegistry.hudModuleListVisible);
+            root.addProperty("hudModuleSortAlphabetically", ModuleRegistry.hudModuleSortAlphabetically);
+            root.addProperty("hudModuleBackground", ModuleRegistry.hudModuleBackground);
+            root.addProperty("hudModuleCompact", ModuleRegistry.hudModuleCompact);
+            root.addProperty("hudModuleTextShadow", ModuleRegistry.hudModuleTextShadow);
+            root.addProperty("hudModuleMaxEntries", ModuleRegistry.hudModuleMaxEntries);
             root.addProperty("hudX", ModuleRegistry.hudX);
             root.addProperty("hudY", ModuleRegistry.hudY);
             root.addProperty("hudScale", ModuleRegistry.hudScale);
@@ -65,16 +70,26 @@ public final class ClientConfig {
             if (root.has("hudAnimations")) ModuleRegistry.hudAnimations = root.get("hudAnimations").getAsBoolean();
             if (root.has("hudVisible")) ModuleRegistry.hudVisible = root.get("hudVisible").getAsBoolean();
             if (root.has("hudModuleListVisible")) ModuleRegistry.hudModuleListVisible = root.get("hudModuleListVisible").getAsBoolean();
+            if (root.has("hudModuleSortAlphabetically")) ModuleRegistry.hudModuleSortAlphabetically = root.get("hudModuleSortAlphabetically").getAsBoolean();
+            if (root.has("hudModuleBackground")) ModuleRegistry.hudModuleBackground = root.get("hudModuleBackground").getAsBoolean();
+            if (root.has("hudModuleCompact")) ModuleRegistry.hudModuleCompact = root.get("hudModuleCompact").getAsBoolean();
+            if (root.has("hudModuleTextShadow")) ModuleRegistry.hudModuleTextShadow = root.get("hudModuleTextShadow").getAsBoolean();
+            if (root.has("hudModuleMaxEntries")) ModuleRegistry.hudModuleMaxEntries = root.get("hudModuleMaxEntries").getAsInt();
             if (root.has("hudX")) ModuleRegistry.hudX = root.get("hudX").getAsInt();
             if (root.has("hudY")) ModuleRegistry.hudY = root.get("hudY").getAsInt();
             if (root.has("hudScale")) ModuleRegistry.hudScale = root.get("hudScale").getAsFloat();
             if (root.has("uiTheme")) ModuleRegistry.uiTheme = root.get("uiTheme").getAsInt();
             if (root.has("uiPrimaryColor")) ModuleRegistry.uiPrimaryColor = root.get("uiPrimaryColor").getAsInt();
+            else if (root.has("hudAccentColor")) ModuleRegistry.uiPrimaryColor = ModuleRegistry.hudAccentColor;
             if (root.has("uiSecondaryColor")) ModuleRegistry.uiSecondaryColor = root.get("uiSecondaryColor").getAsInt();
             if (root.has("fullbrightGamma")) ModuleRegistry.fullbrightGamma = root.get("fullbrightGamma").getAsDouble();
 
             ModuleRegistry.hudStyle = Math.max(0, Math.min(3, ModuleRegistry.hudStyle));
             ModuleRegistry.uiTheme = Math.max(0, Math.min(ApexTheme.count() - 1, ModuleRegistry.uiTheme));
+            ModuleRegistry.uiPrimaryColor |= 0xFF000000;
+            ModuleRegistry.uiSecondaryColor |= 0xFF000000;
+            ModuleRegistry.hudAccentColor = ModuleRegistry.uiPrimaryColor;
+            ModuleRegistry.hudModuleMaxEntries = Math.max(1, Math.min(5, ModuleRegistry.hudModuleMaxEntries));
             ModuleRegistry.hudX = Math.max(0, Math.min(4096, ModuleRegistry.hudX));
             ModuleRegistry.hudY = Math.max(0, Math.min(4096, ModuleRegistry.hudY));
             ModuleRegistry.hudScale = Math.max(0.60f, Math.min(1.50f, ModuleRegistry.hudScale));
