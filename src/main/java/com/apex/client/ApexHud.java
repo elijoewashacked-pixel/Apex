@@ -113,7 +113,7 @@ public final class ApexHud {
             int maxHudWidth = headerWidth;
             if (ModuleRegistry.hudModuleListVisible) {
                 int displayedModules = 0;
-                int maxEntries = clamp(ModuleRegistry.hudModuleMaxEntries, 1, 5);
+                int maxEntries = clamp(ModuleRegistry.hudModuleMaxEntries, 1, 10);
                 for (Module module : moduleOrder) {
                     float progress = MODULE_PROGRESS.getOrDefault(module.name(), 0.0f);
                     if (progress <= 0.008f) continue;
@@ -331,18 +331,19 @@ public final class ApexHud {
         int leftX = 8;
         int topY = 7;
         int bottomY = Math.max(7, screenHeight - boxHeight - 7);
-        int[] candidateX = {rightX, leftX, rightX, leftX};
-        int[] candidateY = {topY, topY, bottomY, bottomY};
         int x = rightX;
         int y = topY;
-        for (int i = 0; i < candidateX.length; i++) {
-            int cx = candidateX[i];
-            int cy = candidateY[i];
-            if (!intersects(cx - 7, cy, cx + boxWidth + 7, cy + boxHeight,
+        if (intersects(x - 7, y, x + boxWidth + 7, y + boxHeight,
+                activeHudLeft, activeHudTop, activeHudRight, activeHudBottom)) {
+            x = leftX;
+            if (intersects(x - 7, y, x + boxWidth + 7, y + boxHeight,
                     activeHudLeft, activeHudTop, activeHudRight, activeHudBottom)) {
-                x = cx;
-                y = cy;
-                break;
+                x = rightX;
+                y = bottomY;
+                if (intersects(x - 7, y, x + boxWidth + 7, y + boxHeight,
+                        activeHudLeft, activeHudTop, activeHudRight, activeHudBottom)) {
+                    x = leftX;
+                }
             }
         }
 
