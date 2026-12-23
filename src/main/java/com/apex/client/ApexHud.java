@@ -54,12 +54,17 @@ public final class ApexHud {
                 }
             }
 
-            float scale = Math.max(0.60f, Math.min(1.50f, ModuleRegistry.hudScale));
             int style = Math.max(0, Math.min(3, ModuleRegistry.hudStyle));
             int headerWidth = style == 3 ? 108 : 146;
             int headerHeight = style == 3 ? 18 : 23;
             int screenWidth = client.getWindow().getGuiScaledWidth();
             int screenHeight = client.getWindow().getGuiScaledHeight();
+            float configuredScale = Math.max(0.60f, Math.min(1.50f, ModuleRegistry.hudScale));
+            // Preserve the saved HUD scale, but temporarily fit it to unusually small viewports.
+            float maxHorizontalScale = Math.max(0.10f, (screenWidth - 8.0f) / 190.0f);
+            float maxHeaderScale = Math.max(0.10f, (screenHeight - 12.0f) / (headerHeight + 5.0f));
+            float scale = Math.max(0.10f, Math.min(configuredScale,
+                    Math.min(maxHorizontalScale, maxHeaderScale)));
             int safeHudX = clamp(ModuleRegistry.hudX, 4,
                     Math.max(4, screenWidth - (int) Math.ceil(190.0 * scale) - 4));
             int safeHudY = clamp(ModuleRegistry.hudY, 4,
