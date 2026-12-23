@@ -45,6 +45,7 @@ public final class ApexClientScreen extends Screen {
     private int hudDragOffsetX, hudDragOffsetY;
     private int hudPreviewCanvasX, hudPreviewCanvasY, hudPreviewCanvasW, hudPreviewCanvasH;
     private int hudPreviewBoxX, hudPreviewBoxY, hudPreviewBoxW, hudPreviewBoxH;
+    private int draggingColorSlider = -1;
 
     private record Row(Module module, int x, int y, int w, int h) {}
     private record CategoryRow(ModuleCategory category, int x, int y, int w, int h) {}
@@ -182,15 +183,6 @@ public final class ApexClientScreen extends Screen {
     }
 
     private static final String[] HUD_STYLE_NAMES = {"SLEEK", "MINIMAL", "NEON", "COMPACT"};
-    private static final int[] ACCENT_COLORS = {
-            0xFF37C8E8, 0xFF4385F5, 0xFF8B68F5, 0xFFD66BE8,
-            0xFFE85E9B, 0xFFE34B55, 0xFFFFA34F, 0xFF45BF82,
-            0xFFB5D84D, 0xFFE7D36A
-    };
-    private static final String[] ACCENT_NAMES = {
-            "CYAN", "BLUE", "VIOLET", "MAGENTA", "PINK",
-            "CRIMSON", "AMBER", "MINT", "LIME", "GOLD"
-    };
 
     private void renderCustomize(GuiGraphics g, int contentX, float rgbPhase, float rgbPulse) {
         int contentW = panelX + panelW - 18 - contentX;
@@ -340,30 +332,80 @@ public final class ApexClientScreen extends Screen {
             if (active) g.fill(x + 31, y + 40, x + Math.min(widths[col] - 7, 61), y + 42, theme.accent());
         }
 
-        int colorY = panelY + 385;
-        int colorGap = 8;
+        int colorGap = 12;
         int[] colorWidths = splitWidths(contentW, 2, colorGap);
-        String primary = "Primary: " + accentName(ModuleRegistry.uiPrimaryColor);
-        String secondary = "Secondary: " + accentName(ModuleRegistry.uiSecondaryColor);
-        drawSettingButton(g, contentX, colorY, colorWidths[0], 28, primary, rgbPhase + 0.21f, rgbPulse);
-        drawSettingButton(g, contentX + colorWidths[0] + colorGap, colorY,
-                colorWidths[1], 28, secondary, rgbPhase + 0.39f, rgbPulse);
-        g.drawString(font, "Select a preset, then cycle primary and secondary accent colors independently.",
-                contentX, panelY + 421, theme.muted(), false);
+        int secondaryX = contentX + colorWidths[0] + colorGap;
+        int colorTitleY = panelY + 369;
+        g.drawString(font, "PRIMARY ACCENT", contentX, colorTitleY, theme.text(), false);
+        g.fill(contentX + 93, colorTitleY - 1, contentX + 105, colorTitleY + 11,
+                ModuleRegistry.uiPrimaryColor | 0xFF000000);
+        g.drawString(font, "SECONDARY ACCENT", secondaryX, colorTitleY, theme.text(), false);
+        g.fill(secondaryX + 111, colorTitleY - 1, secondaryX + 123, colorTitleY + 11,
+                ModuleRegistry.uiSecondaryColor | 0xFF000000);
+        for (int channel = 0; channel < 3; channel++) {
+            drawColorSlider(g, contentX, panelY + 383 + channel * 17,
+                    colorWidths[0], ModuleRegistry.uiPrimaryColor, channel, "RGB".charAt(channel));
+            drawColorSlider(g, secondaryX, panelY + 383 + channel * 17,
+                    colorWidths[1], ModuleRegistry.uiSecondaryColor, channel, "RGB".charAt(channel));
+        }
+        g.drawString(font, "Drag each channel to fine-tune both accent colors.",
+                contentX, panelY + 439, theme.muted(), false);
     }
 
-    private static int nextAccentColor(int current) {
-        for (int i = 0; i < ACCENT_COLORS.length; i++) {
-            if (ACCENT_COLORS[i] == (current | 0xFF000000)) return ACCENT_COLORS[(i + 1) % ACCENT_COLORS.length];
+    private void drawColorSlider(GuiGraphics g, int x, int y, int width,
+                                 int color, int channel, char channelName) {
+        int shift = 16 - channel * 8;
+        int value = (color >>> shift) & 0xFF;
+        g.drawString(font, channelName + " " + value, x + 3, y + 3, theme.secondary(), false);
+        int trackX = x + 46;
+        int trackWidth = Math.max(8, width - 56);
+        int filled = Math.round(trackWidth * (value / 255.0f));
+        rounded(g, trackX, y + 5, trackX + trackWidth, y + 11, theme.search());
+        if (filled > 0) {
+            int shade = switch (channel) {
+                case 0 -> 0xFFE45E5E;
+                case 1 -> 0xFF55C878;
+                default -> 0xFF5B9BEE;
+            };
+            rounded(g, trackX, y + 5, trackX + filled, y + 11, shade);
         }
-        return ACCENT_COLORS[0];
+        int knobX = trackX + filled;
+        rounded(g, knobX - 3, y + 2, knobX + 3, y + 14, theme.accentBright());
+        g.drawString(font, value == 255 ? "MAX" : value == 0 ? "MIN" : "",
+                x + width - 28, y + 3, theme.muted(), false);
     }
 
-    private static String accentName(int color) {
-        for (int i = 0; i < ACCENT_COLORS.length; i++) {
-            if (ACCENT_COLORS[i] == (color | 0xFF000000)) return ACCENT_NAMES[i];
+    private int colorSliderX(int index, int contentX, int contentW) {
+        int gap = 12;
+        int firstWidth = (contentW - gap) / 2;
+        return index < 3 ? contentX : contentX + firstWidth + gap;
+    }
+
+    private int colorSliderWidth(int contentW) {
+        return (contentW - 12) / 2;
+    }
+
+    private int colorSliderY(int index) {
+        return panelY + 383 + (index % 3) * 17;
+    }
+
+    private void updateColorSlider(int index, double mouseX, int contentX, int contentW) {
+        int sliderX = colorSliderX(index, contentX, contentW);
+        int sliderWidth = colorSliderWidth(contentW);
+        int trackX = sliderX + 46;
+        int trackWidth = Math.max(8, sliderWidth - 56);
+        int value = (int) Math.round(Math.max(0.0, Math.min(1.0,
+                (mouseX - trackX) / trackWidth)) * 255.0);
+        int channel = index % 3;
+        int shift = 16 - channel * 8;
+        if (index < 3) {
+            int current = ModuleRegistry.uiPrimaryColor;
+            ModuleRegistry.uiPrimaryColor = (current & ~(0xFF << shift)) | (value << shift) | 0xFF000000;
+            ModuleRegistry.hudAccentColor = ModuleRegistry.uiPrimaryColor;
+        } else {
+            int current = ModuleRegistry.uiSecondaryColor;
+            ModuleRegistry.uiSecondaryColor = (current & ~(0xFF << shift)) | (value << shift) | 0xFF000000;
         }
-        return "CUSTOM";
     }
 
     private void renderPerformance(GuiGraphics g, int contentX, float rgbPhase, float rgbPulse) {
@@ -468,22 +510,16 @@ public final class ApexClientScreen extends Screen {
                     return true;
                 }
             }
-            int colorY = panelY + 385;
-            int colorGap = 8;
-            int[] colorWidths = splitWidths(contentW, 2, colorGap);
-            if (inside(mouseX, mouseY, contentX, colorY, colorWidths[0], 28)) {
-                ModuleRegistry.uiPrimaryColor = nextAccentColor(ModuleRegistry.uiPrimaryColor);
-                ModuleRegistry.hudAccentColor = ModuleRegistry.uiPrimaryColor;
-                triggerClick(settingKey(contentX, colorY));
-                ClientConfig.save();
-                return true;
-            }
-            int secondaryX = contentX + colorWidths[0] + colorGap;
-            if (inside(mouseX, mouseY, secondaryX, colorY, colorWidths[1], 28)) {
-                ModuleRegistry.uiSecondaryColor = nextAccentColor(ModuleRegistry.uiSecondaryColor);
-                triggerClick(settingKey(secondaryX, colorY));
-                ClientConfig.save();
-                return true;
+            for (int slider = 0; slider < 6; slider++) {
+                int sliderX = colorSliderX(slider, contentX, contentW);
+                int sliderY = colorSliderY(slider);
+                int sliderW = colorSliderWidth(contentW);
+                if (inside(mouseX, mouseY, sliderX, sliderY, sliderW, 16)) {
+                    draggingColorSlider = slider;
+                    updateColorSlider(slider, mouseX, contentX, contentW);
+                    triggerClick("color:" + slider);
+                    return true;
+                }
             }
             return true;
         }
@@ -582,6 +618,13 @@ public final class ApexClientScreen extends Screen {
 
     @Override
     public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        if (draggingColorSlider >= 0 && selected == ModuleCategory.THEMES) {
+            pointerX += dragX / uiScale;
+            pointerY += dragY / uiScale;
+            updateColorSlider(draggingColorSlider, pointerX, panelX + 164,
+                    panelX + panelW - 18 - (panelX + 164));
+            return true;
+        }
         if (draggingHudPreview && selected == ModuleCategory.CUSTOMIZE) {
             hudDragPointerX += dragX / uiScale;
             hudDragPointerY += dragY / uiScale;
@@ -606,6 +649,11 @@ public final class ApexClientScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
+        if (draggingColorSlider >= 0) {
+            draggingColorSlider = -1;
+            ClientConfig.save();
+            return true;
+        }
         if (draggingHudPreview) {
             draggingHudPreview = false;
             ClientConfig.save();
