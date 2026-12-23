@@ -367,10 +367,11 @@ public final class ApexClientScreen extends Screen {
 
         int controlsY = panelY + 218;
         int buttonGap = 8;
-        int[] primaryWidths = splitWidths(contentW, 3, buttonGap);
+        int[] primaryWidths = splitWidths(contentW, 4, buttonGap);
         int styleX = contentX;
         int animationsX = styleX + primaryWidths[0] + buttonGap;
         int fullbrightX = animationsX + primaryWidths[1] + buttonGap;
+        int modulesX = fullbrightX + primaryWidths[2] + buttonGap;
         drawSettingButton(g, styleX, controlsY, primaryWidths[0], 30,
                 "Style: " + HUD_STYLE_NAMES[Math.max(0, Math.min(3, ModuleRegistry.hudStyle))],
                 rgbPhase + 0.04f, rgbPulse);
@@ -380,6 +381,9 @@ public final class ApexClientScreen extends Screen {
         drawSettingButton(g, fullbrightX, controlsY, primaryWidths[2], 30,
                 "Fullbright: " + String.format(Locale.ROOT, "%.1f×", ModuleRegistry.fullbrightGamma),
                 rgbPhase + 0.32f, rgbPulse);
+        drawSettingButton(g, modulesX, controlsY, primaryWidths[3], 30,
+                "Modules: " + (ModuleRegistry.hudModuleListVisible ? "ON" : "OFF"),
+                rgbPhase + 0.46f, rgbPulse);
 
         g.drawString(font, "UI THEME", contentX, controlsY + 45, theme.text(), false);
         int themeY = controlsY + 61;
@@ -753,10 +757,11 @@ public final class ApexClientScreen extends Screen {
 
             int controlsY = panelY + 218;
             int buttonGap = 8;
-            int[] primaryWidths = splitWidths(contentW, 3, buttonGap);
+            int[] primaryWidths = splitWidths(contentW, 4, buttonGap);
             int styleX = contentX;
             int animationsX = styleX + primaryWidths[0] + buttonGap;
             int fullbrightX = animationsX + primaryWidths[1] + buttonGap;
+            int modulesX = fullbrightX + primaryWidths[2] + buttonGap;
 
             if (inside(mouseX, mouseY, styleX, controlsY, primaryWidths[0], 30)) {
                 triggerClick(settingKey(styleX, controlsY));
@@ -776,6 +781,12 @@ public final class ApexClientScreen extends Screen {
                 int current = 0;
                 for (int i = 0; i < levels.length; i++) if (Math.abs(levels[i] - ModuleRegistry.fullbrightGamma) < 0.01) current = i;
                 ModuleRegistry.fullbrightGamma = levels[(current + 1) % levels.length];
+                ClientConfig.save();
+                return true;
+            }
+            if (inside(mouseX, mouseY, modulesX, controlsY, primaryWidths[3], 30)) {
+                triggerClick(settingKey(modulesX, controlsY));
+                ModuleRegistry.hudModuleListVisible = !ModuleRegistry.hudModuleListVisible;
                 ClientConfig.save();
                 return true;
             }
