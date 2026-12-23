@@ -25,6 +25,8 @@ import java.util.Locale;
 import java.util.Map;
 
 public final class ApexClientScreen extends Screen {
+    private static final List<ModuleCategory> VISIBLE_CATEGORIES = List.of(
+            ModuleCategory.VISUALS, ModuleCategory.CUSTOMIZE, ModuleCategory.PERFORMANCE);
     private static final int BLOCK_COLUMNS = 3;
     private static final int BLOCK_ITEM_HEIGHT = 31;
     private static final int BLOCK_ROW_STEP = 38;
@@ -32,6 +34,7 @@ public final class ApexClientScreen extends Screen {
 
     private ModuleCategory selected = ModuleCategory.VISUALS;
     private final List<Row> rows = new ArrayList<>();
+    private final List<CategoryRow> categoryRows = new ArrayList<>();
     private final List<BlockRow> blockRows = new ArrayList<>();
     private final Map<String, Float> hoverAmounts = new HashMap<>();
     private final Map<String, Float> clickAmounts = new HashMap<>();
@@ -54,6 +57,7 @@ public final class ApexClientScreen extends Screen {
     private int hudPreviewBoxX, hudPreviewBoxY, hudPreviewBoxW, hudPreviewBoxH;
 
     private record Row(Module module, int x, int y, int w, int h) {}
+    private record CategoryRow(ModuleCategory category, int x, int y, int w, int h) {}
     private record BlockRow(String id, int x, int y, int w, int h) {}
 
     public ApexClientScreen() { super(Component.literal("Apex Client")); }
@@ -109,6 +113,7 @@ public final class ApexClientScreen extends Screen {
         theme = ApexTheme.get(ModuleRegistry.uiTheme);
         // Do not call renderBackground or super.render: both can request Minecraft's global blur.
         rows.clear();
+        categoryRows.clear();
         blockRows.clear();
         g.pose().pushMatrix();
         g.pose().translate(uiOffsetX, uiOffsetY);
@@ -125,13 +130,13 @@ public final class ApexClientScreen extends Screen {
         g.blit(RenderPipelines.GUI_TEXTURED, APEX_LOGO,
                 panelX + 17, panelY + 9, 0.0f, 0.0f, 34, 36, 64, 64);
         g.drawString(font, "APEX", panelX + 63, panelY + 10, theme.text(), false);
-        g.drawString(font, "CLIENT  /  0.9.1 ALPHA", panelX + 63, panelY + 28, theme.accent(), false);
+        g.drawString(font, "CLIENT  /  0.9.3 ALPHA", panelX + 63, panelY + 28, theme.accent(), false);
         g.drawString(font, "RIGHT SHIFT  ·  CLOSE", panelX + panelW - 160, panelY + 20, theme.muted(), false);
 
         int sideX = panelX + 16;
         int sideY = panelY + 70;
         int categoryIndex = 0;
-        for (ModuleCategory category : List.of(ModuleCategory.VISUALS, ModuleCategory.CUSTOMIZE, ModuleCategory.PERFORMANCE)) {
+        for (ModuleCategory category : VISIBLE_CATEGORIES) {
             boolean activeCategory = category == selected;
             float hover = animateHover("category:" + category.name(),
                     inside(mouseX, mouseY, sideX, sideY, 132, 30));
@@ -143,41 +148,44 @@ public final class ApexClientScreen extends Screen {
                     rgbPhase + categoryIndex * 0.115f, (activeCategory ? 0.95f : 0.38f + hover * 0.28f) * rgbPulse);
             g.drawString(font, category.title, sideX + 12, drawY + 10,
                     activeCategory ? theme.accentBright() : theme.secondary(), false);
+            categoryRows.add(new CategoryRow(category, sideX, drawY, 132, 30));
             sideY += 38;
             categoryIndex++;
         }
 
         int contentX = panelX + 164;
         int contentY = panelY + 72;
-        int colW = (panelW - 190) / 2;
+        int contentW = panelX + panelW - 18 - contentX;
+        int[] moduleWidths = splitWidths(contentW, 2, 10);
         int index = 0;
         for (Module module : ModuleRegistry.in(selected)) {
             int col = index % 2;
             int row = index / 2;
-            int x = contentX + col * (colW + 10);
+            int cardW = moduleWidths[col];
+            int x = contentX + (col == 0 ? 0 : moduleWidths[0] + 10);
             int y = contentY + row * 62;
-            float hover = animateHover("module:" + module.name(), inside(mouseX, mouseY, x, y, colW, 52));
+            float hover = animateHover("module:" + module.name(), inside(mouseX, mouseY, x, y, cardW, 52));
             int yOffset = (int) Math.round(-hover * 2.0f - animateClick("module:" + module.name()) * 3.0f);
             int drawY = y + yOffset;
             int cardColor = module.enabled() ? theme.cardEnabled() : (hover > 0.05f ? theme.cardHover() : theme.cardIdle());
-            rounded(g, x, drawY, x + colW, drawY + 52, cardColor);
-            rgbGlowFrame(g, x, drawY, x + colW, drawY + 52,
+            rounded(g, x, drawY, x + cardW, drawY + 52, cardColor);
+            rgbGlowFrame(g, x, drawY, x + cardW, drawY + 52,
                     rgbPhase + (index * 0.071f), (module.enabled() ? 0.92f : 0.34f + hover * 0.3f) * rgbPulse);
             g.drawString(font, module.name(), x + 12, drawY + 9, theme.text(), false);
             String desc = module.description();
             // Reserve space for the toggle at the right so descriptions never run beneath it.
-            int descriptionWidth = Math.max(36, colW - 84);
+            int descriptionWidth = Math.max(36, cardW - 84);
             if (font.width(desc) > descriptionWidth) {
                 desc = font.plainSubstrByWidth(desc, descriptionWidth - 8) + "…";
             }
             g.drawString(font, desc, x + 12, drawY + 27, theme.secondary(), false);
-            rounded(g, x + colW - 42, drawY + 17, x + colW - 14, drawY + 34,
+            rounded(g, x + cardW - 42, drawY + 17, x + cardW - 14, drawY + 34,
                     module.enabled() ? theme.toggleOn() : theme.toggleOff());
-            rgbGlowFrame(g, x + colW - 42, drawY + 17, x + colW - 14, drawY + 34,
+            rgbGlowFrame(g, x + cardW - 42, drawY + 17, x + cardW - 14, drawY + 34,
                     rgbPhase + (index * 0.071f) + 0.2f, module.enabled() ? 0.95f : 0.28f);
-            g.fill(x + colW - (module.enabled() ? 24 : 40), drawY + 19,
-                    x + colW - (module.enabled() ? 16 : 32), drawY + 32, theme.toggleKnob());
-            rows.add(new Row(module, x, drawY, colW, 52));
+            g.fill(x + cardW - (module.enabled() ? 24 : 40), drawY + 19,
+                    x + cardW - (module.enabled() ? 16 : 32), drawY + 32, theme.toggleKnob());
+            rows.add(new Row(module, x, drawY, cardW, 52));
             index++;
         }
 
@@ -359,23 +367,28 @@ public final class ApexClientScreen extends Screen {
 
         int controlsY = panelY + 218;
         int buttonGap = 8;
-        int buttonW = (contentW - buttonGap * 2) / 3;
-        drawSettingButton(g, contentX, controlsY, buttonW, 30,
+        int[] primaryWidths = splitWidths(contentW, 3, buttonGap);
+        int styleX = contentX;
+        int animationsX = styleX + primaryWidths[0] + buttonGap;
+        int fullbrightX = animationsX + primaryWidths[1] + buttonGap;
+        drawSettingButton(g, styleX, controlsY, primaryWidths[0], 30,
                 "Style: " + HUD_STYLE_NAMES[Math.max(0, Math.min(3, ModuleRegistry.hudStyle))],
                 rgbPhase + 0.04f, rgbPulse);
-        drawSettingButton(g, contentX + buttonW + buttonGap, controlsY, buttonW, 30,
+        drawSettingButton(g, animationsX, controlsY, primaryWidths[1], 30,
                 "Animations: " + (ModuleRegistry.hudAnimations ? "ON" : "OFF"),
                 rgbPhase + 0.18f, rgbPulse);
-        drawSettingButton(g, contentX + (buttonW + buttonGap) * 2, controlsY, buttonW, 30,
+        drawSettingButton(g, fullbrightX, controlsY, primaryWidths[2], 30,
                 "Fullbright: " + String.format(Locale.ROOT, "%.1f×", ModuleRegistry.fullbrightGamma),
                 rgbPhase + 0.32f, rgbPulse);
 
         g.drawString(font, "UI THEME", contentX, controlsY + 45, theme.text(), false);
         int themeY = controlsY + 61;
         int themeGap = 8;
-        int themeCardW = (contentW - themeGap * 2) / 3;
+        int[] themeCardWidths = splitWidths(contentW, ApexTheme.count(), themeGap);
         for (int i = 0; i < ApexTheme.count(); i++) {
-            int cardX = contentX + i * (themeCardW + themeGap);
+            int themeCardW = themeCardWidths[i];
+            int cardX = contentX;
+            for (int previous = 0; previous < i; previous++) cardX += themeCardWidths[previous] + themeGap;
             boolean selectedTheme = ModuleRegistry.uiTheme == i;
             rounded(g, cardX, themeY + 2, cardX + themeCardW, themeY + 54, theme.shadow());
             rounded(g, cardX, themeY, cardX + themeCardW, themeY + 52,
@@ -399,17 +412,22 @@ public final class ApexClientScreen extends Screen {
 
         int positionY = panelY + 350;
         int quickGap = 6;
-        int quickW = (contentW - quickGap * 3) / 4;
-        drawSettingButton(g, contentX, positionY, quickW, 26, "HUD: " + (ModuleRegistry.hudVisible ? "ON" : "OFF"), rgbPhase + 0.42f, rgbPulse);
-        drawSettingButton(g, contentX + quickW + quickGap, positionY, quickW, 26, "X: " + ModuleRegistry.hudX, rgbPhase + 0.52f, rgbPulse);
-        drawSettingButton(g, contentX + (quickW + quickGap) * 2, positionY, quickW, 26, "Y: " + ModuleRegistry.hudY, rgbPhase + 0.62f, rgbPulse);
-        drawSettingButton(g, contentX + (quickW + quickGap) * 3, positionY, quickW, 26,
+        int[] quickWidths = splitWidths(contentW, 4, quickGap);
+        int quickX0 = contentX;
+        int quickX1 = quickX0 + quickWidths[0] + quickGap;
+        int quickX2 = quickX1 + quickWidths[1] + quickGap;
+        int quickX3 = quickX2 + quickWidths[2] + quickGap;
+        drawSettingButton(g, quickX0, positionY, quickWidths[0], 26, "HUD: " + (ModuleRegistry.hudVisible ? "ON" : "OFF"), rgbPhase + 0.42f, rgbPulse);
+        drawSettingButton(g, quickX1, positionY, quickWidths[1], 26, "X: " + ModuleRegistry.hudX, rgbPhase + 0.52f, rgbPulse);
+        drawSettingButton(g, quickX2, positionY, quickWidths[2], 26, "Y: " + ModuleRegistry.hudY, rgbPhase + 0.62f, rgbPulse);
+        drawSettingButton(g, quickX3, positionY, quickWidths[3], 26,
                 "Scale: " + String.format(Locale.ROOT, "%.2f×", ModuleRegistry.hudScale), rgbPhase + 0.72f, rgbPulse);
         int shareY = panelY + 387;
         int shareGap = 8;
-        int shareW = (contentW - shareGap) / 2;
-        drawSettingButton(g, contentX, shareY, shareW, 26, "COPY HUD SHARE", rgbPhase + 0.20f, rgbPulse);
-        drawSettingButton(g, contentX + shareW + shareGap, shareY, shareW, 26, "IMPORT HUD SHARE", rgbPhase + 0.36f, rgbPulse);
+        int[] shareWidths = splitWidths(contentW, 2, shareGap);
+        int shareW = shareWidths[0];
+        drawSettingButton(g, contentX, shareY, shareWidths[0], 26, "COPY HUD SHARE", rgbPhase + 0.20f, rgbPulse);
+        drawSettingButton(g, contentX + shareW + shareGap, shareY, shareWidths[1], 26, "IMPORT HUD SHARE", rgbPhase + 0.36f, rgbPulse);
         String status = font.width(hudShareStatus) > contentW ? font.plainSubstrByWidth(hudShareStatus, contentW - 8) + "…" : hudShareStatus;
         g.drawString(font, status, contentX, panelY + 421, theme.muted(), false);
     }
@@ -468,14 +486,20 @@ public final class ApexClientScreen extends Screen {
         String key = settingKey(x, y);
         float hover = animateHover(key, inside(pointerX, pointerY, x, y, w, h));
         float click = animateClick(key);
-        int drawY = y + (int) Math.round(-hover * 2.0f - click * 3.0f);
+        int drawY = y;
         rounded(g, x, drawY + 2, x + w, drawY + h + 2, theme.shadow());
         rounded(g, x, drawY, x + w, drawY + h,
                 hover > 0.05f ? theme.navHover() : theme.navIdle());
         rgbGlowFrame(g, x, drawY, x + w, drawY + h,
-                rgbPhase, (0.48f + hover * 0.24f) * rgbPulse);
-        String clipped = font.width(label) > w - 12 ? font.plainSubstrByWidth(label, w - 16) + "…" : label;
-        g.drawString(font, clipped, x + 7, drawY + Math.max(5, (h - 9) / 2), theme.text(), false);
+                rgbPhase, (0.48f + hover * 0.24f + Math.max(0.0f, click) * 0.08f) * rgbPulse);
+        int labelWidth = Math.max(1, w - 18);
+        String clipped = label;
+        if (font.width(clipped) > labelWidth) {
+            String ellipsis = "…";
+            int textBudget = Math.max(1, labelWidth - font.width(ellipsis));
+            clipped = font.plainSubstrByWidth(label, textBudget) + ellipsis;
+        }
+        g.drawString(font, clipped, x + 9, drawY + Math.max(5, (h - 9) / 2), theme.text(), false);
     }
 
     private void drawPagerButton(GuiGraphics g, int x, int y, int w, String label,
@@ -483,12 +507,12 @@ public final class ApexClientScreen extends Screen {
         String key = "pager:" + x + ":" + y;
         float hover = animateHover(key, enabled && inside(pointerX, pointerY, x, y, w, 20));
         float click = animateClick(key);
-        int drawY = y + (int) Math.round(-hover * 1.5f - click * 2.5f);
+        int drawY = y;
         rounded(g, x, drawY + 2, x + w, drawY + 22, theme.shadow());
         rounded(g, x, drawY, x + w, drawY + 20,
                 enabled ? (hover > 0.05f ? theme.navHover() : theme.navSelected()) : theme.navIdle());
         rgbGlowFrame(g, x, drawY, x + w, drawY + 20, rgbPhase,
-                enabled ? (0.58f + hover * 0.22f) * rgbPulse : 0.16f);
+                enabled ? (0.58f + hover * 0.22f + Math.max(0.0f, click) * 0.08f) * rgbPulse : 0.16f);
         int textColor = enabled ? theme.text() : theme.muted();
         g.drawString(font, label, x + (w - font.width(label)) / 2, drawY + 6, textColor, false);
     }
@@ -547,15 +571,13 @@ public final class ApexClientScreen extends Screen {
             return super.mouseClicked(event, doubleClick);
         }
 
-        int sx = panelX + 16, sy = panelY + 70;
-        for (ModuleCategory category : ModuleCategory.values()) {
-            if (inside(mouseX, mouseY, sx, sy - 4, 132, 38)) {
-                selected = category;
+        for (CategoryRow row : categoryRows) {
+            if (inside(mouseX, mouseY, row.x, row.y, row.w, row.h)) {
+                selected = row.category;
                 blockSearchFocused = false;
-                triggerClick("category:" + category.name());
+                triggerClick("category:" + row.category.name());
                 return true;
             }
-            sy += 38;
         }
         if (selected == ModuleCategory.BLOCKS) {
             int searchX = panelX + 164;
@@ -596,21 +618,21 @@ public final class ApexClientScreen extends Screen {
             int outlineX = colorX + widths[0] + gap;
             int rangeX = outlineX + widths[1] + gap;
             int linesX = rangeX + widths[2] + gap;
-            if (inside(mouseX, mouseY, colorX, settingsY - 5, widths[0], 32)) {
+            if (inside(mouseX, mouseY, colorX, settingsY, widths[0], 24)) {
                 triggerClick(settingKey(colorX, settingsY));
                 ModuleRegistry.blockEspColorMode = (ModuleRegistry.blockEspColorMode + 1)
                         % ModuleRegistry.BLOCK_ESP_COLOR_NAMES.length;
                 ClientConfig.save();
                 return true;
             }
-            if (inside(mouseX, mouseY, outlineX, settingsY - 5, widths[1], 32)) {
+            if (inside(mouseX, mouseY, outlineX, settingsY, widths[1], 24)) {
                 triggerClick(settingKey(outlineX, settingsY));
                 ModuleRegistry.outlineWidth = ModuleRegistry.outlineWidth >= 4.0f
                         ? 1.0f : ModuleRegistry.outlineWidth + 0.5f;
                 ClientConfig.save();
                 return true;
             }
-            if (inside(mouseX, mouseY, rangeX, settingsY - 5, widths[2], 32)) {
+            if (inside(mouseX, mouseY, rangeX, settingsY, widths[2], 24)) {
                 triggerClick(settingKey(rangeX, settingsY));
                 int[] ranges = {16, 32, 48, 64, 80, 96, 112, 128};
                 int current = 0;
@@ -621,7 +643,7 @@ public final class ApexClientScreen extends Screen {
                 ClientConfig.save();
                 return true;
             }
-            if (inside(mouseX, mouseY, linesX, settingsY - 5, widths[3], 32)) {
+            if (inside(mouseX, mouseY, linesX, settingsY, widths[3], 24)) {
                 triggerClick(settingKey(linesX, settingsY));
                 ModuleRegistry.blockEspTracers = !ModuleRegistry.blockEspTracers;
                 ClientConfig.save();
@@ -636,12 +658,12 @@ public final class ApexClientScreen extends Screen {
                 }
             }
 
-            if (inside(mouseX, mouseY, contentX, footerY - 4, 64, 28)) {
+            if (inside(mouseX, mouseY, contentX, footerY, 64, 20)) {
                 triggerClick("pager:" + contentX + ":" + footerY);
                 blockPage = Math.max(0, blockPage - 1);
                 return true;
             }
-            if (inside(mouseX, mouseY, contentX + contentW - 64, footerY - 4, 64, 28)) {
+            if (inside(mouseX, mouseY, contentX + contentW - 64, footerY, 64, 20)) {
                 triggerClick("pager:" + (contentX + contentW - 64) + ":" + footerY);
                 int pageCount = Math.max(1, (filteredBlockIds().size() + blockPageSize() - 1) / blockPageSize());
                 blockPage = Math.min(pageCount - 1, blockPage + 1);
@@ -700,16 +722,16 @@ public final class ApexClientScreen extends Screen {
             int[] caps = {64, 96, 128, 192, 256, 384, 512};
             int[] tracers = {8, 16, 24, 32, 48, 64, 96, 128};
             int[] ranges = {16, 24, 32, 48, 64, 96, 128};
-            if (inside(mouseX, mouseY, contentX, y - 5, contentW, 34)) {
+            if (inside(mouseX, mouseY, contentX, y, contentW, 26)) {
                 triggerClick(settingKey(contentX, y));
                 ModuleRegistry.blockScanSectionsPerTick = nextValue(scans, ModuleRegistry.blockScanSectionsPerTick);
-            } else if (inside(mouseX, mouseY, contentX, y + 31, contentW, 34)) {
+            } else if (inside(mouseX, mouseY, contentX, y + 36, contentW, 26)) {
                 triggerClick(settingKey(contentX, y + 36));
                 ModuleRegistry.blockTargetCap = nextValue(caps, ModuleRegistry.blockTargetCap);
-            } else if (inside(mouseX, mouseY, contentX, y + 67, contentW, 34)) {
+            } else if (inside(mouseX, mouseY, contentX, y + 72, contentW, 26)) {
                 triggerClick(settingKey(contentX, y + 72));
                 ModuleRegistry.blockTracerCap = nextValue(tracers, ModuleRegistry.blockTracerCap);
-            } else if (inside(mouseX, mouseY, contentX, y + 103, contentW, 34)) {
+            } else if (inside(mouseX, mouseY, contentX, y + 108, contentW, 26)) {
                 triggerClick(settingKey(contentX, y + 108));
                 ModuleRegistry.renderDistance = nextValue(ranges, ModuleRegistry.renderDistance);
             } else return super.mouseClicked(event, doubleClick);
@@ -731,22 +753,25 @@ public final class ApexClientScreen extends Screen {
 
             int controlsY = panelY + 218;
             int buttonGap = 8;
-            int buttonW = (contentW - buttonGap * 2) / 3;
+            int[] primaryWidths = splitWidths(contentW, 3, buttonGap);
+            int styleX = contentX;
+            int animationsX = styleX + primaryWidths[0] + buttonGap;
+            int fullbrightX = animationsX + primaryWidths[1] + buttonGap;
 
-            if (inside(mouseX, mouseY, contentX, controlsY - 5, buttonW, 38)) {
-                triggerClick(settingKey(contentX, controlsY));
+            if (inside(mouseX, mouseY, styleX, controlsY, primaryWidths[0], 30)) {
+                triggerClick(settingKey(styleX, controlsY));
                 ModuleRegistry.hudStyle = (ModuleRegistry.hudStyle + 1) % HUD_STYLE_NAMES.length;
                 ClientConfig.save();
                 return true;
             }
-            if (inside(mouseX, mouseY, contentX + buttonW + buttonGap, controlsY - 5, buttonW, 38)) {
-                triggerClick(settingKey(contentX + buttonW + buttonGap, controlsY));
+            if (inside(mouseX, mouseY, animationsX, controlsY, primaryWidths[1], 30)) {
+                triggerClick(settingKey(animationsX, controlsY));
                 ModuleRegistry.hudAnimations = !ModuleRegistry.hudAnimations;
                 ClientConfig.save();
                 return true;
             }
-            if (inside(mouseX, mouseY, contentX + (buttonW + buttonGap) * 2, controlsY - 5, buttonW, 38)) {
-                triggerClick(settingKey(contentX + (buttonW + buttonGap) * 2, controlsY));
+            if (inside(mouseX, mouseY, fullbrightX, controlsY, primaryWidths[2], 30)) {
+                triggerClick(settingKey(fullbrightX, controlsY));
                 double[] levels = {8.0, 10.0, 12.5, 15.0};
                 int current = 0;
                 for (int i = 0; i < levels.length; i++) if (Math.abs(levels[i] - ModuleRegistry.fullbrightGamma) < 0.01) current = i;
@@ -757,10 +782,12 @@ public final class ApexClientScreen extends Screen {
 
             int themeY = controlsY + 61;
             int themeGap = 8;
-            int themeCardW = (contentW - themeGap * 2) / 3;
+            int[] themeCardWidths = splitWidths(contentW, ApexTheme.count(), themeGap);
             for (int i = 0; i < ApexTheme.count(); i++) {
-                int cardX = contentX + i * (themeCardW + themeGap);
-                if (inside(mouseX, mouseY, cardX, themeY - 3, themeCardW, 58)) {
+                int cardX = contentX;
+                for (int previous = 0; previous < i; previous++) cardX += themeCardWidths[previous] + themeGap;
+                int themeCardW = themeCardWidths[i];
+                if (inside(mouseX, mouseY, cardX, themeY, themeCardW, 52)) {
                     triggerClick("theme:" + i);
                     ModuleRegistry.uiTheme = i;
                     ModuleRegistry.hudAccentColor = ApexTheme.get(i).accent();
@@ -770,25 +797,31 @@ public final class ApexClientScreen extends Screen {
             }
 
             int positionY = panelY + 350, quickGap = 6;
-            int quickW = (contentW - quickGap * 3) / 4;
-            if (inside(mouseX, mouseY, contentX, positionY - 4, quickW, 34)) {
-                triggerClick(settingKey(contentX, positionY));
+            int[] quickWidths = splitWidths(contentW, 4, quickGap);
+            int quickX0 = contentX;
+            int quickX1 = quickX0 + quickWidths[0] + quickGap;
+            int quickX2 = quickX1 + quickWidths[1] + quickGap;
+            int quickX3 = quickX2 + quickWidths[2] + quickGap;
+            if (inside(mouseX, mouseY, quickX0, positionY, quickWidths[0], 26)) {
+                triggerClick(settingKey(quickX0, positionY));
                 ModuleRegistry.hudVisible = !ModuleRegistry.hudVisible;
-            } else if (inside(mouseX, mouseY, contentX + quickW + quickGap, positionY - 4, quickW, 34)) {
-                triggerClick(settingKey(contentX + quickW + quickGap, positionY));
+            } else if (inside(mouseX, mouseY, quickX1, positionY, quickWidths[1], 26)) {
+                triggerClick(settingKey(quickX1, positionY));
                 ModuleRegistry.hudX = nextValue(new int[]{8, 12, 20, 28, 40, 56, 72}, ModuleRegistry.hudX);
-            } else if (inside(mouseX, mouseY, contentX + (quickW + quickGap) * 2, positionY - 4, quickW, 34)) {
-                triggerClick(settingKey(contentX + (quickW + quickGap) * 2, positionY));
+            } else if (inside(mouseX, mouseY, quickX2, positionY, quickWidths[2], 26)) {
+                triggerClick(settingKey(quickX2, positionY));
                 ModuleRegistry.hudY = nextValue(new int[]{8, 12, 20, 28, 40, 56, 72}, ModuleRegistry.hudY);
-            } else if (inside(mouseX, mouseY, contentX + (quickW + quickGap) * 3, positionY - 4, quickW, 34)) {
-                triggerClick(settingKey(contentX + (quickW + quickGap) * 3, positionY));
+            } else if (inside(mouseX, mouseY, quickX3, positionY, quickWidths[3], 26)) {
+                triggerClick(settingKey(quickX3, positionY));
                 ModuleRegistry.hudScale = nextFloatValue(new float[]{0.60f, 0.75f, 0.85f, 1.0f, 1.10f, 1.20f, 1.35f, 1.50f}, ModuleRegistry.hudScale);
             } else {
-                int shareY = panelY + 387, shareGap = 8, shareW = (contentW - 8) / 2;
-                if (inside(mouseX, mouseY, contentX, shareY - 4, shareW, 34)) {
+                int shareY = panelY + 387, shareGap = 8;
+                int[] shareWidths = splitWidths(contentW, 2, shareGap);
+                int shareW = shareWidths[0];
+                if (inside(mouseX, mouseY, contentX, shareY, shareWidths[0], 26)) {
                     triggerClick(settingKey(contentX, shareY));
                     hudShareStatus = HudShareManager.copyAndSaveShare();
-                } else if (inside(mouseX, mouseY, contentX + shareW + shareGap, shareY - 4, shareW, 34)) {
+                } else if (inside(mouseX, mouseY, contentX + shareW + shareGap, shareY, shareWidths[1], 26)) {
                     triggerClick(settingKey(contentX + shareW + shareGap, shareY));
                     hudShareStatus = HudShareManager.importFromClipboardOrNewestFile();
                 } else return super.mouseClicked(event, doubleClick);
@@ -940,27 +973,61 @@ public final class ApexClientScreen extends Screen {
         if (x2 <= x1 || y2 <= y1 || strength <= 0.0f) return;
         float level = Math.max(0.0f, Math.min(1.0f, strength));
         float pulse = 0.92f + 0.08f * (float) Math.sin(phase * Math.PI * 2.0);
-        drawThemeBorder(g, x1 - 4, y1 - 4, x2 + 4, y2 + 4, 4,
-                withAlpha(theme.accentSoft(), Math.round(24 * level * pulse)));
-        drawThemeBorder(g, x1 - 2, y1 - 2, x2 + 2, y2 + 2, 2,
-                withAlpha(theme.accentBright(), Math.round(60 * level * pulse)));
         drawThemeBorder(g, x1, y1, x2, y2, 1,
-                withAlpha(theme.accent(), Math.round(220 * level * pulse)));
+                withAlpha(theme.accent(), Math.round(72 + 150 * level * pulse)));
+        if (x2 - x1 > 20 && y2 - y1 > 14 && level > 0.35f) {
+            drawThemeBorder(g, x1 + 2, y1 + 2, x2 - 2, y2 - 2, 1,
+                    withAlpha(theme.accentBright(), Math.round(12 + 36 * level * pulse)));
+        }
     }
 
     private static void drawThemeBorder(GuiGraphics g, int x1, int y1, int x2, int y2,
                                         int thickness, int color) {
-        if ((color >>> 24) == 0 || x2 <= x1 || y2 <= y1) return;
-        int inset = Math.min(14, Math.min((x2 - x1) / 2, (y2 - y1) / 2));
-        inset = Math.max(thickness, inset);
-        g.fill(x1 + inset, y1, x2 - inset, y1 + thickness, color);
-        g.fill(x2 - thickness, y1 + inset, x2, y2 - inset, color);
-        g.fill(x1 + inset, y2 - thickness, x2 - inset, y2, color);
-        g.fill(x1, y1 + inset, x1 + thickness, y2 - inset, color);
-        g.fill(x1, y1, x1 + thickness, y1 + thickness, color);
-        g.fill(x2 - thickness, y1, x2, y1 + thickness, color);
-        g.fill(x2 - thickness, y2 - thickness, x2, y2, color);
-        g.fill(x1, y2 - thickness, x1 + thickness, y2, color);
+        if ((color >>> 24) == 0 || x2 <= x1 || y2 <= y1 || thickness <= 0) return;
+        int width = x2 - x1;
+        int height = y2 - y1;
+        thickness = Math.min(thickness, Math.min(width, height) / 2);
+        if (thickness <= 0) return;
+
+        int radius = Math.min(14, Math.min(width, height) / 2);
+        int innerWidth = width - thickness * 2;
+        int innerHeight = height - thickness * 2;
+        int innerRadius = Math.max(0, radius - thickness);
+        for (int row = 0; row < height; row++) {
+            int outerInset = roundedInset(radius, row, height);
+            int innerRow = row - thickness;
+            if (innerWidth <= 0 || innerHeight <= 0 || innerRow < 0 || innerRow >= innerHeight) {
+                g.fill(x1 + outerInset, y1 + row, x2 - outerInset, y1 + row + 1, color);
+                continue;
+            }
+
+            int innerInset = thickness + roundedInset(innerRadius, innerRow, innerHeight);
+            int leftStart = outerInset;
+            int leftEnd = Math.min(width, Math.max(outerInset, innerInset));
+            int rightStart = Math.max(0, Math.min(width - outerInset, width - innerInset));
+            int rightEnd = width - outerInset;
+            if (leftEnd > leftStart) g.fill(x1 + leftStart, y1 + row, x1 + leftEnd, y1 + row + 1, color);
+            if (rightEnd > rightStart) g.fill(x1 + rightStart, y1 + row, x1 + rightEnd, y1 + row + 1, color);
+        }
+    }
+
+    private static int roundedInset(int radius, int row, int height) {
+        if (radius <= 0 || height <= 0) return 0;
+        int edge = Math.min(row, height - 1 - row);
+        if (edge >= radius) return 0;
+        double dy = radius - edge - 0.5;
+        double dx = Math.sqrt(Math.max(0.0, radius * radius - dy * dy));
+        return Math.max(0, radius - (int) Math.floor(dx));
+    }
+
+    private static int[] splitWidths(int totalWidth, int columns, int gap) {
+        int count = Math.max(1, columns);
+        int available = Math.max(count, totalWidth - gap * (count - 1));
+        int base = available / count;
+        int remainder = available % count;
+        int[] widths = new int[count];
+        for (int i = 0; i < count; i++) widths[i] = base + (i < remainder ? 1 : 0);
+        return widths;
     }
 
     private static int withAlpha(int color, int alpha) {
