@@ -371,8 +371,6 @@ public final class ApexClientScreen extends Screen {
         }
         int knobX = trackX + filled;
         rounded(g, knobX - 3, y + 2, knobX + 3, y + 14, theme.accentBright());
-        g.drawString(font, value == 255 ? "MAX" : value == 0 ? "MIN" : "",
-                x + width - 28, y + 3, theme.muted(), false);
     }
 
     private int colorSliderX(int index, int contentX, int contentW) {
@@ -467,6 +465,8 @@ public final class ApexClientScreen extends Screen {
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         double mouseX = toUiX(event.x());
         double mouseY = toUiY(event.y());
+        pointerX = mouseX;
+        pointerY = mouseY;
         if (event.button() != GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             return super.mouseClicked(event, doubleClick);
         }
