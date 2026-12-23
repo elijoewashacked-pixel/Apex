@@ -46,3 +46,11 @@ Apex uses one consistent interface layout with three selectable visual themes in
 - Apex Triumph: red and black surfaces with Minecraft Nether Star and redstone item decorations.
 
 The selected theme is saved in config/apex-client.json. The uploaded Apex logo is shown in the main interface header. Theme selection changes colors and decorative Minecraft item icons only; it does not alter module logic, keybinds, HUD share contents, or gameplay settings.
+
+
+## Layout and clipping fixes (0.9.1-alpha)
+- Scale the shared 760×470 interface canvas uniformly to fit shorter and narrower GUI resolutions.
+- Convert pointer, click, drag and scroll coordinates through the same canvas transform to keep hitboxes aligned.
+- Clamp the gameplay HUD to the visible screen and stop drawing rows before they cross the bottom edge.
+- Hide the gameplay HUD while the Apex configuration window is open.
+- Place the Performance Monitor in a free corner when it would overlap the active-module list.
