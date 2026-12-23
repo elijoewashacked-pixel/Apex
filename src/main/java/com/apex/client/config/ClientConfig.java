@@ -89,7 +89,7 @@ public final class ClientConfig {
             ModuleRegistry.uiPrimaryColor |= 0xFF000000;
             ModuleRegistry.uiSecondaryColor |= 0xFF000000;
             ModuleRegistry.hudAccentColor = ModuleRegistry.uiPrimaryColor;
-            ModuleRegistry.hudModuleMaxEntries = Math.max(1, Math.min(5, ModuleRegistry.hudModuleMaxEntries));
+            ModuleRegistry.hudModuleMaxEntries = Math.max(1, Math.min(10, ModuleRegistry.hudModuleMaxEntries));
             ModuleRegistry.hudX = Math.max(0, Math.min(4096, ModuleRegistry.hudX));
             ModuleRegistry.hudY = Math.max(0, Math.min(4096, ModuleRegistry.hudY));
             ModuleRegistry.hudScale = Math.max(0.60f, Math.min(1.50f, ModuleRegistry.hudScale));
