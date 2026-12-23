@@ -424,12 +424,14 @@ public final class ApexClientScreen extends Screen {
     }
 
     private static int nextValue(int[] values, int current) {
-        for (int i = 0; i < values.length; i++) if (values[i] == current) return values[(i + 1) % values.length];
+        // HUD dragging can produce coordinates between the quick-step values.
+        // Advance to the next larger stop instead of unexpectedly jumping to the first.
+        for (int value : values) if (value > current) return value;
         return values[0];
     }
 
     private static float nextFloatValue(float[] values, float current) {
-        for (int i = 0; i < values.length; i++) if (Math.abs(values[i] - current) < 0.001f) return values[(i + 1) % values.length];
+        for (float value : values) if (value > current + 0.001f) return value;
         return values[0];
     }
 
