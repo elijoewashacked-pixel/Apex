@@ -119,7 +119,7 @@ public final class ApexHud {
         int memoryPercent = (int) Math.round(used * 100.0 / max);
         String fpsText = PerformanceController.hasFrameSamples() ? String.format(Locale.ROOT, "%.0f", fps) : "--";
         String label = "APEX PERF  " + fpsText + " FPS  "
-                + String.format(Locale.ROOT, "%.1f ms  MEM %d%%", PerformanceController.averageFrameMillis(), memoryPercent);
+                + String.format(Locale.ROOT, "%.1f ms  HEAP %d%%", PerformanceController.averageFrameMillis(), memoryPercent);
         int width = client.font.width(label);
         int x = client.getWindow().getGuiScaledWidth() - width - 18;
         graphics.fill(x - 7, 7, x + width + 7, 25, 0xC90A101B);
