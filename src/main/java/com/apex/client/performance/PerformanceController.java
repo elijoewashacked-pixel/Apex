@@ -5,7 +5,11 @@ import com.apex.client.module.ModuleRegistry;
 
 import java.util.Arrays;
 
-/** Frame-time telemetry and bounded workload policy for Apex-owned overlays only. */
+/**
+ * Fixed-size telemetry and adaptive scheduling for Apex-owned HUD work only.
+ * This controller never changes Minecraft's world renderer, simulation,
+ * networking, input, or another mod's workload.
+ */
 public final class PerformanceController {
     private static final int FRAME_HISTORY_SIZE = 512;
     private static final int STUTTER_HISTORY_SIZE = 128;
@@ -31,14 +35,17 @@ public final class PerformanceController {
 
     private PerformanceController() {}
 
-    /** Called once per HUD render frame. Keeps fixed-size history and avoids per-frame allocation. */
+    /** Skip the interval around a paused/debug screen instead of counting it as a game hitch. */
+    public static void resetFrameBaseline() {
+        lastFrameNanos = 0L;
+    }
+
+    /** Called from Apex HUD only. Fixed arrays avoid per-frame allocation. */
     public static void recordFrame() {
         long now = System.nanoTime();
         if (lastFrameNanos != 0L) {
             double sample = (now - lastFrameNanos) / 1_000_000.0;
             if (Double.isFinite(sample) && sample >= 0.25 && sample <= 10_000.0) {
-                // Keep the adaptive controller stable while still retaining long hitches
-                // in the percentile and worst-frame telemetry.
                 double controllerSample = Math.max(1.0, Math.min(250.0, sample));
                 averageFrameMillis += (controllerSample - averageFrameMillis) * 0.08;
 
@@ -84,7 +91,7 @@ public final class PerformanceController {
                 ? 0.0 : 1000.0 / averageFrameMillis;
     }
 
-    /** Approximation of 1% low FPS from the slowest one percent of the rolling frame history. */
+    /** Approximation from the slowest one percent of the fixed rolling frame history. */
     public static double onePercentLowFps() {
         return hasFrameSamples() ? onePercentLowFps : 0.0;
     }
@@ -97,8 +104,7 @@ public final class PerformanceController {
         long cutoff = System.nanoTime() - STUTTER_WINDOW_NANOS;
         int recent = 0;
         for (int i = 0; i < stutterCount; i++) {
-            long timestamp = stutterTimestamps[i];
-            if (timestamp >= cutoff) recent++;
+            if (stutterTimestamps[i] >= cutoff) recent++;
         }
         return recent;
     }
@@ -111,13 +117,13 @@ public final class PerformanceController {
     }
 
     /**
-     * Controls only Apex-owned HUD animation cadence. It never changes Minecraft's
-     * world renderer, simulation tick rate, input, networking, or other mods.
+     * Selects only the Apex HUD animation update interval. A slower interval
+     * reduces Apex overlay work while preserving the Minecraft game frame.
      */
     public static boolean shouldUpdateHudAnimations(long nowNanos) {
         long interval = 0L;
-        if (enabled("HUD Animation Throttling")) interval = 33_333_333L; // 30 Hz cap
-        if (enabled("Low-Impact Rendering")) interval = Math.max(interval, 50_000_000L); // 20 Hz cap
+        if (enabled("HUD Animation Throttling")) interval = 33_333_333L; // 30 updates/s
+        if (enabled("Low-Impact Rendering")) interval = Math.max(interval, 50_000_000L); // 20 updates/s
         if (enabled("Adaptive Workload") && hasFrameSamples()) {
             double fps = adaptiveFps();
             long adaptiveInterval = fps < 30.0 ? 100_000_000L
@@ -126,6 +132,7 @@ public final class PerformanceController {
                     : fps > 120.0 ? 16_666_667L : 33_333_333L;
             interval = Math.max(interval, adaptiveInterval);
         }
+
         if (interval == 0L) {
             lastHudAnimationNanos = nowNanos;
             return true;
@@ -137,56 +144,8 @@ public final class PerformanceController {
         return false;
     }
 
-    public static int scanSectionsPerTick() {
-        if (!enabled("Block Scan Optimizer")) return 12;
-        int budget = clamp(ModuleRegistry.blockScanSectionsPerTick, 2, 32);
-        if (enabled("Low-Impact Rendering")) budget = Math.min(budget, 4);
-        if (!enabled("Adaptive Workload") || !hasFrameSamples()) return budget;
-        double fps = adaptiveFps();
-        if (fps < 25.0) return Math.min(budget, 3);
-        if (fps < 40.0) return Math.min(budget, 5);
-        if (fps < 55.0) return Math.min(budget, 8);
-        if (fps > 144.0) return Math.min(32, budget + 8);
-        if (fps > 120.0) return Math.min(28, budget + 4);
-        if (fps > 90.0) return Math.min(24, budget + 2);
-        return budget;
-    }
-
-    public static int blockTargetCap() {
-        int cap = clamp(ModuleRegistry.blockTargetCap, 32, 512);
-        if (enabled("Low-Impact Rendering")) cap = Math.min(cap, 96);
-        if (enabled("Adaptive Workload") && hasFrameSamples()) {
-            double fps = adaptiveFps();
-            if (fps < 30.0) cap = Math.min(cap, 96);
-            else if (fps < 45.0) cap = Math.min(cap, 160);
-        }
-        return cap;
-    }
-
-    public static int blockTracerCap() {
-        int cap = clamp(ModuleRegistry.blockTracerCap, 8, 128);
-        if (enabled("Low-Impact Rendering")) cap = Math.min(cap, 16);
-        if (enabled("Adaptive Workload") && hasFrameSamples()) {
-            double fps = adaptiveFps();
-            if (fps < 30.0) cap = Math.min(cap, 12);
-            else if (fps < 45.0) cap = Math.min(cap, 24);
-            else if (fps < 60.0) cap = Math.min(cap, 48);
-        }
-        return cap;
-    }
-
-    public static int entityOverlayRange() {
-        int range = enabled("Overlay Culling")
-                ? clamp(ModuleRegistry.renderDistance, 8, 128) : 128;
-        return enabled("Low-Impact Rendering") ? Math.min(range, 32) : range;
-    }
-
     private static boolean enabled(String name) {
         Module module = ModuleRegistry.get(name);
         return module != null && module.enabled();
-    }
-
-    private static int clamp(int value, int min, int max) {
-        return Math.max(min, Math.min(max, value));
     }
 }
