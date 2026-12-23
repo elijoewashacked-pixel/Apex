@@ -95,7 +95,7 @@ public final class ApexHud {
             }
             y += headerHeight + 5;
             int maxHudWidth = headerWidth;
-            for (Module module : ModuleRegistry.all()) {
+            if (ModuleRegistry.hudModuleListVisible) for (Module module : ModuleRegistry.all()) {
                 if (module.category() == ModuleCategory.PERFORMANCE) continue;
                 float progress = MODULE_PROGRESS.getOrDefault(module.name(), 0.0f);
                 if (progress <= 0.008f) continue;
