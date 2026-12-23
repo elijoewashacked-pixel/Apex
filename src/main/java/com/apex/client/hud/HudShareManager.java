@@ -28,7 +28,7 @@ public final class HudShareManager {
         try {
             String code = encodeCurrentHud();
             Minecraft client = Minecraft.getInstance();
-            GLFW.glfwSetClipboardString(client.getWindow().getWindow(), code);
+            GLFW.glfwSetClipboardString(client.getWindow().handle(), code);
             Path directory = shareDirectory();
             Files.createDirectories(directory);
             String filename = "apex-hud-" + System.currentTimeMillis() + ".apexhud";
@@ -42,7 +42,7 @@ public final class HudShareManager {
     public static String importFromClipboardOrNewestFile() {
         Minecraft client = Minecraft.getInstance();
         try {
-            String clipboard = GLFW.glfwGetClipboardString(client.getWindow().getWindow());
+            String clipboard = GLFW.glfwGetClipboardString(client.getWindow().handle());
             if (clipboard != null && clipboard.startsWith(PREFIX)) {
                 applyCode(clipboard.trim());
                 ClientConfig.save();
