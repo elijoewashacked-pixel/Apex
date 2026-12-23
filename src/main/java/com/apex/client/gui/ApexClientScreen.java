@@ -27,6 +27,7 @@ public final class ApexClientScreen extends Screen {
             ModuleCategory.VISUALS, ModuleCategory.HUD, ModuleCategory.CUSTOMIZE,
             ModuleCategory.THEMES, ModuleCategory.PERFORMANCE);
     private static final Identifier APEX_LOGO = Identifier.fromNamespaceAndPath("apex", "textures/gui/apex_logo.png");
+    private static final int[][] ROUND_CORNER_INSETS = createRoundCornerInsets();
 
     private ModuleCategory selected = ModuleCategory.VISUALS;
     private final List<Row> rows = new ArrayList<>();
@@ -716,13 +717,23 @@ public final class ApexClientScreen extends Screen {
         }
     }
 
+    private static int[][] createRoundCornerInsets() {
+        int[][] insets = new int[16][16];
+        for (int radius = 1; radius < insets.length; radius++) {
+            for (int edge = 0; edge < radius; edge++) {
+                double dy = radius - edge - 0.5;
+                double dx = Math.sqrt(Math.max(0.0, radius * radius - dy * dy));
+                insets[radius][edge] = Math.max(0, radius - (int) Math.floor(dx));
+            }
+        }
+        return insets;
+    }
+
     private static int roundedInset(int radius, int row, int height) {
         if (radius <= 0 || height <= 0) return 0;
+        int safeRadius = Math.min(15, radius);
         int edge = Math.min(row, height - 1 - row);
-        if (edge >= radius) return 0;
-        double dy = radius - edge - 0.5;
-        double dx = Math.sqrt(Math.max(0.0, radius * radius - dy * dy));
-        return Math.max(0, radius - (int) Math.floor(dx));
+        return edge >= safeRadius ? 0 : ROUND_CORNER_INSETS[safeRadius][edge];
     }
 
     private static int[] splitWidths(int totalWidth, int columns, int gap) {
@@ -768,8 +779,7 @@ public final class ApexClientScreen extends Screen {
         }
         g.fill(x1, y1 + radius, x2, y2 - radius, color);
         for (int row = 0; row < radius; row++) {
-            double dy = radius - row - 0.5;
-            int inset = radius - (int) Math.floor(Math.sqrt(radius * radius - dy * dy));
+            int inset = ROUND_CORNER_INSETS[radius][row];
             g.fill(x1 + inset, y1 + row, x2 - inset, y1 + row + 1, color);
             g.fill(x1 + inset, y2 - row - 1, x2 - inset, y2 - row, color);
         }
