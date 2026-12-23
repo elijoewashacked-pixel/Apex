@@ -33,6 +33,7 @@ public final class ClientConfig {
             root.addProperty("hudStyle", ModuleRegistry.hudStyle);
             root.addProperty("hudAnimations", ModuleRegistry.hudAnimations);
             root.addProperty("hudVisible", ModuleRegistry.hudVisible);
+            root.addProperty("hudModuleListVisible", ModuleRegistry.hudModuleListVisible);
             root.addProperty("hudX", ModuleRegistry.hudX);
             root.addProperty("hudY", ModuleRegistry.hudY);
             root.addProperty("hudScale", ModuleRegistry.hudScale);
@@ -60,6 +61,7 @@ public final class ClientConfig {
             if (root.has("hudStyle")) ModuleRegistry.hudStyle = root.get("hudStyle").getAsInt();
             if (root.has("hudAnimations")) ModuleRegistry.hudAnimations = root.get("hudAnimations").getAsBoolean();
             if (root.has("hudVisible")) ModuleRegistry.hudVisible = root.get("hudVisible").getAsBoolean();
+            if (root.has("hudModuleListVisible")) ModuleRegistry.hudModuleListVisible = root.get("hudModuleListVisible").getAsBoolean();
             if (root.has("hudX")) ModuleRegistry.hudX = root.get("hudX").getAsInt();
             if (root.has("hudY")) ModuleRegistry.hudY = root.get("hudY").getAsInt();
             if (root.has("hudScale")) ModuleRegistry.hudScale = root.get("hudScale").getAsFloat();
