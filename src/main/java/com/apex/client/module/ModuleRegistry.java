@@ -51,6 +51,8 @@ public final class ModuleRegistry {
     public static int uiTheme = 2;
     public static boolean hudAnimations = true;
     public static boolean hudVisible = true;
+    /** Controls the active-module stack independently from the main Apex HUD header. */
+    public static boolean hudModuleListVisible = true;
     public static int hudX = 12;
     public static int hudY = 12;
     public static float hudScale = 1.0f;
