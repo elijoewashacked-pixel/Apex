@@ -111,20 +111,48 @@ public final class ApexHud {
         if (ApexClient.isEnabled("Performance Monitor")) drawPerformanceMonitor(graphics, client);
     }
 
+    private static long lastMonitorTextUpdate;
+    private static String monitorLineOne = "APEX PERF  -- FPS  ·  1% LOW --";
+    private static String monitorLineTwo = "FRAME -- ms  ·  WORST -- ms  ·  HEAP --%  ·  STUTTERS --/min";
+
     private static void drawPerformanceMonitor(GuiGraphics graphics, Minecraft client) {
-        double fps = PerformanceController.averageFps();
-        Runtime runtime = Runtime.getRuntime();
-        long used = runtime.totalMemory() - runtime.freeMemory();
-        long max = Math.max(1L, runtime.maxMemory());
-        int memoryPercent = (int) Math.round(used * 100.0 / max);
-        String fpsText = PerformanceController.hasFrameSamples() ? String.format(Locale.ROOT, "%.0f", fps) : "--";
-        String label = "APEX PERF  " + fpsText + " FPS  "
-                + String.format(Locale.ROOT, "%.1f ms  HEAP %d%%", PerformanceController.averageFrameMillis(), memoryPercent);
-        int width = client.font.width(label);
-        int x = client.getWindow().getGuiScaledWidth() - width - 18;
-        graphics.fill(x - 7, 7, x + width + 7, 25, 0xC90A101B);
-        graphics.fill(x - 7, 7, x - 5, 25, ModuleRegistry.hudAccentColor | 0xFF000000);
-        graphics.drawString(client.font, label, x, 13, 0xFFF0F5FA, false);
+        long now = System.nanoTime();
+        if (lastMonitorTextUpdate == 0L || now - lastMonitorTextUpdate >= 500_000_000L) {
+            double fps = PerformanceController.averageFps();
+            double low = PerformanceController.onePercentLowFps();
+            double frame = PerformanceController.averageFrameMillis();
+            double worst = PerformanceController.worstFrameMillis();
+            Runtime runtime = Runtime.getRuntime();
+            long used = runtime.totalMemory() - runtime.freeMemory();
+            long max = Math.max(1L, runtime.maxMemory());
+            int heapPercent = (int) Math.round(used * 100.0 / max);
+            String fpsText = PerformanceController.hasFrameSamples()
+                    ? String.format(Locale.ROOT, "%.0f", fps) : "--";
+            String lowText = PerformanceController.hasFrameSamples()
+                    ? String.format(Locale.ROOT, "%.0f", low) : "--";
+            monitorLineOne = "APEX PERF  " + fpsText + " FPS  ·  1% LOW " + lowText;
+            monitorLineTwo = "FRAME " + String.format(Locale.ROOT, "%.1f ms", frame)
+                    + "  ·  WORST " + String.format(Locale.ROOT, "%.0f ms", worst)
+                    + "  ·  HEAP " + heapPercent + "%"
+                    + "  ·  STUTTERS " + PerformanceController.stuttersLastMinute() + "/min";
+            lastMonitorTextUpdate = now;
+        }
+
+        int screenWidth = client.getWindow().getGuiScaledWidth();
+        int availableWidth = Math.max(80, screenWidth - 24);
+        String lineOne = fontSafe(client, monitorLineOne, availableWidth - 16);
+        String lineTwo = fontSafe(client, monitorLineTwo, availableWidth - 16);
+        int width = Math.max(client.font.width(lineOne), client.font.width(lineTwo));
+        int x = Math.max(8, screenWidth - width - 18);
+        graphics.fill(x - 7, 7, screenWidth - 7, 42, 0xC90A101B);
+        graphics.fill(x - 7, 7, x - 5, 42, ModuleRegistry.hudAccentColor | 0xFF000000);
+        graphics.drawString(client.font, lineOne, x, 12, 0xFFF0F5FA, false);
+        graphics.drawString(client.font, lineTwo, x, 26, 0xFFB8C7D8, false);
+    }
+
+    private static String fontSafe(Minecraft client, String value, int maxWidth) {
+        return client.font.width(value) <= maxWidth
+                ? value : client.font.plainSubstrByWidth(value, Math.max(1, maxWidth - 8)) + "…";
     }
 
     private static int withAlpha(int color, int alpha) {
