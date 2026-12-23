@@ -37,3 +37,12 @@ Use the GitHub patch ZIP as a root-level overlay, replacing files with matching 
 ## 0.6.8 performance update
 
 See `PERFORMANCE-FIX-0.6.8.md` for the GUI and Block ESP performance changes.
+
+
+## UI themes (0.9.0-alpha)
+Apex uses one consistent interface layout with three selectable visual themes in Customize:
+- Kawaii: pink and white surfaces with Minecraft flower item decorations.
+- Gothic: charcoal and black surfaces with Minecraft Wither skull, Wither rose, and soul-themed item decorations.
+- Apex Triumph: red and black surfaces with Minecraft Nether Star and redstone item decorations.
+
+The selected theme is saved in config/apex-client.json. The uploaded Apex logo is shown in the main interface header. Theme selection changes colors and decorative Minecraft item icons only; it does not alter module logic, keybinds, HUD share contents, or gameplay settings.

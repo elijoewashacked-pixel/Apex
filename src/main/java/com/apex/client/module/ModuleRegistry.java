@@ -47,6 +47,8 @@ public final class ModuleRegistry {
     // HUD customization (ARGB accent, 0=Sleek, 1=Minimal, 2=Neon, 3=Compact).
     public static int hudAccentColor = 0xFF55DDF5;
     public static int hudStyle = 0;
+    /** 0=Kawaii, 1=Gothic, 2=Apex Triumph. */
+    public static int uiTheme = 2;
     public static boolean hudAnimations = true;
     public static boolean hudVisible = true;
     public static int hudX = 12;
