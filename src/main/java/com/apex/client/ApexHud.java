@@ -213,7 +213,7 @@ public final class ApexHud {
         if (showPing) width = Math.max(width, client.font.width("PING") + client.font.width(pingWidgetText) + 24);
         if (showKeys) width = Math.max(width, 5 * 18 + 4 * 3 + 12);
         width = Math.min(width, Math.max(72, screenWidth - 16));
-        int height = 8 + lineCount * 16 + (showKeys ? 24 : 0);
+        int height = 8 + lineCount * 16 + (showKeys ? 40 : 0);
 
         int x = Math.max(8, screenWidth - width - 8);
         int y = 8;
