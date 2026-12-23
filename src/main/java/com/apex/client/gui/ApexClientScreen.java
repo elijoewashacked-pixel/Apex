@@ -30,7 +30,7 @@ public final class ApexClientScreen extends Screen {
     private static final int BLOCK_ROW_STEP = 38;
     private static final Identifier APEX_LOGO = Identifier.fromNamespaceAndPath("apex", "textures/gui/apex_logo.png");
 
-    private ModuleCategory selected = ModuleCategory.MOVEMENT;
+    private ModuleCategory selected = ModuleCategory.VISUALS;
     private final List<Row> rows = new ArrayList<>();
     private final List<BlockRow> blockRows = new ArrayList<>();
     private final Map<String, Float> hoverAmounts = new HashMap<>();
@@ -131,7 +131,7 @@ public final class ApexClientScreen extends Screen {
         int sideX = panelX + 16;
         int sideY = panelY + 70;
         int categoryIndex = 0;
-        for (ModuleCategory category : ModuleCategory.values()) {
+        for (ModuleCategory category : List.of(ModuleCategory.VISUALS, ModuleCategory.CUSTOMIZE, ModuleCategory.PERFORMANCE)) {
             boolean activeCategory = category == selected;
             float hover = animateHover("category:" + category.name(),
                     inside(mouseX, mouseY, sideX, sideY, 132, 30));
