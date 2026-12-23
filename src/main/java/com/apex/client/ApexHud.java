@@ -212,8 +212,10 @@ public final class ApexHud {
         if (showDirection) width = Math.max(width, client.font.width("FACING") + client.font.width(directionWidgetText) + 24);
         if (showPing) width = Math.max(width, client.font.width("PING") + client.font.width(pingWidgetText) + 24);
         if (showKeys) width = Math.max(width, 5 * 18 + 4 * 3 + 12);
-        width = Math.min(width, Math.max(72, screenWidth - 16));
+        if (screenWidth < 96) return;
+        width = Math.min(width, screenWidth - 16);
         int height = 8 + lineCount * 16 + (showKeys ? 40 : 0);
+        if (height > screenHeight - 16) return;
 
         int x = Math.max(8, screenWidth - width - 8);
         int y = 8;
@@ -225,6 +227,12 @@ public final class ApexHud {
                 activeHudLeft, activeHudTop, activeHudRight, activeHudBottom)) {
             x = 8;
             y = 8;
+            if (intersects(x, y, x + width, y + height,
+                    activeHudLeft, activeHudTop, activeHudRight, activeHudBottom)) {
+                y = Math.max(8, screenHeight - height - 8);
+                if (intersects(x, y, x + width, y + height,
+                        activeHudLeft, activeHudTop, activeHudRight, activeHudBottom)) return;
+            }
         }
 
         int accent = ModuleRegistry.hudAccentColor | 0xFF000000;
@@ -343,6 +351,8 @@ public final class ApexHud {
                 if (intersects(x - 7, y, x + boxWidth + 7, y + boxHeight,
                         activeHudLeft, activeHudTop, activeHudRight, activeHudBottom)) {
                     x = leftX;
+                    if (intersects(x - 7, y, x + boxWidth + 7, y + boxHeight,
+                            activeHudLeft, activeHudTop, activeHudRight, activeHudBottom)) return;
                 }
             }
         }
