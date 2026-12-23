@@ -49,6 +49,8 @@ public final class ModuleRegistry {
     public static int hudStyle = 0;
     /** 0=Kawaii, 1=Gothic, 2=Apex Triumph. */
     public static int uiTheme = 2;
+    public static int uiPrimaryColor = 0xFFE33B49;
+    public static int uiSecondaryColor = 0xFFFF6872;
     public static boolean hudAnimations = true;
     public static boolean hudVisible = true;
     /** Controls the active-module stack independently from the main Apex HUD header. */
