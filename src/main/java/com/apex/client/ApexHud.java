@@ -446,8 +446,9 @@ public final class ApexHud {
             cachedSneakStatusLine = client.player.isShiftKeyDown() ? "SNEAK  ON" : "SNEAK  OFF";
         }
         if (needsTelemetry(HudElementId.COMPASS, selectedForPreview)) {
-            cachedCompassLine = "COMPASS  " + direction(client.player.getYRot())
-                    + "  ·  " + Math.floorMod(Math.round(client.player.getYRot()), 360) + "°";
+            float yaw = client.player.getYRot();
+            int bearing = Math.floorMod(Math.round(180.0f + yaw), 360);
+            cachedCompassLine = "COMPASS  " + direction(yaw) + "  ·  " + bearing + "°";
         }
         lastTextUpdateNanos = now;
     }
@@ -1006,34 +1007,59 @@ public final class ApexHud {
 
     private static void drawCompass(GuiGraphics g, Minecraft client, int color, int alpha) {
         if (client.player == null) return;
-        float yaw = client.player.getYRot();
-        int heading = Math.floorMod(Math.round(yaw), 360);
+
+        // Minecraft yaw 0 faces south; positive yaw turns toward west.
+        // Convert it to a conventional compass bearing: north 0, east 90, south 180, west 270.
+        float headingDegrees = normalizeCompassHeading(client.player.getYRot());
+        int heading = Math.floorMod(Math.round(headingDegrees), 360);
         String[] labels = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
-        float degreesPerStep = 45.0f;
+
         int center = 56;
         int baseline = 17;
         int band = withAlpha(0xFF172433, Math.round(alpha * 0.52f));
         g.fill(3, baseline, 109, baseline + 1, band);
-        for (int index = -4; index <= 4; index++) {
-            float relative = index * degreesPerStep;
-            int x = center + Math.round(relative * 0.48f);
-            int yBottom = index == 0 ? baseline - 2 : baseline - 5;
-            int tickColor = withAlpha(index == 0 ? color : 0xFFE7EFF7,
-                    Math.round(alpha * (index == 0 ? 1.0f : 0.55f)));
-            g.fill(x, yBottom, x + 1, baseline + 2, tickColor);
-            if (index % 2 == 0) {
-                int worldIndex = Math.floorMod(Math.round((yaw + relative) / 45.0f), 8);
-                String label = labels[worldIndex];
-                g.drawString(client.font, label, x - client.font.width(label) / 2,
-                        5, withAlpha(0xFFFFFFFF, Math.round(alpha * 0.88f)), false);
+
+        // Draw fixed world bearings at positions relative to the player's live heading.
+        // Recomputing these offsets every frame makes the compass tape slide smoothly
+        // while the center marker remains locked to the player's current facing.
+        for (int tick = 0; tick < 24; tick++) {
+            float bearing = tick * 15.0f;
+            float relativeDegrees = signedCompassDifference(bearing - headingDegrees);
+            if (Math.abs(relativeDegrees) > 112.5f) continue;
+
+            int x = center + Math.round(relativeDegrees * 0.42f);
+            boolean major = tick % 3 == 0;
+            int yTop = major ? baseline - 7 : baseline - 4;
+            int tickColor = withAlpha(major ? 0xFFE7EFF7 : 0xFF9AA9BC,
+                    Math.round(alpha * (major ? 0.88f : 0.44f)));
+            g.fill(x, yTop, x + (major ? 2 : 1), baseline + 2, tickColor);
+
+            if (major) {
+                String label = labels[tick / 3];
+                int labelX = x - client.font.width(label) / 2;
+                g.drawString(client.font, label, labelX, 4,
+                        withAlpha(0xFFFFFFFF, Math.round(alpha * 0.92f)), false);
             }
         }
+
         int marker = withAlpha(color, alpha);
         com.apex.client.gui.ApexEditorComponents.drawRounded(g, center - 3, baseline - 1,
                 center + 4, baseline + 7, 3, marker);
         String degrees = heading + "°";
         g.drawString(client.font, degrees, center - client.font.width(degrees) / 2,
                 21, withAlpha(0xFFEAF3FB, alpha), false);
+    }
+
+    private static float normalizeCompassHeading(float playerYaw) {
+        float heading = (180.0f + playerYaw) % 360.0f;
+        return heading < 0.0f ? heading + 360.0f : heading;
+    }
+
+    private static float signedCompassDifference(float difference) {
+        float wrapped = difference % 360.0f;
+        if (wrapped >= 180.0f) wrapped -= 360.0f;
+        else if (wrapped < -180.0f) wrapped += 360.0f;
+        return wrapped;
     }
 
     private static void drawCpsWidget(GuiGraphics g, Minecraft client, int color, int alpha) {

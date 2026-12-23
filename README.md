@@ -1,6 +1,6 @@
 # APEX — Visual Client
 
-**Current version: 0.12.7**  
+**Current version: 0.12.14**  
 Minecraft **1.21.11** · Fabric · Java **21**
 
 Apex is a visual-first Fabric client with customizable HUDs, first-person presentation, camera tools, and client-side quality-of-life features. Its interface and render-facing features are designed to use Minecraft's GUI/rendering APIs rather than relying on a single custom shader backend.
@@ -19,7 +19,7 @@ Some features, such as the Crystal Optimizer, interact with local client predict
 ### Install the client
 
 1. Install Fabric for Minecraft 1.21.11 and launch it once.
-2. Download the **Apex 0.12.7** JAR from the repository's successful GitHub Actions build artifact, or build it yourself using the instructions below.
+2. Download the **Apex 0.12.14** JAR from the repository's successful GitHub Actions build artifact, or build it yourself using the instructions below.
 3. Open the Minecraft mods folder:
    - Press `Win + R`
    - Enter `%appdata%\\.minecraft\\mods`
@@ -39,6 +39,7 @@ Press **Right Shift** in-game to open or close the Apex menu.
 ### HUD and interface
 
 - Configurable HUD elements, including FPS, coordinates, ping, world time, biome, CPS, and input/keystroke indicators.
+- The Compass HUD is a continuously scrolling heading strip: its compass ticks and cardinal labels slide horizontally as the player turns while the center marker stays fixed. It follows the player's body yaw, not a detached Freelook camera.
 - HUD elements can be independently positioned and scaled; supported widgets have individual colors, opacity, background, and dynamic-color settings.
 - Armor HUD for equipment and selected inventory items, with durability indicators and editable layout.
 - Scoreboard HUD positioning and scale controls.
@@ -168,7 +169,7 @@ From the repository root:
 gradle clean build --no-daemon --stacktrace
 ```
 
-The remapped runtime JAR is produced under `build/libs/` as `apex-0.12.7.jar`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex 0.12.7** when the build succeeds.
+The remapped runtime JAR is produced under `build/libs/` as `apex-0.12.14.jar`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex 0.12.14** when the build succeeds.
 
 ## Compatibility
 
@@ -180,6 +181,13 @@ The remapped runtime JAR is produced under `build/libs/` as `apex-0.12.7.jar`. T
 | Java | 21 |
 
 Apex is a client-side Fabric mod. Optional integrations such as Flashback are not bundled. VulkanMod and other renderer combinations should be tested with the exact versions used by the player; Apex does not bundle, patch, or replace those renderers.
+
+## 0.12.14 update notes
+
+- Fixes the Compass HUD so it scrolls horizontally with the player's live heading instead of leaving compass marks in fixed positions.
+- Places north/east/south/west and intercardinal labels at their world bearings relative to the player, with intermediate degree ticks and a fixed center marker.
+- Converts Minecraft yaw to a normalized compass bearing (north 0°, east 90°, south 180°, west 270°) for the compass degree readout.
+- Updates the documented current version and build artifact name to 0.12.14.
 
 ## 0.12.7 update notes
 
