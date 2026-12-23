@@ -41,6 +41,11 @@ public final class ModuleRegistry {
 
     static {
         add("Fullbright", "Adjust local display brightness", ModuleCategory.VISUALS);
+        add("FPS Display", "Show the current Minecraft frame rate", ModuleCategory.HUD);
+        add("Coordinates", "Show your current block coordinates", ModuleCategory.HUD);
+        add("Direction", "Show the direction your player is facing", ModuleCategory.HUD);
+        add("Ping Display", "Show your connection latency to the current server", ModuleCategory.HUD);
+        add("Keystrokes", "Show your own movement and jump key states", ModuleCategory.HUD);
         add("Adaptive Workload", "Adapt Apex HUD update cadence to measured frame pacing", ModuleCategory.PERFORMANCE, true);
         add("Low-Impact Rendering", "Reduce Apex-owned overlay animation work", ModuleCategory.PERFORMANCE);
         add("HUD Animation Throttling", "Cap Apex HUD transitions to reduce overlay overhead", ModuleCategory.PERFORMANCE, true);
