@@ -55,6 +55,7 @@ public final class ClientConfig {
             root.addProperty("hudX", ModuleRegistry.hudX);
             root.addProperty("hudY", ModuleRegistry.hudY);
             root.addProperty("hudScale", ModuleRegistry.hudScale);
+            root.addProperty("uiTheme", ModuleRegistry.uiTheme);
             root.addProperty("blockScanSectionsPerTick", ModuleRegistry.blockScanSectionsPerTick);
             root.addProperty("blockTargetCap", ModuleRegistry.blockTargetCap);
             root.addProperty("blockTracerCap", ModuleRegistry.blockTracerCap);
@@ -105,6 +106,7 @@ public final class ClientConfig {
             if (root.has("hudX")) ModuleRegistry.hudX = root.get("hudX").getAsInt();
             if (root.has("hudY")) ModuleRegistry.hudY = root.get("hudY").getAsInt();
             if (root.has("hudScale")) ModuleRegistry.hudScale = root.get("hudScale").getAsFloat();
+            if (root.has("uiTheme")) ModuleRegistry.uiTheme = root.get("uiTheme").getAsInt();
             if (root.has("blockScanSectionsPerTick")) ModuleRegistry.blockScanSectionsPerTick = root.get("blockScanSectionsPerTick").getAsInt();
             if (root.has("blockTargetCap")) ModuleRegistry.blockTargetCap = root.get("blockTargetCap").getAsInt();
             if (root.has("blockTracerCap")) ModuleRegistry.blockTracerCap = root.get("blockTracerCap").getAsInt();
@@ -113,6 +115,7 @@ public final class ClientConfig {
             // Sanitize persisted values, including older configs that used the stronger
             // pre-smoothing aim-assist default.
             ModuleRegistry.hudStyle = Math.max(0, Math.min(3, ModuleRegistry.hudStyle));
+            ModuleRegistry.uiTheme = Math.max(0, Math.min(2, ModuleRegistry.uiTheme));
             ModuleRegistry.blockEspColorMode = Math.max(0, Math.min(ModuleRegistry.BLOCK_ESP_COLOR_NAMES.length - 1, ModuleRegistry.blockEspColorMode));
             ModuleRegistry.blockEspRange = Math.max(16, Math.min(128, ModuleRegistry.blockEspRange));
             ModuleRegistry.freecamSpeed = Math.max(0.1f, Math.min(3.0f, ModuleRegistry.freecamSpeed));

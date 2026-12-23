@@ -11,6 +11,9 @@ import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
@@ -25,6 +28,7 @@ public final class ApexClientScreen extends Screen {
     private static final int BLOCK_COLUMNS = 3;
     private static final int BLOCK_ITEM_HEIGHT = 31;
     private static final int BLOCK_ROW_STEP = 38;
+    private static final Identifier APEX_LOGO = Identifier.fromNamespaceAndPath("apex", "textures/gui/apex_logo.png");
 
     private ModuleCategory selected = ModuleCategory.MOVEMENT;
     private final List<Row> rows = new ArrayList<>();
@@ -40,6 +44,7 @@ public final class ApexClientScreen extends Screen {
     private int panelX, panelY, panelW, panelH;
     private double pointerX, pointerY;
     private String hudShareStatus = "Shares contain HUD appearance and layout only.";
+    private ApexTheme.Palette theme = ApexTheme.get(2);
     private boolean draggingHudPreview;
     private double hudDragPointerX, hudDragPointerY;
     private int hudDragOffsetX, hudDragOffsetY;
@@ -87,20 +92,25 @@ public final class ApexClientScreen extends Screen {
     public void render(GuiGraphics g, int mouseX, int mouseY, float delta) {
         pointerX = mouseX;
         pointerY = mouseY;
+        theme = ApexTheme.get(ModuleRegistry.uiTheme);
         // Do not call renderBackground or super.render: both can request Minecraft's global blur.
         rows.clear();
         blockRows.clear();
-        g.fill(0, 0, width, height, 0x99040810);
+        g.fill(0, 0, width, height, theme.overlay());
         long now = System.currentTimeMillis();
         float rgbPhase = (now % 7000L) / 7000.0f;
         float rgbPulse = 0.82f + 0.18f * (0.5f + 0.5f * (float) Math.sin(now / 420.0));
 
-        rounded(g, panelX, panelY, panelX + panelW, panelY + panelH, 0xF0111725);
-        rounded(g, panelX, panelY, panelX + panelW, panelY + 54, 0xFF151F31);
+        rounded(g, panelX, panelY, panelX + panelW, panelY + panelH, theme.panel());
+        rounded(g, panelX, panelY, panelX + panelW, panelY + 54, theme.header());
         rgbGlowFrame(g, panelX, panelY, panelX + panelW, panelY + 54, rgbPhase, 0.78f * rgbPulse);
-        g.drawString(font, "APEX", panelX + 22, panelY + 17, 0xFFFFFFFF, false);
-        g.drawString(font, "CLIENT  /  0.8.0 ALPHA", panelX + 82, panelY + 19, 0xFF55DDF5, false);
-        g.drawString(font, "RIGHT SHIFT  ·  CLOSE", panelX + panelW - 160, panelY + 20, 0xFF8794A8, false);
+        rounded(g, panelX + 13, panelY + 7, panelX + 55, panelY + 47, theme.logoPlate());
+        rgbGlowFrame(g, panelX + 13, panelY + 7, panelX + 55, panelY + 47, rgbPhase + 0.09f, 0.62f * rgbPulse);
+        g.blit(RenderPipelines.GUI_TEXTURED, APEX_LOGO,
+                panelX + 17, panelY + 9, 0.0f, 0.0f, 34, 36, 64, 64);
+        g.drawString(font, "APEX", panelX + 63, panelY + 10, theme.text(), false);
+        g.drawString(font, "CLIENT  /  0.9.0 ALPHA", panelX + 63, panelY + 28, theme.accent(), false);
+        g.drawString(font, "RIGHT SHIFT  ·  CLOSE", panelX + panelW - 160, panelY + 20, theme.muted(), false);
 
         int sideX = panelX + 16;
         int sideY = panelY + 70;
@@ -111,12 +121,12 @@ public final class ApexClientScreen extends Screen {
                     inside(mouseX, mouseY, sideX, sideY, 132, 30));
             int yOffset = (int) Math.round(-hover * 2.0f - animateClick("category:" + category.name()) * 3.0f);
             int drawY = sideY + yOffset;
-            int color = activeCategory ? 0xFF253A55 : (hover > 0.05f ? 0xFF1E2D42 : 0xFF172131);
+            int color = activeCategory ? theme.navSelected() : (hover > 0.05f ? theme.navHover() : theme.navIdle());
             rounded(g, sideX, drawY, sideX + 132, drawY + 30, color);
             rgbGlowFrame(g, sideX, drawY, sideX + 132, drawY + 30,
                     rgbPhase + categoryIndex * 0.115f, (activeCategory ? 0.95f : 0.38f + hover * 0.28f) * rgbPulse);
             g.drawString(font, category.title, sideX + 12, drawY + 10,
-                    activeCategory ? 0xFF65E4FF : 0xFFB4C0D0, false);
+                    activeCategory ? theme.accentBright() : theme.secondary(), false);
             sideY += 38;
             categoryIndex++;
         }
@@ -133,24 +143,24 @@ public final class ApexClientScreen extends Screen {
             float hover = animateHover("module:" + module.name(), inside(mouseX, mouseY, x, y, colW, 52));
             int yOffset = (int) Math.round(-hover * 2.0f - animateClick("module:" + module.name()) * 3.0f);
             int drawY = y + yOffset;
-            int cardColor = module.enabled() ? 0xFF20394A : (hover > 0.05f ? 0xFF202E42 : 0xFF1A2535);
+            int cardColor = module.enabled() ? theme.cardEnabled() : (hover > 0.05f ? theme.cardHover() : theme.cardIdle());
             rounded(g, x, drawY, x + colW, drawY + 52, cardColor);
             rgbGlowFrame(g, x, drawY, x + colW, drawY + 52,
                     rgbPhase + (index * 0.071f), (module.enabled() ? 0.92f : 0.34f + hover * 0.3f) * rgbPulse);
-            g.drawString(font, module.name(), x + 12, drawY + 9, 0xFFF3F7FC, false);
+            g.drawString(font, module.name(), x + 12, drawY + 9, theme.text(), false);
             String desc = module.description();
             // Reserve space for the toggle at the right so descriptions never run beneath it.
             int descriptionWidth = Math.max(36, colW - 84);
             if (font.width(desc) > descriptionWidth) {
                 desc = font.plainSubstrByWidth(desc, descriptionWidth - 8) + "…";
             }
-            g.drawString(font, desc, x + 12, drawY + 27, 0xFF9AA9BC, false);
+            g.drawString(font, desc, x + 12, drawY + 27, theme.secondary(), false);
             rounded(g, x + colW - 42, drawY + 17, x + colW - 14, drawY + 34,
-                    module.enabled() ? 0xFF55DDF5 : 0xFF455166);
+                    module.enabled() ? theme.toggleOn() : theme.toggleOff());
             rgbGlowFrame(g, x + colW - 42, drawY + 17, x + colW - 14, drawY + 34,
                     rgbPhase + (index * 0.071f) + 0.2f, module.enabled() ? 0.95f : 0.28f);
             g.fill(x + colW - (module.enabled() ? 24 : 40), drawY + 19,
-                    x + colW - (module.enabled() ? 16 : 32), drawY + 32, 0xFFFFFFFF);
+                    x + colW - (module.enabled() ? 16 : 32), drawY + 32, theme.toggleKnob());
             rows.add(new Row(module, x, drawY, colW, 52));
             index++;
         }
@@ -169,6 +179,7 @@ public final class ApexClientScreen extends Screen {
 
         // Draw the main frame last so the animated RGB edge remains visible above the header.
         rgbGlowFrame(g, panelX, panelY, panelX + panelW, panelY + panelH, rgbPhase, 1.0f * rgbPulse);
+        drawThemeDecorations(g);
     }
 
     private int[] blockControlWidths(int contentW) {
@@ -203,23 +214,23 @@ public final class ApexClientScreen extends Screen {
 
         int searchY = panelY + 154;
         rounded(g, contentX, searchY, contentX + contentW, searchY + 28,
-                blockSearchFocused ? 0xFF24384D : 0xFF182536);
+                blockSearchFocused ? theme.searchFocus() : theme.search());
         rgbGlowFrame(g, contentX, searchY, contentX + contentW, searchY + 28,
                 rgbPhase + 0.31f, blockSearchFocused ? 0.95f * rgbPulse : 0.42f * rgbPulse);
         String searchLabel = blockSearch.isEmpty() ? "Search every registered block..." : blockSearch;
-        int searchColor = blockSearch.isEmpty() ? 0xFF8192A8 : 0xFFF0F6FC;
+        int searchColor = blockSearch.isEmpty() ? theme.muted() : theme.text();
         String clippedSearch = font.width(searchLabel) > contentW - 46
                 ? font.plainSubstrByWidth(searchLabel, contentW - 52) + "…" : searchLabel;
         g.drawString(font, clippedSearch, contentX + 10, searchY + 10, searchColor, false);
-        g.drawString(font, "×", contentX + contentW - 20, searchY + 9, 0xFFB6C5D6, false);
+        g.drawString(font, "×", contentX + contentW - 20, searchY + 9, theme.secondary(), false);
 
         List<String> filtered = filteredBlockIds();
         int selectedCount = (int) blockCatalog.stream().filter(ModuleRegistry.selectedBlocks::contains).count();
         String status = filtered.size() + " shown / " + blockCatalog.size() + " blocks    ·    "
                 + selectedCount + " selected    ·    " + ModuleRegistry.blockEspRange + " block range";
-        g.drawString(font, status, contentX, searchY + 37, 0xFF9AAABD, false);
+        g.drawString(font, status, contentX, searchY + 37, theme.secondary(), false);
         g.drawString(font, "Block lines also require Tracers enabled in the Visuals tab · loaded chunks only",
-                contentX, searchY + 50, 0xFF71869D, false);
+                contentX, searchY + 50, theme.muted(), false);
 
         int listY = panelY + 215;
         int itemGap = 8;
@@ -239,20 +250,20 @@ public final class ApexClientScreen extends Screen {
             float hover = animateHover(key, inside(pointerX, pointerY, x, y, itemW, BLOCK_ITEM_HEIGHT));
             float click = animateClick(key);
             int drawY = y + (int) Math.round(-hover * 1.5f - click * 2.5f);
-            rounded(g, x, drawY + 2, x + itemW, drawY + BLOCK_ITEM_HEIGHT + 2, 0x50000000);
+            rounded(g, x, drawY + 2, x + itemW, drawY + BLOCK_ITEM_HEIGHT + 2, theme.shadow());
             rounded(g, x, drawY, x + itemW, drawY + BLOCK_ITEM_HEIGHT,
-                    active ? 0xFF1D3B3C : (hover > 0.05f ? 0xFF24364A : 0xFF1A2636));
+                    active ? theme.cardEnabled() : (hover > 0.05f ? theme.cardHover() : theme.cardIdle()));
             rgbGlowFrame(g, x, drawY, x + itemW, drawY + BLOCK_ITEM_HEIGHT,
                     rgbPhase + local * 0.027f, (active ? 0.86f : 0.24f + hover * 0.25f) * rgbPulse);
 
             String label = (active ? "✓ " : "· ") + displayBlockName(id);
             if (font.width(label) > itemW - 18) label = font.plainSubstrByWidth(label, itemW - 26) + "…";
-            g.drawString(font, label, x + 9, drawY + 11, active ? 0xFF72E6C0 : 0xFFCBD5E1, false);
+            g.drawString(font, label, x + 9, drawY + 11, active ? theme.accentBright() : theme.secondary(), false);
             blockRows.add(new BlockRow(id, x, drawY, itemW, BLOCK_ITEM_HEIGHT));
         }
 
         if (filtered.isEmpty()) {
-            g.drawString(font, "No blocks match that search.", contentX + 8, listY + 18, 0xFFFFA4A4, false);
+            g.drawString(font, "No blocks match that search.", contentX + 8, listY + 18, theme.accentBright(), false);
         }
 
         int pageCount = Math.max(1, (filtered.size() + pageSize - 1) / pageSize);
@@ -262,20 +273,13 @@ public final class ApexClientScreen extends Screen {
                 rgbPhase + 0.08f, rgbPulse);
         String pageLabel = "PAGE " + (blockPage + 1) + " / " + pageCount;
         int pageLabelX = contentX + (contentW - font.width(pageLabel)) / 2;
-        g.drawString(font, pageLabel, pageLabelX, footerY + 8, 0xFFB7C5D6, false);
+        g.drawString(font, pageLabel, pageLabelX, footerY + 8, theme.secondary(), false);
         drawPagerButton(g, contentX + contentW - buttonW, footerY, buttonW, "NEXT",
                 blockPage + 1 < pageCount, rgbPhase + 0.46f, rgbPulse);
         g.drawString(font, "Scroll over the list or use the arrows to change pages",
-                contentX, footerY - 15, 0xFF718197, false);
+                contentX, footerY - 15, theme.muted(), false);
     }
 
-    private static final int[] HUD_PALETTE = {
-            0xFF55DDF5, 0xFFB58CFF, 0xFFFF5FA2, 0xFF75E6A5,
-            0xFFFFC857, 0xFFFF6B5F, 0xFF6D9EFF, 0xFFFFFFFF
-    };
-    private static final String[] HUD_PALETTE_NAMES = {
-            "CYAN", "VIOLET", "ROSE", "MINT", "AMBER", "CORAL", "BLUE", "WHITE"
-    };
     private static final String[] HUD_STYLE_NAMES = {"SLEEK", "MINIMAL", "NEON", "COMPACT"};
     private static final int[][] TRIGGER_DELAY_PRESETS = {
             {1, 1}, {2, 2}, {3, 3}, {1, 3}, {2, 4}, {3, 5}
@@ -284,22 +288,22 @@ public final class ApexClientScreen extends Screen {
     private void renderCustomize(GuiGraphics g, int contentX, float rgbPhase, float rgbPulse) {
         int contentW = panelX + panelW - 18 - contentX;
         int previewY = panelY + 94;
-        g.drawString(font, "HUD CUSTOMIZATION", contentX, panelY + 74, 0xFFF1F5FA, false);
-        g.drawString(font, "Preview updates live while you change the options below.",
-                contentX, panelY + 84, 0xFF8D9CB0, false);
+        g.drawString(font, "HUD CUSTOMIZATION", contentX, panelY + 74, theme.text(), false);
+        g.drawString(font, "Choose one visual theme; the interface layout stays the same.",
+                contentX, panelY + 84, theme.muted(), false);
 
-        rounded(g, contentX, previewY, contentX + contentW, previewY + 112, 0xD00B1421);
+        rounded(g, contentX, previewY, contentX + contentW, previewY + 112, theme.search());
         rgbGlowFrame(g, contentX, previewY, contentX + contentW, previewY + 112, rgbPhase, 0.48f * rgbPulse);
         g.drawString(font, "DRAG THE HUD PREVIEW TO REPOSITION IT", contentX + 14,
-                previewY + 8, 0xFFB8C9DA, false);
+                previewY + 8, theme.secondary(), false);
 
         hudPreviewCanvasX = contentX + 12;
         hudPreviewCanvasY = previewY + 25;
         hudPreviewCanvasW = Math.max(1, contentW - 24);
         hudPreviewCanvasH = 75;
         rounded(g, hudPreviewCanvasX, hudPreviewCanvasY,
-                hudPreviewCanvasX + hudPreviewCanvasW, hudPreviewCanvasY + hudPreviewCanvasH, 0xB909111D);
-        int gridColor = 0x263D5268;
+                hudPreviewCanvasX + hudPreviewCanvasW, hudPreviewCanvasY + hudPreviewCanvasH, theme.search());
+        int gridColor = withAlpha(theme.border(), 46);
         for (int i = 1; i < 5; i++) {
             int gx = hudPreviewCanvasX + hudPreviewCanvasW * i / 5;
             g.fill(gx, hudPreviewCanvasY + 2, gx + 1, hudPreviewCanvasY + hudPreviewCanvasH - 2, gridColor);
@@ -320,21 +324,21 @@ public final class ApexClientScreen extends Screen {
         hudPreviewBoxX = hudPreviewCanvasX + (int) Math.round(normalizedX * availablePreviewX);
         hudPreviewBoxY = hudPreviewCanvasY + (int) Math.round(normalizedY * availablePreviewY);
 
-        int accent = ModuleRegistry.hudAccentColor | 0xFF000000;
+        int accent = theme.accent();
         rounded(g, hudPreviewBoxX + 1, hudPreviewBoxY + 2,
-                hudPreviewBoxX + hudPreviewBoxW + 1, hudPreviewBoxY + hudPreviewBoxH + 2, 0x70000000);
+                hudPreviewBoxX + hudPreviewBoxW + 1, hudPreviewBoxY + hudPreviewBoxH + 2, theme.shadow());
         rounded(g, hudPreviewBoxX, hudPreviewBoxY,
-                hudPreviewBoxX + hudPreviewBoxW, hudPreviewBoxY + hudPreviewBoxH, 0xE6111B2A);
+                hudPreviewBoxX + hudPreviewBoxW, hudPreviewBoxY + hudPreviewBoxH, theme.cardIdle());
         g.fill(hudPreviewBoxX, hudPreviewBoxY, hudPreviewBoxX + 3, hudPreviewBoxY + hudPreviewBoxH, accent);
         g.drawString(font, "APEX", hudPreviewBoxX + 9, hudPreviewBoxY + 7, accent, false);
-        g.drawString(font, "ACTIVE MODULES", hudPreviewBoxX + 48, hudPreviewBoxY + 7, 0xFFDCE5EF, false);
+        g.drawString(font, "ACTIVE MODULES", hudPreviewBoxX + 48, hudPreviewBoxY + 7, theme.secondary(), false);
         g.fill(hudPreviewBoxX + 9, hudPreviewBoxY + 25,
-                hudPreviewBoxX + Math.max(24, hudPreviewBoxW - 10), hudPreviewBoxY + 27, 0xFF34465B);
+                hudPreviewBoxX + Math.max(24, hudPreviewBoxW - 10), hudPreviewBoxY + 27, theme.border());
         g.fill(hudPreviewBoxX + 9, hudPreviewBoxY + 31,
                 hudPreviewBoxX + Math.max(24, hudPreviewBoxW - 28), hudPreviewBoxY + 33, accent);
         g.drawString(font, "STYLE: " + HUD_STYLE_NAMES[Math.max(0, Math.min(3, ModuleRegistry.hudStyle))]
                         + "  ·  " + (ModuleRegistry.hudAnimations ? "ANIMATED" : "STATIC"),
-                contentX + 14, previewY + 101, 0xFF91A1B5, false);
+                contentX + 14, previewY + 101, theme.muted(), false);
 
         int controlsY = panelY + 218;
         int buttonGap = 8;
@@ -349,26 +353,31 @@ public final class ApexClientScreen extends Screen {
                 "Fullbright: " + String.format(Locale.ROOT, "%.1f×", ModuleRegistry.fullbrightGamma),
                 rgbPhase + 0.32f, rgbPulse);
 
-        g.drawString(font, "ACCENT COLOR", contentX, controlsY + 45, 0xFFDCE5EF, false);
-        int paletteY = controlsY + 61;
-        int swatchGap = 8;
-        int swatchW = (contentW - swatchGap * 3) / 4;
-        for (int i = 0; i < HUD_PALETTE.length; i++) {
-            int col = i % 4;
-            int row = i / 4;
-            int x = contentX + col * (swatchW + swatchGap);
-            int y = paletteY + row * 34;
-            boolean active = (ModuleRegistry.hudAccentColor & 0xFFFFFF) == (HUD_PALETTE[i] & 0xFFFFFF);
-            String key = "palette:" + i;
-            float hover = animateHover(key, inside(pointerX, pointerY, x, y, swatchW, 28));
-            float click = animateClick(key);
-            int drawY = y + (int) Math.round(-hover * 1.5f - click * 2.5f);
-            rounded(g, x, drawY + 2, x + swatchW, drawY + 30, 0x50000000);
-            rounded(g, x, drawY, x + swatchW, drawY + 28,
-                    active ? 0xFF293D52 : (hover > 0.05f ? 0xFF24364A : 0xFF182536));
-            g.fill(x + 6, drawY + 6, x + 22, drawY + 22, HUD_PALETTE[i]);
-            if (active) rgbGlowFrame(g, x, drawY, x + swatchW, drawY + 28, rgbPhase + i * 0.08f, 0.95f * rgbPulse);
-            g.drawString(font, HUD_PALETTE_NAMES[i], x + 29, drawY + 10, 0xFFE2EAF3, false);
+        g.drawString(font, "UI THEME", contentX, controlsY + 45, theme.text(), false);
+        int themeY = controlsY + 61;
+        int themeGap = 8;
+        int themeCardW = (contentW - themeGap * 2) / 3;
+        for (int i = 0; i < ApexTheme.count(); i++) {
+            int cardX = contentX + i * (themeCardW + themeGap);
+            boolean selectedTheme = ModuleRegistry.uiTheme == i;
+            rounded(g, cardX, themeY + 2, cardX + themeCardW, themeY + 54, theme.shadow());
+            rounded(g, cardX, themeY, cardX + themeCardW, themeY + 52,
+                    selectedTheme ? theme.cardEnabled() : theme.cardIdle());
+            rgbGlowFrame(g, cardX, themeY, cardX + themeCardW, themeY + 52,
+                    rgbPhase + i * 0.13f, selectedTheme ? 0.92f * rgbPulse : 0.25f * rgbPulse);
+            g.renderItem(new ItemStack(ApexTheme.iconItem(i)), cardX + 7, themeY + 8);
+            g.drawString(font, ApexTheme.name(i), cardX + 29, themeY + 9,
+                    selectedTheme ? theme.accentBright() : theme.text(), false);
+            String subtitle = ApexTheme.subtitle(i);
+            int subtitleWidth = Math.max(24, themeCardW - 37);
+            if (font.width(subtitle) > subtitleWidth) {
+                subtitle = font.plainSubstrByWidth(subtitle, subtitleWidth - 6) + "…";
+            }
+            g.drawString(font, subtitle, cardX + 29, themeY + 26, theme.muted(), false);
+            if (selectedTheme) {
+                g.fill(cardX + 29, themeY + 42,
+                        cardX + 29 + Math.min(42, themeCardW - 38), themeY + 44, theme.accent());
+            }
         }
 
         int positionY = panelY + 350;
@@ -385,7 +394,7 @@ public final class ApexClientScreen extends Screen {
         drawSettingButton(g, contentX, shareY, shareW, 26, "COPY HUD SHARE", rgbPhase + 0.20f, rgbPulse);
         drawSettingButton(g, contentX + shareW + shareGap, shareY, shareW, 26, "IMPORT HUD SHARE", rgbPhase + 0.36f, rgbPulse);
         String status = font.width(hudShareStatus) > contentW ? font.plainSubstrByWidth(hudShareStatus, contentW - 8) + "…" : hudShareStatus;
-        g.drawString(font, status, contentX, panelY + 421, 0xFF8294A9, false);
+        g.drawString(font, status, contentX, panelY + 421, theme.muted(), false);
     }
 
     private void renderCombatTuning(GuiGraphics g, int contentX, float rgbPhase, float rgbPulse) {
@@ -400,7 +409,7 @@ public final class ApexClientScreen extends Screen {
         drawSettingButton(g, contentX, aimY, contentW, 26,
                 "Aim Assist smoothing: " + String.format(Locale.ROOT, "%.3f", ModuleRegistry.aimAssistStrength) + "  ·  click to cycle",
                 rgbPhase + 0.56f, rgbPulse);
-        g.drawString(font, "TriggerBot uses line-of-sight and attack cooldown checks.", contentX, aimY + 35, 0xFF77889D, false);
+        g.drawString(font, "TriggerBot uses line-of-sight and attack cooldown checks.", contentX, aimY + 35, theme.muted(), false);
     }
 
     private void renderPerformance(GuiGraphics g, int contentX, float rgbPhase, float rgbPulse) {
@@ -418,9 +427,9 @@ public final class ApexClientScreen extends Screen {
                 ? String.format(Locale.ROOT, "Worst frame: %.1f ms  ·  Stutters in last minute: %d",
                         PerformanceController.worstFrameMillis(), PerformanceController.stuttersLastMinute())
                 : "Stutter tracking starts after a few frame samples.";
-        g.drawString(font, telemetry, contentX, y + 151, 0xFFD1DCE8, false);
-        g.drawString(font, stability, contentX, y + 166, 0xFFB8C7D8, false);
-        g.drawString(font, "Adaptive Workload also considers low-percentile frame pacing.", contentX, y + 181, 0xFF77889D, false);
+        g.drawString(font, telemetry, contentX, y + 151, theme.secondary(), false);
+        g.drawString(font, stability, contentX, y + 166, theme.secondary(), false);
+        g.drawString(font, "Adaptive Workload also considers low-percentile frame pacing.", contentX, y + 181, theme.muted(), false);
     }
 
     private static int nextValue(int[] values, int current) {
@@ -443,13 +452,13 @@ public final class ApexClientScreen extends Screen {
         float hover = animateHover(key, inside(pointerX, pointerY, x, y, w, h));
         float click = animateClick(key);
         int drawY = y + (int) Math.round(-hover * 2.0f - click * 3.0f);
-        rounded(g, x, drawY + 2, x + w, drawY + h + 2, 0x55000000);
+        rounded(g, x, drawY + 2, x + w, drawY + h + 2, theme.shadow());
         rounded(g, x, drawY, x + w, drawY + h,
-                hover > 0.05f ? 0xFF243A50 : 0xFF1A2A3D);
+                hover > 0.05f ? theme.navHover() : theme.navIdle());
         rgbGlowFrame(g, x, drawY, x + w, drawY + h,
                 rgbPhase, (0.48f + hover * 0.24f) * rgbPulse);
         String clipped = font.width(label) > w - 12 ? font.plainSubstrByWidth(label, w - 16) + "…" : label;
-        g.drawString(font, clipped, x + 7, drawY + Math.max(5, (h - 9) / 2), 0xFFE1EAF4, false);
+        g.drawString(font, clipped, x + 7, drawY + Math.max(5, (h - 9) / 2), theme.text(), false);
     }
 
     private void drawPagerButton(GuiGraphics g, int x, int y, int w, String label,
@@ -458,12 +467,12 @@ public final class ApexClientScreen extends Screen {
         float hover = animateHover(key, enabled && inside(pointerX, pointerY, x, y, w, 20));
         float click = animateClick(key);
         int drawY = y + (int) Math.round(-hover * 1.5f - click * 2.5f);
-        rounded(g, x, drawY + 2, x + w, drawY + 22, 0x50000000);
+        rounded(g, x, drawY + 2, x + w, drawY + 22, theme.shadow());
         rounded(g, x, drawY, x + w, drawY + 20,
-                enabled ? (hover > 0.05f ? 0xFF2A425A : 0xFF24384D) : 0xFF182231);
+                enabled ? (hover > 0.05f ? theme.navHover() : theme.navSelected()) : theme.navIdle());
         rgbGlowFrame(g, x, drawY, x + w, drawY + 20, rgbPhase,
                 enabled ? (0.58f + hover * 0.22f) * rgbPulse : 0.16f);
-        int textColor = enabled ? 0xFFE2EDF8 : 0xFF657387;
+        int textColor = enabled ? theme.text() : theme.muted();
         g.drawString(font, label, x + (w - font.width(label)) / 2, drawY + 6, textColor, false);
     }
 
@@ -729,17 +738,15 @@ public final class ApexClientScreen extends Screen {
                 return true;
             }
 
-            int paletteY = controlsY + 61;
-            int swatchGap = 8;
-            int swatchW = (contentW - swatchGap * 3) / 4;
-            for (int i = 0; i < HUD_PALETTE.length; i++) {
-                int col = i % 4;
-                int row = i / 4;
-                int x = contentX + col * (swatchW + swatchGap);
-                int y = paletteY + row * 34;
-                if (inside(mouseX, mouseY, x, y - 4, swatchW, 36)) {
-                    triggerClick("palette:" + i);
-                    ModuleRegistry.hudAccentColor = HUD_PALETTE[i];
+            int themeY = controlsY + 61;
+            int themeGap = 8;
+            int themeCardW = (contentW - themeGap * 2) / 3;
+            for (int i = 0; i < ApexTheme.count(); i++) {
+                int cardX = contentX + i * (themeCardW + themeGap);
+                if (inside(mouseX, mouseY, cardX, themeY - 3, themeCardW, 58)) {
+                    triggerClick("theme:" + i);
+                    ModuleRegistry.uiTheme = i;
+                    ModuleRegistry.hudAccentColor = ApexTheme.get(i).accent();
                     ClientConfig.save();
                     return true;
                 }
@@ -900,64 +907,53 @@ public final class ApexClientScreen extends Screen {
         return bounce;
     }
 
-    /** Draws a softly glowing, continuously animated rainbow frame around a GUI element. */
-    private static void rgbGlowFrame(GuiGraphics g, int x1, int y1, int x2, int y2,
-                                     float phase, float strength) {
+    /** Keeps one consistent frame style and lets the active theme supply its colors. */
+    private void rgbGlowFrame(GuiGraphics g, int x1, int y1, int x2, int y2,
+                               float phase, float strength) {
         if (x2 <= x1 || y2 <= y1 || strength <= 0.0f) return;
         float level = Math.max(0.0f, Math.min(1.0f, strength));
-        drawRgbBorder(g, x1 - 4, y1 - 4, x2 + 4, y2 + 4, 4, phase, Math.round(24 * level));
-        drawRgbBorder(g, x1 - 2, y1 - 2, x2 + 2, y2 + 2, 2, phase + 0.025f, Math.round(58 * level));
-        drawRgbBorder(g, x1, y1, x2, y2, 1, phase, Math.round(230 * level));
+        float pulse = 0.92f + 0.08f * (float) Math.sin(phase * Math.PI * 2.0);
+        drawThemeBorder(g, x1 - 4, y1 - 4, x2 + 4, y2 + 4, 4,
+                withAlpha(theme.accentSoft(), Math.round(24 * level * pulse)));
+        drawThemeBorder(g, x1 - 2, y1 - 2, x2 + 2, y2 + 2, 2,
+                withAlpha(theme.accentBright(), Math.round(60 * level * pulse)));
+        drawThemeBorder(g, x1, y1, x2, y2, 1,
+                withAlpha(theme.accent(), Math.round(220 * level * pulse)));
     }
 
-    /**
-     * Draws a low-cost RGB frame. The previous implementation generated a point for
-     * nearly every pixel on every edge, allocating thousands of tiny arrays per frame.
-     * Eight solid edge/corner fills preserve the animated RGB look without per-pixel work.
-     */
-    private static void drawRgbBorder(GuiGraphics g, int x1, int y1, int x2, int y2,
-                                      int thickness, float phase, int alpha) {
-        if (alpha <= 0 || x2 <= x1 || y2 <= y1) return;
-        int width = x2 - x1;
-        int height = y2 - y1;
-        int inset = Math.min(14, Math.min(width / 2, height / 2));
-        if (inset < thickness) inset = thickness;
-
-        int top = rainbowColor(phase, alpha);
-        int right = rainbowColor(phase + 0.25f, alpha);
-        int bottom = rainbowColor(phase + 0.5f, alpha);
-        int left = rainbowColor(phase + 0.75f, alpha);
-
-        // Straight edges stop before the corners; small corner fills connect them.
-        g.fill(x1 + inset, y1, x2 - inset, y1 + thickness, top);
-        g.fill(x2 - thickness, y1 + inset, x2, y2 - inset, right);
-        g.fill(x1 + inset, y2 - thickness, x2 - inset, y2, bottom);
-        g.fill(x1, y1 + inset, x1 + thickness, y2 - inset, left);
-
-        g.fill(x1, y1, x1 + thickness, y1 + thickness, top);
-        g.fill(x2 - thickness, y1, x2, y1 + thickness, right);
-        g.fill(x2 - thickness, y2 - thickness, x2, y2, bottom);
-        g.fill(x1, y2 - thickness, x1 + thickness, y2, left);
+    private static void drawThemeBorder(GuiGraphics g, int x1, int y1, int x2, int y2,
+                                        int thickness, int color) {
+        if ((color >>> 24) == 0 || x2 <= x1 || y2 <= y1) return;
+        int inset = Math.min(14, Math.min((x2 - x1) / 2, (y2 - y1) / 2));
+        inset = Math.max(thickness, inset);
+        g.fill(x1 + inset, y1, x2 - inset, y1 + thickness, color);
+        g.fill(x2 - thickness, y1 + inset, x2, y2 - inset, color);
+        g.fill(x1 + inset, y2 - thickness, x2 - inset, y2, color);
+        g.fill(x1, y1 + inset, x1 + thickness, y2 - inset, color);
+        g.fill(x1, y1, x1 + thickness, y1 + thickness, color);
+        g.fill(x2 - thickness, y1, x2, y1 + thickness, color);
+        g.fill(x2 - thickness, y2 - thickness, x2, y2, color);
+        g.fill(x1, y2 - thickness, x1 + thickness, y2, color);
     }
 
-    private static int rainbowColor(float hue, int alpha) {
-        float normalized = hue - (float) Math.floor(hue);
-        float scaled = normalized * 6.0f;
-        int sector = (int) scaled;
-        float fraction = scaled - sector;
-        int rising = Math.round(fraction * 255.0f);
-        int falling = 255 - rising;
-        int red, green, blue;
-        switch (sector) {
-            case 0 -> { red = 255; green = rising; blue = 0; }
-            case 1 -> { red = falling; green = 255; blue = 0; }
-            case 2 -> { red = 0; green = 255; blue = rising; }
-            case 3 -> { red = 0; green = falling; blue = 255; }
-            case 4 -> { red = rising; green = 0; blue = 255; }
-            default -> { red = 255; green = 0; blue = falling; }
+    private static int withAlpha(int color, int alpha) {
+        return (Math.max(0, Math.min(255, alpha)) << 24) | (color & 0x00FFFFFF);
+    }
+
+    /** Minecraft item icons frame the UI and change with the selected theme. */
+    private void drawThemeDecorations(GuiGraphics g) {
+        int id = ModuleRegistry.uiTheme;
+        int topY = panelY - 7;
+        int bottomY = panelY + panelH - 9;
+        int sideY = panelY + panelH / 2 - 8;
+        int count = id == ApexTheme.KAWAII ? 4 : 2;
+        for (int i = 0; i < count; i++) {
+            int x = panelX + panelW * (i + 1) / (count + 1) - 8;
+            g.renderItem(new ItemStack(ApexTheme.ornamentItem(id, i)), x, topY);
+            g.renderItem(new ItemStack(ApexTheme.ornamentItem(id, i + count)), x, bottomY);
         }
-        int a = Math.max(0, Math.min(255, alpha));
-        return (a << 24) | (red << 16) | (green << 8) | blue;
+        g.renderItem(new ItemStack(ApexTheme.ornamentItem(id, count * 2)), panelX - 8, sideY);
+        g.renderItem(new ItemStack(ApexTheme.ornamentItem(id, count * 2 + 1)), panelX + panelW - 8, sideY);
     }
 
     private static void rounded(GuiGraphics g, int x1, int y1, int x2, int y2, int color) {
