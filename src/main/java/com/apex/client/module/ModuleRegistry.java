@@ -73,43 +73,14 @@ public final class ModuleRegistry {
     ));
 
     static {
-        add("Fly", "Enable client flight; multiplayer servers may reject it", ModuleCategory.MOVEMENT);
-        add("Freecam", "Move the camera independently while your player stays in place (F6)", ModuleCategory.MOVEMENT);
-        add("Speed", "Increase the local movement-speed attribute", ModuleCategory.MOVEMENT);
-        add("High Jump", "Jump with increased upward velocity", ModuleCategory.MOVEMENT);
-        add("Spider", "Climb while pressing into a wall", ModuleCategory.MOVEMENT);
-        add("NoFall", "Suppress local fall-damage state; servers may still apply damage", ModuleCategory.MOVEMENT);
-        add("BoatFly", "Apply vertical movement to boats", ModuleCategory.MOVEMENT);
-        add("Step", "Step up one-block ledges", ModuleCategory.MOVEMENT);
-        add("Jesus", "Stay buoyant at the water surface", ModuleCategory.MOVEMENT);
-        add("AutoSprint", "Automatically sprint while moving", ModuleCategory.MOVEMENT);
-
-        add("Reach", "Increase client entity and block interaction range", ModuleCategory.COMBAT);
-        add("TriggerBot", "Crosshair-triggered test attacks with line-of-sight and cooldown checks", ModuleCategory.COMBAT);
-        add("AutoClicker", "Repeat attacks while attack is held", ModuleCategory.COMBAT);
-        add("Aim Assist", "Smoothly aim toward nearby living entities", ModuleCategory.COMBAT);
-        add("Velocity", "Scale incoming player knockback on all axes", ModuleCategory.COMBAT);
-        add("KillAura", "Automatically attack nearby living entities", ModuleCategory.COMBAT);
-
-        add("ESP", "Outline living entities and draw boxes", ModuleCategory.VISUALS);
-        add("Block ESP", "Outline selected blocks in range; choose blocks in this tab", ModuleCategory.BLOCKS);
-        add("Fullbright", "Apply extended client gamma (shader compatibility varies)", ModuleCategory.VISUALS);
-        add("Tracers", "Draw camera lines to entities and selected block targets; enable Block Lines in the Block ESP tab", ModuleCategory.VISUALS);
-
-        add("FastPlace", "Remove the client item-use delay", ModuleCategory.PLAYER);
-        add("FastBreak", "Increase local mining speed and clear break delay", ModuleCategory.PLAYER);
-        add("NoSlow", "Remove the client item-use movement and sprint penalty", ModuleCategory.PLAYER);
-        add("AntiHunger", "Clear local exhaustion; multiplayer hunger is server-authoritative", ModuleCategory.PLAYER);
-
-        add("Xray", "Highlight loaded ore blocks through walls (outline-only)", ModuleCategory.WORLD);
-        add("Container ESP", "Outline loaded storage containers", ModuleCategory.WORLD);
-
+        // Only cosmetic display settings and local performance controls are registered.
+        // Gameplay automation, movement exploits, and information-revealing overlays
+        // are intentionally not part of the visual-only client.
+        add("Fullbright", "Adjust local display brightness", ModuleCategory.VISUALS);
         add("Adaptive Workload", "Adjust Apex overlay work using measured frame time", ModuleCategory.PERFORMANCE, true);
-        add("Overlay Culling", "Limit Apex entity overlays to the configured render range", ModuleCategory.PERFORMANCE, true);
-        add("Low-Impact Rendering", "Apply stricter overlay limits to prioritize frame consistency", ModuleCategory.PERFORMANCE);
+        add("Low-Impact Rendering", "Apply conservative rendering limits to prioritize frame consistency", ModuleCategory.PERFORMANCE);
         add("HUD Animation Throttling", "Update Apex HUD transitions at a capped cadence", ModuleCategory.PERFORMANCE, true);
         add("Performance Monitor", "Show live FPS, frame time and memory use in the HUD", ModuleCategory.PERFORMANCE);
-        add("Block Scan Optimizer", "Use bounded, tick-based scanning of already-loaded chunks", ModuleCategory.PERFORMANCE, true);
     }
 
     private static void add(String name, String description, ModuleCategory category) {
