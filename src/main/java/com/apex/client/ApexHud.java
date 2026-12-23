@@ -20,6 +20,11 @@ public final class ApexHud {
     private static int activeHudTop = -1;
     private static int activeHudRight = -1;
     private static int activeHudBottom = -1;
+    private static long lastWidgetUpdateNanos;
+    private static String fpsWidgetText = "--";
+    private static String coordinatesWidgetText = "--";
+    private static String directionWidgetText = "--";
+    private static String pingWidgetText = "--";
 
     private ApexHud() {}
 
@@ -162,7 +167,127 @@ public final class ApexHud {
             activeHudRight = Math.min(screenWidth, safeHudX + (int) Math.ceil((maxHudWidth + 2) * scale));
             activeHudBottom = Math.min(screenHeight, safeHudY + (int) Math.ceil((y + 2) * scale));
         }
+        drawHudWidgets(graphics, client);
         if (ApexClient.isEnabled("Performance Monitor")) drawPerformanceMonitor(graphics, client);
+    }
+
+    /**
+     * Lightweight local-only widgets. Text values refresh four times per second;
+     * key states are sampled per rendered frame so the keystroke display remains responsive.
+     */
+    private static void drawHudWidgets(GuiGraphics graphics, Minecraft client) {
+        boolean showFps = ApexClient.isEnabled("FPS Display");
+        boolean showCoordinates = ApexClient.isEnabled("Coordinates");
+        boolean showDirection = ApexClient.isEnabled("Direction");
+        boolean showPing = ApexClient.isEnabled("Ping Display");
+        boolean showKeys = ApexClient.isEnabled("Keystrokes");
+        if (!showFps && !showCoordinates && !showDirection && !showPing && !showKeys) return;
+
+        long now = System.nanoTime();
+        if (lastWidgetUpdateNanos == 0L || now - lastWidgetUpdateNanos >= 250_000_000L) {
+            if (showFps) fpsWidgetText = client.getFps() + " FPS";
+            if (showCoordinates) {
+                var pos = client.player.blockPosition();
+                coordinatesWidgetText = String.format(Locale.ROOT, "%d, %d, %d",
+                        pos.getX(), pos.getY(), pos.getZ());
+            }
+            if (showDirection) {
+                directionWidgetText = client.player.getDirection().getName().toUpperCase(Locale.ROOT);
+            }
+            if (showPing) {
+                var connection = client.getConnection();
+                var info = connection == null ? null : connection.getPlayerInfo(client.player.getUUID());
+                pingWidgetText = info == null ? "--" : info.getLatency() + " ms";
+            }
+            lastWidgetUpdateNanos = now;
+        }
+
+        int screenWidth = client.getWindow().getGuiScaledWidth();
+        int screenHeight = client.getWindow().getGuiScaledHeight();
+        int lineCount = (showFps ? 1 : 0) + (showCoordinates ? 1 : 0)
+                + (showDirection ? 1 : 0) + (showPing ? 1 : 0);
+        int width = 96;
+        if (showFps) width = Math.max(width, client.font.width("FPS") + client.font.width(fpsWidgetText) + 24);
+        if (showCoordinates) width = Math.max(width, client.font.width("XYZ") + client.font.width(coordinatesWidgetText) + 24);
+        if (showDirection) width = Math.max(width, client.font.width("FACING") + client.font.width(directionWidgetText) + 24);
+        if (showPing) width = Math.max(width, client.font.width("PING") + client.font.width(pingWidgetText) + 24);
+        if (showKeys) width = Math.max(width, 5 * 18 + 4 * 3 + 12);
+        width = Math.min(width, Math.max(72, screenWidth - 16));
+        int height = 8 + lineCount * 16 + (showKeys ? 24 : 0);
+
+        int x = Math.max(8, screenWidth - width - 8);
+        int y = 8;
+        if (intersects(x, y, x + width, y + height,
+                activeHudLeft, activeHudTop, activeHudRight, activeHudBottom)) {
+            y = Math.max(8, screenHeight - height - 8);
+        }
+        if (intersects(x, y, x + width, y + height,
+                activeHudLeft, activeHudTop, activeHudRight, activeHudBottom)) {
+            x = 8;
+            y = 8;
+        }
+
+        int accent = ModuleRegistry.hudAccentColor | 0xFF000000;
+        graphics.fill(x, y, x + width, y + height, 0xC30A101B);
+        graphics.fill(x, y, x + 2, y + height, accent);
+        int rowY = y + 4;
+        if (showFps) {
+            drawWidgetLine(graphics, client, x, rowY, width, "FPS", fpsWidgetText);
+            rowY += 16;
+        }
+        if (showCoordinates) {
+            drawWidgetLine(graphics, client, x, rowY, width, "XYZ", coordinatesWidgetText);
+            rowY += 16;
+        }
+        if (showDirection) {
+            drawWidgetLine(graphics, client, x, rowY, width, "FACING", directionWidgetText);
+            rowY += 16;
+        }
+        if (showPing) {
+            drawWidgetLine(graphics, client, x, rowY, width, "PING", pingWidgetText);
+            rowY += 16;
+        }
+        if (showKeys) drawKeystrokes(graphics, client, x + 6, rowY + 1);
+
+        if (activeHudLeft < 0) {
+            activeHudLeft = x;
+            activeHudTop = y;
+            activeHudRight = Math.min(screenWidth, x + width);
+            activeHudBottom = Math.min(screenHeight, y + height);
+        } else {
+            activeHudLeft = Math.min(activeHudLeft, x);
+            activeHudTop = Math.min(activeHudTop, y);
+            activeHudRight = Math.max(activeHudRight, Math.min(screenWidth, x + width));
+            activeHudBottom = Math.max(activeHudBottom, Math.min(screenHeight, y + height));
+        }
+    }
+
+    private static void drawWidgetLine(GuiGraphics graphics, Minecraft client,
+                                       int x, int y, int width, String label, String value) {
+        graphics.drawString(client.font, label, x + 8, y, 0xFF9EB0C4, false);
+        String safeValue = fontSafe(client, value, Math.max(1, width - client.font.width(label) - 24));
+        graphics.drawString(client.font, safeValue,
+                x + width - client.font.width(safeValue) - 8, y, 0xFFF3F6FB, true);
+    }
+
+    private static void drawKeystrokes(GuiGraphics graphics, Minecraft client, int x, int y) {
+        var options = client.options;
+        drawKey(graphics, client, x + 21, y, 18, "W", options.keyUp.isDown());
+        drawKey(graphics, client, x, y + 19, 18, "A", options.keyLeft.isDown());
+        drawKey(graphics, client, x + 21, y + 19, 18, "S", options.keyDown.isDown());
+        drawKey(graphics, client, x + 42, y + 19, 18, "D", options.keyRight.isDown());
+        drawKey(graphics, client, x + 63, y + 19, 34, "SPACE", options.keyJump.isDown());
+    }
+
+    private static void drawKey(GuiGraphics graphics, Minecraft client,
+                                int x, int y, int width, String label, boolean pressed) {
+        int fill = pressed ? ModuleRegistry.hudAccentColor | 0xFF000000 : 0xAA263241;
+        graphics.fill(x, y, x + width, y + 16, fill);
+        graphics.fill(x, y, x + width, y + 1, pressed ? 0xFFFFFFFF : 0x665D6C7D);
+        int textWidth = client.font.width(label);
+        graphics.drawString(client.font, label,
+                x + (width - textWidth) / 2, y + 4,
+                pressed ? 0xFFFFFFFF : 0xFFB8C4D2, true);
     }
 
     private static long lastMonitorTextUpdate;
