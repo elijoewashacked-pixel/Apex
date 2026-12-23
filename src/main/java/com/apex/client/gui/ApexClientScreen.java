@@ -94,7 +94,7 @@ public final class ApexClientScreen extends Screen {
         rounded(g, panelX, panelY, panelX + panelW, panelY + 54, 0xFF151F31);
         rgbGlowFrame(g, panelX, panelY, panelX + panelW, panelY + 54, rgbPhase, 0.78f * rgbPulse);
         g.drawString(font, "APEX", panelX + 22, panelY + 17, 0xFFFFFFFF, false);
-        g.drawString(font, "CLIENT  /  0.7.0 ALPHA", panelX + 82, panelY + 19, 0xFF55DDF5, false);
+        g.drawString(font, "CLIENT  /  0.8.0 ALPHA", panelX + 82, panelY + 19, 0xFF55DDF5, false);
         g.drawString(font, "RIGHT SHIFT  ·  CLOSE", panelX + panelW - 160, panelY + 20, 0xFF8794A8, false);
 
         int sideX = panelX + 16;
@@ -376,10 +376,16 @@ public final class ApexClientScreen extends Screen {
         drawSettingButton(g, contentX, y + 72, contentW, 26, "Block tracer cap: " + ModuleRegistry.blockTracerCap, rgbPhase + 0.32f, rgbPulse);
         drawSettingButton(g, contentX, y + 108, contentW, 26, "Entity overlay range: " + ModuleRegistry.renderDistance, rgbPhase + 0.44f, rgbPulse);
         String telemetry = PerformanceController.hasFrameSamples()
-                ? String.format(Locale.ROOT, "Average: %.0f FPS  ·  %.2f ms/frame", PerformanceController.averageFps(), PerformanceController.averageFrameMillis())
+                ? String.format(Locale.ROOT, "Average: %.0f FPS  ·  1%% low: %.0f FPS",
+                        PerformanceController.averageFps(), PerformanceController.onePercentLowFps())
                 : "Collecting frame-time samples…";
+        String stability = PerformanceController.hasFrameSamples()
+                ? String.format(Locale.ROOT, "Worst frame: %.1f ms  ·  Stutters in last minute: %d",
+                        PerformanceController.worstFrameMillis(), PerformanceController.stuttersLastMinute())
+                : "Stutter tracking starts after a few frame samples.";
         g.drawString(font, telemetry, contentX, y + 151, 0xFFD1DCE8, false);
-        g.drawString(font, "Adaptive Workload adjusts Apex overlay work from measured frame time.", contentX, y + 166, 0xFF77889D, false);
+        g.drawString(font, stability, contentX, y + 166, 0xFFB8C7D8, false);
+        g.drawString(font, "Adaptive Workload also considers low-percentile frame pacing.", contentX, y + 181, 0xFF77889D, false);
     }
 
     private static int nextValue(int[] values, int current) {
