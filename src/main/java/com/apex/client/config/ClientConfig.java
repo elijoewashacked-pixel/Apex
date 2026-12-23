@@ -2,6 +2,7 @@ package com.apex.client.config;
 
 import com.apex.client.module.Module;
 import com.apex.client.module.ModuleRegistry;
+import com.apex.client.gui.ApexTheme;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
@@ -38,6 +39,8 @@ public final class ClientConfig {
             root.addProperty("hudY", ModuleRegistry.hudY);
             root.addProperty("hudScale", ModuleRegistry.hudScale);
             root.addProperty("uiTheme", ModuleRegistry.uiTheme);
+            root.addProperty("uiPrimaryColor", ModuleRegistry.uiPrimaryColor);
+            root.addProperty("uiSecondaryColor", ModuleRegistry.uiSecondaryColor);
             root.addProperty("fullbrightGamma", ModuleRegistry.fullbrightGamma);
             Files.writeString(FILE, GSON.toJson(root));
         } catch (IOException exception) {
@@ -66,10 +69,12 @@ public final class ClientConfig {
             if (root.has("hudY")) ModuleRegistry.hudY = root.get("hudY").getAsInt();
             if (root.has("hudScale")) ModuleRegistry.hudScale = root.get("hudScale").getAsFloat();
             if (root.has("uiTheme")) ModuleRegistry.uiTheme = root.get("uiTheme").getAsInt();
+            if (root.has("uiPrimaryColor")) ModuleRegistry.uiPrimaryColor = root.get("uiPrimaryColor").getAsInt();
+            if (root.has("uiSecondaryColor")) ModuleRegistry.uiSecondaryColor = root.get("uiSecondaryColor").getAsInt();
             if (root.has("fullbrightGamma")) ModuleRegistry.fullbrightGamma = root.get("fullbrightGamma").getAsDouble();
 
             ModuleRegistry.hudStyle = Math.max(0, Math.min(3, ModuleRegistry.hudStyle));
-            ModuleRegistry.uiTheme = Math.max(0, Math.min(2, ModuleRegistry.uiTheme));
+            ModuleRegistry.uiTheme = Math.max(0, Math.min(ApexTheme.count() - 1, ModuleRegistry.uiTheme));
             ModuleRegistry.hudX = Math.max(0, Math.min(4096, ModuleRegistry.hudX));
             ModuleRegistry.hudY = Math.max(0, Math.min(4096, ModuleRegistry.hudY));
             ModuleRegistry.hudScale = Math.max(0.60f, Math.min(1.50f, ModuleRegistry.hudScale));
