@@ -18,6 +18,9 @@ The Customize tab exports a clipboard code with the APEXHUD1 prefix and a timest
 These optimizations reduce Apex-owned overlay work; they are not a replacement for Minecraft renderer optimizations, Sodium, GPU drivers, or JVM tuning. The current client does not own a particle engine, font renderer, shader-reload pipeline, lightmap pipeline, or native direct-memory allocator, so those Dawn-specific implementation details were not copied as fake settings. Full CI compilation and in-game FPS testing are still required before calling this build stable.
 
 
+## HUD editor
+- The Customize tab includes a draggable HUD-position preview. Dragging it updates the actual HUD X/Y coordinates and saves them on release; the existing quick-step controls remain available for smaller adjustments.
+
 ## Frame-pacing telemetry (0.8.0-alpha)
 - The Performance tab now shows average FPS, an approximate rolling 1% low, worst observed frame time, and stutters (frames at or above 50 ms) counted over the previous minute.
 - The Performance Monitor HUD uses a two-line, width-clamped display and refreshes its formatted text twice per second to avoid formatting strings on every rendered frame.
