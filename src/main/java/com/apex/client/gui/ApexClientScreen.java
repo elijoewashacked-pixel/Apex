@@ -106,7 +106,7 @@ public final class ApexClientScreen extends Screen {
         g.blit(RenderPipelines.GUI_TEXTURED, APEX_LOGO,
                 panelX + 17, panelY + 9, 0.0f, 0.0f, 34, 36, 64, 64);
         g.drawString(font, "APEX", panelX + 63, panelY + 10, theme.text(), false);
-        g.drawString(font, "CLIENT  /  0.9.3 ALPHA", panelX + 63, panelY + 28, theme.accent(), false);
+        g.drawString(font, "CLIENT  /  0.9.5 ALPHA", panelX + 63, panelY + 28, theme.accent(), false);
         g.drawString(font, "RIGHT SHIFT  ·  CLOSE", panelX + panelW - 160, panelY + 20, theme.muted(), false);
 
         int sideX = panelX + 16;
@@ -685,15 +685,15 @@ public final class ApexClientScreen extends Screen {
         }
     }
 
-    private static void drawThemeBorder(GuiGraphics g, int x1, int y1, int x2, int y2,
-                                        int thickness, int color) {
+    private void drawThemeBorder(GuiGraphics g, int x1, int y1, int x2, int y2,
+                                 int thickness, int color) {
         if ((color >>> 24) == 0 || x2 <= x1 || y2 <= y1 || thickness <= 0) return;
         int width = x2 - x1;
         int height = y2 - y1;
         thickness = Math.min(thickness, Math.min(width, height) / 2);
         if (thickness <= 0) return;
 
-        int radius = Math.min(14, Math.min(width, height) / 2);
+        int radius = Math.min(ApexTheme.surfaceRadius(ModuleRegistry.uiTheme), Math.min(width, height) / 2);
         int innerWidth = width - thickness * 2;
         int innerHeight = height - thickness * 2;
         int innerRadius = Math.max(0, radius - thickness);
