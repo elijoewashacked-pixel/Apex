@@ -35,7 +35,6 @@ import java.util.WeakHashMap;
 /** Main client-side module controller. All enabled modules are serviced from the client tick. */
 public final class ApexClient implements ClientModInitializer {
     private static KeyMapping openMenu;
-    private static KeyMapping toggleFreecam;
     private static final Map<Entity, Boolean> ORIGINAL_GLOW = new WeakHashMap<>();
 
     private static int triggerCooldown;
@@ -70,11 +69,8 @@ public final class ApexClient implements ClientModInitializer {
         KeyMapping.Category category = KeyMapping.Category.register(Identifier.fromNamespaceAndPath("apex", "client"));
         openMenu = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.apex.open_menu", InputConstantsType.KEYSYM, GLFW.GLFW_KEY_RIGHT_SHIFT, category));
-        toggleFreecam = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-                "key.apex.toggle_freecam", InputConstantsType.KEYSYM, GLFW.GLFW_KEY_F6, category));
         ClientConfig.load();
         ApexHud.register();
-        ApexWorldRenderer.register();
         ClientTickEvents.END_CLIENT_TICK.register(ApexClient::tick);
     }
 
@@ -88,13 +84,6 @@ public final class ApexClient implements ClientModInitializer {
         }
 
         while (openMenu.consumeClick()) client.setScreen(new ApexClientScreen());
-        while (toggleFreecam.consumeClick()) {
-            Module freecam = ModuleRegistry.get("Freecam");
-            if (freecam != null) {
-                freecam.toggle();
-                ClientConfig.save();
-            }
-        }
         if (client.player == null || client.level == null) {
             restoreClientOverrides(client);
             restoreGlow();
@@ -128,9 +117,7 @@ public final class ApexClient implements ClientModInitializer {
             stopFreecam();
         }
 
-        movement(client, player);
-        playerModules(client, player);
-        combat(client, player);
+        // Visual-only runtime: no movement, combat, interaction, or player-state modules execute.
         visuals(client, player);
     }
 
@@ -417,20 +404,10 @@ public final class ApexClient implements ClientModInitializer {
     }
 
     private static void visuals(Minecraft client, LocalPlayer player) {
-        if (!isEnabled("ESP")) {
-            restoreGlow();
-        } else {
-            for (Entity entity : client.level.entitiesForRendering()) {
-                if (entity == player || !(entity instanceof LivingEntity) || entity.isRemoved()) continue;
-                ORIGINAL_GLOW.putIfAbsent(entity, entity.hasGlowingTag());
-                entity.setGlowingTag(true);
-            }
-        }
-
+        // Fullbright is a local display preference; no entity highlighting or world
+        // information overlays are registered or rendered.
         if (isEnabled("Fullbright")) {
             if (Double.isNaN(originalGamma)) originalGamma = client.options.gamma().get();
-            // Vanilla's 1.0 value is only the normal brightness-slider ceiling.
-            // Gamma values above 1.0 provide the extended client-side fullbright boost.
             setExtendedGamma(client, Math.max(1.0, Math.min(15.0, ModuleRegistry.fullbrightGamma)));
         } else if (!Double.isNaN(originalGamma)) {
             setExtendedGamma(client, originalGamma);
