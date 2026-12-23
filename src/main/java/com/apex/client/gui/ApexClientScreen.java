@@ -1,6 +1,8 @@
 package com.apex.client.gui;
 
 import com.apex.client.config.ClientConfig;
+import com.apex.client.hud.HudShareManager;
+import com.apex.client.performance.PerformanceController;
 import com.apex.client.module.Module;
 import com.apex.client.module.ModuleCategory;
 import com.apex.client.module.ModuleRegistry;
@@ -37,6 +39,7 @@ public final class ApexClientScreen extends Screen {
     private int blockPage;
     private int panelX, panelY, panelW, panelH;
     private double pointerX, pointerY;
+    private String hudShareStatus = "Shares contain HUD appearance and layout only.";
 
     private record Row(Module module, int x, int y, int w, int h) {}
     private record BlockRow(String id, int x, int y, int w, int h) {}
@@ -91,7 +94,7 @@ public final class ApexClientScreen extends Screen {
         rounded(g, panelX, panelY, panelX + panelW, panelY + 54, 0xFF151F31);
         rgbGlowFrame(g, panelX, panelY, panelX + panelW, panelY + 54, rgbPhase, 0.78f * rgbPulse);
         g.drawString(font, "APEX", panelX + 22, panelY + 17, 0xFFFFFFFF, false);
-        g.drawString(font, "CLIENT  /  0.6.8 ALPHA", panelX + 82, panelY + 19, 0xFF55DDF5, false);
+        g.drawString(font, "CLIENT  /  0.7.0 ALPHA", panelX + 82, panelY + 19, 0xFF55DDF5, false);
         g.drawString(font, "RIGHT SHIFT  ·  CLOSE", panelX + panelW - 160, panelY + 20, 0xFF8794A8, false);
 
         int sideX = panelX + 16;
@@ -155,6 +158,8 @@ public final class ApexClientScreen extends Screen {
             renderCombatTuning(g, contentX, rgbPhase, rgbPulse);
         } else if (selected == ModuleCategory.MOVEMENT) {
             renderMovementTuning(g, contentX, rgbPhase, rgbPulse);
+        } else if (selected == ModuleCategory.PERFORMANCE) {
+            renderPerformance(g, contentX, rgbPhase, rgbPulse);
         }
 
         // Draw the main frame last so the animated RGB edge remains visible above the header.
@@ -331,12 +336,21 @@ public final class ApexClientScreen extends Screen {
             g.drawString(font, HUD_PALETTE_NAMES[i], x + 29, drawY + 10, 0xFFE2EAF3, false);
         }
 
-        int aimY = panelY + panelH - 55;
-        drawSettingButton(g, contentX, aimY, contentW, 26,
-                "Aim Assist camera step: " + String.format(Locale.ROOT, "%.3f", ModuleRegistry.aimAssistStrength)
-                        + "  ·  click to adjust smoothing", rgbPhase + 0.5f, rgbPulse);
-        g.drawString(font, "Fullbright uses extended client gamma (shader packs may override it).",
-                contentX, aimY - 14, 0xFF77889D, false);
+        int positionY = panelY + 350;
+        int quickGap = 6;
+        int quickW = (contentW - quickGap * 3) / 4;
+        drawSettingButton(g, contentX, positionY, quickW, 26, "HUD: " + (ModuleRegistry.hudVisible ? "ON" : "OFF"), rgbPhase + 0.42f, rgbPulse);
+        drawSettingButton(g, contentX + quickW + quickGap, positionY, quickW, 26, "X: " + ModuleRegistry.hudX, rgbPhase + 0.52f, rgbPulse);
+        drawSettingButton(g, contentX + (quickW + quickGap) * 2, positionY, quickW, 26, "Y: " + ModuleRegistry.hudY, rgbPhase + 0.62f, rgbPulse);
+        drawSettingButton(g, contentX + (quickW + quickGap) * 3, positionY, quickW, 26,
+                "Scale: " + String.format(Locale.ROOT, "%.2f×", ModuleRegistry.hudScale), rgbPhase + 0.72f, rgbPulse);
+        int shareY = panelY + 387;
+        int shareGap = 8;
+        int shareW = (contentW - shareGap) / 2;
+        drawSettingButton(g, contentX, shareY, shareW, 26, "COPY HUD SHARE", rgbPhase + 0.20f, rgbPulse);
+        drawSettingButton(g, contentX + shareW + shareGap, shareY, shareW, 26, "IMPORT HUD SHARE", rgbPhase + 0.36f, rgbPulse);
+        String status = font.width(hudShareStatus) > contentW ? font.plainSubstrByWidth(hudShareStatus, contentW - 8) + "…" : hudShareStatus;
+        g.drawString(font, status, contentX, panelY + 421, 0xFF8294A9, false);
     }
 
     private void renderCombatTuning(GuiGraphics g, int contentX, float rgbPhase, float rgbPulse) {
@@ -346,10 +360,36 @@ public final class ApexClientScreen extends Screen {
                 ? "TriggerBot test interval: " + ModuleRegistry.triggerDelayMin + " tick(s)"
                 : "TriggerBot test interval: " + ModuleRegistry.triggerDelayMin + "–"
                     + ModuleRegistry.triggerDelayMax + " ticks";
-        drawSettingButton(g, contentX, settingsY, contentW, 26,
-                delayLabel + "  ·  click to cycle", rgbPhase + 0.42f, rgbPulse);
-        g.drawString(font, "Deterministic midpoint delay · line-of-sight required · normal attack cooldown",
-                contentX, settingsY + 34, 0xFF77889D, false);
+        drawSettingButton(g, contentX, settingsY, contentW, 26, delayLabel + "  ·  click to cycle", rgbPhase + 0.42f, rgbPulse);
+        int aimY = panelY + 310;
+        drawSettingButton(g, contentX, aimY, contentW, 26,
+                "Aim Assist smoothing: " + String.format(Locale.ROOT, "%.3f", ModuleRegistry.aimAssistStrength) + "  ·  click to cycle",
+                rgbPhase + 0.56f, rgbPulse);
+        g.drawString(font, "TriggerBot uses line-of-sight and attack cooldown checks.", contentX, aimY + 35, 0xFF77889D, false);
+    }
+
+    private void renderPerformance(GuiGraphics g, int contentX, float rgbPhase, float rgbPulse) {
+        int contentW = panelX + panelW - 18 - contentX;
+        int y = panelY + 270;
+        drawSettingButton(g, contentX, y, contentW, 26, "Scan budget: " + ModuleRegistry.blockScanSectionsPerTick + " sections / tick", rgbPhase + 0.08f, rgbPulse);
+        drawSettingButton(g, contentX, y + 36, contentW, 26, "Block overlay cap: " + ModuleRegistry.blockTargetCap, rgbPhase + 0.20f, rgbPulse);
+        drawSettingButton(g, contentX, y + 72, contentW, 26, "Block tracer cap: " + ModuleRegistry.blockTracerCap, rgbPhase + 0.32f, rgbPulse);
+        drawSettingButton(g, contentX, y + 108, contentW, 26, "Entity overlay range: " + ModuleRegistry.renderDistance, rgbPhase + 0.44f, rgbPulse);
+        String telemetry = PerformanceController.hasFrameSamples()
+                ? String.format(Locale.ROOT, "Average: %.0f FPS  ·  %.2f ms/frame", PerformanceController.averageFps(), PerformanceController.averageFrameMillis())
+                : "Collecting frame-time samples…";
+        g.drawString(font, telemetry, contentX, y + 151, 0xFFD1DCE8, false);
+        g.drawString(font, "Adaptive Workload adjusts Apex overlay work from measured frame time.", contentX, y + 166, 0xFF77889D, false);
+    }
+
+    private static int nextValue(int[] values, int current) {
+        for (int i = 0; i < values.length; i++) if (values[i] == current) return values[(i + 1) % values.length];
+        return values[0];
+    }
+
+    private static float nextFloatValue(float[] values, float current) {
+        for (int i = 0; i < values.length; i++) if (Math.abs(values[i] - current) < 0.001f) return values[(i + 1) % values.length];
+        return values[0];
     }
 
     private String settingKey(int x, int y) { return "setting:" + x + ":" + y; }
@@ -564,10 +604,7 @@ public final class ApexClientScreen extends Screen {
                 int current = 0;
                 for (int i = 0; i < TRIGGER_DELAY_PRESETS.length; i++) {
                     if (TRIGGER_DELAY_PRESETS[i][0] == ModuleRegistry.triggerDelayMin
-                            && TRIGGER_DELAY_PRESETS[i][1] == ModuleRegistry.triggerDelayMax) {
-                        current = i;
-                        break;
-                    }
+                            && TRIGGER_DELAY_PRESETS[i][1] == ModuleRegistry.triggerDelayMax) { current = i; break; }
                 }
                 int next = (current + 1) % TRIGGER_DELAY_PRESETS.length;
                 ModuleRegistry.triggerDelayMin = TRIGGER_DELAY_PRESETS[next][0];
@@ -575,6 +612,40 @@ public final class ApexClientScreen extends Screen {
                 ClientConfig.save();
                 return true;
             }
+            int aimY = panelY + 310;
+            if (inside(mouseX, mouseY, contentX, aimY - 5, contentW, 34)) {
+                triggerClick(settingKey(contentX, aimY));
+                float[] strengths = {0.045f, 0.060f, 0.075f, 0.090f};
+                int current = 0;
+                for (int i = 0; i < strengths.length; i++) if (Math.abs(strengths[i] - ModuleRegistry.aimAssistStrength) < 0.002f) current = i;
+                ModuleRegistry.aimAssistStrength = strengths[(current + 1) % strengths.length];
+                ClientConfig.save();
+                return true;
+            }
+        } else if (selected == ModuleCategory.PERFORMANCE) {
+            blockSearchFocused = false;
+            int contentX = panelX + 164;
+            int contentW = panelX + panelW - 18 - contentX;
+            int y = panelY + 270;
+            int[] scans = {4, 6, 8, 12, 16, 20, 24, 32};
+            int[] caps = {64, 96, 128, 192, 256, 384, 512};
+            int[] tracers = {8, 16, 24, 32, 48, 64, 96, 128};
+            int[] ranges = {16, 24, 32, 48, 64, 96, 128};
+            if (inside(mouseX, mouseY, contentX, y - 5, contentW, 34)) {
+                triggerClick(settingKey(contentX, y));
+                ModuleRegistry.blockScanSectionsPerTick = nextValue(scans, ModuleRegistry.blockScanSectionsPerTick);
+            } else if (inside(mouseX, mouseY, contentX, y + 31, contentW, 34)) {
+                triggerClick(settingKey(contentX, y + 36));
+                ModuleRegistry.blockTargetCap = nextValue(caps, ModuleRegistry.blockTargetCap);
+            } else if (inside(mouseX, mouseY, contentX, y + 67, contentW, 34)) {
+                triggerClick(settingKey(contentX, y + 72));
+                ModuleRegistry.blockTracerCap = nextValue(tracers, ModuleRegistry.blockTracerCap);
+            } else if (inside(mouseX, mouseY, contentX, y + 103, contentW, 34)) {
+                triggerClick(settingKey(contentX, y + 108));
+                ModuleRegistry.renderDistance = nextValue(ranges, ModuleRegistry.renderDistance);
+            } else return super.mouseClicked(event, doubleClick);
+            ClientConfig.save();
+            return true;
         } else if (selected == ModuleCategory.CUSTOMIZE) {
             blockSearchFocused = false;
             int contentX = panelX + 164;
@@ -621,16 +692,32 @@ public final class ApexClientScreen extends Screen {
                 }
             }
 
-            int aimY = panelY + panelH - 55;
-            if (inside(mouseX, mouseY, contentX, aimY - 5, contentW, 34)) {
-                triggerClick(settingKey(contentX, aimY));
-                float[] strengths = {0.045f, 0.060f, 0.075f, 0.090f};
-                int current = 0;
-                for (int i = 0; i < strengths.length; i++) if (Math.abs(strengths[i] - ModuleRegistry.aimAssistStrength) < 0.002f) current = i;
-                ModuleRegistry.aimAssistStrength = strengths[(current + 1) % strengths.length];
-                ClientConfig.save();
-                return true;
+            int positionY = panelY + 350, quickGap = 6;
+            int quickW = (contentW - quickGap * 3) / 4;
+            if (inside(mouseX, mouseY, contentX, positionY - 4, quickW, 34)) {
+                triggerClick(settingKey(contentX, positionY));
+                ModuleRegistry.hudVisible = !ModuleRegistry.hudVisible;
+            } else if (inside(mouseX, mouseY, contentX + quickW + quickGap, positionY - 4, quickW, 34)) {
+                triggerClick(settingKey(contentX + quickW + quickGap, positionY));
+                ModuleRegistry.hudX = nextValue(new int[]{8, 12, 20, 28, 40, 56, 72}, ModuleRegistry.hudX);
+            } else if (inside(mouseX, mouseY, contentX + (quickW + quickGap) * 2, positionY - 4, quickW, 34)) {
+                triggerClick(settingKey(contentX + (quickW + quickGap) * 2, positionY));
+                ModuleRegistry.hudY = nextValue(new int[]{8, 12, 20, 28, 40, 56, 72}, ModuleRegistry.hudY);
+            } else if (inside(mouseX, mouseY, contentX + (quickW + quickGap) * 3, positionY - 4, quickW, 34)) {
+                triggerClick(settingKey(contentX + (quickW + quickGap) * 3, positionY));
+                ModuleRegistry.hudScale = nextFloatValue(new float[]{0.60f, 0.75f, 0.85f, 1.0f, 1.10f, 1.20f, 1.35f, 1.50f}, ModuleRegistry.hudScale);
+            } else {
+                int shareY = panelY + 387, shareGap = 8, shareW = (contentW - 8) / 2;
+                if (inside(mouseX, mouseY, contentX, shareY - 4, shareW, 34)) {
+                    triggerClick(settingKey(contentX, shareY));
+                    hudShareStatus = HudShareManager.copyAndSaveShare();
+                } else if (inside(mouseX, mouseY, contentX + shareW + shareGap, shareY - 4, shareW, 34)) {
+                    triggerClick(settingKey(contentX + shareW + shareGap, shareY));
+                    hudShareStatus = HudShareManager.importFromClipboardOrNewestFile();
+                } else return super.mouseClicked(event, doubleClick);
             }
+            ClientConfig.save();
+            return true;
         } else {
             blockSearchFocused = false;
         }

@@ -3,6 +3,7 @@ package com.apex.client.render;
 import com.apex.client.ApexClient;
 import com.apex.client.gui.ApexClientScreen;
 import com.apex.client.module.ModuleRegistry;
+import com.apex.client.performance.PerformanceController;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.DepthTestFunction;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -37,12 +38,8 @@ import java.util.Set;
 /** World overlays for entity ESP, Block ESP, Xray, Container ESP and block/entity tracers. */
 public final class ApexWorldRenderer {
     private static final List<BlockMark> BLOCKS = new ArrayList<>();
-    // Keep the nearest targets only; this bounds draw calls for common selections such as stone.
-    private static final int MAX_BLOCK_MARKS = 256;
-    private static final int MAX_BLOCK_TRACERS = 96;
-    // Tie the scan budget to game ticks, not rendered frames. Otherwise high-FPS clients
-    // would scan hundreds of sections per second just because they render more frames.
-    private static final int SECTIONS_PER_TICK = 12;
+    // Dynamic caps remain bounded and controlled by PerformanceController.
+    // Scanning remains tied to game ticks rather than rendered frames.
     private static final int PUBLISH_EVERY_SECTIONS = 24;
     private static final long RESCAN_INTERVAL_TICKS = 100L;
 
@@ -146,7 +143,7 @@ public final class ApexWorldRenderer {
         float tracerWidth = Math.max(1.25f, Math.min(5.0f, outlineWidth * 0.9f));
 
         if (entityEsp || tracers) {
-            double entityRange = Math.max(8.0, Math.min(128.0, ModuleRegistry.renderDistance));
+            double entityRange = PerformanceController.entityOverlayRange();
             for (Entity entity : client.level.entitiesForRendering()) {
                 if (entity == client.player || !(entity instanceof LivingEntity living)
                         || !living.isAlive() || entity.isRemoved()) continue;
@@ -171,7 +168,7 @@ public final class ApexWorldRenderer {
             boolean outlineContainer = containers && mark.container();
             boolean shouldOutline = outlineSelected || outlineOre || outlineContainer;
             boolean shouldTrace = blockLines && (mark.selected() || mark.ore() || mark.container())
-                    && blockTracersDrawn < MAX_BLOCK_TRACERS;
+                    && blockTracersDrawn < PerformanceController.blockTracerCap();
             if (!shouldOutline && !shouldTrace) continue;
 
             // The tracer inherits the target's outline color: selected blocks/ores use the
@@ -218,9 +215,10 @@ public final class ApexWorldRenderer {
         }
 
         int processed = 0;
+        int sectionBudget = PerformanceController.scanSectionsPerTick();
         while (scanSectionIndex < scanSections.size()
-                && processed < SECTIONS_PER_TICK
-                && scannedSectionsThisTick < SECTIONS_PER_TICK) {
+                && processed < sectionBudget
+                && scannedSectionsThisTick < sectionBudget) {
             SectionScan next = scanSections.get(scanSectionIndex++);
             // Entries are ordered by the nearest point in each 16-cube. Once the closest
             // retained mark is nearer than the next section's lower bound, later sections
@@ -244,7 +242,7 @@ public final class ApexWorldRenderer {
         // Sorting/copying the nearest-mark queue is intentionally throttled. Doing it
         // every rendered frame created repeated allocations and sorting work while scanning.
         if (scanComplete || (processed > 0
-                && scanSectionIndex - lastPublishedScanSection >= PUBLISH_EVERY_SECTIONS)) {
+                && scanSectionIndex - lastPublishedScanSection >= Math.max(8, PerformanceController.scanSectionsPerTick() * 2))) {
             publishScanCandidates();
             lastPublishedScanSection = scanSectionIndex;
         }
@@ -266,6 +264,7 @@ public final class ApexWorldRenderer {
         result = 31 * result + Boolean.hashCode(selectedTargets);
         result = 31 * result + Boolean.hashCode(xray);
         result = 31 * result + Boolean.hashCode(containers);
+        result = 31 * result + PerformanceController.blockTargetCap();
         result = 31 * result + (selectedTargets ? ModuleRegistry.selectedBlocks.hashCode() : 0);
         return result;
     }

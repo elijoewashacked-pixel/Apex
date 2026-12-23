@@ -51,6 +51,13 @@ public final class ClientConfig {
             root.addProperty("hudAccentColor", ModuleRegistry.hudAccentColor);
             root.addProperty("hudStyle", ModuleRegistry.hudStyle);
             root.addProperty("hudAnimations", ModuleRegistry.hudAnimations);
+            root.addProperty("hudVisible", ModuleRegistry.hudVisible);
+            root.addProperty("hudX", ModuleRegistry.hudX);
+            root.addProperty("hudY", ModuleRegistry.hudY);
+            root.addProperty("hudScale", ModuleRegistry.hudScale);
+            root.addProperty("blockScanSectionsPerTick", ModuleRegistry.blockScanSectionsPerTick);
+            root.addProperty("blockTargetCap", ModuleRegistry.blockTargetCap);
+            root.addProperty("blockTracerCap", ModuleRegistry.blockTracerCap);
             root.addProperty("fullbrightGamma", ModuleRegistry.fullbrightGamma);
             root.add("selectedBlocks", GSON.toJsonTree(ModuleRegistry.selectedBlocks));
             Files.writeString(FILE, GSON.toJson(root));
@@ -94,6 +101,13 @@ public final class ClientConfig {
             if (root.has("hudAccentColor")) ModuleRegistry.hudAccentColor = root.get("hudAccentColor").getAsInt();
             if (root.has("hudStyle")) ModuleRegistry.hudStyle = root.get("hudStyle").getAsInt();
             if (root.has("hudAnimations")) ModuleRegistry.hudAnimations = root.get("hudAnimations").getAsBoolean();
+            if (root.has("hudVisible")) ModuleRegistry.hudVisible = root.get("hudVisible").getAsBoolean();
+            if (root.has("hudX")) ModuleRegistry.hudX = root.get("hudX").getAsInt();
+            if (root.has("hudY")) ModuleRegistry.hudY = root.get("hudY").getAsInt();
+            if (root.has("hudScale")) ModuleRegistry.hudScale = root.get("hudScale").getAsFloat();
+            if (root.has("blockScanSectionsPerTick")) ModuleRegistry.blockScanSectionsPerTick = root.get("blockScanSectionsPerTick").getAsInt();
+            if (root.has("blockTargetCap")) ModuleRegistry.blockTargetCap = root.get("blockTargetCap").getAsInt();
+            if (root.has("blockTracerCap")) ModuleRegistry.blockTracerCap = root.get("blockTracerCap").getAsInt();
             if (root.has("fullbrightGamma")) ModuleRegistry.fullbrightGamma = root.get("fullbrightGamma").getAsDouble();
 
             // Sanitize persisted values, including older configs that used the stronger
@@ -104,6 +118,12 @@ public final class ClientConfig {
             ModuleRegistry.freecamSpeed = Math.max(0.1f, Math.min(3.0f, ModuleRegistry.freecamSpeed));
             ModuleRegistry.aimAssistStrength = Math.max(0.025f, Math.min(0.09f, ModuleRegistry.aimAssistStrength));
             ModuleRegistry.fullbrightGamma = Math.max(1.0, Math.min(15.0, ModuleRegistry.fullbrightGamma));
+            ModuleRegistry.hudX = Math.max(0, Math.min(4096, ModuleRegistry.hudX));
+            ModuleRegistry.hudY = Math.max(0, Math.min(4096, ModuleRegistry.hudY));
+            ModuleRegistry.hudScale = Math.max(0.60f, Math.min(1.50f, ModuleRegistry.hudScale));
+            ModuleRegistry.blockScanSectionsPerTick = Math.max(2, Math.min(32, ModuleRegistry.blockScanSectionsPerTick));
+            ModuleRegistry.blockTargetCap = Math.max(32, Math.min(512, ModuleRegistry.blockTargetCap));
+            ModuleRegistry.blockTracerCap = Math.max(8, Math.min(128, ModuleRegistry.blockTracerCap));
             ModuleRegistry.triggerDelayMin = Math.max(1, Math.min(20, ModuleRegistry.triggerDelayMin));
             ModuleRegistry.triggerDelayMax = Math.max(ModuleRegistry.triggerDelayMin,
                     Math.min(20, ModuleRegistry.triggerDelayMax));

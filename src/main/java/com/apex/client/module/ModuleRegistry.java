@@ -48,6 +48,13 @@ public final class ModuleRegistry {
     public static int hudAccentColor = 0xFF55DDF5;
     public static int hudStyle = 0;
     public static boolean hudAnimations = true;
+    public static boolean hudVisible = true;
+    public static int hudX = 12;
+    public static int hudY = 12;
+    public static float hudScale = 1.0f;
+    public static int blockScanSectionsPerTick = 12;
+    public static int blockTargetCap = 256;
+    public static int blockTracerCap = 96;
     public static double fullbrightGamma = 15.0;
 
     public static int triggerDelayMin = 1;
@@ -94,10 +101,23 @@ public final class ModuleRegistry {
 
         add("Xray", "Highlight loaded ore blocks through walls (outline-only)", ModuleCategory.WORLD);
         add("Container ESP", "Outline loaded storage containers", ModuleCategory.WORLD);
+
+        add("Adaptive Workload", "Adjust Apex overlay work using measured frame time", ModuleCategory.PERFORMANCE, true);
+        add("Overlay Culling", "Limit Apex entity overlays to the configured render range", ModuleCategory.PERFORMANCE, true);
+        add("Low-Impact Rendering", "Apply stricter overlay limits to prioritize frame consistency", ModuleCategory.PERFORMANCE);
+        add("HUD Animation Throttling", "Update Apex HUD transitions at a capped cadence", ModuleCategory.PERFORMANCE, true);
+        add("Performance Monitor", "Show live FPS, frame time and memory use in the HUD", ModuleCategory.PERFORMANCE);
+        add("Block Scan Optimizer", "Use bounded, tick-based scanning of already-loaded chunks", ModuleCategory.PERFORMANCE, true);
     }
 
     private static void add(String name, String description, ModuleCategory category) {
         MODULES.add(new Module(name, description, category));
+    }
+
+    private static void add(String name, String description, ModuleCategory category, boolean enabled) {
+        Module module = new Module(name, description, category);
+        module.setEnabled(enabled);
+        MODULES.add(module);
     }
 
     public static String blockEspColorName() {
