@@ -223,7 +223,7 @@ public final class ApexWorldRenderer {
             // Entries are ordered by the nearest point in each 16-cube. Once the closest
             // retained mark is nearer than the next section's lower bound, later sections
             // cannot improve the capped result.
-            if (scanCandidates.size() >= MAX_BLOCK_MARKS
+            if (scanCandidates.size() >= PerformanceController.blockTargetCap()
                     && next.distanceSq() > scanCandidates.peek().distanceSq()) {
                 scanSectionIndex = scanSections.size();
                 break;
@@ -376,7 +376,7 @@ public final class ApexWorldRenderer {
                     double distanceSq = dxSq + dySq + dzSq;
                     // Avoid allocating BlockPos/BlockMark for candidates that cannot enter
                     // the bounded nearest-results queue (common when scanning dense blocks).
-                    if (scanCandidates.size() < MAX_BLOCK_MARKS) {
+                    if (scanCandidates.size() < PerformanceController.blockTargetCap()) {
                         scanCandidates.add(new BlockMark(new BlockPos(x, y, z),
                                 selected, ore, container, distanceSq));
                     } else if (distanceSq < scanCandidates.peek().distanceSq()) {
