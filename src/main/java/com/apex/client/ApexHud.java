@@ -29,8 +29,14 @@ public final class ApexHud {
 
     private static void render(GuiGraphics graphics, net.minecraft.client.DeltaTracker tickCounter) {
         Minecraft client = Minecraft.getInstance();
-        PerformanceController.recordFrame();
         activeHudLeft = activeHudTop = activeHudRight = activeHudBottom = -1;
+
+        // The Minecraft debug overlay is intentionally a zero-Apex-work path.
+        // This prevents the Apex HUD, animations, and telemetry sampling from
+        // adding any per-frame work while F3 is open.
+        if (client.getDebugOverlay().showDebugScreen()) return;
+
+        PerformanceController.recordFrame();
         // Avoid painting the in-game HUD over the Apex configuration window itself.
         if (client.options.hideGui || client.player == null || client.screen instanceof ApexClientScreen) return;
 
