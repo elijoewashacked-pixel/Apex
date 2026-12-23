@@ -26,7 +26,7 @@ import java.util.Map;
 
 public final class ApexClientScreen extends Screen {
     private static final List<ModuleCategory> VISIBLE_CATEGORIES = List.of(
-            ModuleCategory.VISUALS, ModuleCategory.CUSTOMIZE, ModuleCategory.PERFORMANCE);
+            ModuleCategory.VISUALS, ModuleCategory.CUSTOMIZE, ModuleCategory.THEMES, ModuleCategory.PERFORMANCE);
     private static final int BLOCK_COLUMNS = 3;
     private static final int BLOCK_ITEM_HEIGHT = 31;
     private static final int BLOCK_ROW_STEP = 38;
@@ -110,7 +110,8 @@ public final class ApexClientScreen extends Screen {
         mouseY = (int) Math.floor(toUiY(mouseY));
         pointerX = mouseX;
         pointerY = mouseY;
-        theme = ApexTheme.get(ModuleRegistry.uiTheme);
+        theme = ApexTheme.withCustomColors(ApexTheme.get(ModuleRegistry.uiTheme),
+                ModuleRegistry.uiPrimaryColor, ModuleRegistry.uiSecondaryColor);
         // Do not call renderBackground or super.render: both can request Minecraft's global blur.
         rows.clear();
         categoryRows.clear();
@@ -197,6 +198,8 @@ public final class ApexClientScreen extends Screen {
             renderCombatTuning(g, contentX, rgbPhase, rgbPulse);
         } else if (selected == ModuleCategory.MOVEMENT) {
             renderMovementTuning(g, contentX, rgbPhase, rgbPulse);
+        } else if (selected == ModuleCategory.THEMES) {
+            renderThemes(g, contentX, rgbPhase, rgbPulse);
         } else if (selected == ModuleCategory.PERFORMANCE) {
             renderPerformance(g, contentX, rgbPhase, rgbPulse);
         }
@@ -306,15 +309,21 @@ public final class ApexClientScreen extends Screen {
     }
 
     private static final String[] HUD_STYLE_NAMES = {"SLEEK", "MINIMAL", "NEON", "COMPACT"};
-    private static final int[][] TRIGGER_DELAY_PRESETS = {
-            {1, 1}, {2, 2}, {3, 3}, {1, 3}, {2, 4}, {3, 5}
+    private static final int[] ACCENT_COLORS = {
+            0xFF37C8E8, 0xFF4385F5, 0xFF8B68F5, 0xFFD66BE8,
+            0xFFE85E9B, 0xFFE34B55, 0xFFFFA34F, 0xFF45BF82,
+            0xFFB5D84D, 0xFFE7D36A
+    };
+    private static final String[] ACCENT_NAMES = {
+            "CYAN", "BLUE", "VIOLET", "MAGENTA", "PINK",
+            "CRIMSON", "AMBER", "MINT", "LIME", "GOLD"
     };
 
     private void renderCustomize(GuiGraphics g, int contentX, float rgbPhase, float rgbPulse) {
         int contentW = panelX + panelW - 18 - contentX;
         int previewY = panelY + 94;
         g.drawString(font, "HUD CUSTOMIZATION", contentX, panelY + 74, theme.text(), false);
-        g.drawString(font, "Choose one visual theme; the interface layout stays the same.",
+        g.drawString(font, "Arrange, scale, and share your in-game active-module HUD.",
                 contentX, panelY + 84, theme.muted(), false);
 
         rounded(g, contentX, previewY, contentX + contentW, previewY + 112, theme.search());
@@ -384,35 +393,6 @@ public final class ApexClientScreen extends Screen {
         drawSettingButton(g, modulesX, controlsY, primaryWidths[3], 30,
                 "Modules: " + (ModuleRegistry.hudModuleListVisible ? "ON" : "OFF"),
                 rgbPhase + 0.46f, rgbPulse);
-
-        g.drawString(font, "UI THEME", contentX, controlsY + 45, theme.text(), false);
-        int themeY = controlsY + 61;
-        int themeGap = 8;
-        int[] themeCardWidths = splitWidths(contentW, ApexTheme.count(), themeGap);
-        for (int i = 0; i < ApexTheme.count(); i++) {
-            int themeCardW = themeCardWidths[i];
-            int cardX = contentX;
-            for (int previous = 0; previous < i; previous++) cardX += themeCardWidths[previous] + themeGap;
-            boolean selectedTheme = ModuleRegistry.uiTheme == i;
-            rounded(g, cardX, themeY + 2, cardX + themeCardW, themeY + 54, theme.shadow());
-            rounded(g, cardX, themeY, cardX + themeCardW, themeY + 52,
-                    selectedTheme ? theme.cardEnabled() : theme.cardIdle());
-            rgbGlowFrame(g, cardX, themeY, cardX + themeCardW, themeY + 52,
-                    rgbPhase + i * 0.13f, selectedTheme ? 0.92f * rgbPulse : 0.25f * rgbPulse);
-            g.renderItem(new ItemStack(ApexTheme.iconItem(i)), cardX + 7, themeY + 8);
-            g.drawString(font, ApexTheme.name(i), cardX + 29, themeY + 9,
-                    selectedTheme ? theme.accentBright() : theme.text(), false);
-            String subtitle = ApexTheme.subtitle(i);
-            int subtitleWidth = Math.max(24, themeCardW - 37);
-            if (font.width(subtitle) > subtitleWidth) {
-                subtitle = font.plainSubstrByWidth(subtitle, subtitleWidth - 6) + "…";
-            }
-            g.drawString(font, subtitle, cardX + 29, themeY + 26, theme.muted(), false);
-            if (selectedTheme) {
-                g.fill(cardX + 29, themeY + 42,
-                        cardX + 29 + Math.min(42, themeCardW - 38), themeY + 44, theme.accent());
-            }
-        }
 
         int positionY = panelY + 350;
         int quickGap = 6;
