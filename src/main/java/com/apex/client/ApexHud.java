@@ -34,7 +34,10 @@ public final class ApexHud {
         // The Minecraft debug overlay is intentionally a zero-Apex-work path.
         // This prevents the Apex HUD, animations, and telemetry sampling from
         // adding any per-frame work while F3 is open.
-        if (client.getDebugOverlay().showDebugScreen()) return;
+        if (client.getDebugOverlay().showDebugScreen()) {
+            PerformanceController.resetFrameBaseline();
+            return;
+        }
 
         PerformanceController.recordFrame();
         // Avoid painting the in-game HUD over the Apex configuration window itself.
