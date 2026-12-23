@@ -55,13 +55,7 @@ public final class ApexHud {
             }
 
             float scale = Math.max(0.60f, Math.min(1.50f, ModuleRegistry.hudScale));
-            graphics.pose().pushMatrix();
-            graphics.pose().translate((float) safeHudX, (float) safeHudY);
-            graphics.pose().scale(scale, scale);
             int style = Math.max(0, Math.min(3, ModuleRegistry.hudStyle));
-            int accent = ModuleRegistry.hudAccentColor | 0xFF000000;
-            int x = 0, y = 0;
-            float pulse = 0.78f + 0.22f * (float) (0.5 + 0.5 * Math.sin(now / 360_000_000.0));
             int headerWidth = style == 3 ? 108 : 146;
             int headerHeight = style == 3 ? 18 : 23;
             int screenWidth = client.getWindow().getGuiScaledWidth();
@@ -70,6 +64,12 @@ public final class ApexHud {
                     Math.max(4, screenWidth - (int) Math.ceil(190.0 * scale) - 4));
             int safeHudY = clamp(ModuleRegistry.hudY, 4,
                     Math.max(4, screenHeight - (int) Math.ceil((headerHeight + 5.0) * scale) - 4));
+            graphics.pose().pushMatrix();
+            graphics.pose().translate((float) safeHudX, (float) safeHudY);
+            graphics.pose().scale(scale, scale);
+            int accent = ModuleRegistry.hudAccentColor | 0xFF000000;
+            int x = 0, y = 0;
+            float pulse = 0.78f + 0.22f * (float) (0.5 + 0.5 * Math.sin(now / 360_000_000.0));
             if (style == 1) {
                 graphics.drawString(client.font, "APEX", x + 2, y + 2, accent, false);
                 graphics.drawString(client.font, "ACTIVE MODULES", x + 45, y + 2, 0xFFD4DCE7, false);
