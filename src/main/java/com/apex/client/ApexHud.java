@@ -40,12 +40,10 @@ public final class ApexHud {
             if (!ModuleRegistry.hudAnimations) {
                 MODULE_PROGRESS.clear();
                 for (Module module : ModuleRegistry.all()) {
-                    if (module.category() != ModuleCategory.PERFORMANCE && module.enabled())
-                        MODULE_PROGRESS.put(module.name(), 1.0f);
+                    if (module.enabled()) MODULE_PROGRESS.put(module.name(), 1.0f);
                 }
             } else if (updateAnimation) {
                 for (Module module : ModuleRegistry.all()) {
-                    if (module.category() == ModuleCategory.PERFORMANCE) continue;
                     float old = MODULE_PROGRESS.getOrDefault(module.name(), 0.0f);
                     float target = module.enabled() ? 1.0f : 0.0f;
                     float next = old < target ? Math.min(target, old + 0.25f) : Math.max(target, old - 0.25f);
