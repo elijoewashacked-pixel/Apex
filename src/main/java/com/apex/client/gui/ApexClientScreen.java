@@ -265,6 +265,24 @@ public final class ApexClientScreen extends Screen {
                 "Modules: " + (ModuleRegistry.hudModuleListVisible ? "ON" : "OFF"),
                 rgbPhase + 0.46f, rgbPulse);
 
+        g.drawString(font, "ACTIVE MODULE LIST", contentX, panelY + 289, theme.text(), false);
+        int listOptionsY = panelY + 304;
+        int listGap = 6;
+        int[] listWidths = splitWidths(contentW, 5, listGap);
+        int[] listX = new int[5];
+        listX[0] = contentX;
+        for (int i = 1; i < listX.length; i++) listX[i] = listX[i - 1] + listWidths[i - 1] + listGap;
+        drawSettingButton(g, listX[0], listOptionsY, listWidths[0], 26,
+                "Sort: " + (ModuleRegistry.hudModuleSortAlphabetically ? "A-Z" : "Default"), rgbPhase + 0.06f, rgbPulse);
+        drawSettingButton(g, listX[1], listOptionsY, listWidths[1], 26,
+                "BG: " + (ModuleRegistry.hudModuleBackground ? "ON" : "OFF"), rgbPhase + 0.15f, rgbPulse);
+        drawSettingButton(g, listX[2], listOptionsY, listWidths[2], 26,
+                "Compact: " + (ModuleRegistry.hudModuleCompact ? "ON" : "OFF"), rgbPhase + 0.24f, rgbPulse);
+        drawSettingButton(g, listX[3], listOptionsY, listWidths[3], 26,
+                "Max: " + ModuleRegistry.hudModuleMaxEntries, rgbPhase + 0.33f, rgbPulse);
+        drawSettingButton(g, listX[4], listOptionsY, listWidths[4], 26,
+                "Shadow: " + (ModuleRegistry.hudModuleTextShadow ? "ON" : "OFF"), rgbPhase + 0.42f, rgbPulse);
+
         int positionY = panelY + 350;
         int quickGap = 6;
         int[] quickWidths = splitWidths(contentW, 4, quickGap);
@@ -500,32 +518,56 @@ public final class ApexClientScreen extends Screen {
             } else if (inside(mouseX, mouseY, modulesX, controlsY, primaryWidths[3], 30)) {
                 ModuleRegistry.hudModuleListVisible = !ModuleRegistry.hudModuleListVisible;
             } else {
-                int positionY = panelY + 350, quickGap = 6;
-                int[] quickWidths = splitWidths(contentW, 4, quickGap);
-                int quickX0 = contentX;
-                int quickX1 = quickX0 + quickWidths[0] + quickGap;
-                int quickX2 = quickX1 + quickWidths[1] + quickGap;
-                int quickX3 = quickX2 + quickWidths[2] + quickGap;
-                if (inside(mouseX, mouseY, quickX0, positionY, quickWidths[0], 26)) {
-                    ModuleRegistry.hudVisible = !ModuleRegistry.hudVisible;
-                } else if (inside(mouseX, mouseY, quickX1, positionY, quickWidths[1], 26)) {
-                    ModuleRegistry.hudX = nextValue(new int[]{8, 12, 20, 28, 40, 56, 72}, ModuleRegistry.hudX);
-                } else if (inside(mouseX, mouseY, quickX2, positionY, quickWidths[2], 26)) {
-                    ModuleRegistry.hudY = nextValue(new int[]{8, 12, 20, 28, 40, 56, 72}, ModuleRegistry.hudY);
-                } else if (inside(mouseX, mouseY, quickX3, positionY, quickWidths[3], 26)) {
-                    ModuleRegistry.hudScale = nextFloatValue(
-                            new float[]{0.60f, 0.75f, 0.85f, 1.0f, 1.10f, 1.20f, 1.35f, 1.50f},
-                            ModuleRegistry.hudScale);
+                int listOptionsY = panelY + 304;
+                int listGap = 6;
+                int[] listWidths = splitWidths(contentW, 5, listGap);
+                int[] listX = new int[5];
+                listX[0] = contentX;
+                for (int i = 1; i < listX.length; i++) listX[i] = listX[i - 1] + listWidths[i - 1] + listGap;
+                boolean listOptionHandled = true;
+                if (inside(mouseX, mouseY, listX[0], listOptionsY, listWidths[0], 26)) {
+                    ModuleRegistry.hudModuleSortAlphabetically = !ModuleRegistry.hudModuleSortAlphabetically;
+                } else if (inside(mouseX, mouseY, listX[1], listOptionsY, listWidths[1], 26)) {
+                    ModuleRegistry.hudModuleBackground = !ModuleRegistry.hudModuleBackground;
+                } else if (inside(mouseX, mouseY, listX[2], listOptionsY, listWidths[2], 26)) {
+                    ModuleRegistry.hudModuleCompact = !ModuleRegistry.hudModuleCompact;
+                } else if (inside(mouseX, mouseY, listX[3], listOptionsY, listWidths[3], 26)) {
+                    ModuleRegistry.hudModuleMaxEntries = ModuleRegistry.hudModuleMaxEntries >= 5
+                            ? 1 : ModuleRegistry.hudModuleMaxEntries + 1;
+                } else if (inside(mouseX, mouseY, listX[4], listOptionsY, listWidths[4], 26)) {
+                    ModuleRegistry.hudModuleTextShadow = !ModuleRegistry.hudModuleTextShadow;
                 } else {
-                    int shareY = panelY + 387, shareGap = 8;
-                    int[] shareWidths = splitWidths(contentW, 2, shareGap);
-                    if (inside(mouseX, mouseY, contentX, shareY, shareWidths[0], 26)) {
-                        hudShareStatus = HudShareManager.copyAndSaveShare();
-                    } else if (inside(mouseX, mouseY,
-                            contentX + shareWidths[0] + shareGap, shareY, shareWidths[1], 26)) {
-                        hudShareStatus = HudShareManager.importFromClipboardOrNewestFile();
+                    listOptionHandled = false;
+                }
+
+                if (!listOptionHandled) {
+                    int positionY = panelY + 350, quickGap = 6;
+                    int[] quickWidths = splitWidths(contentW, 4, quickGap);
+                    int quickX0 = contentX;
+                    int quickX1 = quickX0 + quickWidths[0] + quickGap;
+                    int quickX2 = quickX1 + quickWidths[1] + quickGap;
+                    int quickX3 = quickX2 + quickWidths[2] + quickGap;
+                    if (inside(mouseX, mouseY, quickX0, positionY, quickWidths[0], 26)) {
+                        ModuleRegistry.hudVisible = !ModuleRegistry.hudVisible;
+                    } else if (inside(mouseX, mouseY, quickX1, positionY, quickWidths[1], 26)) {
+                        ModuleRegistry.hudX = nextValue(new int[]{8, 12, 20, 28, 40, 56, 72}, ModuleRegistry.hudX);
+                    } else if (inside(mouseX, mouseY, quickX2, positionY, quickWidths[2], 26)) {
+                        ModuleRegistry.hudY = nextValue(new int[]{8, 12, 20, 28, 40, 56, 72}, ModuleRegistry.hudY);
+                    } else if (inside(mouseX, mouseY, quickX3, positionY, quickWidths[3], 26)) {
+                        ModuleRegistry.hudScale = nextFloatValue(
+                                new float[]{0.60f, 0.75f, 0.85f, 1.0f, 1.10f, 1.20f, 1.35f, 1.50f},
+                                ModuleRegistry.hudScale);
                     } else {
-                        return super.mouseClicked(event, doubleClick);
+                        int shareY = panelY + 387, shareGap = 8;
+                        int[] shareWidths = splitWidths(contentW, 2, shareGap);
+                        if (inside(mouseX, mouseY, contentX, shareY, shareWidths[0], 26)) {
+                            hudShareStatus = HudShareManager.copyAndSaveShare();
+                        } else if (inside(mouseX, mouseY,
+                                contentX + shareWidths[0] + shareGap, shareY, shareWidths[1], 26)) {
+                            hudShareStatus = HudShareManager.importFromClipboardOrNewestFile();
+                        } else {
+                            return super.mouseClicked(event, doubleClick);
+                        }
                     }
                 }
             }
