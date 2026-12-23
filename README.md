@@ -29,3 +29,11 @@ The runtime JAR is produced in `build/libs`. The GitHub Actions workflow builds 
 ## Safety and compatibility
 
 The runtime registers only the menu key and the local display preference. No gameplay movement, combat, interaction, targeting, or world-information overlay hooks are installed. Server-side gameplay remains controlled by the server.
+
+
+## 0.9.4-alpha
+
+- Added an independent active-module HUD list visibility toggle in Customize.
+- Active-module HUD now includes enabled performance modules as well as visual modules.
+- Adaptive Workload and Low-Impact Rendering now adjust Apex HUD animation cadence based on measured frame pacing; they do not alter Minecraft simulation, world rendering, input, networking, or other mods.
+- Replaced obsolete overlay-tuning controls with accurate Apex-owned performance information.
