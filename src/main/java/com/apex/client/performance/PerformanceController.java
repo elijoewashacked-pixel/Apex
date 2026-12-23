@@ -110,12 +110,27 @@ public final class PerformanceController {
         return Math.min(average, low);
     }
 
+    /**
+     * Controls only Apex-owned HUD animation cadence. It never changes Minecraft's
+     * world renderer, simulation tick rate, input, networking, or other mods.
+     */
     public static boolean shouldUpdateHudAnimations(long nowNanos) {
-        if (!enabled("HUD Animation Throttling")) {
+        long interval = 0L;
+        if (enabled("HUD Animation Throttling")) interval = 33_333_333L; // 30 Hz cap
+        if (enabled("Low-Impact Rendering")) interval = Math.max(interval, 50_000_000L); // 20 Hz cap
+        if (enabled("Adaptive Workload") && hasFrameSamples()) {
+            double fps = adaptiveFps();
+            long adaptiveInterval = fps < 30.0 ? 100_000_000L
+                    : fps < 45.0 ? 66_666_667L
+                    : fps < 60.0 ? 50_000_000L
+                    : fps > 120.0 ? 16_666_667L : 33_333_333L;
+            interval = Math.max(interval, adaptiveInterval);
+        }
+        if (interval == 0L) {
             lastHudAnimationNanos = nowNanos;
             return true;
         }
-        if (lastHudAnimationNanos == 0L || nowNanos - lastHudAnimationNanos >= 33_333_333L) {
+        if (lastHudAnimationNanos == 0L || nowNanos - lastHudAnimationNanos >= interval) {
             lastHudAnimationNanos = nowNanos;
             return true;
         }
