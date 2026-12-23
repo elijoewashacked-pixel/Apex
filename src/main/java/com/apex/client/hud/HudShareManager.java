@@ -121,6 +121,7 @@ public final class HudShareManager {
         if (!Float.isFinite(scale)) throw new IllegalArgumentException("HUD scale is invalid.");
         ModuleRegistry.hudStyle = clamp(style, 0, 3);
         ModuleRegistry.hudAccentColor = color | 0xFF000000;
+        ModuleRegistry.uiPrimaryColor = ModuleRegistry.hudAccentColor;
         ModuleRegistry.hudVisible = !hud.has("visible") || hud.get("visible").getAsBoolean();
         ModuleRegistry.hudAnimations = !hud.has("animations") || hud.get("animations").getAsBoolean();
         ModuleRegistry.hudX = clamp(x, 0, 4096);
