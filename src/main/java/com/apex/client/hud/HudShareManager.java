@@ -72,7 +72,7 @@ public final class HudShareManager {
     private static String encodeCurrentHud() {
         JsonObject root = new JsonObject();
         root.addProperty("format", "apex-hud");
-        root.addProperty("schemaVersion", 1);
+        root.addProperty("schemaVersion", 2);
         JsonObject hud = new JsonObject();
         hud.addProperty("visible", ModuleRegistry.hudVisible);
         hud.addProperty("style", ModuleRegistry.hudStyle);
@@ -81,6 +81,20 @@ public final class HudShareManager {
         hud.addProperty("x", ModuleRegistry.hudX);
         hud.addProperty("y", ModuleRegistry.hudY);
         hud.addProperty("scale", ModuleRegistry.hudScale);
+        hud.addProperty("moduleListVisible", ModuleRegistry.hudModuleListVisible);
+        hud.addProperty("moduleListSortAlphabetically", ModuleRegistry.hudModuleSortAlphabetically);
+        hud.addProperty("moduleListBackground", ModuleRegistry.hudModuleBackground);
+        hud.addProperty("moduleListCompact", ModuleRegistry.hudModuleCompact);
+        hud.addProperty("moduleListTextShadow", ModuleRegistry.hudModuleTextShadow);
+        hud.addProperty("moduleListMaxEntries", ModuleRegistry.hudModuleMaxEntries);
+
+        JsonObject widgets = new JsonObject();
+        addWidgetState(widgets, "FPS Display");
+        addWidgetState(widgets, "Coordinates");
+        addWidgetState(widgets, "Direction");
+        addWidgetState(widgets, "Ping Display");
+        addWidgetState(widgets, "Keystrokes");
+        hud.add("widgets", widgets);
         root.add("hud", hud);
         return PREFIX + Base64.getUrlEncoder().withoutPadding()
                 .encodeToString(GSON.toJson(root).getBytes(StandardCharsets.UTF_8));
@@ -93,7 +107,9 @@ public final class HudShareManager {
         JsonObject root = JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8)).getAsJsonObject();
         if (!root.has("format") || !"apex-hud".equals(root.get("format").getAsString()))
             throw new IllegalArgumentException("This is not an Apex HUD share.");
-        if (!root.has("schemaVersion") || root.get("schemaVersion").getAsInt() != 1)
+        if (!root.has("schemaVersion")) throw new IllegalArgumentException("Unsupported HUD share version.");
+        int schemaVersion = root.get("schemaVersion").getAsInt();
+        if (schemaVersion < 1 || schemaVersion > 2)
             throw new IllegalArgumentException("Unsupported HUD share version.");
         JsonObject hud = root.getAsJsonObject("hud");
         if (hud == null) throw new IllegalArgumentException("HUD data is missing.");
@@ -110,6 +126,41 @@ public final class HudShareManager {
         ModuleRegistry.hudX = clamp(x, 0, 4096);
         ModuleRegistry.hudY = clamp(y, 0, 4096);
         ModuleRegistry.hudScale = Math.max(0.60f, Math.min(1.50f, scale));
+
+        // Schema 1 remains importable. Schema 2 also carries only presentation
+        // controls and local HUD widgets; no gameplay or performance module states.
+        if (schemaVersion >= 2) {
+            if (hud.has("moduleListVisible")) ModuleRegistry.hudModuleListVisible = hud.get("moduleListVisible").getAsBoolean();
+            if (hud.has("moduleListSortAlphabetically")) ModuleRegistry.hudModuleSortAlphabetically = hud.get("moduleListSortAlphabetically").getAsBoolean();
+            if (hud.has("moduleListBackground")) ModuleRegistry.hudModuleBackground = hud.get("moduleListBackground").getAsBoolean();
+            if (hud.has("moduleListCompact")) ModuleRegistry.hudModuleCompact = hud.get("moduleListCompact").getAsBoolean();
+            if (hud.has("moduleListTextShadow")) ModuleRegistry.hudModuleTextShadow = hud.get("moduleListTextShadow").getAsBoolean();
+            if (hud.has("moduleListMaxEntries")) {
+                ModuleRegistry.hudModuleMaxEntries = clamp(hud.get("moduleListMaxEntries").getAsInt(), 1, 10);
+            }
+            JsonObject widgets = hud.has("widgets") && hud.get("widgets").isJsonObject()
+                    ? hud.getAsJsonObject("widgets") : null;
+            if (widgets != null) {
+                applyWidgetState(widgets, "FPS Display");
+                applyWidgetState(widgets, "Coordinates");
+                applyWidgetState(widgets, "Direction");
+                applyWidgetState(widgets, "Ping Display");
+                applyWidgetState(widgets, "Keystrokes");
+            }
+        }
+    }
+
+    private static void addWidgetState(JsonObject widgets, String name) {
+        var module = ModuleRegistry.get(name);
+        if (module != null) widgets.addProperty(name, module.enabled());
+    }
+
+    private static void applyWidgetState(JsonObject widgets, String name) {
+        var module = ModuleRegistry.get(name);
+        if (module != null && widgets.has(name) && widgets.get(name).isJsonPrimitive()
+                && widgets.get(name).getAsJsonPrimitive().isBoolean()) {
+            module.setEnabled(widgets.get(name).getAsBoolean());
+        }
     }
 
     private static Path shareDirectory() {
