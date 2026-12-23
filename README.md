@@ -1,6 +1,6 @@
 # APEX — Visual Client
 
-**Current version: 0.12.14**  
+**Current version: 0.12.15**  
 Minecraft **1.21.11** · Fabric · Java **21**
 
 Apex is a visual-first Fabric client with customizable HUDs, first-person presentation, camera tools, and client-side quality-of-life features. Its interface and render-facing features are designed to use Minecraft's GUI/rendering APIs rather than relying on a single custom shader backend.
@@ -19,7 +19,7 @@ Some features, such as the Crystal Optimizer, interact with local client predict
 ### Install the client
 
 1. Install Fabric for Minecraft 1.21.11 and launch it once.
-2. Download the **Apex 0.12.14** JAR from the repository's successful GitHub Actions build artifact, or build it yourself using the instructions below.
+2. Download the **Apex 0.12.15** JAR from the repository's successful GitHub Actions build artifact, or build it yourself using the instructions below.
 3. Open the Minecraft mods folder:
    - Press `Win + R`
    - Enter `%appdata%\\.minecraft\\mods`
@@ -169,7 +169,7 @@ From the repository root:
 gradle clean build --no-daemon --stacktrace
 ```
 
-The remapped runtime JAR is produced under `build/libs/` as `apex-0.12.14.jar`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex 0.12.14** when the build succeeds.
+The remapped runtime JAR is produced under `build/libs/` as `apex-0.12.15.jar`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex 0.12.15** when the build succeeds.
 
 ## Compatibility
 
@@ -182,12 +182,19 @@ The remapped runtime JAR is produced under `build/libs/` as `apex-0.12.14.jar`. 
 
 Apex is a client-side Fabric mod. Optional integrations such as Flashback are not bundled. VulkanMod and other renderer combinations should be tested with the exact versions used by the player; Apex does not bundle, patch, or replace those renderers.
 
-## 0.12.14 update notes
+## 0.12.15 update notes
 
 - Fixes the Compass HUD so it scrolls horizontally with the player's live heading instead of leaving compass marks in fixed positions.
 - Places north/east/south/west and intercardinal labels at their world bearings relative to the player, with intermediate degree ticks and a fixed center marker.
 - Converts Minecraft yaw to a normalized compass bearing (north 0°, east 90°, south 180°, west 270°) for the compass degree readout.
-- Updates the documented current version and build artifact name to 0.12.14.
+- Updates the documented current version and build artifact name to 0.12.15.
+
+## 0.12.15 update notes
+
+- Refines the Compass HUD into a compact, softly framed navigation strip with improved spacing, contrast, and clearer cardinal labels.
+- Adds a small fixed red arrow pointer at the center; the compass scale and world-direction labels continue sliding beneath it as the player turns.
+- Uses a zero-padded three-digit heading readout for a cleaner, consistent display.
+- Updates the documented current version and build artifact name to 0.12.15.
 
 ## 0.12.7 update notes
 
