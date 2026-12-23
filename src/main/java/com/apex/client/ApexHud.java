@@ -47,9 +47,9 @@ public final class ApexHud {
             }
 
             float scale = Math.max(0.60f, Math.min(1.50f, ModuleRegistry.hudScale));
-            graphics.pose().pushPose();
-            graphics.pose().translate(ModuleRegistry.hudX, ModuleRegistry.hudY, 0.0f);
-            graphics.pose().scale(scale, scale, 1.0f);
+            graphics.pose().pushMatrix();
+            graphics.pose().translate((float) ModuleRegistry.hudX, (float) ModuleRegistry.hudY);
+            graphics.pose().scale(scale, scale);
             int style = Math.max(0, Math.min(3, ModuleRegistry.hudStyle));
             int accent = ModuleRegistry.hudAccentColor | 0xFF000000;
             int x = 0, y = 0;
@@ -106,7 +106,7 @@ public final class ApexHud {
                 y += rowHeight + (style == 3 ? 1 : 3);
                 if (y >= bottom) break;
             }
-            graphics.pose().popPose();
+            graphics.pose().popMatrix();
         }
         if (ApexClient.isEnabled("Performance Monitor")) drawPerformanceMonitor(graphics, client);
     }
