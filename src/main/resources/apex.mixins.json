@@ -3,11 +3,7 @@
   "package": "com.apex.client.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
-    "MinecraftAccessor",
-    "OptionInstanceAccessor",
-    "GameModeAccessor",
-    "FoodDataAccessor",
-    "LocalPlayerAccessor"
+    "OptionInstanceAccessor"
   ],
   "injectors": {
     "defaultRequire": 1
