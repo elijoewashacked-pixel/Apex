@@ -719,28 +719,6 @@ public final class ApexClientScreen extends Screen {
             }
         } else if (selected == ModuleCategory.PERFORMANCE) {
             blockSearchFocused = false;
-            int contentX = panelX + 164;
-            int contentW = panelX + panelW - 18 - contentX;
-            int y = panelY + 270;
-            int[] scans = {4, 6, 8, 12, 16, 20, 24, 32};
-            int[] caps = {64, 96, 128, 192, 256, 384, 512};
-            int[] tracers = {8, 16, 24, 32, 48, 64, 96, 128};
-            int[] ranges = {16, 24, 32, 48, 64, 96, 128};
-            if (inside(mouseX, mouseY, contentX, y, contentW, 26)) {
-                triggerClick(settingKey(contentX, y));
-                ModuleRegistry.blockScanSectionsPerTick = nextValue(scans, ModuleRegistry.blockScanSectionsPerTick);
-            } else if (inside(mouseX, mouseY, contentX, y + 36, contentW, 26)) {
-                triggerClick(settingKey(contentX, y + 36));
-                ModuleRegistry.blockTargetCap = nextValue(caps, ModuleRegistry.blockTargetCap);
-            } else if (inside(mouseX, mouseY, contentX, y + 72, contentW, 26)) {
-                triggerClick(settingKey(contentX, y + 72));
-                ModuleRegistry.blockTracerCap = nextValue(tracers, ModuleRegistry.blockTracerCap);
-            } else if (inside(mouseX, mouseY, contentX, y + 108, contentW, 26)) {
-                triggerClick(settingKey(contentX, y + 108));
-                ModuleRegistry.renderDistance = nextValue(ranges, ModuleRegistry.renderDistance);
-            } else return super.mouseClicked(event, doubleClick);
-            ClientConfig.save();
-            return true;
         } else if (selected == ModuleCategory.CUSTOMIZE) {
             blockSearchFocused = false;
             int contentX = panelX + 164;
