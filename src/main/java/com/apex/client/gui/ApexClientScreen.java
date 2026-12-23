@@ -40,6 +40,11 @@ public final class ApexClientScreen extends Screen {
     private int panelX, panelY, panelW, panelH;
     private double pointerX, pointerY;
     private String hudShareStatus = "Shares contain HUD appearance and layout only.";
+    private boolean draggingHudPreview;
+    private double hudDragPointerX, hudDragPointerY;
+    private int hudDragOffsetX, hudDragOffsetY;
+    private int hudPreviewCanvasX, hudPreviewCanvasY, hudPreviewCanvasW, hudPreviewCanvasH;
+    private int hudPreviewBoxX, hudPreviewBoxY, hudPreviewBoxW, hudPreviewBoxH;
 
     private record Row(Module module, int x, int y, int w, int h) {}
     private record BlockRow(String id, int x, int y, int w, int h) {}
@@ -94,7 +99,7 @@ public final class ApexClientScreen extends Screen {
         rounded(g, panelX, panelY, panelX + panelW, panelY + 54, 0xFF151F31);
         rgbGlowFrame(g, panelX, panelY, panelX + panelW, panelY + 54, rgbPhase, 0.78f * rgbPulse);
         g.drawString(font, "APEX", panelX + 22, panelY + 17, 0xFFFFFFFF, false);
-        g.drawString(font, "CLIENT  /  0.7.0 ALPHA", panelX + 82, panelY + 19, 0xFF55DDF5, false);
+        g.drawString(font, "CLIENT  /  0.8.0 ALPHA", panelX + 82, panelY + 19, 0xFF55DDF5, false);
         g.drawString(font, "RIGHT SHIFT  ·  CLOSE", panelX + panelW - 160, panelY + 20, 0xFF8794A8, false);
 
         int sideX = panelX + 16;
@@ -285,21 +290,51 @@ public final class ApexClientScreen extends Screen {
 
         rounded(g, contentX, previewY, contentX + contentW, previewY + 112, 0xD00B1421);
         rgbGlowFrame(g, contentX, previewY, contentX + contentW, previewY + 112, rgbPhase, 0.48f * rgbPulse);
-        int accent = ModuleRegistry.hudAccentColor | 0xFF000000;
-        g.fill(contentX + 14, previewY + 15, contentX + 17, previewY + 96, accent);
-        g.drawString(font, "APEX CLIENT", contentX + 27, previewY + 18, accent, false);
-        g.drawString(font, "ACTIVE MODULES", contentX + 126, previewY + 18, 0xFFCCD6E2, false);
-        int sampleY = previewY + 43;
-        String[] samples = {"Speed", "Entity ESP", "Block ESP"};
-        for (int i = 0; i < samples.length; i++) {
-            int sx = contentX + 27 + i * 105;
-            rounded(g, sx, sampleY, sx + 94, sampleY + 29, 0xB9152130);
-            g.fill(sx, sampleY, sx + 3, sampleY + 29, accent);
-            g.drawString(font, samples[i], sx + 9, sampleY + 11, 0xFFF0F4F8, false);
+        g.drawString(font, "DRAG THE HUD PREVIEW TO REPOSITION IT", contentX + 14,
+                previewY + 8, 0xFFB8C9DA, false);
+
+        hudPreviewCanvasX = contentX + 12;
+        hudPreviewCanvasY = previewY + 25;
+        hudPreviewCanvasW = Math.max(1, contentW - 24);
+        hudPreviewCanvasH = 75;
+        rounded(g, hudPreviewCanvasX, hudPreviewCanvasY,
+                hudPreviewCanvasX + hudPreviewCanvasW, hudPreviewCanvasY + hudPreviewCanvasH, 0xB909111D);
+        int gridColor = 0x263D5268;
+        for (int i = 1; i < 5; i++) {
+            int gx = hudPreviewCanvasX + hudPreviewCanvasW * i / 5;
+            g.fill(gx, hudPreviewCanvasY + 2, gx + 1, hudPreviewCanvasY + hudPreviewCanvasH - 2, gridColor);
         }
+        for (int i = 1; i < 3; i++) {
+            int gy = hudPreviewCanvasY + hudPreviewCanvasH * i / 3;
+            g.fill(hudPreviewCanvasX + 2, gy, hudPreviewCanvasX + hudPreviewCanvasW - 2, gy + 1, gridColor);
+        }
+
+        hudPreviewBoxW = Math.min(164, Math.max(72, hudPreviewCanvasW - 4));
+        hudPreviewBoxH = 42;
+        double normalizedX = Math.max(0.0, Math.min(1.0,
+                ModuleRegistry.hudX / (double) Math.max(1, width - 190)));
+        double normalizedY = Math.max(0.0, Math.min(1.0,
+                ModuleRegistry.hudY / (double) Math.max(1, height - 120)));
+        int availablePreviewX = Math.max(0, hudPreviewCanvasW - hudPreviewBoxW);
+        int availablePreviewY = Math.max(0, hudPreviewCanvasH - hudPreviewBoxH);
+        hudPreviewBoxX = hudPreviewCanvasX + (int) Math.round(normalizedX * availablePreviewX);
+        hudPreviewBoxY = hudPreviewCanvasY + (int) Math.round(normalizedY * availablePreviewY);
+
+        int accent = ModuleRegistry.hudAccentColor | 0xFF000000;
+        rounded(g, hudPreviewBoxX + 1, hudPreviewBoxY + 2,
+                hudPreviewBoxX + hudPreviewBoxW + 1, hudPreviewBoxY + hudPreviewBoxH + 2, 0x70000000);
+        rounded(g, hudPreviewBoxX, hudPreviewBoxY,
+                hudPreviewBoxX + hudPreviewBoxW, hudPreviewBoxY + hudPreviewBoxH, 0xE6111B2A);
+        g.fill(hudPreviewBoxX, hudPreviewBoxY, hudPreviewBoxX + 3, hudPreviewBoxY + hudPreviewBoxH, accent);
+        g.drawString(font, "APEX", hudPreviewBoxX + 9, hudPreviewBoxY + 7, accent, false);
+        g.drawString(font, "ACTIVE MODULES", hudPreviewBoxX + 48, hudPreviewBoxY + 7, 0xFFDCE5EF, false);
+        g.fill(hudPreviewBoxX + 9, hudPreviewBoxY + 25,
+                hudPreviewBoxX + Math.max(24, hudPreviewBoxW - 10), hudPreviewBoxY + 27, 0xFF34465B);
+        g.fill(hudPreviewBoxX + 9, hudPreviewBoxY + 31,
+                hudPreviewBoxX + Math.max(24, hudPreviewBoxW - 28), hudPreviewBoxY + 33, accent);
         g.drawString(font, "STYLE: " + HUD_STYLE_NAMES[Math.max(0, Math.min(3, ModuleRegistry.hudStyle))]
-                        + "     ANIMATIONS: " + (ModuleRegistry.hudAnimations ? "ON" : "OFF"),
-                contentX + 27, previewY + 84, 0xFF91A1B5, false);
+                        + "  ·  " + (ModuleRegistry.hudAnimations ? "ANIMATED" : "STATIC"),
+                contentX + 14, previewY + 101, 0xFF91A1B5, false);
 
         int controlsY = panelY + 218;
         int buttonGap = 8;
@@ -376,19 +411,27 @@ public final class ApexClientScreen extends Screen {
         drawSettingButton(g, contentX, y + 72, contentW, 26, "Block tracer cap: " + ModuleRegistry.blockTracerCap, rgbPhase + 0.32f, rgbPulse);
         drawSettingButton(g, contentX, y + 108, contentW, 26, "Entity overlay range: " + ModuleRegistry.renderDistance, rgbPhase + 0.44f, rgbPulse);
         String telemetry = PerformanceController.hasFrameSamples()
-                ? String.format(Locale.ROOT, "Average: %.0f FPS  ·  %.2f ms/frame", PerformanceController.averageFps(), PerformanceController.averageFrameMillis())
+                ? String.format(Locale.ROOT, "Average: %.0f FPS  ·  1%% low: %.0f FPS",
+                        PerformanceController.averageFps(), PerformanceController.onePercentLowFps())
                 : "Collecting frame-time samples…";
+        String stability = PerformanceController.hasFrameSamples()
+                ? String.format(Locale.ROOT, "Worst frame: %.1f ms  ·  Stutters in last minute: %d",
+                        PerformanceController.worstFrameMillis(), PerformanceController.stuttersLastMinute())
+                : "Stutter tracking starts after a few frame samples.";
         g.drawString(font, telemetry, contentX, y + 151, 0xFFD1DCE8, false);
-        g.drawString(font, "Adaptive Workload adjusts Apex overlay work from measured frame time.", contentX, y + 166, 0xFF77889D, false);
+        g.drawString(font, stability, contentX, y + 166, 0xFFB8C7D8, false);
+        g.drawString(font, "Adaptive Workload also considers low-percentile frame pacing.", contentX, y + 181, 0xFF77889D, false);
     }
 
     private static int nextValue(int[] values, int current) {
-        for (int i = 0; i < values.length; i++) if (values[i] == current) return values[(i + 1) % values.length];
+        // HUD dragging can produce coordinates between the quick-step values.
+        // Advance to the next larger stop instead of unexpectedly jumping to the first.
+        for (int value : values) if (value > current) return value;
         return values[0];
     }
 
     private static float nextFloatValue(float[] values, float current) {
-        for (int i = 0; i < values.length; i++) if (Math.abs(values[i] - current) < 0.001f) return values[(i + 1) % values.length];
+        for (float value : values) if (value > current + 0.001f) return value;
         return values[0];
     }
 
@@ -650,6 +693,16 @@ public final class ApexClientScreen extends Screen {
             blockSearchFocused = false;
             int contentX = panelX + 164;
             int contentW = panelX + panelW - 18 - contentX;
+            if (inside(mouseX, mouseY, hudPreviewBoxX, hudPreviewBoxY,
+                    hudPreviewBoxW, hudPreviewBoxH)) {
+                draggingHudPreview = true;
+                hudDragPointerX = mouseX;
+                hudDragPointerY = mouseY;
+                hudDragOffsetX = (int) Math.round(mouseX - hudPreviewBoxX);
+                hudDragOffsetY = (int) Math.round(mouseY - hudPreviewBoxY);
+                return true;
+            }
+
             int controlsY = panelY + 218;
             int buttonGap = 8;
             int buttonW = (contentW - buttonGap * 2) / 3;
@@ -722,6 +775,40 @@ public final class ApexClientScreen extends Screen {
             blockSearchFocused = false;
         }
         return super.mouseClicked(event, doubleClick);
+    }
+
+    @Override
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        if (draggingHudPreview && selected == ModuleCategory.CUSTOMIZE) {
+            hudDragPointerX += dragX;
+            hudDragPointerY += dragY;
+            int maxPreviewX = Math.max(hudPreviewCanvasX,
+                    hudPreviewCanvasX + hudPreviewCanvasW - hudPreviewBoxW);
+            int maxPreviewY = Math.max(hudPreviewCanvasY,
+                    hudPreviewCanvasY + hudPreviewCanvasH - hudPreviewBoxH);
+            int previewX = Math.max(hudPreviewCanvasX, Math.min(maxPreviewX,
+                    (int) Math.round(hudDragPointerX - hudDragOffsetX)));
+            int previewY = Math.max(hudPreviewCanvasY, Math.min(maxPreviewY,
+                    (int) Math.round(hudDragPointerY - hudDragOffsetY)));
+            int travelX = Math.max(1, hudPreviewCanvasW - hudPreviewBoxW);
+            int travelY = Math.max(1, hudPreviewCanvasH - hudPreviewBoxH);
+            ModuleRegistry.hudX = (int) Math.round(
+                    (previewX - hudPreviewCanvasX) / (double) travelX * Math.max(0, width - 190));
+            ModuleRegistry.hudY = (int) Math.round(
+                    (previewY - hudPreviewCanvasY) / (double) travelY * Math.max(0, height - 120));
+            return true;
+        }
+        return super.mouseDragged(event, dragX, dragY);
+    }
+
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        if (draggingHudPreview) {
+            draggingHudPreview = false;
+            ClientConfig.save();
+            return true;
+        }
+        return super.mouseReleased(event);
     }
 
     @Override
