@@ -1014,14 +1014,26 @@ public final class ApexHud {
         int heading = Math.floorMod(Math.round(headingDegrees), 360);
         String[] labels = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
 
-        int center = 56;
-        int baseline = 17;
-        int band = withAlpha(0xFF172433, Math.round(alpha * 0.52f));
-        g.fill(3, baseline, 109, baseline + 1, band);
+        final int center = 56;
+        final int baseline = 20;
 
-        // Draw fixed world bearings at positions relative to the player's live heading.
-        // Recomputing these offsets every frame makes the compass tape slide smoothly
-        // while the center marker remains locked to the player's current facing.
+        // A compact, softly framed navigation strip. The translucent inner surface
+        // keeps the compass legible without turning it into a large opaque panel.
+        int frame = withAlpha(0xFF9AA9BC, Math.round(alpha * 0.30f));
+        int surface = withAlpha(0xFF101A28, Math.round(alpha * 0.78f));
+        com.apex.client.gui.ApexEditorComponents.drawRounded(
+                g, 2, 1, 110, 36, 7, frame);
+        com.apex.client.gui.ApexEditorComponents.drawRounded(
+                g, 3, 2, 109, 35, 6, surface);
+
+        // Soft centre guide and baseline separate the labels from the moving scale.
+        g.fill(8, baseline, 104, baseline + 1,
+                withAlpha(0xFF8192A8, Math.round(alpha * 0.30f)));
+        g.fill(center, 4, center + 1, 23,
+                withAlpha(0xFF9AA9BC, Math.round(alpha * 0.12f)));
+
+        // The world bearings move underneath a fixed, small red heading pointer.
+        // The 15-degree minor ticks give useful movement between the cardinal labels.
         for (int tick = 0; tick < 24; tick++) {
             float bearing = tick * 15.0f;
             float relativeDegrees = signedCompassDifference(bearing - headingDegrees);
@@ -1029,25 +1041,34 @@ public final class ApexHud {
 
             int x = center + Math.round(relativeDegrees * 0.42f);
             boolean major = tick % 3 == 0;
-            int yTop = major ? baseline - 7 : baseline - 4;
-            int tickColor = withAlpha(major ? 0xFFE7EFF7 : 0xFF9AA9BC,
-                    Math.round(alpha * (major ? 0.88f : 0.44f)));
+            int yTop = major ? baseline - 8 : baseline - 4;
+            int tickColor = withAlpha(major ? 0xFFEAF1FA : 0xFF9AA9BC,
+                    Math.round(alpha * (major ? 0.90f : 0.48f)));
             g.fill(x, yTop, x + (major ? 2 : 1), baseline + 2, tickColor);
 
             if (major) {
                 String label = labels[tick / 3];
                 int labelX = x - client.font.width(label) / 2;
-                g.drawString(client.font, label, labelX, 4,
-                        withAlpha(0xFFFFFFFF, Math.round(alpha * 0.92f)), false);
+                g.drawString(client.font, label, labelX, 5,
+                        withAlpha(0xFFF3F6FB, Math.round(alpha * 0.96f)), false);
             }
         }
 
-        int marker = withAlpha(color, alpha);
-        com.apex.client.gui.ApexEditorComponents.drawRounded(g, center - 3, baseline - 1,
-                center + 4, baseline + 7, 3, marker);
-        String degrees = heading + "°";
+        // Tiny upward-pointing red arrow: narrow tip, short shoulders, and a fine stem.
+        // A subtle dark offset keeps the red silhouette crisp over bright compass ticks.
+        int shadow = withAlpha(0xFF080D14, Math.round(alpha * 0.90f));
+        g.fill(center - 1, 13, center + 3, 14, shadow);
+        g.fill(center - 2, 14, center + 4, 15, shadow);
+        g.fill(center - 1, 15, center + 3, 18, shadow);
+        int pointer = withAlpha(0xFFFF5368, alpha);
+        g.fill(center, 12, center + 2, 13, pointer);
+        g.fill(center - 1, 13, center + 3, 14, pointer);
+        g.fill(center - 2, 14, center + 4, 15, pointer);
+        g.fill(center - 1, 15, center + 3, 18, pointer);
+
+        String degrees = String.format(java.util.Locale.ROOT, "%03d°", heading);
         g.drawString(client.font, degrees, center - client.font.width(degrees) / 2,
-                21, withAlpha(0xFFEAF3FB, alpha), false);
+                25, withAlpha(0xFFEAF1FA, alpha), false);
     }
 
     private static float normalizeCompassHeading(float playerYaw) {
