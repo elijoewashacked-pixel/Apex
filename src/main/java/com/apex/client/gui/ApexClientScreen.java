@@ -24,7 +24,8 @@ import java.util.Map;
 
 public final class ApexClientScreen extends Screen {
     private static final List<ModuleCategory> VISIBLE_CATEGORIES = List.of(
-            ModuleCategory.VISUALS, ModuleCategory.CUSTOMIZE, ModuleCategory.THEMES, ModuleCategory.PERFORMANCE);
+            ModuleCategory.VISUALS, ModuleCategory.HUD, ModuleCategory.CUSTOMIZE,
+            ModuleCategory.THEMES, ModuleCategory.PERFORMANCE);
     private static final Identifier APEX_LOGO = Identifier.fromNamespaceAndPath("apex", "textures/gui/apex_logo.png");
 
     private ModuleCategory selected = ModuleCategory.VISUALS;
