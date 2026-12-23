@@ -15,7 +15,7 @@ import java.util.Locale;
 import java.util.Map;
 
 public final class ApexHud {
-    private static final Map<String, Float> MODULE_PROGRESS = new HashMap<>();
+    private static final Map<String, Float> MODULE_PROGRESS = new HashMap<>(8);
     private static int activeHudLeft = -1;
     private static int activeHudTop = -1;
     private static int activeHudRight = -1;
@@ -48,13 +48,14 @@ public final class ApexHud {
 
         if (ModuleRegistry.hudVisible) {
             long now = System.nanoTime();
-            boolean updateAnimation = PerformanceController.shouldUpdateHudAnimations(now);
-            if (!ModuleRegistry.hudAnimations) {
+            if (!ModuleRegistry.hudModuleListVisible) {
+                if (!MODULE_PROGRESS.isEmpty()) MODULE_PROGRESS.clear();
+            } else if (!ModuleRegistry.hudAnimations) {
                 MODULE_PROGRESS.clear();
                 for (Module module : moduleOrder) {
                     if (module.enabled()) MODULE_PROGRESS.put(module.name(), 1.0f);
                 }
-            } else if (updateAnimation) {
+            } else if (PerformanceController.shouldUpdateHudAnimations(now)) {
                 for (Module module : moduleOrder) {
                     float old = MODULE_PROGRESS.getOrDefault(module.name(), 0.0f);
                     float target = module.enabled() ? 1.0f : 0.0f;
