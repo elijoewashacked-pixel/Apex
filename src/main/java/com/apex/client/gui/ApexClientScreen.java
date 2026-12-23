@@ -970,8 +970,10 @@ public final class ApexClientScreen extends Screen {
     /** Minecraft item icons frame the UI and change with the selected theme. */
     private void drawThemeDecorations(GuiGraphics g) {
         int id = ModuleRegistry.uiTheme;
-        int topY = panelY + 7;
-        int bottomY = panelY + panelH - 23;
+        // Float the item ornaments just beyond the frame. The logical canvas keeps
+        // a 12px screen margin, so these remain fully visible without covering controls.
+        int topY = panelY - 7;
+        int bottomY = panelY + panelH - 9;
         int sideY = panelY + panelH / 2 - 8;
         int count = id == ApexTheme.KAWAII ? 4 : 2;
         for (int i = 0; i < count; i++) {
@@ -979,8 +981,8 @@ public final class ApexClientScreen extends Screen {
             g.renderItem(new ItemStack(ApexTheme.ornamentItem(id, i)), x, topY);
             g.renderItem(new ItemStack(ApexTheme.ornamentItem(id, i + count)), x, bottomY);
         }
-        g.renderItem(new ItemStack(ApexTheme.ornamentItem(id, count * 2)), panelX + 7, sideY);
-        g.renderItem(new ItemStack(ApexTheme.ornamentItem(id, count * 2 + 1)), panelX + panelW - 23, sideY);
+        g.renderItem(new ItemStack(ApexTheme.ornamentItem(id, count * 2)), panelX - 8, sideY);
+        g.renderItem(new ItemStack(ApexTheme.ornamentItem(id, count * 2 + 1)), panelX + panelW - 8, sideY);
     }
 
     private static void rounded(GuiGraphics g, int x1, int y1, int x2, int y2, int color) {
