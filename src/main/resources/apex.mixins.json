@@ -7,10 +7,7 @@
     "OptionInstanceAccessor",
     "GameModeAccessor",
     "FoodDataAccessor",
-    "LocalPlayerAccessor",
-    "LocalPlayerMixin",
-    "ClientPacketListenerMixin",
-    "CameraMixin"
+    "LocalPlayerAccessor"
   ],
   "injectors": {
     "defaultRequire": 1
