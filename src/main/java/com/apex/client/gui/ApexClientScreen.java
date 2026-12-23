@@ -570,7 +570,7 @@ public final class ApexClientScreen extends Screen {
                 } else if (inside(mouseX, mouseY, listX[2], listOptionsY, listWidths[2], 26)) {
                     ModuleRegistry.hudModuleCompact = !ModuleRegistry.hudModuleCompact;
                 } else if (inside(mouseX, mouseY, listX[3], listOptionsY, listWidths[3], 26)) {
-                    ModuleRegistry.hudModuleMaxEntries = ModuleRegistry.hudModuleMaxEntries >= 5
+                    ModuleRegistry.hudModuleMaxEntries = ModuleRegistry.hudModuleMaxEntries >= 10
                             ? 1 : ModuleRegistry.hudModuleMaxEntries + 1;
                 } else if (inside(mouseX, mouseY, listX[4], listOptionsY, listWidths[4], 26)) {
                     ModuleRegistry.hudModuleTextShadow = !ModuleRegistry.hudModuleTextShadow;
