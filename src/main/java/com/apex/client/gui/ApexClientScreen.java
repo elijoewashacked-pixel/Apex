@@ -245,24 +245,28 @@ public final class ApexClientScreen extends Screen {
                 contentX + 14, previewY + 101, theme.muted(), false);
 
         int controlsY = panelY + 218;
-        int buttonGap = 8;
-        int[] primaryWidths = splitWidths(contentW, 4, buttonGap);
+        int buttonGap = 7;
+        int[] primaryWidths = splitWidths(contentW, 5, buttonGap);
         int styleX = contentX;
         int animationsX = styleX + primaryWidths[0] + buttonGap;
         int fullbrightX = animationsX + primaryWidths[1] + buttonGap;
         int modulesX = fullbrightX + primaryWidths[2] + buttonGap;
+        int monitorX = modulesX + primaryWidths[3] + buttonGap;
         drawSettingButton(g, styleX, controlsY, primaryWidths[0], 30,
                 "Style: " + HUD_STYLE_NAMES[Math.max(0, Math.min(3, ModuleRegistry.hudStyle))],
                 rgbPhase + 0.04f, rgbPulse);
         drawSettingButton(g, animationsX, controlsY, primaryWidths[1], 30,
                 "Animations: " + (ModuleRegistry.hudAnimations ? "ON" : "OFF"),
-                rgbPhase + 0.18f, rgbPulse);
+                rgbPhase + 0.14f, rgbPulse);
         drawSettingButton(g, fullbrightX, controlsY, primaryWidths[2], 30,
-                "Monitor: " + (isPerformanceMonitorEnabled() ? "ON" : "OFF"),
-                rgbPhase + 0.32f, rgbPulse);
+                "Brightness: " + String.format(Locale.ROOT, "%.1f×", ModuleRegistry.fullbrightGamma),
+                rgbPhase + 0.24f, rgbPulse);
         drawSettingButton(g, modulesX, controlsY, primaryWidths[3], 30,
                 "Modules: " + (ModuleRegistry.hudModuleListVisible ? "ON" : "OFF"),
-                rgbPhase + 0.46f, rgbPulse);
+                rgbPhase + 0.34f, rgbPulse);
+        drawSettingButton(g, monitorX, controlsY, primaryWidths[4], 30,
+                "Monitor: " + (isPerformanceMonitorEnabled() ? "ON" : "OFF"),
+                rgbPhase + 0.44f, rgbPulse);
 
         g.drawString(font, "ACTIVE MODULE LIST", contentX, panelY + 289, theme.text(), false);
         int listOptionsY = panelY + 304;
@@ -557,21 +561,29 @@ public final class ApexClientScreen extends Screen {
             }
 
             int controlsY = panelY + 218;
-            int buttonGap = 8;
-            int[] primaryWidths = splitWidths(contentW, 4, buttonGap);
+            int buttonGap = 7;
+            int[] primaryWidths = splitWidths(contentW, 5, buttonGap);
             int styleX = contentX;
             int animationsX = styleX + primaryWidths[0] + buttonGap;
             int fullbrightX = animationsX + primaryWidths[1] + buttonGap;
             int modulesX = fullbrightX + primaryWidths[2] + buttonGap;
+            int monitorX = modulesX + primaryWidths[3] + buttonGap;
             if (inside(mouseX, mouseY, styleX, controlsY, primaryWidths[0], 30)) {
                 ModuleRegistry.hudStyle = (ModuleRegistry.hudStyle + 1) % HUD_STYLE_NAMES.length;
             } else if (inside(mouseX, mouseY, animationsX, controlsY, primaryWidths[1], 30)) {
                 ModuleRegistry.hudAnimations = !ModuleRegistry.hudAnimations;
             } else if (inside(mouseX, mouseY, fullbrightX, controlsY, primaryWidths[2], 30)) {
-                Module monitor = ModuleRegistry.get("Performance Monitor");
-                if (monitor != null) monitor.setEnabled(!monitor.enabled());
+                double[] levels = {8.0, 10.0, 12.5, 15.0};
+                int current = 0;
+                for (int i = 0; i < levels.length; i++) {
+                    if (Math.abs(levels[i] - ModuleRegistry.fullbrightGamma) < 0.01) current = i;
+                }
+                ModuleRegistry.fullbrightGamma = levels[(current + 1) % levels.length];
             } else if (inside(mouseX, mouseY, modulesX, controlsY, primaryWidths[3], 30)) {
                 ModuleRegistry.hudModuleListVisible = !ModuleRegistry.hudModuleListVisible;
+            } else if (inside(mouseX, mouseY, monitorX, controlsY, primaryWidths[4], 30)) {
+                Module monitor = ModuleRegistry.get("Performance Monitor");
+                if (monitor != null) monitor.setEnabled(!monitor.enabled());
             } else {
                 int listOptionsY = panelY + 304;
                 int listGap = 6;
