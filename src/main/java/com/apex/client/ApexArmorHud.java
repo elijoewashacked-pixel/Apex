@@ -431,11 +431,13 @@ public final class ApexArmorHud {
     }
 
     private static void drawDawnPanel(GuiGraphics g, int x, int y, int width, int height, int opacity) {
-        if (!VisualSettings.dawnHudStyleEnabled) return;
-        int background = VisualSettings.armorHudBackground
-                ? VisualSettings.armorHudBackgroundColor : 0xB50D1219;
+        // Dawn controls the panel's finish, but the explicit armor-background toggle
+        // remains authoritative. Never draw a fallback card while the background is off.
+        if (!VisualSettings.dawnHudStyleEnabled || !VisualSettings.armorHudBackground) return;
+        int background = VisualSettings.armorHudBackgroundColor;
         int backgroundAlpha = Math.round(((background >>> 24) & 255) * (opacity / 255.0f));
         int borderAlpha = Math.round(opacity * 0.30f);
+        if (backgroundAlpha <= 0) return;
         com.apex.client.gui.ApexEditorComponents.drawRounded(g,
                 x - 3, y - 2, x + width + 3, y + height + 2, 5,
                 withAlpha(0xFF9AA7B6, borderAlpha));
