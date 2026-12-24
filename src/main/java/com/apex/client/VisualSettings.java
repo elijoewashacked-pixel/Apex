@@ -6,18 +6,20 @@ import java.util.Set;
 
 public final class VisualSettings {
     public static final String[] MATERIAL_NAMES = {
-            "Satin Acrylic", "Frosted Glass", "Translucent Glass", "Neumorphism",
-            "Skeuomorphism", "Flat Design", "Material Design", "Claymorphism",
-            "Aurora UI", "Holographic UI"
+            "Kawaii", "Gothic", "Apex Triumph", "Liquid Glass", "Glassmorphism",
+            "Neumorphic", "Skeuomorphic", "Flat / Solid", "Material",
+            "Claymorphic", "Aurora", "Holographic", "Frosted Glass"
     };
 
     private static final int[] THEME_ACCENTS = {
-            0xFFE50914, 0xFFB9D9FF, 0xFF78C9F4, 0xFF8EA6C9, 0xFFFFC98B,
-            0xFF66D9C4, 0xFF8CAEFF, 0xFFFFA6C9, 0xFFB89CFF, 0xFF80F0E5
+            0xFFE45C9B, 0xFF9C82B7, 0xFFE33B49, 0xFF43D8D0, 0xFF78A9FF,
+            0xFF657FBA, 0xFFD69A4F, 0xFF38A6E8, 0xFF8C9EFF,
+            0xFFFF8FA3, 0xFF6CE6B5, 0xFF77E5F2, 0xFF4F8CAC
     };
     private static final int[] THEME_SECONDARIES = {
-            0xFFA8000B, 0xFF8AAEFF, 0xFFB9A4FF, 0xFF667B9A, 0xFFFF8F80,
-            0xFF7EE7A9, 0xFFB5C8FF, 0xFFB59AFF, 0xFF72E3D5, 0xFFFF82D7
+            0xFFFF91C2, 0xFFC5ACD9, 0xFFFF6872, 0xFF9AF8EB, 0xFFB7D3FF,
+            0xFF8BA5DB, 0xFFFFD28A, 0xFF79CEFF, 0xFFB7C3FF,
+            0xFFFFB7C2, 0xFFB4F6D6, 0xFFFFA9E7, 0xFF79B9D9
     };
 
     public static int themeIndex = 0;
@@ -381,13 +383,11 @@ public final class VisualSettings {
 
     private VisualSettings() {}
 
-    /**
-     * Retained for legacy configuration/profile compatibility. The interface now has one
-     * Soft UI material; index 0 selects Soft Dark and index 3 selects Soft Light.
-     * Custom primary and secondary accents are deliberately never overwritten here.
-     */
+    /** Select one of the thirteen original 0.9.7 appearance presets. */
     public static void setTheme(int index) {
-        themeIndex = index == 3 ? 3 : 0;
+        themeIndex = Math.max(0, Math.min(MATERIAL_NAMES.length - 1, index));
+        accentColor = THEME_ACCENTS[themeIndex] | 0xFF000000;
+        secondaryColor = THEME_SECONDARIES[themeIndex] | 0xFF000000;
     }
 
     private static int clampShape(int shape) {
