@@ -53,6 +53,7 @@ public final class ApexClientScreen extends Screen {
      * Keep a separate live reference so a screen created while the font is being
      * initialized or reloaded can recover before its first text draw.
      */
+    private final Screen returnScreen;
     private Font font;
     private boolean missingFontLogged;
     private enum ColorDragMode { NONE, SATURATION_BRIGHTNESS, HUE, RED, GREEN, BLUE }
@@ -164,8 +165,18 @@ public final class ApexClientScreen extends Screen {
     private boolean freecamMovementKeyConflict;
 
     public ApexClientScreen() {
+        this(null);
+    }
+
+    /** Opens the feature GUI over a parent canvas and returns to it when closed. */
+    public ApexClientScreen(Screen returnScreen) {
         super(Component.literal("The Apex v" + FabricLoader.getInstance().getModContainer("apex")
                 .map(container -> container.getMetadata().getVersion().getFriendlyString()).orElse("0.12.1")));
+        this.returnScreen = returnScreen;
+    }
+
+    public Screen returnScreen() {
+        return returnScreen;
     }
 
     @Override
@@ -2743,7 +2754,7 @@ public final class ApexClientScreen extends Screen {
     @Override
     public void onClose() {
         ClientConfig.save();
-        super.onClose();
+        Minecraft.getInstance().setScreen(returnScreen);
     }
 
     @Override
