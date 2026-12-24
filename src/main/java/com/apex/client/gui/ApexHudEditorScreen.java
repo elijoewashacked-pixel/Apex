@@ -91,6 +91,13 @@ public final class ApexHudEditorScreen extends Screen {
     private long lastToggleFrameNanos;
     private float toggleFrameDelta;
 
+    public static ApexHudEditorScreen openModuleBrowser(Screen parent) {
+        ApexHudEditorScreen screen = new ApexHudEditorScreen(parent);
+        screen.browsingModules = true;
+        screen.inspectorHidden = false;
+        return screen;
+    }
+
     public ApexHudEditorScreen(Screen parent) {
         this(parent, false);
     }
