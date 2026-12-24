@@ -25,8 +25,8 @@ public final class ModuleRegistry {
     public static int uiPrimaryColor = 0xFFE33B49;
     public static int uiSecondaryColor = 0xFFFF6872;
     public static boolean hudAnimations = true;
-    public static boolean hudVisible = true;
-    public static boolean hudModuleListVisible = true;
+    public static boolean hudVisible = false;
+    public static boolean hudModuleListVisible = false;
     public static boolean hudModuleSortAlphabetically = true;
     public static boolean hudModuleBackground = true;
     public static boolean hudModuleCompact = false;
