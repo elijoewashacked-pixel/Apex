@@ -313,23 +313,39 @@ public final class ApexClientScreen extends Screen {
             int x = contentX;
             for (int c = 0; c < col; c++) x += widths[c] + gap;
             int y = gridY + row * (cardH + rowGap);
+            ApexTheme.Palette preview = ApexTheme.get(i);
             boolean active = ModuleRegistry.uiTheme == i;
             float hover = animateHover("theme:" + i, inside(pointerX, pointerY, x, y, widths[col], cardH));
-            rounded(g, x, y + 2, x + widths[col], y + cardH + 2, theme.shadow());
-            rounded(g, x, y, x + widths[col], y + cardH,
-                    active ? theme.cardEnabled() : (hover > 0.05f ? theme.cardHover() : theme.cardIdle()));
-            rgbGlowFrame(g, x, y, x + widths[col], y + cardH,
-                    rgbPhase + i * 0.075f, active ? 0.95f * rgbPulse : 0.22f + hover * 0.34f);
+            int radius = ApexTheme.surfaceRadius(i);
+            roundedWithRadius(g, x, y + 2, x + widths[col], y + cardH + 2,
+                    preview.shadow(), radius);
+            roundedWithRadius(g, x, y, x + widths[col], y + cardH,
+                    preview.border(), radius);
+            roundedWithRadius(g, x + 1, y + 1, x + widths[col] - 1, y + cardH - 1,
+                    active ? preview.cardEnabled() : (hover > 0.05f ? preview.cardHover() : preview.cardIdle()),
+                    Math.max(1, radius - 1));
             g.renderItem(new ItemStack(ApexTheme.iconItem(i)), x + 8, y + 8);
             g.drawString(font, ApexTheme.name(i), x + 31, y + 8,
-                    active ? theme.accentBright() : theme.text(), false);
+                    active ? preview.accentBright() : preview.text(), false);
             String subtitle = ApexTheme.subtitle(i);
             int labelWidth = Math.max(20, widths[col] - 42);
             if (font.width(subtitle) > labelWidth) {
                 subtitle = font.plainSubstrByWidth(subtitle, Math.max(1, labelWidth - 8)) + "…";
             }
-            g.drawString(font, subtitle, x + 31, y + 25, theme.muted(), false);
-            if (active) g.fill(x + 31, y + 40, x + Math.min(widths[col] - 7, 61), y + 42, theme.accent());
+            g.drawString(font, subtitle, x + 31, y + 25, preview.muted(), false);
+
+            // Four live swatches make each appearance preset identifiable before selection.
+            int swatchX = x + 31;
+            int swatchY = y + 39;
+            int swatchW = 15;
+            int swatchGap = 4;
+            int[] swatches = {preview.panel(), preview.header(), preview.accent(), preview.accentBright()};
+            for (int swatch = 0; swatch < swatches.length; swatch++) {
+                int sx = swatchX + swatch * (swatchW + swatchGap);
+                roundedWithRadius(g, sx, swatchY, sx + swatchW, swatchY + 5,
+                        swatches[swatch], 2);
+            }
+            if (active) g.fill(x + widths[col] - 13, y + 7, x + widths[col] - 7, y + 13, preview.accentBright());
         }
 
         int colorGap = 12;
@@ -817,10 +833,16 @@ public final class ApexClientScreen extends Screen {
     }
 
     private void rounded(GuiGraphics g, int x1, int y1, int x2, int y2, int color) {
+        roundedWithRadius(g, x1, y1, x2, y2, color,
+                ApexTheme.surfaceRadius(ModuleRegistry.uiTheme));
+    }
+
+    private static void roundedWithRadius(GuiGraphics g, int x1, int y1,
+                                          int x2, int y2, int color, int requestedRadius) {
         int width = x2 - x1;
         int height = y2 - y1;
         if (width <= 0 || height <= 0) return;
-        int radius = Math.min(ApexTheme.surfaceRadius(ModuleRegistry.uiTheme), Math.min(width / 2, height / 2));
+        int radius = Math.min(Math.max(0, requestedRadius), Math.min(width / 2, height / 2));
         if (radius <= 1) {
             g.fill(x1, y1, x2, y2, color);
             return;
