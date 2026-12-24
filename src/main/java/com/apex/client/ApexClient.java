@@ -85,9 +85,13 @@ public final class ApexClient implements ClientModInitializer {
         while (openHudCanvas.consumeClick()) {
             if (client.screen instanceof ApexHudEditorScreen editor) {
                 editor.onClose();
+            } else if (client.screen instanceof ApexClientScreen menu
+                    && menu.returnScreen() instanceof ApexHudEditorScreen canvas) {
+                // From the feature GUI, Right Shift returns to the canvas instead of
+                // creating a second editor layer.
+                client.setScreen(canvas);
             } else {
-                // Right Shift is the direct entry point to the real, editable HUD canvas.
-                // Preserve the previous screen so the canvas can be closed back to it.
+                // Right Shift opens the live, editable HUD canvas first.
                 client.setScreen(new ApexHudEditorScreen(client.screen));
             }
         }
