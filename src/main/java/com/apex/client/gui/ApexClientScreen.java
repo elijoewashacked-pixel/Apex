@@ -340,34 +340,38 @@ public final class ApexClientScreen extends Screen {
         }
     }
 
-    /** Theme-specific item ornaments float outside the main panel, as in the classic appearance UI. */
+    /** Theme-specific Minecraft item ornaments sit directly on the frame, like the 0.9.1 reference UI. */
     private void drawFloatingOrnaments(GuiGraphics g, long now, ApexTheme theme) {
-        if (VisualSettings.lightweightUi) return;
-
+        // Keep the decorations visible even with Lightweight UI enabled; only their animation/glow is reduced.
+        boolean animated = VisualSettings.animationsEnabled
+                && !VisualSettings.reducedMotion && !VisualSettings.lightweightUi;
         int virtualWidth = Math.max(1, (int) Math.ceil(width / (double) uiScale));
         int virtualHeight = Math.max(1, (int) Math.ceil(height / (double) uiScale));
         int[][] anchors = {
-                {panelX - 28, panelY + 112},
-                {panelX - 28, panelY + panelH - 132},
-                {panelX + panelW + 12, panelY + 158},
-                {panelX + panelW + 12, panelY + panelH - 178},
-                {panelX + panelW / 3 - 8, panelY - 27},
-                {panelX + (panelW * 2) / 3, panelY + panelH + 10}
+                {panelX + panelW / 3 - 8, panelY + 2},
+                {panelX + (panelW * 2) / 3 - 8, panelY + 2},
+                {panelX - 8, panelY + panelH / 3},
+                {panelX + panelW - 8, panelY + panelH / 3},
+                {panelX - 8, panelY + (panelH * 2) / 3},
+                {panelX + panelW - 8, panelY + (panelH * 2) / 3},
+                {panelX + panelW / 3 - 8, panelY + panelH - 21},
+                {panelX + (panelW * 2) / 3 - 8, panelY + panelH - 21}
         };
 
-        boolean animated = VisualSettings.animationsEnabled && !VisualSettings.reducedMotion;
         for (int i = 0; i < anchors.length; i++) {
             int x = anchors[i][0];
             int y = anchors[i][1];
             if (animated) {
-                y += Math.round((float) Math.sin(now / 850_000_000.0 + i * 1.17) * 3.0f);
+                y += Math.round((float) Math.sin(now / 850_000_000.0 + i * 1.17) * 2.5f);
             }
-            if (x < 3 || y < 3 || x + 16 > virtualWidth - 3 || y + 16 > virtualHeight - 3) {
+            if (x < 2 || y < 2 || x + 16 > virtualWidth - 2 || y + 16 > virtualHeight - 2) {
                 continue;
             }
 
-            int halo = withAlpha(VisualSettings.accentColor, animated ? 26 : 18);
-            round(g, x - 4, y - 4, x + 20, y + 20, 7, halo);
+            if (!VisualSettings.lightweightUi) {
+                int halo = withAlpha(VisualSettings.accentColor, animated ? 46 : 32);
+                round(g, x - 3, y - 3, x + 19, y + 19, 7, halo);
+            }
             g.renderItem(new ItemStack(ApexClassicTheme.ornamentItem(theme.index(), i)), x, y);
         }
     }
@@ -1450,8 +1454,8 @@ public final class ApexClientScreen extends Screen {
                         2, swatches[s]);
             }
             if (active) {
-                ApexEditorComponents.drawPill(g, font, x + widths[col] - 48, y + cardH - 17,
-                        40, 13, "ACTIVE", preview, true);
+                ApexEditorComponents.drawPill(g, font, x + widths[col] - 62, y + cardH - 17,
+                        54, 13, "ACTIVE", preview, true);
             }
         }
         String status = "ACTIVE  ·  " + ApexClassicTheme.name(VisualSettings.themeIndex)
