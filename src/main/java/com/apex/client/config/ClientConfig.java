@@ -24,7 +24,7 @@ import java.nio.file.AtomicMoveNotSupportedException;
 
 public final class ClientConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final int CURRENT_CONFIG_VERSION = 16;
+    private static final int CURRENT_CONFIG_VERSION = 17;
     private static final Path CONFIG_DIR = Minecraft.getInstance().gameDirectory.toPath().resolve("config");
     private static final Path FILE = CONFIG_DIR.resolve("apex-visuals.json");
     private static final Path PRESET_DIR = CONFIG_DIR.resolve("apex-presets");
@@ -62,6 +62,7 @@ public final class ClientConfig {
             root.add("cinematicKeyframes", ApexCinematicCamera.toJsonArray());
             root.addProperty("moduleIconColorMode", VisualSettings.moduleIconColorMode);
 
+            root.addProperty("dawnHudStyleEnabled", VisualSettings.dawnHudStyleEnabled);
             root.addProperty("hudEnabled", VisualSettings.hudEnabled);
             root.addProperty("armorHudEnabled", VisualSettings.armorHudEnabled);
             root.addProperty("armorHudX", VisualSettings.armorHudX);
@@ -414,6 +415,7 @@ public final class ClientConfig {
                     ? root.getAsJsonArray("cinematicKeyframes") : null);
             VisualSettings.moduleIconColorMode = Math.max(0, Math.min(1, integer(root, "moduleIconColorMode", VisualSettings.moduleIconColorMode)));
 
+            VisualSettings.dawnHudStyleEnabled = bool(root, "dawnHudStyleEnabled", VisualSettings.dawnHudStyleEnabled);
             VisualSettings.hudEnabled = bool(root, "hudEnabled", VisualSettings.hudEnabled);
             VisualSettings.armorHudEnabled = bool(root, "armorHudEnabled", VisualSettings.armorHudEnabled);
             VisualSettings.armorHudX = integer(root, "armorHudX", VisualSettings.armorHudX);
