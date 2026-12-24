@@ -13,12 +13,12 @@ public final class VisualSettings {
 
     private static final int[] THEME_ACCENTS = {
             0xFFE45C9B, 0xFF9C82B7, 0xFFE33B49, 0xFF43D8D0, 0xFF78A9FF,
-            0xFF657FBA, 0xFFD69A4F, 0xFF38A6E8, 0xFF8C9EFF,
+            0xFF657FBA, 0xFFB58F59, 0xFF38A6E8, 0xFF8C9EFF,
             0xFFFF8FA3, 0xFF6CE6B5, 0xFF77E5F2, 0xFF4F8CAC
     };
     private static final int[] THEME_SECONDARIES = {
             0xFFFF91C2, 0xFFC5ACD9, 0xFFFF6872, 0xFF9AF8EB, 0xFFB7D3FF,
-            0xFF8BA5DB, 0xFFFFD28A, 0xFF79CEFF, 0xFFB7C3FF,
+            0xFF8BA5DB, 0xFFD9C397, 0xFF79CEFF, 0xFFB7C3FF,
             0xFFFFB7C2, 0xFFB4F6D6, 0xFFFFA9E7, 0xFF79B9D9
     };
 
