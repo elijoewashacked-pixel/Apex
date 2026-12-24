@@ -52,6 +52,9 @@ public final class ApexHudEditorScreen extends Screen {
         ARMOR_VERTICAL_SPACING, ARMOR_ICON_SIZE, ARMOR_BAR_WIDTH, ARMOR_BAR_THICKNESS,
         ARMOR_TEXT_SCALE, MOUSE_SENSITIVITY }
     private enum Toggle { ENABLED, BACKGROUND, THEME, DYNAMIC, FADE }
+    private enum BrowserType { ELEMENT, ARMOR_SLOT, FOOD, SCOREBOARD }
+    private record BrowserEntry(BrowserType type, HudElementId element, ArmorHudSlotId armorSlot,
+                                String key, String label, String group) {}
     private record Rect(int x, int y, int w, int h) {}
 
     private final Screen parent;
@@ -191,6 +194,7 @@ public final class ApexHudEditorScreen extends Screen {
 
         if (inspectorHidden) {
             drawFocusToolbar(g, mouseX, mouseY);
+            drawOpenGuiButton(g, mouseX, mouseY);
             super.render(g, mouseX, mouseY, delta);
             return;
         }
@@ -264,7 +268,7 @@ public final class ApexHudEditorScreen extends Screen {
         Rect moduleBrowser = moduleBrowserRect();
         ApexEditorComponents.drawPill(g, font, moduleBrowser.x(), moduleBrowser.y(),
                 moduleBrowser.w(), moduleBrowser.h(),
-                browsingModules && panelW < 560 ? "MODULES" : "ALL MODULES  ·  " + (HudElementId.values().length - 5),
+                browsingModules && panelW < 560 ? "MODULES" : "ALL MODULES  ·  " + browserModuleCount(),
                 browsingModules, VisualSettings.accentColor);
         ApexEditorComponents.drawText(g, font, browsingModules
                         ? (panelW < 560 ? "Tap a card to edit." : "Choose any HUD element from the complete list.")
@@ -304,6 +308,7 @@ public final class ApexHudEditorScreen extends Screen {
         } else if (!editingArmorHud && !settings().enabled) {
             ApexEditorComponents.drawText(g, font, "This widget is hidden in-game. A dim preview is shown while editing.", panelX + 15, panelY + panelH - 50, ApexTheme.current().textWarning(), ApexTheme.current());
         }
+        drawOpenGuiButton(g, mouseX, mouseY);
         super.render(g, mouseX, mouseY, delta);
     }
 
@@ -801,7 +806,10 @@ public final class ApexHudEditorScreen extends Screen {
                 ApexTheme.current().textPrimary(), ApexTheme.current());
         ApexEditorComponents.drawText(g, font, "DRAG TO MOVE  ·  DRAG CORNER TO RESIZE",
                 r.x() + 12, r.y() + 22, ApexTheme.current().textSecondary(), ApexTheme.current());
+    }
 
+    /** The full GUI shortcut stays visible in both the focused canvas and inspector modes. */
+    private void drawOpenGuiButton(GuiGraphics g, int mouseX, int mouseY) {
         Rect open = openGuiRect();
         boolean hovered = ApexEditorComponents.contains(mouseX, mouseY,
                 open.x(), open.y(), open.w(), open.h());
@@ -813,26 +821,197 @@ public final class ApexHudEditorScreen extends Screen {
                 hovered, VisualSettings.accentColor);
     }
 
-    private java.util.List<HudElementId> filteredHudElements() {
-        String query = browserSearchBox == null ? "" : browserSearchBox.getValue().trim().toLowerCase(java.util.Locale.ROOT);
-        java.util.List<HudElementId> result = new java.util.ArrayList<>();
+    private static int browserModuleCount() {
+        // 38 core elements + 9 armor/equipment entries + food preview + scoreboard.
+        return HudElementId.values().length + ArmorHudSlotId.values().length + 2;
+    }
+
+    private java.util.List<BrowserEntry> filteredHudElements() {
+        String query = browserSearchBox == null ? ""
+                : browserSearchBox.getValue().trim().toLowerCase(java.util.Locale.ROOT);
+        java.util.List<BrowserEntry> result = new java.util.ArrayList<>(browserModuleCount());
         for (HudElementId id : HudElementId.values()) {
-            if (ApexHud.isLegacyInputElement(id)) continue;
-            boolean accepted = switch (browserCategory) {
-                case 1 -> isHudCategory(id);
-                case 2 -> isVisualCategory(id);
-                case 3 -> isInfoCategory(id);
-                case 4 -> VisualSettings.favoriteHudElements.contains(id.configKey());
-                default -> true;
-            };
-            if (!accepted) continue;
-            if (!query.isEmpty()) {
-                String haystack = (id.label() + " " + id.configKey() + " " + id.section().label()).toLowerCase(java.util.Locale.ROOT);
-                if (!haystack.contains(query)) continue;
-            }
-            result.add(id);
+            BrowserEntry entry = new BrowserEntry(BrowserType.ELEMENT, id, null,
+                    id.configKey(), id.label(), ApexHud.isLegacyInputElement(id)
+                    ? "INPUT HUD PART" : id.section().label());
+            addBrowserEntryIfMatched(result, entry, query);
         }
+        for (ArmorHudSlotId id : ArmorHudSlotId.values()) {
+            String label = id.name().replace('_', ' ');
+            String group = id.name().startsWith("ARROW_") ? "ARMOR · ARROW SLOT" : "ARMOR HUD";
+            BrowserEntry entry = new BrowserEntry(BrowserType.ARMOR_SLOT, null, id,
+                    "armor:" + id.configKey(), label, group);
+            addBrowserEntryIfMatched(result, entry, query);
+        }
+        addBrowserEntryIfMatched(result,
+                new BrowserEntry(BrowserType.FOOD, null, null, "foodHud",
+                        "FOOD PREVIEW", "VANILLA FOOD HUD"), query);
+        addBrowserEntryIfMatched(result,
+                new BrowserEntry(BrowserType.SCOREBOARD, null, null, "scoreboard",
+                        "SCOREBOARD", "SERVER SIDEBAR"), query);
         return result;
+    }
+
+    private void addBrowserEntryIfMatched(java.util.List<BrowserEntry> result,
+                                          BrowserEntry entry, String query) {
+        boolean hud = isHudCategory(entry);
+        boolean visual = entry.type() == BrowserType.ELEMENT && isVisualCategory(entry.element());
+        boolean accepted = switch (browserCategory) {
+            case 1 -> hud;
+            case 2 -> visual;
+            case 3 -> !hud && !visual;
+            case 4 -> VisualSettings.favoriteHudElements.contains(entry.key());
+            default -> true;
+        };
+        if (!accepted) return;
+        if (!query.isEmpty()) {
+            String haystack = (entry.label() + " " + entry.key() + " " + entry.group())
+                    .toLowerCase(java.util.Locale.ROOT);
+            if (!haystack.contains(query)) return;
+        }
+        result.add(entry);
+    }
+
+    private static boolean isHudCategory(BrowserEntry entry) {
+        return switch (entry.type()) {
+            case ELEMENT -> isHudCategory(entry.element());
+            case ARMOR_SLOT, FOOD, SCOREBOARD -> true;
+        };
+    }
+
+    private static boolean isBrowserEntryEnabled(BrowserEntry entry) {
+        return switch (entry.type()) {
+            case ELEMENT -> switch (entry.element()) {
+                case KEYSTROKES -> VisualSettings.inputHudShowW && VisualSettings.inputHudShowA
+                        && VisualSettings.inputHudShowS && VisualSettings.inputHudShowD
+                        && VisualSettings.inputHudShowSpace;
+                case MOUSE_TRACKER -> VisualSettings.inputHudShowMouseSensor;
+                case CPS -> VisualSettings.inputHudShowCps;
+                case LMB -> VisualSettings.inputHudShowLmb;
+                case RMB -> VisualSettings.inputHudShowRmb;
+                default -> VisualSettings.hudElement(entry.element()).enabled;
+            };
+            case ARMOR_SLOT -> switch (entry.armorSlot()) {
+                case HELMET -> VisualSettings.armorHudHelmetEnabled;
+                case CHESTPLATE -> VisualSettings.armorHudChestEnabled;
+                case LEGGINGS -> VisualSettings.armorHudLeggingsEnabled;
+                case BOOTS -> VisualSettings.armorHudBootsEnabled;
+                case MAIN_HAND -> VisualSettings.armorHudShowMainHand && VisualSettings.armorHudMainHandEnabled;
+                case OFFHAND -> VisualSettings.armorHudShowOffhand && VisualSettings.armorHudOffhandEnabled;
+                case ARROW_NORMAL, ARROW_SPECTRAL, ARROW_TIPPED -> VisualSettings.armorHudShowArrows;
+            };
+            case FOOD -> VisualSettings.foodHudEnabled;
+            case SCOREBOARD -> VisualSettings.scoreboardEnabled;
+        };
+    }
+
+    private static String browserEntryStatus(BrowserEntry entry) {
+        if (entry.type() == BrowserType.ELEMENT && entry.element() == HudElementId.KEYSTROKES) {
+            int enabled = (VisualSettings.inputHudShowW ? 1 : 0)
+                    + (VisualSettings.inputHudShowA ? 1 : 0)
+                    + (VisualSettings.inputHudShowS ? 1 : 0)
+                    + (VisualSettings.inputHudShowD ? 1 : 0)
+                    + (VisualSettings.inputHudShowSpace ? 1 : 0);
+            return enabled == 5 ? "ENABLED" : enabled == 0 ? "DISABLED" : "PARTIAL";
+        }
+        return isBrowserEntryEnabled(entry) ? "ENABLED" : "DISABLED";
+    }
+
+    private static void setBrowserEntryEnabled(BrowserEntry entry, boolean enabled) {
+        switch (entry.type()) {
+            case ELEMENT -> {
+                switch (entry.element()) {
+                    case KEYSTROKES -> {
+                        VisualSettings.inputHudShowW = enabled;
+                        VisualSettings.inputHudShowA = enabled;
+                        VisualSettings.inputHudShowS = enabled;
+                        VisualSettings.inputHudShowD = enabled;
+                        VisualSettings.inputHudShowSpace = enabled;
+                    }
+                    case MOUSE_TRACKER -> VisualSettings.inputHudShowMouseSensor = enabled;
+                    case CPS -> VisualSettings.inputHudShowCps = enabled;
+                    case LMB -> VisualSettings.inputHudShowLmb = enabled;
+                    case RMB -> VisualSettings.inputHudShowRmb = enabled;
+                    default -> VisualSettings.hudElement(entry.element()).enabled = enabled;
+                }
+            }
+            case ARMOR_SLOT -> {
+                switch (entry.armorSlot()) {
+                    case HELMET -> VisualSettings.armorHudHelmetEnabled = enabled;
+                    case CHESTPLATE -> VisualSettings.armorHudChestEnabled = enabled;
+                    case LEGGINGS -> VisualSettings.armorHudLeggingsEnabled = enabled;
+                    case BOOTS -> VisualSettings.armorHudBootsEnabled = enabled;
+                    case MAIN_HAND -> {
+                        VisualSettings.armorHudShowMainHand = enabled;
+                        VisualSettings.armorHudMainHandEnabled = enabled;
+                    }
+                    case OFFHAND -> {
+                        VisualSettings.armorHudShowOffhand = enabled;
+                        VisualSettings.armorHudOffhandEnabled = enabled;
+                    }
+                    case ARROW_NORMAL, ARROW_SPECTRAL, ARROW_TIPPED ->
+                            VisualSettings.armorHudShowArrows = enabled;
+                }
+            }
+            case FOOD -> VisualSettings.foodHudEnabled = enabled;
+            case SCOREBOARD -> VisualSettings.scoreboardEnabled = enabled;
+        }
+    }
+
+    private boolean isBrowserEntryActive(BrowserEntry entry) {
+        return switch (entry.type()) {
+            case ELEMENT -> ApexHud.isLegacyInputElement(entry.element())
+                    ? selected == HudElementId.INPUT_HUD : !editingArmorHud
+                    && !editingScoreboardHud && selected == entry.element();
+            case ARMOR_SLOT -> editingArmorHud && selectedArmorPiece == entry.armorSlot();
+            case FOOD -> false;
+            case SCOREBOARD -> editingScoreboardHud;
+        };
+    }
+
+    private void openBrowserEntry(BrowserEntry entry) {
+        browsingModules = false;
+        scroll = 0;
+        draggingWorldElement = false;
+        resizingWorldElement = false;
+        draggingArmorHud = false;
+        resizingArmorHud = false;
+        draggingScoreboardHud = false;
+        draggingProperty = null;
+        switch (entry.type()) {
+            case ELEMENT -> {
+                selected = ApexHud.isLegacyInputElement(entry.element())
+                        ? HudElementId.INPUT_HUD : entry.element();
+                selectedArmorPiece = null;
+                editingArmorHud = false;
+                editingScoreboardHud = false;
+                inspectorHidden = false;
+                init();
+                commitEdit();
+            }
+            case ARMOR_SLOT -> {
+                selectedArmorPiece = entry.armorSlot();
+                editingArmorHud = true;
+                editingScoreboardHud = false;
+                VisualSettings.armorHudIndependentPiecesEnabled = true;
+                inspectorHidden = false;
+                init();
+                commitEdit();
+            }
+            case FOOD -> {
+                inspectorHidden = true;
+                ClientConfig.save();
+                Minecraft.getInstance().setScreen(new ApexClientScreen(this));
+            }
+            case SCOREBOARD -> {
+                selectedArmorPiece = null;
+                editingArmorHud = false;
+                editingScoreboardHud = true;
+                inspectorHidden = false;
+                init();
+                commitEdit();
+            }
+        }
     }
 
     private static boolean isHudCategory(HudElementId id) {
@@ -944,8 +1123,10 @@ public final class ApexHudEditorScreen extends Screen {
         g.blit(RenderPipelines.GUI_TEXTURED, atlas, x, y, (float) u, (float) v,
                 size, size, 24, 24, 192, 120, color);
     }
-    private void toggleHudFavorite(HudElementId id) {
-        if (!VisualSettings.favoriteHudElements.remove(id.configKey())) VisualSettings.favoriteHudElements.add(id.configKey());
+    private void toggleBrowserFavorite(BrowserEntry entry) {
+        if (!VisualSettings.favoriteHudElements.remove(entry.key())) {
+            VisualSettings.favoriteHudElements.add(entry.key());
+        }
         ClientConfig.save();
         commitEdit();
     }
@@ -954,40 +1135,54 @@ public final class ApexHudEditorScreen extends Screen {
         return new Rect(panelX + 215, browserToolbarY(), Math.max(1, panelW - 229), 21);
     }
 
+    private static int browserIconIndex(BrowserEntry entry) {
+        return switch (entry.type()) {
+            case ELEMENT -> iconIndexFor(entry.element());
+            case ARMOR_SLOT -> 0;
+            case FOOD -> 0;
+            case SCOREBOARD -> 22;
+        };
+    }
+
     private void drawModuleBrowser(GuiGraphics g, int mouseX, int mouseY) {
-        java.util.List<HudElementId> modules = filteredHudElements();
+        java.util.List<BrowserEntry> modules = filteredHudElements();
         for (int i = 0; i < modules.size(); i++) {
-            HudElementId id = modules.get(i);
+            BrowserEntry entry = modules.get(i);
             Rect card = browserCardRect(i);
-            boolean active = id == selected;
+            boolean active = isBrowserEntryActive(entry);
             boolean hovered = ApexEditorComponents.contains(mouseX, mouseY,
                     card.x(), card.y(), card.w(), card.h());
             ApexEditorComponents.drawGlassSurface(g, card.x(), card.y(),
                     card.x() + card.w(), card.y() + card.h(), 9,
                     active ? 0xD82A4056 : hovered ? 0xB91D2B3A : 0x85121C29,
                     active ? 78 : hovered ? 48 : 25, 16, VisualSettings.accentColor);
-            drawModuleIcon(g, id, card.x() + 12, card.y() + 21, 32, currentModuleIconTint());
-            String moduleName = id.label();
+            drawModuleIconIndex(g, browserIconIndex(entry), card.x() + 12, card.y() + 21,
+                    32, currentModuleIconTint());
+            String moduleName = entry.label();
             int moduleNameWidth = Math.max(24, card.w() - 84);
             if (font.width(moduleName) > moduleNameWidth) {
                 moduleName = font.plainSubstrByWidth(moduleName, moduleNameWidth);
             }
             ApexEditorComponents.drawText(g, font, moduleName, card.x() + 53, card.y() + 17,
                     ApexTheme.current().textPrimary(), ApexTheme.current());
-            String group = isHudCategory(id) ? "HUD" : isVisualCategory(id) ? "VISUAL" : "INFO";
+            String group = entry.group();
+            if (font.width(group) > moduleNameWidth) {
+                group = font.plainSubstrByWidth(group, moduleNameWidth);
+            }
             ApexEditorComponents.drawText(g, font, group, card.x() + 53, card.y() + 34,
                     ApexTheme.current().textSecondary(), ApexTheme.current());
 
             Rect gear = browserSettingsRect(card);
             drawModuleIconIndex(g, 38, gear.x() + 2, gear.y() + 2, 14, currentModuleIconTint());
             Rect favorite = browserFavoriteRect(card);
-            boolean isFavorite = VisualSettings.favoriteHudElements.contains(id.configKey());
+            boolean isFavorite = VisualSettings.favoriteHudElements.contains(entry.key());
             g.drawString(font, isFavorite ? "♥" : "♡", favorite.x() + 4, favorite.y() + 3,
                     isFavorite ? 0xFFFFA7C7 : ApexTheme.current().textSecondary(), false);
-            boolean enabled = VisualSettings.hudElement(id).enabled;
+            String state = browserEntryStatus(entry);
             Rect toggle = browserToggleRect(card);
+            boolean enabled = isBrowserEntryEnabled(entry);
             ApexEditorComponents.drawPill(g, font, toggle.x(), toggle.y(), toggle.w(), toggle.h(),
-                    enabled ? "ENABLED" : "DISABLED", enabled, VisualSettings.accentColor);
+                    state, enabled, VisualSettings.accentColor);
         }
         if (modules.isEmpty()) {
             String message = browserCategory == 4 ? "No favorites yet. Tap the heart on a module card."
@@ -1795,14 +1990,15 @@ public final class ApexHudEditorScreen extends Screen {
         double mx = event.x();
         double my = event.y();
 
+        Rect openGui = openGuiRect();
+        if (ApexEditorComponents.contains(mx, my, openGui.x(), openGui.y(), openGui.w(), openGui.h())) {
+            commitEdit();
+            ClientConfig.save();
+            Minecraft.getInstance().setScreen(new ApexClientScreen(this));
+            return true;
+        }
+
         if (inspectorHidden) {
-            Rect openGui = openGuiRect();
-            if (ApexEditorComponents.contains(mx, my, openGui.x(), openGui.y(), openGui.w(), openGui.h())) {
-                commitEdit();
-                ClientConfig.save();
-                Minecraft.getInstance().setScreen(new ApexClientScreen(this));
-                return true;
-            }
             if (editingScoreboardHud) {
                 Rect board = scoreboardEditBounds();
                 if (ApexEditorComponents.contains(mx, my, board.x(), board.y(), board.w(), board.h())) beginScoreboardDrag(mx, my);
@@ -1892,22 +2088,26 @@ public final class ApexHudEditorScreen extends Screen {
                 }
             }
             if (inPanel(mx, my) && my >= contentTop && my < viewportBottom) {
-                java.util.List<HudElementId> modules = filteredHudElements();
+                java.util.List<BrowserEntry> modules = filteredHudElements();
                 for (int i = 0; i < modules.size(); i++) {
-                    HudElementId id = modules.get(i);
+                    BrowserEntry entry = modules.get(i);
                     Rect card = browserCardRect(i);
                     if (!ApexEditorComponents.contains(mx, my, card.x(), card.y(), card.w(), card.h())) continue;
                     Rect favorite = browserFavoriteRect(card), settingsButton = browserSettingsRect(card), toggle = browserToggleRect(card);
                     if (ApexEditorComponents.contains(mx, my, favorite.x(), favorite.y(), favorite.w(), favorite.h())) {
-                        toggleHudFavorite(id); updateContentHeight(); return true;
+                        toggleBrowserFavorite(entry);
+                        updateContentHeight();
+                        return true;
                     }
                     if (ApexEditorComponents.contains(mx, my, toggle.x(), toggle.y(), toggle.w(), toggle.h())) {
-                        VisualSettings.hudElement(id).enabled = !VisualSettings.hudElement(id).enabled;
-                        commitEdit(); return true;
+                        setBrowserEntryEnabled(entry, !isBrowserEntryEnabled(entry));
+                        commitEdit();
+                        return true;
                     }
                     if (ApexEditorComponents.contains(mx, my, settingsButton.x(), settingsButton.y(), settingsButton.w(), settingsButton.h())
                             || ApexEditorComponents.contains(mx, my, card.x(), card.y(), card.w(), card.h())) {
-                        selected = id; browsingModules = false; scroll = 0; init(); commitEdit(); return true;
+                        openBrowserEntry(entry);
+                        return true;
                     }
                 }
                 return true;
