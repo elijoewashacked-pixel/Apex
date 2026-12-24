@@ -30,6 +30,7 @@ public final class ClientConfig {
                 modules.addProperty(module.name(), module.enabled());
             }
             root.add("modules", modules);
+            root.addProperty("overlayDefaultMigration", true);
             root.addProperty("hudAccentColor", ModuleRegistry.hudAccentColor);
             root.addProperty("hudStyle", ModuleRegistry.hudStyle);
             root.addProperty("hudAnimations", ModuleRegistry.hudAnimations);
@@ -94,6 +95,16 @@ public final class ClientConfig {
             ModuleRegistry.hudY = Math.max(0, Math.min(4096, ModuleRegistry.hudY));
             ModuleRegistry.hudScale = Math.max(0.60f, Math.min(1.50f, ModuleRegistry.hudScale));
             ModuleRegistry.fullbrightGamma = Math.max(1.0, Math.min(15.0, ModuleRegistry.fullbrightGamma));
+            // One-time cleanup for profiles that previously saved the legacy active-module
+            // stack and performance panel as visible. Keep their controls available in the editor.
+            if (!root.has("overlayDefaultMigration")) {
+                ModuleRegistry.hudVisible = false;
+                ModuleRegistry.hudModuleListVisible = false;
+                Module performanceMonitor = ModuleRegistry.get("Performance Monitor");
+                if (performanceMonitor != null) performanceMonitor.setEnabled(false);
+                root.addProperty("overlayDefaultMigration", true);
+                Files.writeString(FILE, GSON.toJson(root));
+            }
         } catch (Exception exception) {
             System.err.println("[Apex] Could not load config: " + exception.getMessage());
         }
