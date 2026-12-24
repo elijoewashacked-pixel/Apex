@@ -21,6 +21,7 @@ public final class ApexHud {
     private static int activeHudRight = -1;
     private static int activeHudBottom = -1;
     private static long lastWidgetUpdateNanos;
+    private static long lastStaticModuleSyncNanos;
     private static String fpsWidgetText = "--";
     private static String coordinatesWidgetText = "--";
     private static String directionWidgetText = "--";
@@ -55,12 +56,16 @@ public final class ApexHud {
             long now = System.nanoTime();
             if (!ModuleRegistry.hudModuleListVisible) {
                 if (!MODULE_PROGRESS.isEmpty()) MODULE_PROGRESS.clear();
-            } else if (!ModuleRegistry.hudAnimations) {
+            } else if (!ModuleRegistry.hudAnimations
+                    && (lastStaticModuleSyncNanos == 0L
+                    || now - lastStaticModuleSyncNanos >= 250_000_000L)) {
                 MODULE_PROGRESS.clear();
                 for (Module module : moduleOrder) {
                     if (module.enabled()) MODULE_PROGRESS.put(module.name(), 1.0f);
                 }
-            } else if (PerformanceController.shouldUpdateHudAnimations(now)) {
+                lastStaticModuleSyncNanos = now;
+            } else if (ModuleRegistry.hudAnimations
+                    && PerformanceController.shouldUpdateHudAnimations(now)) {
                 for (Module module : moduleOrder) {
                     float old = MODULE_PROGRESS.getOrDefault(module.name(), 0.0f);
                     float target = module.enabled() ? 1.0f : 0.0f;
