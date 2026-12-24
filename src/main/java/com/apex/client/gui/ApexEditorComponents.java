@@ -470,7 +470,7 @@ public final class ApexEditorComponents {
         int track = blendRgb(theme.toggleOff(), VisualSettings.accentColor, amount);
         int knob = Math.max(8, h - 6);
         int knobX = x + 3 + Math.round((w - knob - 6) * amount);
-        int knobColor = theme.toggleKnob();
+        int knobColor = theme.sliderKnob();
 
         switch (index) {
             case 3 -> { // Neumorphic inset track with a raised porcelain knob.
