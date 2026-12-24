@@ -315,6 +315,7 @@ public final class ApexClientScreen extends Screen {
         ApexEditorComponents.drawSurface(g, panelX, panelY, panelX + panelW, panelY + panelH,
                 theme, VisualSettings.accentColor, VisualSettings.secondaryColor,
                 false, false, false, false);
+        drawFloatingOrnaments(g, now, theme);
         int separator = withAlpha(theme.specularColor(),
                 Math.max(18, Math.min(78, theme.specularAlpha() / 3)));
         if (theme.index() != 10) {
@@ -336,6 +337,38 @@ public final class ApexClientScreen extends Screen {
             int sweepX = panelX + 24 + Math.round(sweepPhase * sweepRange);
             round(g, sweepX, panelY + 1, sweepX + sweepWidth, panelY + 3, 2,
                     withAlpha(theme.specularColor(), Math.round(42 + pulse * 24)));
+        }
+    }
+
+    /** Theme-specific item ornaments float outside the main panel, as in the classic appearance UI. */
+    private void drawFloatingOrnaments(GuiGraphics g, long now, ApexTheme theme) {
+        if (VisualSettings.lightweightUi) return;
+
+        int virtualWidth = Math.max(1, (int) Math.ceil(width / (double) uiScale));
+        int virtualHeight = Math.max(1, (int) Math.ceil(height / (double) uiScale));
+        int[][] anchors = {
+                {panelX - 28, panelY + 112},
+                {panelX - 28, panelY + panelH - 132},
+                {panelX + panelW + 12, panelY + 158},
+                {panelX + panelW + 12, panelY + panelH - 178},
+                {panelX + panelW / 3 - 8, panelY - 27},
+                {panelX + (panelW * 2) / 3, panelY + panelH + 10}
+        };
+
+        boolean animated = VisualSettings.animationsEnabled && !VisualSettings.reducedMotion;
+        for (int i = 0; i < anchors.length; i++) {
+            int x = anchors[i][0];
+            int y = anchors[i][1];
+            if (animated) {
+                y += Math.round((float) Math.sin(now / 850_000_000.0 + i * 1.17) * 3.0f);
+            }
+            if (x < 3 || y < 3 || x + 16 > virtualWidth - 3 || y + 16 > virtualHeight - 3) {
+                continue;
+            }
+
+            int halo = withAlpha(VisualSettings.accentColor, animated ? 26 : 18);
+            round(g, x - 4, y - 4, x + 20, y + 20, 7, halo);
+            g.renderItem(new ItemStack(ApexClassicTheme.ornamentItem(theme.index(), i)), x, y);
         }
     }
 
