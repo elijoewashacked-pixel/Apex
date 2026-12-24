@@ -558,7 +558,8 @@ public final class ApexHud {
             String line = visibleText(client, id, settings);
             if (line.isEmpty()) return null;
             boolean dawnCard = usesDawnTextCard(id);
-            boolean hasPanel = settings.backgroundEnabled || dawnCard;
+            boolean hasPanel = settings.backgroundEnabled
+                    && (!VisualSettings.neonHudEnabled || VisualSettings.neonHudBackgrounds);
             int paddingX = hasPanel ? (dawnCard ? 8 : 6) : 4;
             int paddingY = hasPanel ? 3 : 0;
             width = Math.max(1, client.font.width(line) + paddingX * 2
@@ -631,7 +632,8 @@ public final class ApexHud {
     private static String visibleText(Minecraft client, HudElementId id, HudElementSettings settings) {
         String line = textFor(id);
         float scale = VisualSettings.clamp(settings.scale, 0.5f, 2.5f);
-        int padding = (settings.backgroundEnabled || usesDawnTextCard(id)) ? 18 : 2;
+        int padding = settings.backgroundEnabled
+                && (!VisualSettings.neonHudEnabled || VisualSettings.neonHudBackgrounds) ? 18 : 2;
         int availableWidth = Math.max(1,
                 (int) Math.floor(client.getWindow().getGuiScaledWidth() / (double) Math.max(0.5f, scale)) - padding);
         if (client.font.width(line) > availableWidth) line = client.font.plainSubstrByWidth(line, availableWidth);
@@ -672,9 +674,8 @@ public final class ApexHud {
         float backgroundVisibility = visibility * previewBackgroundOpacity;
         int textAlpha = Math.round(textVisibility * 255.0f);
         boolean dawnCard = usesDawnTextCard(id);
-        boolean showBackground = dawnCard
-                || (settings.backgroundEnabled
-                    && (!VisualSettings.neonHudEnabled || VisualSettings.neonHudBackgrounds));
+        boolean showBackground = settings.backgroundEnabled
+                && (!VisualSettings.neonHudEnabled || VisualSettings.neonHudBackgrounds);
         int paddingX = showBackground ? (dawnCard ? 8 : 6) : 4;
         int paddingY = showBackground ? (dawnCard ? 3 : 4) : 0;
 
@@ -714,23 +715,23 @@ public final class ApexHud {
             }
         }
         if (id == HudElementId.INPUT_HUD) {
-            drawInputHud(graphics, client, textAlpha);
+            drawInputHud(graphics, client, textAlpha, showBackground);
         } else if (id == HudElementId.MOUSE_TRACKER) {
-            drawMouseTracker(graphics, baseColor, textAlpha);
+            drawMouseTracker(graphics, baseColor, textAlpha, showBackground);
         } else if (id == HudElementId.COMPASS) {
-            drawCompass(graphics, client, baseColor, textAlpha);
+            drawCompass(graphics, client, baseColor, textAlpha, showBackground);
         } else if (id == HudElementId.INVENTORY_DISPLAY) {
-            drawInventoryDisplay(graphics, client, textAlpha);
+            drawInventoryDisplay(graphics, client, textAlpha, showBackground);
         } else if (id == HudElementId.LMB || id == HudElementId.RMB) {
-            drawMouseButtonWidget(graphics, client, id, baseColor, textAlpha);
+            drawMouseButtonWidget(graphics, client, id, baseColor, textAlpha, showBackground);
         } else if (id == HudElementId.CPS) {
-            drawCpsWidget(graphics, client, baseColor, textAlpha);
+            drawCpsWidget(graphics, client, baseColor, textAlpha, showBackground);
         } else if (id == HudElementId.KEYSTROKES) {
-            drawKeystrokes(graphics, client, baseColor, textAlpha);
+            drawKeystrokes(graphics, client, baseColor, textAlpha, showBackground);
         } else if (id == HudElementId.ATTACK_COOLDOWN) {
-            drawAttackCooldown(graphics, client, baseColor, textAlpha);
+            drawAttackCooldown(graphics, client, baseColor, textAlpha, showBackground);
         } else if (id == HudElementId.ARMOR_STATUS) {
-            drawArmorBars(graphics, client, baseColor, textAlpha);
+            drawArmorBars(graphics, client, baseColor, textAlpha, showBackground);
         } else if (id == HudElementId.POTION_EFFECTS) {
             drawPotionEffectsWidget(graphics, client, textAlpha, Math.max(1, bounds.width() - 28));
         } else {
@@ -810,7 +811,7 @@ public final class ApexHud {
                 || id == HudElementId.CPS || id == HudElementId.LMB || id == HudElementId.RMB;
     }
 
-    private static void drawInputHud(GuiGraphics g, Minecraft client, int alpha) {
+    private static void drawInputHud(GuiGraphics g, Minecraft client, int alpha, boolean showBackground) {
         InputHudLayout layout = inputHudLayout();
         if (layout.width() <= 0 || layout.height() <= 0) return;
         int idle = withAlpha(VisualSettings.inputHudIdleColor, alpha);
@@ -818,7 +819,7 @@ public final class ApexHud {
             int center = (layout.width() - 104) / 2;
             if (VisualSettings.inputHudShowW) {
                 drawInputKey(g, client, keyLabel(client.options.keyUp), center + 36, layout.movementY(), 32, 30,
-                        client.options.keyUp.isDown(), idle, VisualSettings.inputHudWShape, alpha);
+                        client.options.keyUp.isDown(), idle, VisualSettings.inputHudWShape, alpha, showBackground);
             }
             int count = (VisualSettings.inputHudShowA ? 1 : 0) + (VisualSettings.inputHudShowS ? 1 : 0)
                     + (VisualSettings.inputHudShowD ? 1 : 0);
@@ -828,28 +829,28 @@ public final class ApexHud {
                 int rowY = layout.movementY() + (VisualSettings.inputHudShowW ? 34 : 0);
                 if (VisualSettings.inputHudShowA) {
                     drawInputKey(g, client, keyLabel(client.options.keyLeft), x, rowY, 32, 30,
-                            client.options.keyLeft.isDown(), idle, VisualSettings.inputHudAShape, alpha); x += 36;
+                            client.options.keyLeft.isDown(), idle, VisualSettings.inputHudAShape, alpha, showBackground); x += 36;
                 }
                 if (VisualSettings.inputHudShowS) {
                     drawInputKey(g, client, keyLabel(client.options.keyDown), x, rowY, 32, 30,
-                            client.options.keyDown.isDown(), idle, VisualSettings.inputHudSShape, alpha); x += 36;
+                            client.options.keyDown.isDown(), idle, VisualSettings.inputHudSShape, alpha, showBackground); x += 36;
                 }
                 if (VisualSettings.inputHudShowD) {
                     drawInputKey(g, client, keyLabel(client.options.keyRight), x, rowY, 32, 30,
-                            client.options.keyRight.isDown(), idle, VisualSettings.inputHudDShape, alpha);
+                            client.options.keyRight.isDown(), idle, VisualSettings.inputHudDShape, alpha, showBackground);
                 }
             }
         }
         if (layout.mouseCount() > 0) {
             int x = (layout.width() - layout.mouseWidth()) / 2;
             if (VisualSettings.inputHudShowLmb) {
-                drawInputMouseButton(g, client, true, x, layout.mouseY(), alpha); x += 36;
+                drawInputMouseButton(g, client, true, x, layout.mouseY(), alpha, showBackground); x += 36;
             }
             if (VisualSettings.inputHudShowMouseSensor) {
-                drawInputMouseSensor(g, x, layout.mouseY(), idle, alpha); x += 36;
+                drawInputMouseSensor(g, x, layout.mouseY(), idle, alpha, showBackground); x += 36;
             }
             if (VisualSettings.inputHudShowRmb) {
-                drawInputMouseButton(g, client, false, x, layout.mouseY(), alpha);
+                drawInputMouseButton(g, client, false, x, layout.mouseY(), alpha, showBackground);
             }
         }
         if (layout.standaloneCps()) {
@@ -859,7 +860,7 @@ public final class ApexHud {
             String cps = cachedLeftCps + "  ·  " + cachedRightCps;
             int tw = client.font.width(cps);
             int x = (layout.width() - 104) / 2;
-            drawStyledSurface(g, x, layout.cpsY(), 104, 16,
+            if (showBackground) drawStyledSurface(g, x, layout.cpsY(), 104, 16,
                     VisualSettings.inputHudCpsShape, idle, idle, 6);
             int c = leftActive || rightActive ? VisualSettings.inputHudPressedColor : 0xFFE8F0E8;
             g.drawString(client.font, cps, x + Math.max(2, (104 - tw) / 2), layout.cpsY() + 4,
@@ -868,16 +869,16 @@ public final class ApexHud {
         if (layout.spaceY() >= 0) {
             int x = (layout.width() - 104) / 2;
             drawInputKey(g, client, keyLabel(client.options.keyJump), x, layout.spaceY(), 104, 22,
-                    client.options.keyJump.isDown(), idle, VisualSettings.inputHudSpaceShape, alpha);
+                    client.options.keyJump.isDown(), idle, VisualSettings.inputHudSpaceShape, alpha, showBackground);
         }
     }
 
     private static void drawInputKey(GuiGraphics g, Minecraft client, String label, int x, int y,
-                                     int w, int h, boolean down, int idle, int shape, int alpha) {
+                                     int w, int h, boolean down, int idle, int shape, int alpha, boolean showBackground) {
         int fill = withAlpha(down ? VisualSettings.inputHudPressedColor : VisualSettings.inputHudIdleColor, alpha);
         int rim = withAlpha(blend(down ? VisualSettings.inputHudPressedColor : VisualSettings.inputHudIdleColor,
                 0xFFFFFFFF, down ? 0.24f : 0.16f), alpha);
-        drawStyledSurface(g, x, y, w, h, shape, fill, rim, 9);
+        if (showBackground) drawStyledSurface(g, x, y, w, h, shape, fill, rim, 9);
         String shown = client.font.width(label) > w - 6 ? client.font.plainSubstrByWidth(label, w - 6) : label;
         int textColor = down ? 0xFF092014 : 0xFFF2F5F2;
         g.drawString(client.font, shown, x + Math.max(2, (w - client.font.width(shown)) / 2),
@@ -885,7 +886,7 @@ public final class ApexHud {
     }
 
     private static void drawInputMouseButton(GuiGraphics g, Minecraft client, boolean left,
-                                             int x, int y, int alpha) {
+                                             int x, int y, int alpha, boolean showBackground) {
         long last = left ? lastLeftClickNanos : lastRightClickNanos;
         boolean down = (left ? client.mouseHandler.isLeftPressed() : client.mouseHandler.isRightPressed())
                 || System.nanoTime() - last <= CLICK_FLASH_NANOS;
@@ -894,7 +895,7 @@ public final class ApexHud {
                 0xFFFFFFFF, 0.16f), alpha);
         drawStyledSurface(g, x, y, 32, 30,
                 left ? VisualSettings.inputHudLmbShape : VisualSettings.inputHudRmbShape,
-                fill, rim, 9);
+                fill, rim, 9, showBackground);
         String label = left ? "LMB" : "RMB";
         int textColor = down ? 0xFF092014 : 0xFFF2F5F2;
         if (VisualSettings.inputHudShowCps) {
@@ -911,9 +912,9 @@ public final class ApexHud {
         }
     }
 
-    private static void drawInputMouseSensor(GuiGraphics g, int x, int y, int idle, int alpha) {
+    private static void drawInputMouseSensor(GuiGraphics g, int x, int y, int idle, int alpha, boolean showBackground) {
         int rim = withAlpha(blend(VisualSettings.inputHudIdleColor, 0xFFFFFFFF, 0.16f), alpha);
-        drawStyledSurface(g, x, y, 32, 30, VisualSettings.inputHudMouseSensorShape,
+        if (showBackground) drawStyledSurface(g, x, y, 32, 30, VisualSettings.inputHudMouseSensorShape,
                 idle, rim, 9);
         int centerX = x + 16, centerY = y + 15;
         int dotX = centerX + Math.round(trackerOffsetX * 0.30f);
@@ -1013,7 +1014,7 @@ public final class ApexHud {
         }
     }
 
-    private static void drawInventoryDisplay(GuiGraphics g, Minecraft client, int alpha) {
+    private static void drawInventoryDisplay(GuiGraphics g, Minecraft client, int alpha, boolean showBackground) {
         if (client.player == null) return;
         var inventory = client.player.getInventory();
         int gap = 1;
@@ -1023,7 +1024,7 @@ public final class ApexHud {
             int row = index / 9;
             int x = column * slot;
             int y = row * slot;
-            com.apex.client.gui.ApexEditorComponents.drawRounded(g, x, y,
+            if (showBackground) com.apex.client.gui.ApexEditorComponents.drawRounded(g, x, y,
                     x + 16, y + 16, 2, withAlpha(0xFF172433, Math.round(alpha * 0.46f)));
             ItemStack stack = inventory.getItem(index);
             if (stack.isEmpty()) continue;
@@ -1037,7 +1038,7 @@ public final class ApexHud {
         }
     }
 
-    private static void drawCompass(GuiGraphics g, Minecraft client, int color, int alpha) {
+    private static void drawCompass(GuiGraphics g, Minecraft client, int color, int alpha, boolean showBackground) {
         if (client.player == null) return;
 
         // Minecraft yaw 0 faces south; positive yaw turns toward west.
@@ -1053,33 +1054,38 @@ public final class ApexHud {
         // keeps the compass legible without turning it into a large opaque panel.
         int frame = withAlpha(0xFF9AA9BC, Math.round(alpha * 0.30f));
         int surface = withAlpha(0xFF101A28, Math.round(alpha * 0.78f));
-        com.apex.client.gui.ApexEditorComponents.drawRounded(
-                g, 2, 1, 110, 36, 7, frame);
-        com.apex.client.gui.ApexEditorComponents.drawRounded(
-                g, 3, 2, 109, 35, 6, surface);
+        if (showBackground) {
+            com.apex.client.gui.ApexEditorComponents.drawRounded(
+                    g, 2, 1, 110, 36, 7, frame);
+            com.apex.client.gui.ApexEditorComponents.drawRounded(
+                    g, 3, 2, 109, 35, 6, surface);
+        }
 
         // Soft centre guide and baseline separate the labels from the moving scale.
-        g.fill(8, baseline, 104, baseline + 1,
-                withAlpha(0xFF8192A8, Math.round(alpha * 0.30f)));
-        g.fill(center, 4, center + 1, 23,
-                withAlpha(0xFF9AA9BC, Math.round(alpha * 0.12f)));
+        if (showBackground) {
+            g.fill(8, baseline, 104, baseline + 1,
+                    withAlpha(0xFF8192A8, Math.round(alpha * 0.30f)));
+            g.fill(center, 4, center + 1, 23,
+                    withAlpha(0xFF9AA9BC, Math.round(alpha * 0.12f)));
+        }
 
         // The world bearings move underneath a fixed, small red heading pointer.
         // The 15-degree minor ticks give useful movement between the cardinal labels.
-        for (int tick = 0; tick < 24; tick++) {
-            float bearing = tick * 15.0f;
+        for (int tick = 0; tick < 72; tick++) {
+            float bearing = tick * 5.0f;
             float relativeDegrees = signedCompassDifference(bearing - headingDegrees);
             if (Math.abs(relativeDegrees) > 112.5f) continue;
 
             int x = center + Math.round(relativeDegrees * 0.42f);
-            boolean major = tick % 3 == 0;
-            int yTop = major ? baseline - 8 : baseline - 4;
+            boolean major = tick % 9 == 0;
+            boolean medium = tick % 3 == 0;
+            int yTop = major ? baseline - 8 : medium ? baseline - 5 : baseline - 3;
             int tickColor = withAlpha(major ? 0xFFEAF1FA : 0xFF9AA9BC,
-                    Math.round(alpha * (major ? 0.90f : 0.48f)));
+                    Math.round(alpha * (major ? 0.90f : medium ? 0.58f : 0.30f)));
             g.fill(x, yTop, x + (major ? 2 : 1), baseline + 2, tickColor);
 
             if (major) {
-                String label = labels[tick / 3];
+                String label = labels[tick / 9];
                 int labelX = x - client.font.width(label) / 2;
                 g.drawString(client.font, label, labelX, 5,
                         withAlpha(0xFFF3F6FB, Math.round(alpha * 0.96f)), false);
@@ -1115,19 +1121,19 @@ public final class ApexHud {
         return wrapped;
     }
 
-    private static void drawCpsWidget(GuiGraphics g, Minecraft client, int color, int alpha) {
+    private static void drawCpsWidget(GuiGraphics g, Minecraft client, int color, int alpha, boolean showBackground) {
         long now = System.nanoTime();
         boolean leftActive = now - lastLeftClickNanos <= CLICK_FLASH_NANOS;
         boolean rightActive = now - lastRightClickNanos <= CLICK_FLASH_NANOS;
-        drawCpsChip(g, client, "L", cachedLeftCps, 2, leftActive, color, alpha);
-        drawCpsChip(g, client, "R", cachedRightCps, 32, rightActive, color, alpha);
+        drawCpsChip(g, client, "L", cachedLeftCps, 2, leftActive, color, alpha, showBackground);
+        drawCpsChip(g, client, "R", cachedRightCps, 32, rightActive, color, alpha, showBackground);
     }
 
     private static void drawCpsChip(GuiGraphics g, Minecraft client, String label, int cps,
-                                    int x, boolean active, int color, int alpha) {
+                                    int x, boolean active, int color, int alpha, boolean showBackground) {
         int fill = active ? withAlpha(color, Math.round(alpha * 0.78f))
                 : withAlpha(0xFF172433, Math.round(alpha * 0.66f));
-        com.apex.client.gui.ApexEditorComponents.drawRounded(g, x, 1, x + 26, 12, 3, fill);
+        if (showBackground) com.apex.client.gui.ApexEditorComponents.drawRounded(g, x, 1, x + 26, 12, 3, fill);
         int textColor = active ? withAlpha(0xFFFFFFFF, alpha)
                 : withAlpha(0xFFE0EAF4, Math.round(alpha * 0.86f));
         String value = label + cps;
@@ -1135,39 +1141,41 @@ public final class ApexHud {
         g.drawString(client.font, value, textX, 2, textColor, false);
     }
 
-    private static void drawKeystrokes(GuiGraphics g, Minecraft client, int themeColor, int alpha) {
+    private static void drawKeystrokes(GuiGraphics g, Minecraft client, int themeColor, int alpha, boolean showBackground) {
         // Compact WASD + space layout matching the requested five-key reference.
         int pressedColor = VisualSettings.keystrokesUseThemeColor
                 ? themeColor : VisualSettings.keystrokesPressedColor;
         int idleColor = VisualSettings.keystrokesIdleColor;
 
         drawKeystrokeKey(g, client, keyLabel(client.options.keyUp),
-                36, 0, 32, 30, client.options.keyUp.isDown(), idleColor, pressedColor, alpha);
+                36, 0, 32, 30, client.options.keyUp.isDown(), idleColor, pressedColor, alpha, showBackground);
         drawKeystrokeKey(g, client, keyLabel(client.options.keyLeft),
-                0, 34, 32, 30, client.options.keyLeft.isDown(), idleColor, pressedColor, alpha);
+                0, 34, 32, 30, client.options.keyLeft.isDown(), idleColor, pressedColor, alpha, showBackground);
         drawKeystrokeKey(g, client, keyLabel(client.options.keyDown),
-                36, 34, 32, 30, client.options.keyDown.isDown(), idleColor, pressedColor, alpha);
+                36, 34, 32, 30, client.options.keyDown.isDown(), idleColor, pressedColor, alpha, showBackground);
         drawKeystrokeKey(g, client, keyLabel(client.options.keyRight),
-                72, 34, 32, 30, client.options.keyRight.isDown(), idleColor, pressedColor, alpha);
+                72, 34, 32, 30, client.options.keyRight.isDown(), idleColor, pressedColor, alpha, showBackground);
         drawKeystrokeKey(g, client, "SPACE",
-                0, 68, 104, 22, client.options.keyJump.isDown(), idleColor, pressedColor, alpha);
+                0, 68, 104, 22, client.options.keyJump.isDown(), idleColor, pressedColor, alpha, showBackground);
     }
 
     private static void drawKeystrokeKey(GuiGraphics g, Minecraft client, String label,
                                           int x, int y, int width, int height, boolean pressed,
-                                          int idleColor, int pressedColor, int alpha) {
+                                          int idleColor, int pressedColor, int alpha, boolean showBackground) {
         int fill = pressed ? pressedColor : idleColor;
         int border = pressed ? blend(pressedColor, 0xFFFFFFFF, 0.22f) : 0xFF9AA4B2;
-        com.apex.client.gui.ApexEditorComponents.drawRounded(g, x, y,
-                x + width, y + height, 5, withAlpha(border, Math.round(alpha * 0.82f)));
-        com.apex.client.gui.ApexEditorComponents.drawRounded(g, x + 1, y + 1,
-                x + width - 1, y + height - 1, 4, withAlpha(fill, alpha));
+        if (showBackground) {
+            com.apex.client.gui.ApexEditorComponents.drawRounded(g, x, y,
+                    x + width, y + height, 5, withAlpha(border, Math.round(alpha * 0.82f)));
+            com.apex.client.gui.ApexEditorComponents.drawRounded(g, x + 1, y + 1,
+                    x + width - 1, y + height - 1, 4, withAlpha(fill, alpha));
+        }
 
         int textWidth = client.font.width(label);
         int textX = x + Math.max(2, (width - textWidth) / 2);
         int textY = y + Math.max(1, (height - client.font.lineHeight) / 2);
         g.drawString(client.font, label, textX, textY,
-                withAlpha(0xFFFFFFFF, alpha), true);
+                withAlpha(showBackground ? 0xFFFFFFFF : (pressed ? pressedColor : 0xFFE0EAF4), alpha), true);
     }
 
     private static String keyLabel(KeyMapping mapping) {
@@ -1183,17 +1191,19 @@ public final class ApexHud {
 
     private static void drawKey(GuiGraphics g, Minecraft client, String label,
                                 int x, int y, int width, int height, boolean down,
-                                int activeColor, int alpha) {
+                                int activeColor, int alpha, boolean showBackground) {
         int fill = down ? withAlpha(activeColor, Math.round(alpha * 0.88f))
                 : withAlpha(0xFF172433, Math.round(alpha * 0.70f));
         int rim = down ? withAlpha(activeColor, Math.round(alpha * 0.95f))
                 : withAlpha(0xFF8495A8, Math.round(alpha * 0.30f));
-        com.apex.client.gui.ApexEditorComponents.drawRounded(g, x, y, x + width, y + height, 3, fill);
-        com.apex.client.gui.ApexEditorComponents.drawRounded(g, x, y, x + width, y + 2, 3, rim);
-        if (down) g.fill(x + 4, y + 2, x + Math.max(5, width - 4), y + 3,
-                withAlpha(0xFFFFFFFF, Math.round(alpha * 0.25f)));
-        int text = down ? withAlpha(0xFFFFFFFF, alpha)
-                : withAlpha(0xFFE0EAF4, Math.round(alpha * 0.84f));
+        if (showBackground) {
+            com.apex.client.gui.ApexEditorComponents.drawRounded(g, x, y, x + width, y + height, 3, fill);
+            com.apex.client.gui.ApexEditorComponents.drawRounded(g, x, y, x + width, y + 2, 3, rim);
+            if (down) g.fill(x + 4, y + 2, x + Math.max(5, width - 4), y + 3,
+                    withAlpha(0xFFFFFFFF, Math.round(alpha * 0.25f)));
+        }
+        int text = showBackground && down ? withAlpha(0xFFFFFFFF, alpha)
+                : withAlpha(down ? activeColor : 0xFFE0EAF4, down ? alpha : Math.round(alpha * 0.84f));
         int maxChars = Math.max(1, (width - 4) / 6);
         String visible = label.length() > maxChars ? label.substring(0, maxChars) : label;
         int labelWidth = client.font.width(visible);
@@ -1202,16 +1212,16 @@ public final class ApexHud {
     }
 
     private static void drawMouseButtonWidget(GuiGraphics g, Minecraft client,
-                                               HudElementId id, int color, int alpha) {
+                                               HudElementId id, int color, int alpha, boolean showBackground) {
         boolean left = id == HudElementId.LMB;
         boolean down = left ? client.mouseHandler.isLeftPressed() : client.mouseHandler.isRightPressed();
         long lastClick = left ? lastLeftClickNanos : lastRightClickNanos;
         boolean flash = System.nanoTime() - lastClick <= CLICK_FLASH_NANOS;
         drawKey(g, client, left ? "LMB" : "RMB", 1, 1, 34, 14,
-                down || flash, color, alpha);
+                down || flash, color, alpha, showBackground);
     }
 
-    private static void drawMouseTracker(GuiGraphics g, int color, int alpha) {
+    private static void drawMouseTracker(GuiGraphics g, int color, int alpha, boolean showBackground) {
         long lastClick = Math.max(lastLeftClickNanos, lastRightClickNanos);
         boolean clickPulse = System.nanoTime() - lastClick <= CLICK_FLASH_NANOS;
         int centerX = 38;
@@ -1220,8 +1230,10 @@ public final class ApexHud {
         // A visible bounded tracking field with a stable centre reference.
         int fieldBorder = withAlpha(0xFF9AA9BC, Math.round(alpha * 0.34f));
         int fieldFill = withAlpha(0xFF111B29, Math.round(alpha * 0.30f));
-        com.apex.client.gui.ApexEditorComponents.drawRounded(g, 1, 1, 75, 23, 8, fieldBorder);
-        com.apex.client.gui.ApexEditorComponents.drawRounded(g, 2, 2, 74, 22, 7, fieldFill);
+        if (showBackground) {
+            com.apex.client.gui.ApexEditorComponents.drawRounded(g, 1, 1, 75, 23, 8, fieldBorder);
+            com.apex.client.gui.ApexEditorComponents.drawRounded(g, 2, 2, 74, 22, 7, fieldFill);
+        }
         int guide = withAlpha(color, Math.round(alpha * 0.28f));
         g.fill(10, centerY, 66, centerY + 1, guide);
         g.fill(centerX, 5, centerX + 1, 19, guide);
@@ -1237,19 +1249,19 @@ public final class ApexHud {
         com.apex.client.gui.ApexEditorComponents.drawRounded(g, x - 2, y - 2, x + 2, y + 2, 2, core);
     }
 
-    private static void drawAttackCooldown(GuiGraphics g, Minecraft client, int color, int alpha) {
+    private static void drawAttackCooldown(GuiGraphics g, Minecraft client, int color, int alpha, boolean showBackground) {
         float progress = Math.max(0.0f, Math.min(1.0f, client.player.getAttackStrengthScale(0.0f)));
         int percent = Math.round(progress * 100.0f);
         String value = "ATK " + percent + "%";
         g.drawString(client.font, value, 2, 0, withAlpha(color, alpha), false);
-        com.apex.client.gui.ApexEditorComponents.drawRounded(g, 2, 10, 76, 15, 2,
+        if (showBackground) com.apex.client.gui.ApexEditorComponents.drawRounded(g, 2, 10, 76, 15, 2,
                 withAlpha(0xFF172433, Math.round(alpha * 0.65f)));
         int fill = Math.round(74 * progress);
         if (fill > 0) com.apex.client.gui.ApexEditorComponents.drawRounded(g, 2, 10,
                 2 + fill, 15, 2, withAlpha(color, alpha));
     }
 
-    private static void drawArmorBars(GuiGraphics g, Minecraft client, int color, int alpha) {
+    private static void drawArmorBars(GuiGraphics g, Minecraft client, int color, int alpha, boolean showBackground) {
         g.drawString(client.font, "ARMOR DURABILITY", 2, 1, withAlpha(0xFFFFFFFF, alpha), false);
         for (int i = 0; i < ARMOR_SLOTS.length; i++) {
             ItemStack stack = client.player.getItemBySlot(ARMOR_SLOTS[i]);
@@ -1258,7 +1270,7 @@ public final class ApexHud {
                     : Math.max(0.0f, 1.0f - stack.getDamageValue() / (float) stack.getMaxDamage());
             int x = 2 + i * 32;
             g.drawString(client.font, ARMOR_LABELS[i], x, 14, withAlpha(0xFFFFFFFF, alpha), false);
-            com.apex.client.gui.ApexEditorComponents.drawRounded(g, x + 8, 17, x + 30, 23, 3,
+            if (showBackground) com.apex.client.gui.ApexEditorComponents.drawRounded(g, x + 8, 17, x + 30, 23, 3,
                     withAlpha(0xFF172433, Math.round(alpha * 0.78f)));
             int fill = Math.round(22 * remaining);
             if (fill > 0) {
