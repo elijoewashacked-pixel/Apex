@@ -952,16 +952,34 @@ public final class ApexHudEditorScreen extends Screen {
                         VisualSettings.armorHudOffhandEnabled = enabled;
                     }
                     case ARROW_NORMAL -> {
-                        VisualSettings.armorHudNormalArrowsEnabled = enabled;
-                        if (enabled) VisualSettings.armorHudShowArrows = true;
+                        if (enabled && !VisualSettings.armorHudShowArrows) {
+                            VisualSettings.armorHudShowArrows = true;
+                            VisualSettings.armorHudNormalArrowsEnabled = true;
+                            VisualSettings.armorHudSpectralArrowsEnabled = false;
+                            VisualSettings.armorHudTippedArrowsEnabled = false;
+                        } else {
+                            VisualSettings.armorHudNormalArrowsEnabled = enabled;
+                        }
                     }
                     case ARROW_SPECTRAL -> {
-                        VisualSettings.armorHudSpectralArrowsEnabled = enabled;
-                        if (enabled) VisualSettings.armorHudShowArrows = true;
+                        if (enabled && !VisualSettings.armorHudShowArrows) {
+                            VisualSettings.armorHudShowArrows = true;
+                            VisualSettings.armorHudNormalArrowsEnabled = false;
+                            VisualSettings.armorHudSpectralArrowsEnabled = true;
+                            VisualSettings.armorHudTippedArrowsEnabled = false;
+                        } else {
+                            VisualSettings.armorHudSpectralArrowsEnabled = enabled;
+                        }
                     }
                     case ARROW_TIPPED -> {
-                        VisualSettings.armorHudTippedArrowsEnabled = enabled;
-                        if (enabled) VisualSettings.armorHudShowArrows = true;
+                        if (enabled && !VisualSettings.armorHudShowArrows) {
+                            VisualSettings.armorHudShowArrows = true;
+                            VisualSettings.armorHudNormalArrowsEnabled = false;
+                            VisualSettings.armorHudSpectralArrowsEnabled = false;
+                            VisualSettings.armorHudTippedArrowsEnabled = true;
+                        } else {
+                            VisualSettings.armorHudTippedArrowsEnabled = enabled;
+                        }
                     }
                 }
             }
@@ -2260,6 +2278,10 @@ public final class ApexHudEditorScreen extends Screen {
                 if (ApexEditorComponents.contains(mx, my, armorArrowsToggleRect().x(),
                         armorArrowsToggleRect().y(), armorArrowsToggleRect().w(), armorArrowsToggleRect().h())) {
                     VisualSettings.armorHudShowArrows = !VisualSettings.armorHudShowArrows;
+                    // The parent ARROWS control remains a master switch; enabling it restores all three.
+                    VisualSettings.armorHudNormalArrowsEnabled = VisualSettings.armorHudShowArrows;
+                    VisualSettings.armorHudSpectralArrowsEnabled = VisualSettings.armorHudShowArrows;
+                    VisualSettings.armorHudTippedArrowsEnabled = VisualSettings.armorHudShowArrows;
                     commitEdit();
                     return true;
                 }
