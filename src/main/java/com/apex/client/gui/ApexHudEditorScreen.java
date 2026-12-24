@@ -61,7 +61,7 @@ public final class ApexHudEditorScreen extends Screen {
     private boolean editingArmorHud;
     private boolean browsingModules;
     private boolean editingScoreboardHud;
-    private boolean inspectorHidden;
+    private boolean inspectorHidden = true;
     private int browserCategory;
     private EditBox browserSearchBox;
     private boolean draggingArmorHud;
@@ -76,6 +76,10 @@ public final class ApexHudEditorScreen extends Screen {
     private int scroll;
     private Property draggingProperty;
     private boolean draggingWorldElement;
+    private boolean resizingWorldElement;
+    private float resizeStartScale;
+    private double resizeStartMouseX, resizeStartMouseY;
+    private int resizeStartWidth, resizeStartHeight;
     private double dragOffsetX, dragOffsetY;
     private int guideX = -1, guideY = -1;
     private final Map<Toggle, Float> toggleAnimations = new EnumMap<>(Toggle.class);
@@ -166,12 +170,12 @@ public final class ApexHudEditorScreen extends Screen {
         lastToggleFrameNanos = toggleNow;
         if (editingScoreboardHud) {
             drawScoreboardSelection(g);
-        } else if (VisualSettings.hudEnabled) {
+        } else {
+            // The canvas is an editor preview, so it must remain editable even when the
+            // global in-game HUD switch is off. Individual module switches stay intact.
             if (!editingArmorHud) ApexHud.renderEditorPreview(g, selected);
             if (editingArmorHud || VisualSettings.armorHudEnabled) ApexArmorHud.renderEditorPreview(g);
             drawWorldSelection(g);
-        } else if (editingArmorHud) {
-            ApexArmorHud.renderEditorPreview(g);
         }
 
         if (inspectorHidden) {
@@ -770,23 +774,32 @@ public final class ApexHudEditorScreen extends Screen {
     }
 
     private Rect hideInspectorRect() { return new Rect(panelX + panelW - 214, panelY + 10, 62, 22); }
-    private Rect focusToolbarRect() { return new Rect(Math.max(8, (width - 320) / 2), 8, Math.min(320, width - 16), 34); }
-    private Rect focusShowPanelRect() { Rect r = focusToolbarRect(); return new Rect(r.x() + r.w() - 156, r.y() + 6, 92, 22); }
-    private Rect focusSaveRect() { Rect r = focusToolbarRect(); return new Rect(r.x() + r.w() - 58, r.y() + 6, 50, 22); }
+    private Rect focusToolbarRect() {
+        return new Rect(8, 8, Math.min(310, Math.max(220, width - 16)), 38);
+    }
+
+    private Rect openGuiRect() {
+        return new Rect(Math.max(8, width - 132), Math.max(8, height - 48), 124, 36);
+    }
 
     private void drawFocusToolbar(GuiGraphics g, int mouseX, int mouseY) {
         Rect r = focusToolbarRect();
         ApexEditorComponents.drawGlassSurface(g, r.x(), r.y(), r.x() + r.w(), r.y() + r.h(),
-                10, 0xD50A1422, 60, 34, VisualSettings.accentColor);
-        String title = editingArmorHud ? "APEX  /  ARMOR HUD"
-                : editingScoreboardHud ? "APEX  /  SCOREBOARD" : "APEX  /  " + selected.label();
-        ApexEditorComponents.drawText(g, font, title, r.x() + 12, r.y() + 12,
+                10, 0xC90A1422, 54, 30, VisualSettings.accentColor);
+        ApexEditorComponents.drawText(g, font, "APEX  /  HUD CANVAS", r.x() + 12, r.y() + 8,
                 ApexTheme.current().textPrimary(), ApexTheme.current());
-        Rect show = focusShowPanelRect(), save = focusSaveRect();
-        ApexEditorComponents.drawPill(g, font, show.x(), show.y(), show.w(), show.h(), "SHOW PANEL",
-                ApexEditorComponents.contains(mouseX, mouseY, show.x(), show.y(), show.w(), show.h()), VisualSettings.accentColor);
-        ApexEditorComponents.drawPill(g, font, save.x(), save.y(), save.w(), save.h(), "SAVE",
-                ApexEditorComponents.contains(mouseX, mouseY, save.x(), save.y(), save.w(), save.h()), VisualSettings.accentColor);
+        ApexEditorComponents.drawText(g, font, "DRAG TO MOVE  ·  DRAG CORNER TO RESIZE",
+                r.x() + 12, r.y() + 22, ApexTheme.current().textSecondary(), ApexTheme.current());
+
+        Rect open = openGuiRect();
+        boolean hovered = ApexEditorComponents.contains(mouseX, mouseY,
+                open.x(), open.y(), open.w(), open.h());
+        ApexEditorComponents.drawGlassSurface(g, open.x(), open.y(),
+                open.x() + open.w(), open.y() + open.h(), 10,
+                hovered ? 0xF02A3B50 : 0xDA111D2A, 82, 42, VisualSettings.accentColor);
+        ApexEditorComponents.drawPill(g, font, open.x() + 6, open.y() + 6,
+                open.w() - 12, open.h() - 12, "OPEN GUI",
+                hovered, VisualSettings.accentColor);
     }
 
     private java.util.List<HudElementId> filteredHudElements() {
@@ -1410,7 +1423,7 @@ public final class ApexHudEditorScreen extends Screen {
         ApexEditorComponents.drawRounded(g, right - 3, top - 1, right + 1, top + 3, 1, ApexTheme.current().sliderKnob());
         ApexEditorComponents.drawRounded(g, left - 1, bottom - 3, left + 3, bottom + 1, 1, ApexTheme.current().sliderKnob());
         ApexEditorComponents.drawRounded(g, right - 3, bottom - 3, right + 1, bottom + 1, 1, ApexTheme.current().sliderKnob());
-        String label = (editingArmorHud ? "ARMOR HUD" : selected.label()) + "  ·  DRAG TO MOVE";
+        String label = (editingArmorHud ? "ARMOR HUD" : selected.label()) + "  ·  MOVE / RESIZE CORNER";
         int labelY = Math.max(3, top - 13);
         ApexEditorComponents.drawGlassSurface(g, left, labelY - 2,
                 left + font.width(label) + 10, labelY + 10, 4,
@@ -1462,6 +1475,47 @@ public final class ApexHudEditorScreen extends Screen {
         if (bounds == null) return;
         dragOffsetX = mx - bounds.x();
         dragOffsetY = my - bounds.y();
+    }
+
+    private boolean isWorldResizeHandle(double mx, double my) {
+        Minecraft client = Minecraft.getInstance();
+        ApexHud.HudBounds bounds = ApexHud.getBounds(client, selected);
+        if (bounds == null) return false;
+        int handleX = bounds.x() + bounds.renderWidth();
+        int handleY = bounds.y() + bounds.renderHeight();
+        return mx >= handleX - 7 && mx <= handleX + 7
+                && my >= handleY - 7 && my <= handleY + 7;
+    }
+
+    private void beginWorldResize(double mx, double my) {
+        Minecraft client = Minecraft.getInstance();
+        ApexHud.HudBounds bounds = ApexHud.getBounds(client, selected);
+        if (bounds == null) return;
+        HudElementSettings config = settings();
+        initializeAnchorSettings();
+        // Keep the visible top-left fixed while its lower-right corner is dragged.
+        config.anchorSettingsConfigured = true;
+        config.horizontalAnchor = HudAnchorMode.START;
+        config.verticalAnchor = HudAnchorMode.START;
+        config.resolvedHorizontalAnchor = HudAnchorMode.START;
+        config.resolvedVerticalAnchor = HudAnchorMode.START;
+        config.x = bounds.x();
+        config.y = bounds.y();
+        resizeStartScale = config.scale;
+        resizeStartMouseX = mx;
+        resizeStartMouseY = my;
+        resizeStartWidth = Math.max(1, bounds.renderWidth());
+        resizeStartHeight = Math.max(1, bounds.renderHeight());
+        resizingWorldElement = true;
+        draggingWorldElement = false;
+    }
+
+    private void updateWorldResize(double mx, double my) {
+        float diagonalMovement = (float) ((mx - resizeStartMouseX) + (my - resizeStartMouseY));
+        float reference = Math.max(64.0f, Math.max(resizeStartWidth, resizeStartHeight) * 2.0f);
+        settings().scale = VisualSettings.clamp(resizeStartScale + diagonalMovement / reference,
+                0.5f, 2.5f);
+        settings().sanitize(selected);
     }
 
     private void beginScoreboardDrag(double mx, double my) {
@@ -1698,9 +1752,13 @@ public final class ApexHudEditorScreen extends Screen {
         double my = event.y();
 
         if (inspectorHidden) {
-            Rect showPanel = focusShowPanelRect(), save = focusSaveRect();
-            if (ApexEditorComponents.contains(mx, my, showPanel.x(), showPanel.y(), showPanel.w(), showPanel.h())) { inspectorHidden = false; init(); return true; }
-            if (ApexEditorComponents.contains(mx, my, save.x(), save.y(), save.w(), save.h())) { onClose(); return true; }
+            Rect openGui = openGuiRect();
+            if (ApexEditorComponents.contains(mx, my, openGui.x(), openGui.y(), openGui.w(), openGui.h())) {
+                commitEdit();
+                ClientConfig.save();
+                Minecraft.getInstance().setScreen(new ApexClientScreen(this));
+                return true;
+            }
             if (editingScoreboardHud) {
                 Rect board = scoreboardEditBounds();
                 if (ApexEditorComponents.contains(mx, my, board.x(), board.y(), board.w(), board.h())) beginScoreboardDrag(mx, my);
@@ -1715,6 +1773,10 @@ public final class ApexHudEditorScreen extends Screen {
             if (editingArmorHud || (VisualSettings.hudEnabled && VisualSettings.armorHudEnabled)) {
                 ApexArmorHud.Bounds armor = ApexArmorHud.getBounds(Minecraft.getInstance());
                 if (armor != null && ApexEditorComponents.contains(mx, my, armor.x(), armor.y(), armor.renderWidth(), armor.renderHeight())) { editingArmorHud = true; beginArmorWorldDrag(mx, my); return true; }
+            }
+            if (selected != null && isWorldResizeHandle(mx, my)) {
+                beginWorldResize(mx, my);
+                return true;
             }
             HudElementId hit = hitTestHud(mx, my);
             if (hit != null) { beginWorldDrag(mx, my, hit); return true; }
@@ -1809,6 +1871,7 @@ public final class ApexHudEditorScreen extends Screen {
             editingScoreboardHud = !editingScoreboardHud;
             editingArmorHud = false;
             draggingWorldElement = false;
+            resizingWorldElement = false;
             draggingArmorHud = false;
             draggingProperty = null;
             scroll = 0;
@@ -2111,6 +2174,10 @@ public final class ApexHudEditorScreen extends Screen {
             updateArmorWorldDrag(event.x(), event.y());
             return true;
         }
+        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && resizingWorldElement) {
+            updateWorldResize(event.x(), event.y());
+            return true;
+        }
         if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && draggingWorldElement) {
             updateWorldDrag(event.x(), event.y());
             return true;
@@ -2125,7 +2192,7 @@ public final class ApexHudEditorScreen extends Screen {
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
         if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT
-                && (draggingWorldElement || draggingArmorHud || draggingArmorPiece || draggingScoreboardHud || draggingProperty != null)) {
+                && (draggingWorldElement || resizingWorldElement || draggingArmorHud || draggingArmorPiece || draggingScoreboardHud || draggingProperty != null)) {
             draggingWorldElement = false;
             draggingArmorHud = false;
             draggingArmorPiece = false;
@@ -2248,6 +2315,7 @@ public final class ApexHudEditorScreen extends Screen {
     @Override
     public void onClose() {
         draggingWorldElement = false;
+        resizingWorldElement = false;
         draggingArmorHud = false;
         draggingProperty = null;
         guideX = -1;
@@ -2261,6 +2329,7 @@ public final class ApexHudEditorScreen extends Screen {
     @Override
     public void removed() {
         draggingWorldElement = false;
+        resizingWorldElement = false;
         draggingArmorHud = false;
         draggingProperty = null;
         VisualSettings.hudEditorActive = false;
