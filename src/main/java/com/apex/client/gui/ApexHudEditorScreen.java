@@ -77,6 +77,10 @@ public final class ApexHudEditorScreen extends Screen {
     private Property draggingProperty;
     private boolean draggingWorldElement;
     private boolean resizingWorldElement;
+    private boolean resizingArmorHud;
+    private float armorResizeStartScale;
+    private double armorResizeStartMouseX, armorResizeStartMouseY;
+    private int armorResizeStartWidth, armorResizeStartHeight;
     private float resizeStartScale;
     private double resizeStartMouseX, resizeStartMouseY;
     private int resizeStartWidth, resizeStartHeight;
@@ -1578,6 +1582,39 @@ public final class ApexHudEditorScreen extends Screen {
         piece.sanitize();
     }
 
+    private boolean isArmorResizeHandle(double mx, double my, ApexArmorHud.Bounds bounds) {
+        int handleX = bounds.x() + bounds.renderWidth();
+        int handleY = bounds.y() + bounds.renderHeight();
+        return mx >= handleX - 7 && mx <= handleX + 7
+                && my >= handleY - 7 && my <= handleY + 7;
+    }
+
+    private void beginArmorWorldResize(double mx, double my) {
+        if (!editingArmorHud) {
+            editingArmorHud = true;
+            init();
+        }
+        ApexArmorHud.Bounds bounds = ApexArmorHud.getBounds(Minecraft.getInstance());
+        if (bounds == null) return;
+        VisualSettings.armorHudX = bounds.x();
+        VisualSettings.armorHudY = bounds.y();
+        armorResizeStartScale = VisualSettings.armorHudScale;
+        armorResizeStartMouseX = mx;
+        armorResizeStartMouseY = my;
+        armorResizeStartWidth = Math.max(1, bounds.renderWidth());
+        armorResizeStartHeight = Math.max(1, bounds.renderHeight());
+        resizingArmorHud = true;
+        draggingArmorHud = false;
+    }
+
+    private void updateArmorWorldResize(double mx, double my) {
+        float diagonalMovement = (float) ((mx - armorResizeStartMouseX) + (my - armorResizeStartMouseY));
+        float reference = Math.max(64.0f, Math.max(armorResizeStartWidth, armorResizeStartHeight) * 2.0f);
+        VisualSettings.armorHudScale = VisualSettings.clamp(
+                armorResizeStartScale + diagonalMovement / reference, 0.5f, 2.0f);
+        VisualSettings.sanitize();
+    }
+
     private void beginArmorWorldDrag(double mx, double my) {
         if (!editingArmorHud) {
             editingArmorHud = true;
@@ -1779,7 +1816,12 @@ public final class ApexHudEditorScreen extends Screen {
             }
             if (editingArmorHud || (VisualSettings.hudEnabled && VisualSettings.armorHudEnabled)) {
                 ApexArmorHud.Bounds armor = ApexArmorHud.getBounds(Minecraft.getInstance());
-                if (armor != null && ApexEditorComponents.contains(mx, my, armor.x(), armor.y(), armor.renderWidth(), armor.renderHeight())) { editingArmorHud = true; beginArmorWorldDrag(mx, my); return true; }
+                if (armor != null && ApexEditorComponents.contains(mx, my,
+                        armor.x(), armor.y(), armor.renderWidth(), armor.renderHeight())) {
+                    if (isArmorResizeHandle(mx, my, armor)) beginArmorWorldResize(mx, my);
+                    else beginArmorWorldDrag(mx, my);
+                    return true;
+                }
             }
             if (selected != null && isWorldResizeHandle(mx, my)) {
                 beginWorldResize(mx, my);
@@ -2177,6 +2219,10 @@ public final class ApexHudEditorScreen extends Screen {
             updateArmorPieceDrag(event.x(), event.y());
             return true;
         }
+        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && resizingArmorHud) {
+            updateArmorWorldResize(event.x(), event.y());
+            return true;
+        }
         if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && draggingArmorHud) {
             updateArmorWorldDrag(event.x(), event.y());
             return true;
@@ -2199,8 +2245,11 @@ public final class ApexHudEditorScreen extends Screen {
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
         if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT
-                && (draggingWorldElement || resizingWorldElement || draggingArmorHud || draggingArmorPiece || draggingScoreboardHud || draggingProperty != null)) {
+                && (draggingWorldElement || resizingWorldElement || resizingArmorHud
+                    || draggingArmorHud || draggingArmorPiece || draggingScoreboardHud || draggingProperty != null)) {
             draggingWorldElement = false;
+            resizingWorldElement = false;
+            resizingArmorHud = false;
             draggingArmorHud = false;
             draggingArmorPiece = false;
             draggingScoreboardHud = false;
@@ -2269,6 +2318,8 @@ public final class ApexHudEditorScreen extends Screen {
         undoHistory.clear();
         redoHistory.clear();
         draggingWorldElement = false;
+        resizingWorldElement = false;
+        resizingArmorHud = false;
         draggingArmorHud = false;
         draggingScoreboardHud = false;
         draggingProperty = null;
@@ -2323,6 +2374,7 @@ public final class ApexHudEditorScreen extends Screen {
     public void onClose() {
         draggingWorldElement = false;
         resizingWorldElement = false;
+        resizingArmorHud = false;
         draggingArmorHud = false;
         draggingProperty = null;
         guideX = -1;
@@ -2337,6 +2389,7 @@ public final class ApexHudEditorScreen extends Screen {
     public void removed() {
         draggingWorldElement = false;
         resizingWorldElement = false;
+        resizingArmorHud = false;
         draggingArmorHud = false;
         draggingProperty = null;
         VisualSettings.hudEditorActive = false;
