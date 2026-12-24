@@ -650,7 +650,9 @@ public final class ApexHud {
             if (VisualSettings.combineMouseButtonsWithKeystrokes
                     && (id == HudElementId.LMB || id == HudElementId.RMB)) continue;
             HudElementSettings settings = VisualSettings.hudElement(id);
-            boolean enabledInGame = VisualSettings.hudEnabled && settings.enabled;
+            // Editor preview reflects each module's own switch independently from
+            // the global in-game HUD visibility toggle.
+            boolean enabledInGame = settings.enabled;
             if (!enabledInGame && id != selected) continue;
             drawHudElement(graphics, client, id, settings, 1.0f, phase, true);
         }
