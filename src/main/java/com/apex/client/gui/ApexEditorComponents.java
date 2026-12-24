@@ -187,14 +187,16 @@ public final class ApexEditorComponents {
         int index = theme.styleIndex();
         int w = x2 - x1;
         int h = y2 - y1;
+        boolean largeSurface = w > 520 || h > 160;
         int radius = Math.max(0, Math.min(theme.cornerRadius(), Math.min(w / 2, h / 2)));
         int stateColor = selected ? theme.selectedFill()
                 : pressed ? theme.pressedFill() : hovered ? theme.hoverFill() : theme.surfaceColor();
         // All materials retain their identity while the chosen accent gently tints every surface.
-        float tint = selected ? 0.15f : hovered ? 0.10f : 0.055f;
+        float tint = selected ? 0.08f : hovered ? 0.05f : 0.02f;
         int face = blendRgb(stateColor, accent, tint);
 
-        if (allowShadow && !VisualSettings.lightweightUi && index != 5 && index != 3 && theme.elevation() > 0
+        if (allowShadow && !largeSurface && !VisualSettings.lightweightUi
+                && index != 5 && index != 3 && theme.elevation() > 0
                 && theme.outerShadowAlpha() > 0) {
             drawSoftShadow(g, x1, y1, x2, y2, radius,
                     theme.outerShadowColor(), theme.outerShadowAlpha(), theme.elevation());
@@ -240,7 +242,7 @@ public final class ApexEditorComponents {
                         selected ? 186 : hovered ? 145 : 108);
             }
             case 3 -> { // Neumorphism: broad low-opacity paired shadows; selected parts are inset.
-                if (allowShadow && !VisualSettings.lightweightUi) {
+                if (allowShadow && !largeSurface && !VisualSettings.lightweightUi) {
                     drawSoftShadow(g, x1, y1, x2, y2, radius,
                             theme.outerShadowColor(), 40, 8);
                     drawSoftShadow(g, x1, y1, x2, y2, radius,
@@ -260,42 +262,49 @@ public final class ApexEditorComponents {
                             withAlpha(theme.specularColor(), 64));
                 }
             }
-            case 4 -> { // Skeuomorphism
-                if (allowShadow) {
-                    drawRounded(g, x1 + 1, y1 + 3, x2 + 1, y2 + 3, radius,
-                            withAlpha(theme.outerShadowColor(), theme.outerShadowAlpha()));
-                }
-                drawRounded(g, x1, y1, x2, y2, radius, withAlpha(theme.gradientStart(), 255));
-                if (w > radius * 2 + 6) {
-                    g.fillGradient(x1 + radius + 1, y1 + 1, x2 - radius - 1, y2 - 1,
-                            withAlpha(blendRgb(theme.gradientEnd(), accent, 0.12f), 255),
-                            withAlpha(blendRgb(face, secondary, 0.10f), 255));
-                }
-                drawRounded(g, x1 + 1, y1 + 1, x2 - 1, y1 + 2, Math.min(radius, 2),
-                        withAlpha(theme.specularColor(), theme.specularAlpha()));
-                drawRounded(g, x1 + 2, y2 - 3, x2 - 2, y2 - 1, Math.min(radius, 2),
-                        withAlpha(theme.innerShadowColor(), theme.innerShadowAlpha()));
-                drawBorder(g, x1, y1, x2, y2, radius, theme, 2,
-                        selected ? 220 : 174);
-                // Fine leather-grain lines and inset stitch marks add a material cue at close range.
-                if (w > 54 && h > 16) {
-                    int grain = withAlpha(theme.specularColor(), 16);
-                    for (int gy = y1 + 5; gy < y2 - 4; gy += 5) {
-                        int gx = x1 + radius + 3 + ((gy / 5) % 3) * 4;
-                        if (gx < x2 - radius - 4) g.fill(gx, gy, x2 - radius - 3, gy + 1, grain);
+            case 4 -> { // Brass & Leather: tactile details stay on compact controls, not the whole canvas.
+                if (largeSurface) {
+                    drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, 255));
+                    drawBorder(g, x1, y1, x2, y2, radius, theme, 1,
+                            selected ? 185 : 88);
+                    if (w > radius * 2 + 8) {
+                        g.fillGradient(x1 + radius + 3, y1 + 2, x2 - radius - 3, y1 + 3,
+                                withAlpha(theme.specularColor(), 62), 0x00FFFFFF);
                     }
-                    int stitch = withAlpha(theme.specularColor(), 110);
-                    for (int sx = x1 + radius + 5; sx < x2 - radius - 4; sx += 11) {
-                        g.fill(sx, y1 + 3, sx + 2, y1 + 4, stitch);
-                        g.fill(sx, y2 - 4, sx + 2, y2 - 3, stitch);
+                } else {
+                    if (allowShadow && !VisualSettings.lightweightUi) {
+                        drawRounded(g, x1 + 1, y1 + 2, x2 + 1, y2 + 2, radius,
+                                withAlpha(theme.outerShadowColor(), Math.min(110, theme.outerShadowAlpha())));
+                    }
+                    drawRounded(g, x1, y1, x2, y2, radius, withAlpha(theme.gradientStart(), 255));
+                    if (w > radius * 2 + 6) {
+                        g.fillGradient(x1 + radius + 1, y1 + 1, x2 - radius - 1, y2 - 1,
+                                withAlpha(blendRgb(theme.gradientEnd(), accent, 0.08f), 255),
+                                withAlpha(blendRgb(face, secondary, 0.06f), 255));
+                    }
+                    drawRounded(g, x1 + 1, y1 + 1, x2 - 1, y1 + 2, Math.min(radius, 2),
+                            withAlpha(theme.specularColor(), Math.min(90, theme.specularAlpha())));
+                    drawRounded(g, x1 + 2, y2 - 3, x2 - 2, y2 - 1, Math.min(radius, 2),
+                            withAlpha(theme.innerShadowColor(), Math.min(95, theme.innerShadowAlpha())));
+                    drawBorder(g, x1, y1, x2, y2, radius, theme, 1,
+                            selected ? 195 : 120);
+                    if (w > 54 && h > 16) {
+                        int grain = withAlpha(theme.specularColor(), 10);
+                        for (int gy = y1 + 5; gy < y2 - 4; gy += 7) {
+                            int gx = x1 + radius + 3 + ((gy / 7) % 3) * 3;
+                            if (gx < x2 - radius - 4) g.fill(gx, gy, x2 - radius - 3, gy + 1, grain);
+                        }
                     }
                 }
             }
-            case 5 -> { // Flat Design: no blur, gradients, shadows, or bevels.
+            case 5 -> { // Classic matte surface: the same visual language as the original APEX UI.
                 drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, 255));
+                int edgeAlpha = selected ? 168 : hovered ? 112 : 58;
+                drawBorder(g, x1, y1, x2, y2, radius, theme, 1, edgeAlpha);
                 if (selected) {
-                    drawRounded(g, x1, y1, x1 + Math.min(3, w), y2, 1,
-                            withAlpha(accent, 255));
+                    drawRounded(g, x1 + Math.min(8, radius), y2 - 3,
+                            x2 - Math.min(8, radius), y2 - 2, 1,
+                            withAlpha(accent, 220));
                 }
             }
             case 6 -> { // Material Design: elevation levels and a circular press/selection ripple.
@@ -304,16 +313,16 @@ public final class ApexEditorComponents {
                     drawBorder(g, x1, y1, x2, y2, radius, theme,
                             theme.borderWidth(), selected ? 220 : 120);
                 }
-                if (hovered || pressed || selected) {
+                if ((hovered || pressed || selected) && !largeSurface) {
                     int cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
-                    int ripple = Math.max(3, Math.min(w, h) / (selected || pressed ? 2 : 4));
+                    int ripple = Math.max(3, Math.min(22, Math.min(w, h) / (selected || pressed ? 2 : 4)));
                     drawRing(g, cx, cy, ripple, withAlpha(accent, selected || pressed ? 72 : 32));
                 }
                 drawRounded(g, x1 + radius + 2, y1 + 1, x2 - radius - 2, y1 + 2, 1,
                         withAlpha(theme.specularColor(), 52));
             }
             case 7 -> { // Claymorphism
-                if (allowShadow) {
+                if (allowShadow && !largeSurface) {
                     drawRounded(g, x1 + 2, y1 + 4, x2 + 2, y2 + 4, radius,
                             withAlpha(theme.outerShadowColor(), theme.outerShadowAlpha()));
                     drawRounded(g, x1 - 1, y1 - 1, x2 - 1, y2 - 1, radius,
@@ -331,32 +340,33 @@ public final class ApexEditorComponents {
             case 8 -> { // Aurora UI: moving blurred gradient blobs behind translucent dark glass.
                 float phase = VisualSettings.animationsEnabled && !VisualSettings.reducedMotion
                         ? (System.nanoTime() % 8_000_000_000L) / 8_000_000_000.0f : 0.5f;
+                int blobAlpha = largeSurface ? Math.min(18, theme.hazeAlpha()) : Math.min(74, theme.hazeAlpha());
                 drawAuroraBlob(g, x1 + w * (0.28f + 0.10f * (float) Math.sin(phase * 6.283f)),
                         y1 + h * 0.42f, Math.max(12, w / 3), Math.max(8, h / 2),
-                        blendRgb(theme.gradientStart(), accent, 0.38f), Math.min(74, theme.hazeAlpha()));
+                        blendRgb(theme.gradientStart(), accent, 0.38f), blobAlpha);
                 drawAuroraBlob(g, x1 + w * (0.73f + 0.08f * (float) Math.cos(phase * 6.283f)),
                         y1 + h * 0.62f, Math.max(10, w / 4), Math.max(7, h / 2),
-                        blendRgb(theme.gradientEnd(), secondary, 0.34f), Math.min(70, theme.hazeAlpha()));
+                        blendRgb(theme.gradientEnd(), secondary, 0.34f), blobAlpha);
                 drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, theme.surfaceAlpha()));
                 drawBorder(g, x1, y1, x2, y2, radius, theme, 1,
                         selected ? 185 : 120);
             }
-            case 9 -> { // Holographic UI
+            case 9 -> { // Prism: scanlines stay inside cards instead of washing over the whole window.
                 drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, theme.surfaceAlpha()));
-                int bandY = y1 + Math.max(2, h / 4);
-                if (w > radius * 2 + 6) {
+                if (!largeSurface && w > radius * 2 + 6) {
+                    int bandY = y1 + Math.max(2, h / 4);
                     g.fillGradient(x1 + radius, bandY, x2 - radius,
                             Math.min(y2 - 1, bandY + Math.max(3, h / 5)),
-                            withAlpha(blendRgb(theme.gradientStart(), accent, 0.42f), 120),
-                            withAlpha(blendRgb(theme.gradientEnd(), secondary, 0.42f), 106));
-                    for (int scan = y1 + 4; scan < y2 - 3; scan += 5) {
+                            withAlpha(blendRgb(theme.gradientStart(), accent, 0.32f), 86),
+                            withAlpha(blendRgb(theme.gradientEnd(), secondary, 0.32f), 64));
+                    for (int scan = y1 + 4; scan < y2 - 3; scan += 7) {
                         g.fill(x1 + radius, scan, x2 - radius, scan + 1,
-                                withAlpha(scan % 10 == 0 ? accent : secondary, 24));
+                                withAlpha(scan % 14 == 0 ? accent : secondary, 12));
                     }
                 }
                 drawBorder(g, x1, y1, x2, y2, radius, theme, 1,
-                        selected ? 225 : 150);
-                drawSpecularRim(g, x1, y1, x2, y2, radius, theme);
+                        selected ? 190 : 112);
+                if (!largeSurface) drawSpecularRim(g, x1, y1, x2, y2, radius, theme);
             }
             default -> drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, 255));
         }
@@ -460,7 +470,7 @@ public final class ApexEditorComponents {
         int track = blendRgb(theme.toggleOff(), VisualSettings.accentColor, amount);
         int knob = Math.max(8, h - 6);
         int knobX = x + 3 + Math.round((w - knob - 6) * amount);
-        int knobColor = 0xFFF8FAFC;
+        int knobColor = theme.toggleKnob();
 
         switch (index) {
             case 3 -> { // Neumorphic inset track with a raised porcelain knob.
@@ -473,14 +483,15 @@ public final class ApexEditorComponents {
                         knob / 2, theme.outerShadowColor(), 70, 4);
                 drawRounded(g, knobX, y + 2, knobX + knob, y + h - 2, knob / 2, knobColor);
             }
-            case 4 -> { // Skeuomorphic dark leather bed and warm metal slider.
-                drawSoftShadow(g, x, y, x + w, y + h, h / 2, 0xFF160F0A, 145, 4);
-                drawRounded(g, x, y, x + w, y + h, h / 2, 0xFF2A2019);
+            case 4 -> { // Skeuomorphic track and knob inherit the selected palette.
+                drawSoftShadow(g, x, y, x + w, y + h, h / 2,
+                        theme.outerShadowColor(), Math.min(110, theme.outerShadowAlpha()), 4);
+                drawRounded(g, x, y, x + w, y + h, h / 2, theme.toggleOff());
                 drawRounded(g, x + 2, y + 2, x + w - 2, y + h - 2, h / 2 - 2,
-                        blendRgb(0xFF665141, VisualSettings.accentColor, amount));
-                drawRounded(g, x + 2, y + 2, x + w - 2, y + 3, 1, 0x99FFFFFF);
-                drawRounded(g, knobX, y + 2, knobX + knob, y + h - 2, knob / 2, 0xFFD8C5A7);
-                drawRounded(g, knobX + 2, y + 3, knobX + knob - 2, y + 4, 1, 0xFFFFF3D8);
+                        blendRgb(theme.surfaceColor(), VisualSettings.accentColor, amount * 0.72f));
+                drawRounded(g, x + 2, y + 2, x + w - 2, y + 3, 1,
+                        withAlpha(theme.specularColor(), Math.min(75, theme.specularAlpha())));
+                drawRounded(g, knobX, y + 2, knobX + knob, y + h - 2, knob / 2, knobColor);
             }
             case 5 -> { // Flat circles are crisp: no bevel or dark outline.
                 drawRounded(g, x, y, x + w, y + h, h / 2, track);
@@ -507,13 +518,13 @@ public final class ApexEditorComponents {
                         withAlpha(blendRgb(theme.gradientEnd(), VisualSettings.secondaryColor, 0.45f), Math.round(amount * 255)));
                 drawRounded(g, knobX, y + 2, knobX + knob, y + h - 2, knob / 2, knobColor);
             }
-            case 9 -> { // Holographic dark track and neon outline.
-                drawRounded(g, x, y, x + w, y + h, h / 2, 0xFF071525);
-                drawRounded(g, x, y, x + w, y + 1, 1, withAlpha(theme.borderColor(), 220));
-                drawRounded(g, x, y + h - 1, x + w, y + h, 1, withAlpha(theme.borderColor(), 220));
-                drawRounded(g, x, y, x + w, y + h, h / 2,
-                        withAlpha(VisualSettings.accentColor, Math.round(amount * 176)));
-                drawRounded(g, knobX, y + 2, knobX + knob, y + h - 2, knob / 2, 0xFFEFFFFF);
+            case 9 -> { // Prism track uses the preset's own dark base and bright rim.
+                drawRounded(g, x, y, x + w, y + h, h / 2, theme.toggleOff());
+                drawRounded(g, x, y, x + w, y + 1, 1, withAlpha(theme.borderColor(), 185));
+                drawRounded(g, x, y + h - 1, x + w, y + h, 1, withAlpha(theme.borderColor(), 185));
+                drawRounded(g, x + 1, y + 1, x + w - 1, y + h - 1, h / 2,
+                        withAlpha(VisualSettings.accentColor, Math.round(amount * 160)));
+                drawRounded(g, knobX, y + 2, knobX + knob, y + h - 2, knob / 2, knobColor);
             }
             default -> { // Liquid, Frosted and Glass use a clean iOS-style glass switch.
                 drawSoftShadow(g, x, y, x + w, y + h, h / 2, theme.outerShadowColor(), 54, 4);
