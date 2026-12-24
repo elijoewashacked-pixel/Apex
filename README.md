@@ -1,4 +1,4 @@
-# Apex Client 0.9.6-alpha
+# Apex Client 0.9.7-alpha
 
 A visual-only Fabric client for Minecraft Java 1.21.11, built for Java 21.
 
@@ -13,7 +13,8 @@ Apex focuses on a polished, responsive interface and lightweight client-side pre
 - Thirteen distinct appearance presets: Kawaii, Gothic, Apex Triumph, Liquid Glass, Glassmorphism, Neumorphic, Skeuomorphic, Flat/Solid, Material, Claymorphic, Aurora, Holographic, and Frosted Glass.
 - Theme-specific surface radii and border treatments, plus independently adjustable primary and secondary accent colors.
 - Responsive 760×470 logical interface with scaled pointer coordinates and proportional control layout.
-- Dedicated HUD editor for layout, style, animation, visibility, scale, and HUD appearance sharing.
+- HUD Editor opens directly from Right Shift and includes drag positioning, style, animation, visibility, scale, brightness and monitor controls, plus HUD appearance sharing.
+- Legacy active-module and performance overlays are hidden by default on upgrade; both remain optional and can be re-enabled.
 - HUD widgets for current FPS, block coordinates, facing direction, connection ping, and live keystrokes.
 - Active-module HUD controls for alphabetical sorting, compact spacing, row backgrounds, text shadow, and visible-entry limits.
 - Performance panel with rolling FPS, frame-time, 1% low approximation, worst-frame, and stutter telemetry.
