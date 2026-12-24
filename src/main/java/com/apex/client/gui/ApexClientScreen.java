@@ -29,7 +29,7 @@ public final class ApexClientScreen extends Screen {
     private static final Identifier APEX_LOGO = Identifier.fromNamespaceAndPath("apex", "textures/gui/apex_logo.png");
     private static final int[][] ROUND_CORNER_INSETS = createRoundCornerInsets();
 
-    private ModuleCategory selected = ModuleCategory.VISUALS;
+    private ModuleCategory selected = ModuleCategory.CUSTOMIZE;
     private final List<Row> rows = new ArrayList<>();
     private final List<CategoryRow> categoryRows = new ArrayList<>();
     private final Map<String, Float> hoverAmounts = new HashMap<>();
@@ -183,12 +183,17 @@ public final class ApexClientScreen extends Screen {
     }
 
     private static final String[] HUD_STYLE_NAMES = {"SLEEK", "MINIMAL", "NEON", "COMPACT"};
+    private static boolean isPerformanceMonitorEnabled() {
+        Module monitor = ModuleRegistry.get("Performance Monitor");
+        return monitor != null && monitor.enabled();
+    }
+
 
     private void renderCustomize(GuiGraphics g, int contentX, float rgbPhase, float rgbPulse) {
         int contentW = panelX + panelW - 18 - contentX;
         int previewY = panelY + 94;
-        g.drawString(font, "HUD CUSTOMIZATION", contentX, panelY + 74, theme.text(), false);
-        g.drawString(font, "Arrange, scale, and share your in-game active-module HUD.",
+        g.drawString(font, "HUD EDITOR", contentX, panelY + 74, theme.text(), false);
+        g.drawString(font, "Edit the in-game HUD. Choose visible widgets in HUD Widgets, then style and place the module panel here.",
                 contentX, panelY + 84, theme.muted(), false);
 
         rounded(g, contentX, previewY, contentX + contentW, previewY + 112, theme.search());
@@ -253,7 +258,7 @@ public final class ApexClientScreen extends Screen {
                 "Animations: " + (ModuleRegistry.hudAnimations ? "ON" : "OFF"),
                 rgbPhase + 0.18f, rgbPulse);
         drawSettingButton(g, fullbrightX, controlsY, primaryWidths[2], 30,
-                "Fullbright: " + String.format(Locale.ROOT, "%.1f×", ModuleRegistry.fullbrightGamma),
+                "Monitor: " + (isPerformanceMonitorEnabled() ? "ON" : "OFF"),
                 rgbPhase + 0.32f, rgbPulse);
         drawSettingButton(g, modulesX, controlsY, primaryWidths[3], 30,
                 "Modules: " + (ModuleRegistry.hudModuleListVisible ? "ON" : "OFF"),
@@ -563,12 +568,8 @@ public final class ApexClientScreen extends Screen {
             } else if (inside(mouseX, mouseY, animationsX, controlsY, primaryWidths[1], 30)) {
                 ModuleRegistry.hudAnimations = !ModuleRegistry.hudAnimations;
             } else if (inside(mouseX, mouseY, fullbrightX, controlsY, primaryWidths[2], 30)) {
-                double[] levels = {8.0, 10.0, 12.5, 15.0};
-                int current = 0;
-                for (int i = 0; i < levels.length; i++) {
-                    if (Math.abs(levels[i] - ModuleRegistry.fullbrightGamma) < 0.01) current = i;
-                }
-                ModuleRegistry.fullbrightGamma = levels[(current + 1) % levels.length];
+                Module monitor = ModuleRegistry.get("Performance Monitor");
+                if (monitor != null) monitor.setEnabled(!monitor.enabled());
             } else if (inside(mouseX, mouseY, modulesX, controlsY, primaryWidths[3], 30)) {
                 ModuleRegistry.hudModuleListVisible = !ModuleRegistry.hudModuleListVisible;
             } else {
