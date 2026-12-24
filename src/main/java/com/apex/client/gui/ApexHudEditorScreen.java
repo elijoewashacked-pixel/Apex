@@ -193,7 +193,6 @@ public final class ApexHudEditorScreen extends Screen {
         }
 
         if (inspectorHidden) {
-            drawFocusToolbar(g, mouseX, mouseY);
             drawOpenGuiButton(g, mouseX, mouseY);
             super.render(g, mouseX, mouseY, delta);
             return;
@@ -790,22 +789,8 @@ public final class ApexHudEditorScreen extends Screen {
     }
 
     private Rect hideInspectorRect() { return new Rect(panelX + panelW - 214, panelY + 10, 62, 22); }
-    private Rect focusToolbarRect() {
-        return new Rect(8, 8, Math.min(310, Math.max(220, width - 16)), 38);
-    }
-
     private Rect openGuiRect() {
         return new Rect(Math.max(8, width - 132), Math.max(8, height - 48), 124, 36);
-    }
-
-    private void drawFocusToolbar(GuiGraphics g, int mouseX, int mouseY) {
-        Rect r = focusToolbarRect();
-        ApexEditorComponents.drawGlassSurface(g, r.x(), r.y(), r.x() + r.w(), r.y() + r.h(),
-                10, 0xC90A1422, 54, 30, VisualSettings.accentColor);
-        ApexEditorComponents.drawText(g, font, "APEX  /  HUD CANVAS", r.x() + 12, r.y() + 8,
-                ApexTheme.current().textPrimary(), ApexTheme.current());
-        ApexEditorComponents.drawText(g, font, "DRAG TO MOVE  ·  DRAG CORNER TO RESIZE",
-                r.x() + 12, r.y() + 22, ApexTheme.current().textSecondary(), ApexTheme.current());
     }
 
     /** The full GUI shortcut stays visible in both the focused canvas and inspector modes. */
