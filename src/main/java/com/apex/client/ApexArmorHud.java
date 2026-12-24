@@ -252,6 +252,7 @@ public final class ApexArmorHud {
         g.pose().pushMatrix();
         g.pose().translate(bounds.x(), bounds.y());
         g.pose().scale(VisualSettings.armorHudScale, VisualSettings.armorHudScale);
+        drawDawnPanel(g, 0, 0, bounds.width(), bounds.height(), opacity);
         if (VisualSettings.armorHudVerticalLayout) renderVertical(g, client, opacity);
         else renderHorizontal(g, client, opacity);
         g.pose().popMatrix();
@@ -357,6 +358,7 @@ public final class ApexArmorHud {
         g.pose().pushMatrix();
         g.pose().translate(bounds.x(), bounds.y());
         g.pose().scale(scale, scale);
+        drawDawnPanel(g, 0, 0, bounds.width(), bounds.height(), opacity);
         if (VisualSettings.armorHudVerticalLayout) {
             int textWidth = showText ? 28 : 0;
             int gap = textWidth > 0 && showItem ? 4 : 0;
@@ -425,8 +427,23 @@ public final class ApexArmorHud {
         g.fill(x + icon / 2 - 3, y + icon / 2 - 1, x + icon / 2 + 3, y + icon / 2 + 1, color);
     }
 
+    private static void drawDawnPanel(GuiGraphics g, int x, int y, int width, int height, int opacity) {
+        if (!VisualSettings.dawnHudStyleEnabled && !VisualSettings.armorHudBackground) return;
+        int background = VisualSettings.armorHudBackground
+                ? VisualSettings.armorHudBackgroundColor : 0xB50D1219;
+        int backgroundAlpha = Math.round(((background >>> 24) & 255) * (opacity / 255.0f));
+        int borderAlpha = Math.round(opacity * 0.30f);
+        com.apex.client.gui.ApexEditorComponents.drawRounded(g,
+                x - 3, y - 2, x + width + 3, y + height + 2, 5,
+                withAlpha(0xFF9AA7B6, borderAlpha));
+        com.apex.client.gui.ApexEditorComponents.drawRounded(g,
+                x - 2, y - 1, x + width + 2, y + height + 1, 4,
+                (backgroundAlpha << 24) | (background & 0x00FFFFFF));
+    }
+
     private static void drawBackground(GuiGraphics g, int x, int y, int width, int height, int opacity) {
-        if (!VisualSettings.armorHudBackground) return;
+        // In Dawn mode the grouped/individual panel is drawn once around the complete widget.
+        if (VisualSettings.dawnHudStyleEnabled || !VisualSettings.armorHudBackground) return;
         int color = VisualSettings.armorHudBackgroundColor;
         int alpha = Math.round(((color >>> 24) & 255) * (opacity / 255.0f));
         g.fill(x - 2, y - 1, x + width + 2, y + height,
