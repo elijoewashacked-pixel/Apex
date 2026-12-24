@@ -81,12 +81,11 @@ public record ApexTheme(
         int primaryColor = primary | 0xFF000000;
         int secondaryColor = secondary | 0xFF000000;
         int soft = blendRgb(primaryColor, secondaryColor, 0.38f);
-        int panel = base.surfaceColor | 0xFF000000;
-        // State fills are derived from the active palette, so custom accents do not leave
-        // stale hover/pressed colors behind from the preset that was selected previously.
-        int hover = blendRgb(panel, primaryColor, 0.08f);
-        int pressed = blendRgb(panel, primaryColor, 0.14f);
-        int selected = blendRgb(panel, primaryColor, 0.21f);
+        // Preserve each preset's carefully balanced state colors while letting custom accents
+        // influence them lightly. This keeps pale themes pale and dark themes dark.
+        int hover = blendRgb(base.hoverFill, primaryColor, 0.06f);
+        int pressed = blendRgb(base.pressedFill, primaryColor, 0.08f);
+        int selected = blendRgb(base.selectedFill, primaryColor, 0.08f);
         return new ApexTheme(
                 base.surfaceColor, base.surfaceAlpha, base.blur,
                 base.hazeColor, base.hazeAlpha,
