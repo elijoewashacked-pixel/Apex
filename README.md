@@ -176,7 +176,7 @@ From the repository root:
 gradle clean build --no-daemon --stacktrace
 ```
 
-The remapped runtime JAR is produced under `build/libs/` as `apex-0.12.15.jar`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex 0.12.18** when the build succeeds.
+The remapped runtime JAR is produced under `build/libs/` as `apex-0.12.18.jar`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex 0.12.18** when the build succeeds.
 
 ## Compatibility
 
