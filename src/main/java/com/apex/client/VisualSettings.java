@@ -6,9 +6,9 @@ import java.util.Set;
 
 public final class VisualSettings {
     public static final String[] MATERIAL_NAMES = {
-            "Kawaii", "Gothic", "Apex Triumph", "Liquid Glass", "Glassmorphism",
-            "Neumorphic", "Skeuomorphic", "Flat / Solid", "Material",
-            "Claymorphic", "Aurora", "Holographic", "Frosted Glass"
+            "Petal", "Midnight", "Crimson Edge", "Teal Glass", "Blue Glass",
+            "Porcelain", "Brass & Leather", "Slate", "Elevation",
+            "Soft Clay", "Northern Glow", "Prism", "Frosted Mist"
     };
 
     private static final int[] THEME_ACCENTS = {
