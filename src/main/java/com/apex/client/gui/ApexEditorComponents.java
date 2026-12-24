@@ -110,9 +110,9 @@ public final class ApexEditorComponents {
         // Frosted Glass uses a panel-wide 32% milky haze over a nearly opaque blurred snapshot;
         // model that material in the diagnostic without drawing per-label chips.
         int backing = backingAlpha > 0 ? theme.textBackingColor()
-                : theme.index() == 1 ? 0xFFF4F8FC : theme.surfaceColor();
+                : theme.index() == 12 ? 0xFFF4F8FC : theme.surfaceColor();
         int alpha = backingAlpha > 0 ? backingAlpha
-                : theme.index() == 1 ? 235 : theme.surfaceAlpha();
+                : theme.index() == 12 ? 235 : theme.surfaceAlpha();
         int overBlack = composite(backing, 0xFF000000, alpha);
         int overWhite = composite(backing, 0xFFFFFFFF, alpha);
         int foregroundAlpha = (foreground >>> 24) & 255;
@@ -184,7 +184,7 @@ public final class ApexEditorComponents {
                                    boolean hovered, boolean pressed, boolean selected,
                                    boolean allowShadow) {
         if (x2 - x1 < 3 || y2 - y1 < 3) return;
-        int index = theme.index();
+        int index = theme.styleIndex();
         int w = x2 - x1;
         int h = y2 - y1;
         int radius = Math.max(0, Math.min(theme.cornerRadius(), Math.min(w / 2, h / 2)));
@@ -456,7 +456,7 @@ public final class ApexEditorComponents {
     public static void drawToggle(GuiGraphics g, int x, int y, int w, int h,
                                   ApexTheme theme, float progress) {
         float amount = Math.max(0.0f, Math.min(1.0f, progress));
-        int index = theme.index();
+        int index = theme.styleIndex();
         int track = blendRgb(theme.toggleOff(), VisualSettings.accentColor, amount);
         int knob = Math.max(8, h - 6);
         int knobX = x + 3 + Math.round((w - knob - 6) * amount);
@@ -665,7 +665,7 @@ public final class ApexEditorComponents {
                                          ApexTheme theme, int accent, int secondary,
                                          float hover, boolean selected) {
         float emphasis = selected ? 1.0f : Math.max(0.0f, Math.min(1.0f, hover));
-        int index = theme.index();
+        int index = theme.styleIndex();
         int previousLeft = 0, previousRight = 0, previousY = Integer.MIN_VALUE;
         for (int[] span : spans) {
             int x0 = cx + span[0], x1 = cx + span[2], y = cy + span[1];
@@ -722,8 +722,8 @@ public final class ApexEditorComponents {
         int outline = selected ? (theme.needsLightTextOutline() ? 0xFF26384A : theme.textPrimary())
                 : theme.borderColor();
         int outlineAlpha = selected ? 245 : hovered ? 175 : Math.max(45, theme.borderWidth() * 75);
-        int radius = index == 5 ? 1 : Math.min(theme.cornerRadius(), index == 7 ? 8 : 5);
-        if (index == 3) {
+        int radius = Math.min(theme.cornerRadius(), index == 7 ? 8 : 5);
+        if (theme.styleIndex() == 3) {
             drawRounded(g, x + 2, y + 3, x + w + 2, y + h + 3, radius,
                     withAlpha(theme.outerShadowColor(), theme.outerShadowAlpha()));
             drawRounded(g, x - 1, y - 1, x + w - 1, y + h - 1, radius,
@@ -737,7 +737,7 @@ public final class ApexEditorComponents {
                     withAlpha(outline, outlineAlpha));
         }
         drawRounded(g, x, y, x + w, y + h, radius, color);
-        if (index == 4) {
+        if (theme.styleIndex() == 4) {
             drawRounded(g, x + 1, y + 1, x + w - 1, y + 2, 1, 0xBFFFFFFF);
         }
         if (selected) {
