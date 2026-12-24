@@ -428,7 +428,7 @@ public final class ApexArmorHud {
     }
 
     private static void drawDawnPanel(GuiGraphics g, int x, int y, int width, int height, int opacity) {
-        if (!VisualSettings.dawnHudStyleEnabled && !VisualSettings.armorHudBackground) return;
+        if (!VisualSettings.dawnHudStyleEnabled) return;
         int background = VisualSettings.armorHudBackground
                 ? VisualSettings.armorHudBackgroundColor : 0xB50D1219;
         int backgroundAlpha = Math.round(((background >>> 24) & 255) * (opacity / 255.0f));
