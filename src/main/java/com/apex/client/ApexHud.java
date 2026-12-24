@@ -619,7 +619,7 @@ public final class ApexHud {
     }
 
     private static boolean usesDawnTextCard(HudElementId id) {
-        if (!VisualSettings.dawnHudStyleEnabled || VisualSettings.neonHudEnabled) return false;
+        if (!VisualSettings.dawnHudStyleEnabled) return false;
         return switch (id) {
             case INPUT_HUD, MOUSE_TRACKER, COMPASS, INVENTORY_DISPLAY,
                     LMB, RMB, CPS, KEYSTROKES, ATTACK_COOLDOWN,
@@ -672,15 +672,19 @@ public final class ApexHud {
         float backgroundVisibility = visibility * previewBackgroundOpacity;
         int textAlpha = Math.round(textVisibility * 255.0f);
         boolean dawnCard = usesDawnTextCard(id);
-        boolean showBackground = (settings.backgroundEnabled || dawnCard)
-                && (!VisualSettings.neonHudEnabled || VisualSettings.neonHudBackgrounds);
+        boolean showBackground = dawnCard
+                || (settings.backgroundEnabled
+                    && (!VisualSettings.neonHudEnabled || VisualSettings.neonHudBackgrounds));
         int paddingX = showBackground ? (dawnCard ? 8 : 6) : 4;
         int paddingY = showBackground ? (dawnCard ? 3 : 4) : 0;
 
         int baseColor;
         if (!settings.useThemeColor) {
             baseColor = settings.textColor;
-        } else if (settings.dynamicColor || (VisualSettings.neonHudEnabled && VisualSettings.neonHudDynamic)) {
+        } else if (dawnCard && !settings.dynamicColor) {
+            baseColor = 0xFFF1F4F8;
+        } else if (settings.dynamicColor || (!dawnCard
+                && VisualSettings.neonHudEnabled && VisualSettings.neonHudDynamic)) {
             baseColor = blend(VisualSettings.accentColor, VisualSettings.secondaryColor,
                     0.5f + 0.5f * (float) Math.sin(phase + id.ordinal() * 0.65f));
         } else if (dawnCard) {
