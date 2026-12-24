@@ -114,10 +114,11 @@ public record ApexTheme(
     /** Maps each classic preset to a surface treatment supported by the 0.12 renderer. */
     public int styleIndex() {
         return switch (index()) {
-            case 0, 1, 2, 7 -> 5; // Classic rounded surfaces for Petal, Midnight, Crimson Edge and Slate.
+            case 0, 1, 2 -> 0;    // Petal, Midnight and Crimson Edge use the framed 0.9.1 material language.
             case 3, 4 -> 2;       // Liquid Glass / Glassmorphism
             case 5 -> 3;          // Neumorphic
             case 6 -> 4;          // Skeuomorphic
+            case 7 -> 5;          // Slate
             case 8 -> 6;          // Material
             case 9 -> 7;          // Claymorphic
             case 10 -> 8;         // Aurora
