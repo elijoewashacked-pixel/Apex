@@ -1,4 +1,4 @@
-# Apex Client 0.9.5-alpha
+# Apex Client 0.9.6-alpha
 
 A visual-only Fabric client for Minecraft Java 1.21.11, built for Java 21.
 
@@ -7,6 +7,8 @@ A visual-only Fabric client for Minecraft Java 1.21.11, built for Java 21.
 Apex focuses on a polished, responsive interface and lightweight client-side presentation tools. It does not include movement exploits, combat automation, reach changes, packet or knockback manipulation, ESP, tracers, container highlighting, or X-ray.
 
 ## Interface
+
+- Live theme previews: every theme card displays its own colors, border, shadow and corner treatment before selection.
 
 - Thirteen distinct appearance presets: Kawaii, Gothic, Apex Triumph, Liquid Glass, Glassmorphism, Neumorphic, Skeuomorphic, Flat/Solid, Material, Claymorphic, Aurora, Holographic, and Frosted Glass.
 - Theme-specific surface radii and border treatments, plus independently adjustable primary and secondary accent colors.
@@ -40,3 +42,7 @@ gradle clean build --no-daemon
 ```
 
 The runtime JAR is produced in `build/libs`. GitHub Actions builds and uploads the remapped runtime JAR for each branch update.
+
+## 0.9.6-alpha
+
+- Added live preview swatches and theme-specific corner treatments to the appearance library.
