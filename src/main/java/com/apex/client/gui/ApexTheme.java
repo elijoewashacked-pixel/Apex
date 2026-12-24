@@ -90,7 +90,7 @@ public record ApexTheme(
         return new ApexTheme(
                 base.surfaceColor, base.surfaceAlpha, base.blur,
                 base.hazeColor, base.hazeAlpha,
-                secondaryColor, base.borderWidth, base.cornerRadius,
+                blendRgb(base.borderColor, secondaryColor, 0.42f), base.borderWidth, base.cornerRadius,
                 secondaryColor, base.specularAlpha,
                 base.innerShadowColor, base.innerShadowAlpha,
                 base.outerShadowColor, base.outerShadowAlpha,
