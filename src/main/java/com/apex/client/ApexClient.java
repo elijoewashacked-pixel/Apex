@@ -2,6 +2,7 @@ package com.apex.client;
 
 import com.apex.client.config.ClientConfig;
 import com.apex.client.gui.ApexClientScreen;
+import com.apex.client.gui.ApexHudEditorScreen;
 import com.apex.client.optimization.AdaptiveOptimizer;
 import com.apex.client.network.ApexCrystalNetwork;
 import com.apex.client.optimization.PerformanceMonitor;
@@ -14,7 +15,7 @@ import net.minecraft.resources.Identifier;
 import org.lwjgl.glfw.GLFW;
 
 public final class ApexClient implements ClientModInitializer {
-    private static KeyMapping openMenu;
+    private static KeyMapping openHudCanvas;
     private static KeyMapping captureAndCopyScreenshot;
     private static KeyMapping toggleFlashbackRecording;
     private static KeyMapping pauseFlashbackRecording;
@@ -23,8 +24,8 @@ public final class ApexClient implements ClientModInitializer {
     public void onInitializeClient() {
         KeyMapping.Category category = KeyMapping.Category.register(
                 Identifier.fromNamespaceAndPath("apex", "client"));
-        openMenu = KeyBindingHelper.registerKeyBinding(new KeyMapping(
-                "key.apex.open_menu",
+        openHudCanvas = KeyBindingHelper.registerKeyBinding(new KeyMapping(
+                "key.apex.open_hud_canvas",
                 com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM,
                 GLFW.GLFW_KEY_RIGHT_SHIFT,
                 category
@@ -81,11 +82,13 @@ public final class ApexClient implements ClientModInitializer {
         while (pauseFlashbackRecording.consumeClick()) {
             ApexFlashbackIntegration.togglePause();
         }
-        while (openMenu.consumeClick()) {
-            if (client.screen instanceof ApexClientScreen) {
-                client.setScreen(null);
+        while (openHudCanvas.consumeClick()) {
+            if (client.screen instanceof ApexHudEditorScreen editor) {
+                editor.onClose();
             } else {
-                client.setScreen(new ApexClientScreen());
+                // Right Shift is the direct entry point to the real, editable HUD canvas.
+                // Preserve the previous screen so the canvas can be closed back to it.
+                client.setScreen(new ApexHudEditorScreen(client.screen));
             }
         }
     }
