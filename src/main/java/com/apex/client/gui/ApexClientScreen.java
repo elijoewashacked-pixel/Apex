@@ -69,7 +69,7 @@ public final class ApexClientScreen extends Screen {
     private static final int HUD_CONTROL_VIEW_TOP = 197;
     private static final int HUD_CONTROL_ROW_HEIGHT = 21;
     private static final int HUD_CONTROL_ROW_GAP = 1;
-    private static final int HUD_CONTROL_COUNT = 19;
+    private static final int HUD_CONTROL_COUNT = 20;
     private static final int MOTION_CONTROL_TOP = 124;
     private static final int MOTION_CONTROL_ROW_HEIGHT = 23;
     private static final int MOTION_CONTROL_ROW_GAP = 2;
@@ -781,6 +781,9 @@ public final class ApexClientScreen extends Screen {
             case 0 -> {
                 addToggle(x, y, w, h, "HUD visibility", VisualSettings.hudEnabled,
                         value -> VisualSettings.hudEnabled = value);
+                y += h + gap;
+                addToggle(x, y, w, h, "Dawn-style HUD cards", VisualSettings.dawnHudStyleEnabled,
+                        value -> VisualSettings.dawnHudStyleEnabled = value);
                 y += h + gap;
                 addToggle(x, y, w, h, "HUD fade animations", VisualSettings.hudFade,
                         value -> VisualSettings.hudFade = value);
