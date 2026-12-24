@@ -80,6 +80,9 @@ public final class ClientConfig {
             root.addProperty("armorHudShowMainHand", VisualSettings.armorHudShowMainHand);
             root.addProperty("armorHudShowOffhand", VisualSettings.armorHudShowOffhand);
             root.addProperty("armorHudShowArrows", VisualSettings.armorHudShowArrows);
+            root.addProperty("armorHudNormalArrowsEnabled", VisualSettings.armorHudNormalArrowsEnabled);
+            root.addProperty("armorHudSpectralArrowsEnabled", VisualSettings.armorHudSpectralArrowsEnabled);
+            root.addProperty("armorHudTippedArrowsEnabled", VisualSettings.armorHudTippedArrowsEnabled);
             root.addProperty("armorHudHideEmptySlots", VisualSettings.armorHudHideEmptySlots);
             root.addProperty("armorHudAutoColors", VisualSettings.armorHudAutoColors);
             root.addProperty("armorHudLowWarnings", VisualSettings.armorHudLowWarnings);
@@ -433,6 +436,9 @@ public final class ClientConfig {
             VisualSettings.armorHudShowMainHand = bool(root, "armorHudShowMainHand", VisualSettings.armorHudShowMainHand);
             VisualSettings.armorHudShowOffhand = bool(root, "armorHudShowOffhand", VisualSettings.armorHudShowOffhand);
             VisualSettings.armorHudShowArrows = bool(root, "armorHudShowArrows", VisualSettings.armorHudShowArrows);
+            VisualSettings.armorHudNormalArrowsEnabled = bool(root, "armorHudNormalArrowsEnabled", VisualSettings.armorHudNormalArrowsEnabled);
+            VisualSettings.armorHudSpectralArrowsEnabled = bool(root, "armorHudSpectralArrowsEnabled", VisualSettings.armorHudSpectralArrowsEnabled);
+            VisualSettings.armorHudTippedArrowsEnabled = bool(root, "armorHudTippedArrowsEnabled", VisualSettings.armorHudTippedArrowsEnabled);
             VisualSettings.armorHudHideEmptySlots = bool(root, "armorHudHideEmptySlots", VisualSettings.armorHudHideEmptySlots);
             VisualSettings.armorHudAutoColors = bool(root, "armorHudAutoColors", VisualSettings.armorHudAutoColors);
             VisualSettings.armorHudLowWarnings = bool(root, "armorHudLowWarnings", VisualSettings.armorHudLowWarnings);
