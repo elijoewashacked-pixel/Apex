@@ -188,7 +188,7 @@ Apex is a client-side Fabric mod. Optional integrations such as Flashback are no
 ## 0.12.16 update notes
 
 - Changes Right Shift to open the live HUD canvas first instead of opening the settings menu.
-- Starts the canvas in clean edit mode with the game scene visible. Enabled HUD modules can be selected and dragged; the selected widget has a lower-right resize handle that changes its actual per-widget scale.
+- Starts the canvas in clean edit mode with the game scene visible. Enabled HUD modules can be selected and dragged; the selected widget has a lower-right resize handle that changes its actual per-widget scale. The grouped Armor HUD can also be moved and resized from its lower-right handle.
 - Adds a bottom-right **OPEN GUI** action. It opens the full Apex feature/settings GUI and returns to the same canvas when closed. Right Shift from that GUI returns to its parent canvas instead of stacking another editor.
 - Adds a direct **OPEN MODULE BROWSER** action at the top of the HUD page. The existing module browser retains search, categories, favorites, per-module enable/disable switches, and per-module settings.
 - Keeps Performance controls on the Performance page and profile save/load/import/export on Tools → Profiles.
