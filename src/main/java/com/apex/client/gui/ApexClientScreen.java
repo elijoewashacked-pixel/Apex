@@ -1358,6 +1358,16 @@ public final class ApexClientScreen extends Screen {
     }
 
     /** Original 0.9.7 appearance browser: distinct preview cards, material swatches and real selection. */
+    private static int[] splitWidths(int totalWidth, int columns, int gap) {
+        int[] widths = new int[columns];
+        if (columns <= 0) return widths;
+        int usable = Math.max(columns, totalWidth - gap * (columns - 1));
+        int base = usable / columns;
+        int remainder = usable % columns;
+        for (int i = 0; i < columns; i++) widths[i] = base + (i < remainder ? 1 : 0);
+        return widths;
+    }
+
     private void drawClassicThemeLibrary(GuiGraphics g, int mouseX, int mouseY) {
         ApexTheme theme = ApexTheme.current();
         int contentX = detailX + 14;
@@ -1372,7 +1382,7 @@ public final class ApexClientScreen extends Screen {
         int editY = detailY + 51;
         boolean editHover = inside(mouseX, mouseY, editX, editY, editW, editH);
         ApexEditorComponents.drawPill(g, font, editX, editY, editW, editH,
-                "EDIT ACCENTS", theme, VisualSettings.accentColor, editHover, false);
+                "EDIT ACCENTS", theme, editHover);
 
         int columns = contentW < 500 ? 2 : 3;
         int gap = 8, cardH = 58, rowGap = 8;
@@ -1408,7 +1418,7 @@ public final class ApexClientScreen extends Screen {
             }
             if (active) {
                 ApexEditorComponents.drawPill(g, font, x + widths[col] - 48, y + cardH - 17,
-                        40, 13, "ACTIVE", preview, palette.accent(), true, false);
+                        40, 13, "ACTIVE", preview, true);
             }
         }
         String status = "ACTIVE  ·  " + ApexClassicTheme.name(VisualSettings.themeIndex)
