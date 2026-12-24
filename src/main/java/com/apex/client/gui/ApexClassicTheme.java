@@ -35,7 +35,7 @@ public final class ApexClassicTheme {
             // Kawaii
             new Palette(0x667B4B66, 0xFFFFF7FA, 0xFFFFE5EE,
                     0xFFF7EDF3, 0xFFFFEAF2, 0xFFFFEFF6,
-                    0xFFFFFFFF, 0xFFFFF4F8, 0xFFFFE7F0,
+                    0xFFFFFFFF, 0xFFFFF4F8, 0xFFFFEFF6,
                     0xFFFFF6FA, 0xFFFFEAF3,
                     0xFFE45C9B, 0xFFFF91C2, 0xFFF8C6DC, 0xFFE8A8C5,
                     0xFF4D3442, 0xFF765B6A, 0xFF987D8D,
@@ -44,7 +44,7 @@ public final class ApexClassicTheme {
             // Gothic
             new Palette(0xA6000000, 0xFF1A1820, 0xFF1A1820,
                     0xFF14131A, 0xFF201D27, 0xFF25212E,
-                    0xFF17161D, 0xFF201D28, 0xFF292433,
+                    0xFF17161D, 0xFF201D28, 0xFF25212E,
                     0xFF17161D, 0xFF24202D,
                     0xFF9C82B7, 0xFFC5ACD9, 0xFF5D4B6E, 0xFF51445D,
                     0xFFF2EEF5, 0xFFC4BBCB, 0xFF8E8598,
@@ -53,7 +53,7 @@ public final class ApexClassicTheme {
             // Apex Triumph
             new Palette(0xAA090306, 0xFF191418, 0xFF201116,
                     0xFF1D1017, 0xFF28161E, 0xFF251D23,
-                    0xFF1A151A, 0xFF281A20, 0xFF321C25,
+                    0xFF1A151A, 0xFF281A20, 0xFF251D23,
                     0xFF1A151A, 0xFF321920,
                     0xFFE33B49, 0xFFFF6872, 0xFF762632, 0xFF84313B,
                     0xFFF8F1F2, 0xFFC9B7BA, 0xFF927E84,
