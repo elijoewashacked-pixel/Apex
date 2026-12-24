@@ -81,6 +81,12 @@ public record ApexTheme(
         int primaryColor = primary | 0xFF000000;
         int secondaryColor = secondary | 0xFF000000;
         int soft = blendRgb(primaryColor, secondaryColor, 0.38f);
+        int panel = base.surfaceColor | 0xFF000000;
+        // State fills are derived from the active palette, so custom accents do not leave
+        // stale hover/pressed colors behind from the preset that was selected previously.
+        int hover = blendRgb(panel, primaryColor, 0.08f);
+        int pressed = blendRgb(panel, primaryColor, 0.14f);
+        int selected = blendRgb(panel, primaryColor, 0.21f);
         return new ApexTheme(
                 base.surfaceColor, base.surfaceAlpha, base.blur,
                 base.hazeColor, base.hazeAlpha,
@@ -89,7 +95,7 @@ public record ApexTheme(
                 base.innerShadowColor, base.innerShadowAlpha,
                 base.outerShadowColor, base.outerShadowAlpha,
                 base.textPrimary, base.textSecondary, base.textMuted,
-                base.hoverFill, base.pressedFill, base.selectedFill,
+                hover, pressed, selected,
                 primaryColor, base.toggleOff,
                 base.sliderTrack, primaryColor, base.sliderKnob,
                 base.elevation, soft, secondaryColor,
@@ -109,16 +115,16 @@ public record ApexTheme(
     /** Maps each classic preset to a surface treatment supported by the 0.12 renderer. */
     public int styleIndex() {
         return switch (index()) {
+            case 0, 1, 2, 7 -> 5; // Classic rounded surfaces for Petal, Midnight, Crimson Edge and Slate.
             case 3, 4 -> 2;       // Liquid Glass / Glassmorphism
             case 5 -> 3;          // Neumorphic
             case 6 -> 4;          // Skeuomorphic
-            case 7 -> 5;          // Flat / Solid
             case 8 -> 6;          // Material
             case 9 -> 7;          // Claymorphic
             case 10 -> 8;         // Aurora
             case 11 -> 9;         // Holographic
             case 12 -> 1;         // Frosted Glass
-            default -> 0;         // Kawaii / Gothic / Apex Triumph
+            default -> 5;
         };
     }
 
