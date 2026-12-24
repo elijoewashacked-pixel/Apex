@@ -880,7 +880,7 @@ public final class ApexHud {
                 0xFFFFFFFF, down ? 0.24f : 0.16f), alpha);
         if (showBackground) drawStyledSurface(g, x, y, w, h, shape, fill, rim, 9);
         String shown = client.font.width(label) > w - 6 ? client.font.plainSubstrByWidth(label, w - 6) : label;
-        int textColor = down ? 0xFF092014 : 0xFFF2F5F2;
+        int textColor = down ? (showBackground ? 0xFF092014 : VisualSettings.inputHudPressedColor) : 0xFFF2F5F2;
         g.drawString(client.font, shown, x + Math.max(2, (w - client.font.width(shown)) / 2),
                 y + Math.max(2, (h - client.font.lineHeight) / 2), withAlpha(textColor, alpha), false);
     }
@@ -893,11 +893,11 @@ public final class ApexHud {
         int fill = withAlpha(down ? VisualSettings.inputHudPressedColor : VisualSettings.inputHudIdleColor, alpha);
         int rim = withAlpha(blend(down ? VisualSettings.inputHudPressedColor : VisualSettings.inputHudIdleColor,
                 0xFFFFFFFF, 0.16f), alpha);
-        drawStyledSurface(g, x, y, 32, 30,
+        if (showBackground) drawStyledSurface(g, x, y, 32, 30,
                 left ? VisualSettings.inputHudLmbShape : VisualSettings.inputHudRmbShape,
-                fill, rim, 9, showBackground);
+                fill, rim, 9);
         String label = left ? "LMB" : "RMB";
-        int textColor = down ? 0xFF092014 : 0xFFF2F5F2;
+        int textColor = down ? (showBackground ? 0xFF092014 : VisualSettings.inputHudPressedColor) : 0xFFF2F5F2;
         if (VisualSettings.inputHudShowCps) {
             int cps = left ? cachedLeftCps : cachedRightCps;
             String count = Integer.toString(cps);
@@ -1070,7 +1070,7 @@ public final class ApexHud {
         }
 
         // The world bearings move underneath a fixed, small red heading pointer.
-        // The 15-degree minor ticks give useful movement between the cardinal labels.
+        // Five-degree minor ticks provide finer heading feedback between cardinal labels.
         for (int tick = 0; tick < 72; tick++) {
             float bearing = tick * 5.0f;
             float relativeDegrees = signedCompassDifference(bearing - headingDegrees);
