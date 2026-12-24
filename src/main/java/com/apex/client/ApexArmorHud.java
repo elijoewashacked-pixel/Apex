@@ -57,10 +57,13 @@ public final class ApexArmorHud {
 
         boolean bowEquipped = isBowOrCrossbow(main) || isBowOrCrossbow(off);
         ItemStack normalArrow = bowEquipped && VisualSettings.armorHudShowArrows
+                && VisualSettings.armorHudNormalArrowsEnabled
                 ? findArrow(client, Items.ARROW) : ItemStack.EMPTY;
         ItemStack spectralArrow = bowEquipped && VisualSettings.armorHudShowArrows
+                && VisualSettings.armorHudSpectralArrowsEnabled
                 ? findArrow(client, Items.SPECTRAL_ARROW) : ItemStack.EMPTY;
         ItemStack tippedArrow = bowEquipped && VisualSettings.armorHudShowArrows
+                && VisualSettings.armorHudTippedArrowsEnabled
                 ? findArrow(client, Items.TIPPED_ARROW) : ItemStack.EMPTY;
         STACKS[6] = normalArrow;
         STACKS[7] = spectralArrow;
