@@ -1,6 +1,6 @@
 # APEX — Visual Client
 
-**Current version: 0.12.16**  
+**Current version: 0.12.17**  
 Minecraft **1.21.11** · Fabric · Java **21**
 
 Apex is a visual-first Fabric client with customizable HUDs, first-person presentation, camera tools, and client-side quality-of-life features. Its interface and render-facing features are designed to use Minecraft's GUI/rendering APIs rather than relying on a single custom shader backend.
@@ -19,7 +19,7 @@ Some features, such as the Crystal Optimizer, interact with local client predict
 ### Install the client
 
 1. Install Fabric for Minecraft 1.21.11 and launch it once.
-2. Download the **Apex 0.12.16** JAR from the repository's successful GitHub Actions build artifact, or build it yourself using the instructions below.
+2. Download the **Apex 0.12.17** JAR from the repository's successful GitHub Actions build artifact, or build it yourself using the instructions below.
 3. Open the Minecraft mods folder:
    - Press `Win + R`
    - Enter `%appdata%\\.minecraft\\mods`
@@ -34,7 +34,7 @@ Remove older Apex JARs from the folder before installing a newer build. Do not p
 
 Press **Right Shift** to open the live HUD canvas directly. Drag an on-screen HUD element to reposition it, then drag its lower-right corner handle to resize it. The canvas keeps the real Minecraft scene visible and shows the configured HUD elements rather than a list of fake preview controls.
 
-Use the **OPEN GUI** button in the bottom-right corner to open the full Apex feature/settings GUI. Closing that GUI returns to the same canvas; pressing **Right Shift** again exits the canvas. The HUD page has an **OPEN MODULE BROWSER** action for searching, favoriting, enabling/disabling, and opening settings for individual HUD modules. The separate Performance page and Tools → Profiles keep their performance controls and profile import/export for sharing configurations.
+Use the **OPEN GUI** button in the bottom-right corner to open the full Apex feature/settings GUI. Closing that GUI returns to the same canvas; pressing **Right Shift** again exits the canvas. The HUD page has an **OPEN MODULE BROWSER** action for searching, favoriting, enabling/disabling, and opening settings for all **49 HUD entries**: 38 core widgets, 9 armor/equipment slots, the food preview, and the scoreboard. The five legacy input entries are surfaced individually but route into the combined Input HUD inspector; their key, mouse, click, and CPS switches remain independently configurable. Normal, spectral, and tipped arrow slots now have independent visibility settings. The separate Performance page and Tools → Profiles keep their performance controls and profile import/export for sharing configurations.
 
 ## Main features
 
@@ -172,7 +172,7 @@ From the repository root:
 gradle clean build --no-daemon --stacktrace
 ```
 
-The remapped runtime JAR is produced under `build/libs/` as `apex-0.12.15.jar`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex 0.12.16** when the build succeeds.
+The remapped runtime JAR is produced under `build/libs/` as `apex-0.12.15.jar`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex 0.12.17** when the build succeeds.
 
 ## Compatibility
 
