@@ -194,19 +194,19 @@ public final class ApexClassicTheme {
 
     public static String name(int index) {
         return switch (clamp(index, 0, PALETTES.length - 1)) {
-            case KAWAII -> "Kawaii";
-            case GOTHIC -> "Gothic";
-            case APEX_TRIUMPH -> "Apex Triumph";
-            case LIQUID_GLASS -> "Liquid Glass";
-            case GLASSMORPHISM -> "Glassmorphism";
-            case NEUMORPHIC -> "Neumorphic";
-            case SKEUOMORPHIC -> "Skeuomorphic";
-            case FLAT -> "Flat / Solid";
-            case MATERIAL -> "Material";
-            case CLAYMORPHIC -> "Claymorphic";
-            case AURORA -> "Aurora";
-            case HOLOGRAPHIC -> "Holographic";
-            default -> "Frosted Glass";
+            case KAWAII -> "Petal";
+            case GOTHIC -> "Midnight";
+            case APEX_TRIUMPH -> "Crimson Edge";
+            case LIQUID_GLASS -> "Teal Glass";
+            case GLASSMORPHISM -> "Blue Glass";
+            case NEUMORPHIC -> "Porcelain";
+            case SKEUOMORPHIC -> "Brass & Leather";
+            case FLAT -> "Slate";
+            case MATERIAL -> "Elevation";
+            case CLAYMORPHIC -> "Soft Clay";
+            case AURORA -> "Northern Glow";
+            case HOLOGRAPHIC -> "Prism";
+            default -> "Frosted Mist";
         };
     }
 
@@ -228,7 +228,7 @@ public final class ApexClassicTheme {
         };
     }
 
-    /** Surface corner radius per visual language. */
+    /** Surface corner radius for this Apex preset. Preset labels describe the rendered look, not a claim of exact adherence to another design system. */
     public static int surfaceRadius(int index) {
         return switch (clamp(index, 0, PALETTES.length - 1)) {
             case FLAT -> 5;
