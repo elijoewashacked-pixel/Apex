@@ -703,8 +703,6 @@ public final class ApexHud {
                 com.apex.client.gui.ApexEditorComponents.drawRounded(
                         graphics, 1, 1, bounds.width() - 1, bounds.height() - 1, 4,
                         withAlpha(0xFF0D1219, panelAlpha));
-                graphics.fill(4, 4, 6, Math.max(5, bounds.height() - 4),
-                        withAlpha(baseColor, Math.round(textAlpha * 0.64f)));
             } else {
                 com.apex.client.gui.ApexEditorComponents.drawFrostedOverlay(
                         graphics, 0, 0, bounds.width(), bounds.height(),
