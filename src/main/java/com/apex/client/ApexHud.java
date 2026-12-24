@@ -738,11 +738,6 @@ public final class ApexHud {
             String line = visibleText(client, id, settings);
             if (textAlpha > 0) {
                 int shadowAlpha = Math.round(textVisibility * 145.0f);
-                if (!showBackground) {
-                    com.apex.client.gui.ApexEditorComponents.drawRounded(graphics, 0, 3,
-                            2, Math.max(7, bounds.height() - 3), 1,
-                            withAlpha(baseColor, Math.round(textAlpha * 0.85f)));
-                }
                 if (VisualSettings.neonHudEnabled && VisualSettings.neonHudGlow > 0.001f) {
                     int glowAlpha = Math.round(textAlpha * VisualSettings.neonHudGlow * 0.22f);
                     int glow = withAlpha(baseColor, glowAlpha);
