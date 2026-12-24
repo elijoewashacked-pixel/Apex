@@ -898,7 +898,9 @@ public final class ApexHudEditorScreen extends Screen {
                 case BOOTS -> VisualSettings.armorHudBootsEnabled;
                 case MAIN_HAND -> VisualSettings.armorHudShowMainHand && VisualSettings.armorHudMainHandEnabled;
                 case OFFHAND -> VisualSettings.armorHudShowOffhand && VisualSettings.armorHudOffhandEnabled;
-                case ARROW_NORMAL, ARROW_SPECTRAL, ARROW_TIPPED -> VisualSettings.armorHudShowArrows;
+                case ARROW_NORMAL -> VisualSettings.armorHudShowArrows && VisualSettings.armorHudNormalArrowsEnabled;
+                case ARROW_SPECTRAL -> VisualSettings.armorHudShowArrows && VisualSettings.armorHudSpectralArrowsEnabled;
+                case ARROW_TIPPED -> VisualSettings.armorHudShowArrows && VisualSettings.armorHudTippedArrowsEnabled;
             };
             case FOOD -> VisualSettings.foodHudEnabled;
             case SCOREBOARD -> VisualSettings.scoreboardEnabled;
@@ -949,8 +951,18 @@ public final class ApexHudEditorScreen extends Screen {
                         VisualSettings.armorHudShowOffhand = enabled;
                         VisualSettings.armorHudOffhandEnabled = enabled;
                     }
-                    case ARROW_NORMAL, ARROW_SPECTRAL, ARROW_TIPPED ->
-                            VisualSettings.armorHudShowArrows = enabled;
+                    case ARROW_NORMAL -> {
+                        VisualSettings.armorHudNormalArrowsEnabled = enabled;
+                        if (enabled) VisualSettings.armorHudShowArrows = true;
+                    }
+                    case ARROW_SPECTRAL -> {
+                        VisualSettings.armorHudSpectralArrowsEnabled = enabled;
+                        if (enabled) VisualSettings.armorHudShowArrows = true;
+                    }
+                    case ARROW_TIPPED -> {
+                        VisualSettings.armorHudTippedArrowsEnabled = enabled;
+                        if (enabled) VisualSettings.armorHudShowArrows = true;
+                    }
                 }
             }
             case FOOD -> VisualSettings.foodHudEnabled = enabled;
