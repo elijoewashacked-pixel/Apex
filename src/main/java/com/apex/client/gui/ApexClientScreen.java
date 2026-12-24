@@ -118,6 +118,7 @@ public final class ApexClientScreen extends Screen {
     private boolean controlsDirty = true;
     private int controlsPage = -1;
     private int selectedPage;
+    private boolean showClassicThemeLibrary = true;
     private float uiScale = 1.0f;
     private int panelX, panelY, panelW, panelH;
     private int detailX, detailY, detailW, detailH;
@@ -235,11 +236,11 @@ public final class ApexClientScreen extends Screen {
         }
         // Keep the sampled world visible through transparent materials; dense themes get a darker base.
         int tint = switch (ApexTheme.current().index()) {
-            case 1 -> 0x26050A14; // Frosted haze remains the material's primary backing.
-            case 2 -> 0x20050A14; // Translucent Glass deliberately exposes most of the scene.
-            case 8 -> 0x4D050A14; // Aurora has a darker, but still visible, world base.
-            case 9 -> 0x52050A14;
-            case 5 -> 0x8C050A14;
+            case 12 -> 0x26050A14; // Frosted haze remains the material's primary backing.
+            case 3, 4 -> 0x20050A14; // Liquid Glass / Glassmorphism expose more of the scene.
+            case 10 -> 0x4D050A14; // Aurora keeps a darker, but still visible, world base.
+            case 11 -> 0x52050A14; // Holographic contrast layer.
+            case 5 -> 0x8C050A14; // Neumorphic cards need a stable backing.
             default -> VisualSettings.glassBlur && VisualSettings.glassBlurStrength > 0
                     ? 0x79050A14 : 0x9A050A14;
         };
@@ -316,12 +317,12 @@ public final class ApexClientScreen extends Screen {
                 false, false, false, false);
         int separator = withAlpha(theme.specularColor(),
                 Math.max(18, Math.min(78, theme.specularAlpha() / 3)));
-        if (theme.index() != 8) {
+        if (theme.index() != 10) {
             g.fill(panelX + 24, panelY + 57, panelX + panelW - 24, panelY + 58, separator);
             g.fill(panelX + 24, panelY + 57, panelX + 150, panelY + 58,
                     withAlpha(VisualSettings.accentColor, theme.index() == 5 ? 210 : 160));
         }
-        if (theme.index() == 0 || theme.index() == 8 || theme.index() == 9) {
+        if (theme.index() == 0 || theme.index() == 10 || theme.index() == 11) {
             boolean animated = VisualSettings.animationsEnabled && !VisualSettings.reducedMotion;
             float pulse = animated
                     ? 0.5f + 0.5f * (float) Math.sin(now / 1_100_000_000.0) : 0.5f;
@@ -1349,6 +1350,75 @@ public final class ApexClientScreen extends Screen {
     }
 
     private void drawStyleCustomizer(GuiGraphics g, int mouseX, int mouseY, long now) {
+        if (showClassicThemeLibrary) {
+            drawClassicThemeLibrary(g, mouseX, mouseY);
+        } else {
+            drawAccentCustomizer(g, mouseX, mouseY, now);
+        }
+    }
+
+    /** Original 0.9.7 appearance browser: distinct preview cards, material swatches and real selection. */
+    private void drawClassicThemeLibrary(GuiGraphics g, int mouseX, int mouseY) {
+        ApexTheme theme = ApexTheme.current();
+        int contentX = detailX + 14;
+        int contentW = detailW - 28;
+        ApexEditorComponents.drawText(g, font, "APPEARANCE LIBRARY",
+                contentX, detailY + 55, theme.textPrimary(), theme);
+        ApexEditorComponents.drawText(g, font, "Thirteen distinct materials. Each card previews its own colors, surfaces and border.",
+                contentX, detailY + 70, theme.textSecondary(), theme);
+
+        int editW = 124, editH = 27;
+        int editX = detailX + detailW - editW - 14;
+        int editY = detailY + 51;
+        boolean editHover = inside(mouseX, mouseY, editX, editY, editW, editH);
+        ApexEditorComponents.drawPill(g, font, editX, editY, editW, editH,
+                "EDIT ACCENTS", theme, VisualSettings.accentColor, editHover, false);
+
+        int columns = contentW < 500 ? 2 : 3;
+        int gap = 8, cardH = 58, rowGap = 8;
+        int[] widths = splitWidths(contentW, columns, gap);
+        int gridY = detailY + 91;
+        for (int i = 0; i < ApexTheme.count(); i++) {
+            int col = i % columns, row = i / columns;
+            int x = contentX;
+            for (int before = 0; before < col; before++) x += widths[before] + gap;
+            int y = gridY + row * (cardH + rowGap);
+            ApexClassicTheme.Palette palette = ApexClassicTheme.get(i);
+            ApexTheme preview = ApexTheme.at(i);
+            boolean active = VisualSettings.themeIndex == i;
+            boolean hovered = inside(mouseX, mouseY, x, y, widths[col], cardH);
+            ApexEditorComponents.drawSurface(g, x, y, x + widths[col], y + cardH,
+                    preview, palette.accent(), palette.accentBright(), hovered, false, active, true);
+            g.renderItem(new ItemStack(ApexClassicTheme.iconItem(i)), x + 9, y + 10);
+            ApexEditorComponents.drawText(g, font, ApexClassicTheme.name(i),
+                    x + 34, y + 9, active ? preview.textPrimary() : preview.textPrimary(), preview);
+            String subtitle = ApexClassicTheme.subtitle(i);
+            int labelWidth = Math.max(30, widths[col] - 46);
+            if (font.width(subtitle) > labelWidth) {
+                subtitle = font.plainSubstrByWidth(subtitle, Math.max(1, labelWidth - 7)) + "…";
+            }
+            ApexEditorComponents.drawText(g, font, subtitle, x + 34, y + 24,
+                    preview.textSecondary(), preview);
+            int swatchX = x + 34, swatchY = y + 43, swatchW = 15, swatchGap = 4;
+            int[] swatches = {palette.panel(), palette.header(), palette.accent(), palette.accentBright()};
+            for (int s = 0; s < swatches.length; s++) {
+                int sx = swatchX + s * (swatchW + swatchGap);
+                ApexEditorComponents.drawRounded(g, sx, swatchY, sx + swatchW, swatchY + 6,
+                        2, swatches[s]);
+            }
+            if (active) {
+                ApexEditorComponents.drawPill(g, font, x + widths[col] - 48, y + cardH - 17,
+                        40, 13, "ACTIVE", preview, palette.accent(), true, false);
+            }
+        }
+        String status = "ACTIVE  ·  " + ApexClassicTheme.name(VisualSettings.themeIndex)
+                + "     PRIMARY  " + ApexColorMath.toHex(VisualSettings.accentColor)
+                + "     SECONDARY  " + ApexColorMath.toHex(VisualSettings.secondaryColor);
+        ApexEditorComponents.drawText(g, font, status, contentX,
+                detailY + detailH - 20, theme.textMuted(), theme);
+    }
+
+    private void drawAccentCustomizer(GuiGraphics g, int mouseX, int mouseY, long now) {
         ApexTheme theme = ApexTheme.current();
         int active = activeColor();
         int currentX = detailX + 284;
@@ -1367,9 +1437,8 @@ public final class ApexClientScreen extends Screen {
 
         int modeX = detailX + detailW - 145;
         boolean modeHover = inside(mouseX, mouseY, modeX, targetY, 127, 28);
-        String modeLabel = VisualSettings.themeIndex == 3 ? "SOFT LIGHT" : "SOFT DARK";
         ApexEditorComponents.drawButton(g, font, modeX, targetY, 127, 28,
-                modeLabel, theme, VisualSettings.accentColor, VisualSettings.secondaryColor,
+                "BACK TO THEMES", theme, VisualSettings.accentColor, VisualSettings.secondaryColor,
                 true, modeHover, false);
 
         drawColorPreview(g, currentX, currentY, 118, 56, "CURRENT", active);
@@ -1548,6 +1617,36 @@ public final class ApexClientScreen extends Screen {
     }
 
     private boolean clickStyleCustomizer(double mouseX, double mouseY) {
+        if (showClassicThemeLibrary) {
+            int editW = 124, editH = 27;
+            int editX = detailX + detailW - editW - 14;
+            int editY = detailY + 51;
+            if (inside(mouseX, mouseY, editX, editY, editW, editH)) {
+                showClassicThemeLibrary = false;
+                syncActiveColorModel();
+                return true;
+            }
+            int contentX = detailX + 14;
+            int contentW = detailW - 28;
+            int columns = contentW < 500 ? 2 : 3;
+            int gap = 8, cardH = 58, rowGap = 8;
+            int[] widths = splitWidths(contentW, columns, gap);
+            int gridY = detailY + 91;
+            for (int i = 0; i < ApexTheme.count(); i++) {
+                int col = i % columns, row = i / columns;
+                int x = contentX;
+                for (int before = 0; before < col; before++) x += widths[before] + gap;
+                int y = gridY + row * (cardH + rowGap);
+                if (inside(mouseX, mouseY, x, y, widths[col], cardH)) {
+                    VisualSettings.setTheme(i);
+                    syncActiveColorModel();
+                    saveCustomColors();
+                    ClientConfig.save();
+                    return true;
+                }
+            }
+            return true;
+        }
         int targetY = detailY + 66;
         if (inside(mouseX, mouseY, detailX + 18, targetY, 112, 28)) {
             selectedSecondaryColor = false;
@@ -1563,8 +1662,9 @@ public final class ApexClientScreen extends Screen {
         }
         int modeX = detailX + detailW - 145;
         if (inside(mouseX, mouseY, modeX, targetY, 127, 28)) {
-            VisualSettings.setTheme(VisualSettings.themeIndex == 3 ? 0 : 3);
-            ClientConfig.save();
+            showClassicThemeLibrary = true;
+            hexInputFocused = false;
+            colorDragMode = ColorDragMode.NONE;
             return true;
         }
 
