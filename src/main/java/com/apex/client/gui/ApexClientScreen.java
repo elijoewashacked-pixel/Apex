@@ -785,6 +785,9 @@ public final class ApexClientScreen extends Screen {
                 addToggle(x, y, w, h, "Dawn-style HUD cards", VisualSettings.dawnHudStyleEnabled,
                         value -> VisualSettings.dawnHudStyleEnabled = value);
                 y += h + gap;
+                addActionControl(x, y, w, h, "OPEN MODULE BROWSER",
+                        () -> Minecraft.getInstance().setScreen(ApexHudEditorScreen.openModuleBrowser(this)));
+                y += h + gap;
                 addToggle(x, y, w, h, "HUD fade animations", VisualSettings.hudFade,
                         value -> VisualSettings.hudFade = value);
                 y += h + gap;
@@ -841,9 +844,6 @@ public final class ApexClientScreen extends Screen {
                 y += h + gap;
                 addSlider(x, y, w, h, "Reticle opacity", VisualSettings.crosshairOpacity, 0.1, 1.0,
                         value -> VisualSettings.crosshairOpacity = (float) value);
-                y += h + gap;
-                addActionControl(x, y, w, h, "OPEN HUD STUDIO",
-                        () -> Minecraft.getInstance().setScreen(new ApexHudEditorScreen(this)));
                 y += h + gap;
                 addActionControl(x, y, w, h, "NEON HUD STYLE",
                         () -> Minecraft.getInstance().setScreen(new ApexNeonHudStyleScreen(this)));
