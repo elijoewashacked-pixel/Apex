@@ -706,9 +706,6 @@ public final class ApexClientScreen extends Screen {
                 addToggle(x, y, w, h, "HUD visibility", VisualSettings.hudEnabled,
                         value -> VisualSettings.hudEnabled = value);
                 y += h + gap;
-                addToggle(x, y, w, h, "Dawn-style HUD cards", VisualSettings.dawnHudStyleEnabled,
-                        value -> VisualSettings.dawnHudStyleEnabled = value);
-                y += h + gap;
                 addActionControl(x, y, w, h, "OPEN MODULE BROWSER",
                         () -> Minecraft.getInstance().setScreen(ApexHudEditorScreen.openModuleBrowser(this)));
                 y += h + gap;
