@@ -70,7 +70,7 @@ public final class VisualSettings {
     public static int armorHudSpacing = 2;
     public static boolean armorHudDurability = true;
     public static boolean armorHudDurabilityNumbers = true;
-    public static boolean armorHudBackground = false;
+    public static boolean armorHudBackground = true;
     public static float armorHudBackgroundOpacity = 0.44f;
     public static boolean armorHudVerticalLayout = true;
     public static boolean armorHudVerticalNumbersLeft = true;
@@ -291,7 +291,7 @@ public final class VisualSettings {
         armorHudSpacing = 2;
         armorHudDurability = true;
         armorHudDurabilityNumbers = true;
-        armorHudBackground = false;
+        armorHudBackground = true;
         armorHudBackgroundOpacity = 0.44f;
         armorHudVerticalLayout = true;
         armorHudVerticalNumbersLeft = true;
