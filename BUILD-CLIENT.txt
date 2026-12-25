@@ -1,4 +1,4 @@
-APEX VISUAL CLIENT 0.12.21
+APEX VISUAL CLIENT 0.12.22
 
 Target: Minecraft Java 1.21.11 / Fabric / Java 21
 
