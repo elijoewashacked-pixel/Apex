@@ -2,7 +2,7 @@
 
 - Target Minecraft: 1.21.11
 - Java: 21
-- Current version: 0.12.21
+- Current version: 0.12.22
 - Working branch: `feat/hud-49-classic-097-ui`
 - The `main` branch is not modified by this work.
 
