@@ -214,12 +214,9 @@ public final class ApexClassicTheme {
             case LIQUID_GLASS -> "Teal Glass";
             case GLASSMORPHISM -> "Blue Glass";
             case NEUMORPHIC -> "Porcelain";
-            case SKEUOMORPHIC -> "Brass & Leather";
-            case FLAT -> "Slate";
+            case SKEUOMORPHIC, FLAT, CLAYMORPHIC, HOLOGRAPHIC -> "Slate";
             case MATERIAL -> "Elevation";
-            case CLAYMORPHIC -> "Soft Clay";
             case AURORA -> "Northern Glow";
-            case HOLOGRAPHIC -> "Prism";
             default -> "Frosted Mist";
         };
     }
@@ -232,12 +229,9 @@ public final class ApexClassicTheme {
             case LIQUID_GLASS -> "Teal translucent";
             case GLASSMORPHISM -> "Layered blue glass";
             case NEUMORPHIC -> "Soft raised surfaces";
-            case SKEUOMORPHIC -> "Warm tactile finish";
-            case FLAT -> "Clean solid panels";
+            case SKEUOMORPHIC, FLAT, CLAYMORPHIC, HOLOGRAPHIC -> "Clean solid panels";
             case MATERIAL -> "Structured depth";
-            case CLAYMORPHIC -> "Soft sculpted forms";
             case AURORA -> "Northern glow";
-            case HOLOGRAPHIC -> "Prismatic accents";
             default -> "Cool frosted surfaces";
         };
     }
@@ -245,10 +239,10 @@ public final class ApexClassicTheme {
     /** Surface corner radius for this Apex preset. Preset labels describe the rendered look, not a claim of exact adherence to another design system. */
     public static int surfaceRadius(int index) {
         return switch (clamp(index, 0, PALETTES.length - 1)) {
-            case FLAT -> 5;
+            case FLAT, CLAYMORPHIC, HOLOGRAPHIC -> 5;
             case SKEUOMORPHIC, MATERIAL -> 8;
             case GLASSMORPHISM, AURORA -> 11;
-            case LIQUID_GLASS, NEUMORPHIC, CLAYMORPHIC, HOLOGRAPHIC, FROSTED -> 15;
+            case LIQUID_GLASS, NEUMORPHIC, FROSTED -> 15;
             default -> 12;
         };
     }
@@ -258,7 +252,7 @@ public final class ApexClassicTheme {
         return switch (clamp(index, 0, PALETTES.length - 1)) {
             case APEX_TRIUMPH, LIQUID_GLASS, AURORA, HOLOGRAPHIC -> 1;
             case SKEUOMORPHIC, MATERIAL -> 2;
-            case FLAT, NEUMORPHIC -> 3;
+            case FLAT, NEUMORPHIC, CLAYMORPHIC, HOLOGRAPHIC -> 3;
             default -> 0;
         };
     }
