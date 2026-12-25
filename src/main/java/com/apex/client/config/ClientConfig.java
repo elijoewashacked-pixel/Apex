@@ -384,7 +384,7 @@ public final class ClientConfig {
             if (source.equals(FILE) && storedVersion < CURRENT_CONFIG_VERSION) {
                 backupBeforeMigration(source, storedVersion);
             }
-            VisualSettings.themeIndex = integer(root, "themeIndex", VisualSettings.themeIndex);
+            VisualSettings.themeIndex = ApexClassicTheme.normalizeSelectableIndex(integer(root, "themeIndex", VisualSettings.themeIndex));
             VisualSettings.accentColor = integer(root, "accentColor", VisualSettings.accentColor);
             VisualSettings.secondaryColor = integer(root, "secondaryColor", VisualSettings.secondaryColor);
             VisualSettings.neonHudEnabled = bool(root, "neonHudEnabled", VisualSettings.neonHudEnabled);
