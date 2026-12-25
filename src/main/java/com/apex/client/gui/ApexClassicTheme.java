@@ -170,10 +170,10 @@ public final class ApexClassicTheme {
     private ApexClassicTheme() {}
 
     public static Palette get(int index) { return PALETTES[clamp(index, 0, PALETTES.length - 1)]; }
-    // Keep legacy palette slots stable for saved configs, but omit the two retired presets from the library.
+    // Keep legacy palette slots stable for saved configs; retired presets stay out of the library.
     private static final int[] SELECTABLE = {
             KAWAII, GOTHIC, APEX_TRIUMPH, LIQUID_GLASS, GLASSMORPHISM,
-            NEUMORPHIC, FLAT, MATERIAL, CLAYMORPHIC, AURORA, FROSTED
+            NEUMORPHIC, FLAT, MATERIAL, AURORA, FROSTED
     };
 
     public static int count() { return PALETTES.length; }
@@ -182,8 +182,8 @@ public final class ApexClassicTheme {
         return SELECTABLE[clamp(visibleIndex, 0, SELECTABLE.length - 1)];
     }
     public static int normalizeSelectableIndex(int index) {
-        return index == SKEUOMORPHIC || index == HOLOGRAPHIC ? FLAT
-                : clamp(index, 0, PALETTES.length - 1);
+        return index == SKEUOMORPHIC || index == HOLOGRAPHIC || index == CLAYMORPHIC
+                ? FLAT : clamp(index, 0, PALETTES.length - 1);
     }
 
     public static Palette withCustomColors(Palette base, int primary, int secondary) {
