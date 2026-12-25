@@ -1,6 +1,7 @@
 package com.apex.client.config;
 
 import com.apex.client.VisualSettings;
+import com.apex.client.gui.ApexClassicTheme;
 import com.apex.client.optimization.ApexPerformanceProfile;
 import com.apex.client.HudElementId;
 import com.apex.client.ArmorHudSlotId;
