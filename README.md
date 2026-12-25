@@ -1,6 +1,6 @@
 # APEX — Visual Client
 
-**Current version: 0.12.18**  
+**Current version: 0.12.21**  
 Minecraft **1.21.11** · Fabric · Java **21**
 
 Apex is a visual-first Fabric client with customizable HUDs, first-person presentation, camera tools, and client-side quality-of-life features. Its interface and render-facing features are designed to use Minecraft's GUI/rendering APIs rather than relying on a single custom shader backend.
@@ -19,7 +19,7 @@ Some features, such as the Crystal Optimizer, interact with local client predict
 ### Install the client
 
 1. Install Fabric for Minecraft 1.21.11 and launch it once.
-2. Download the **Apex 0.12.18** JAR from the repository's successful GitHub Actions build artifact, or build it yourself using the instructions below.
+2. Download the **Apex 0.12.21** JAR from the repository's successful GitHub Actions build artifact, or build it yourself using the instructions below.
 3. Open the Minecraft mods folder:
    - Press `Win + R`
    - Enter `%appdata%\\.minecraft\\mods`
@@ -38,7 +38,7 @@ Use the **OPEN GUI** button in the bottom-right corner to open the full Apex fea
 
 ## Appearance presets
 
-The original 0.9.7 interface design is retained with thirteen Apex appearance presets: **Petal, Midnight, Crimson Edge, Teal Glass, Blue Glass, Porcelain, Brass & Leather, Slate, Elevation, Soft Clay, Northern Glow, Prism,** and **Frosted Mist**. These are descriptive names for Apex's own palette and surface treatments, not claims of exact implementations of third-party design systems.
+The original 0.9.7 interface design is retained with ten currently selectable Apex appearance presets: **Petal, Midnight, Crimson Edge, Teal Glass, Blue Glass, Porcelain, Slate, Elevation, Northern Glow,** and **Frosted Mist**. Retired palette slots remain reserved internally so older saved configurations can be normalized safely. These are descriptive names for Apex's own palette and surface treatments, not claims of exact implementations of third-party design systems.
 
 ## Main features
 
@@ -111,11 +111,10 @@ Snaplook waits while Freelook is active; Freelook does not start while Snaplook 
 
 The Crystal Optimizer implementation is adapted from Marlow's Crystal Optimizer under the MIT License. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the included license at `src/main/resources/assets/apex/licenses/Marlows-Crystal-Optimizer-MIT.txt`.
 
-### Cosmetic aura and swing presentation
+### First-person presentation
 
-- Optional local-player cosmetic aura effects.
 - Swing intensity and related first-person presentation settings are configurable.
-- The aura is a visual effect around the local player; it does not target other players.
+- Floating theme ornaments are decorative GUI elements that orbit the outside frame; Reduced Motion pauses their movement.
 
 ### Performance and renderer notes
 
@@ -176,7 +175,7 @@ From the repository root:
 gradle clean build --no-daemon --stacktrace
 ```
 
-The remapped runtime JAR is produced under `build/libs/` as `apex-0.12.18.jar`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex 0.12.18** when the build succeeds.
+The remapped runtime JAR is produced under `build/libs/` as `apex-0.12.21.jar`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex 0.12.21** when the build succeeds.
 
 ## Compatibility
 
