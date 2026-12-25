@@ -307,6 +307,8 @@ public final class ApexClientScreen extends Screen {
             graphics.fill(panelX, panelY, panelX + panelW, panelY + panelH,
                     withAlpha(0xFF050A14, Math.round((1.0f - transition) * 90.0f)));
         }
+        // Render ornaments last so the header, navigation and content panels cannot cover them.
+        drawFloatingOrnaments(graphics, now, ApexTheme.current());
         graphics.pose().popMatrix();
     }
 
@@ -315,7 +317,6 @@ public final class ApexClientScreen extends Screen {
         ApexEditorComponents.drawSurface(g, panelX, panelY, panelX + panelW, panelY + panelH,
                 theme, VisualSettings.accentColor, VisualSettings.secondaryColor,
                 false, false, false, false);
-        drawFloatingOrnaments(g, now, theme);
         int separator = withAlpha(theme.specularColor(),
                 Math.max(18, Math.min(78, theme.specularAlpha() / 3)));
         if (theme.index() != 10) {
