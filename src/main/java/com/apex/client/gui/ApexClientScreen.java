@@ -1,6 +1,4 @@
 package com.apex.client.gui;
-
-import com.apex.client.ApexAuraStyle;
 import com.apex.client.ApexHud;
 import com.apex.client.ApexScreenshotGallery;
 import com.apex.client.ApexProfileManager;
@@ -70,10 +68,10 @@ public final class ApexClientScreen extends Screen {
     private static final int HUD_CONTROL_ROW_HEIGHT = 21;
     private static final int HUD_CONTROL_ROW_GAP = 1;
     private static final int HUD_CONTROL_COUNT = 20;
-    private static final int MOTION_CONTROL_TOP = 124;
+    private static final int MOTION_CONTROL_TOP = 62;
     private static final int MOTION_CONTROL_ROW_HEIGHT = 23;
     private static final int MOTION_CONTROL_ROW_GAP = 2;
-    private static final int MOTION_CONTROL_COUNT = 24;
+    private static final int MOTION_CONTROL_COUNT = 19;
     private static final int MAX_CACHED_CORNER_RADIUS = 64;
     private static final int[][] ROUND_CORNER_INSETS = buildRoundCornerInsets();
     private static final String[][] PERFORMANCE_MODS = {
@@ -469,7 +467,6 @@ public final class ApexClientScreen extends Screen {
         g.enableScissor(detailX + 2, detailY + 54,
                 detailX + detailW - 2, detailY + detailH - 8);
         if (selectedPage == 3) {
-            drawAuraStylePreview(g, now);
             ensureControlsBuilt();
             drawControls(g, mouseX, mouseY);
             drawMotionScrollbar(g);
@@ -505,147 +502,6 @@ public final class ApexClientScreen extends Screen {
             drawControls(g, mouseX, mouseY);
         }
         g.disableScissor();
-    }
-
-    /** Small animated material preview; changing the cycle control also updates the in-world aura immediately. */
-    private void drawAuraStylePreview(GuiGraphics g, long now) {
-        ApexTheme theme = ApexTheme.current();
-        int x = detailX + 14;
-        int y = detailY + 54;
-        int w = detailW - 28;
-        int h = 60;
-        ApexEditorComponents.drawCard(g, x, y, w, h, theme, false, false);
-        ApexAuraStyle style = ApexAuraStyle.fromIndex(VisualSettings.selfAuraStyle);
-        ApexEditorComponents.drawText(g, font, "LIVE AURA PREVIEW  ·  " + style.displayName(),
-                x + 10, y + 7, theme.textPrimary(), theme);
-        int cx = x + w - 58;
-        int cy = y + 37;
-        float phase = VisualSettings.animationsEnabled && !VisualSettings.reducedMotion
-                && !VisualSettings.lightweightUi ? (now % 3000L) / 3000.0f : 0.5f;
-        int accent = style == ApexAuraStyle.GOLD_REDEMPTION ? 0xFFFFD36B
-                : style == ApexAuraStyle.DARK_CELESTIA ? 0xFF9A79D8
-                : style == ApexAuraStyle.GLASS_FORM ? 0xFFBFEFFF
-                : style == ApexAuraStyle.PRISM_SERAPH ? 0xFF9C83FF
-                : style == ApexAuraStyle.SOLAR_BLOOM ? 0xFFFF9C2E
-                : style == ApexAuraStyle.NEBULA_DRIFT ? 0xFF777CFF : VisualSettings.accentColor;
-        int secondary = style == ApexAuraStyle.GOLD_REDEMPTION ? 0xFFFFF2B0
-                : style == ApexAuraStyle.DARK_CELESTIA ? 0xFF3C285C
-                : style == ApexAuraStyle.GLASS_FORM ? 0xFF72CDE6
-                : style == ApexAuraStyle.PRISM_SERAPH ? 0xFF5CE8EB
-                : style == ApexAuraStyle.SOLAR_BLOOM ? 0xFFFFE7A3
-                : style == ApexAuraStyle.NEBULA_DRIFT ? 0xFF3B2B78 : VisualSettings.secondaryColor;
-        switch (style) {
-            case RINGS -> {
-                drawPreviewRing(g, cx, cy, 22, 2, withAlpha(accent, 215), phase);
-                drawPreviewRing(g, cx, cy, 15, 2, withAlpha(secondary, 215), -phase);
-                drawPreviewRing(g, cx, cy, 8, 2, withAlpha(accent, 220), phase * 0.7f);
-            }
-            case GOLD_REDEMPTION -> {
-                // Larger gold aurora bands around the feet, with a thicker neon halo overhead.
-                drawPreviewRing(g, cx, cy + 12, 22, 3, withAlpha(0xFFFF8A20, 170), phase);
-                drawPreviewRing(g, cx, cy + 12, 17, 2, withAlpha(accent, 225), -phase * 0.8f);
-                drawPreviewRing(g, cx, cy - 14, 18, 4, withAlpha(secondary, 255), phase);
-                drawPreviewRing(g, cx, cy - 14, 15, 2, withAlpha(0xFFFFF8D5, 245), -phase);
-                for (int i = 0; i < 3; i++) {
-                    float a = phase * 6.28f + i * 2.094f;
-                    int x0 = cx + Math.round((float) Math.cos(a) * 8);
-                    int x1 = cx + Math.round((float) Math.cos(a + 1.5f) * 14);
-                    int y0 = cy + 7 - i * 8;
-                    int y1 = y0 - 5;
-                    g.fill(x0 - 1, y0, x0 + 2, y0 + 2, withAlpha(accent, 230));
-                    g.fill(x1 - 1, y1, x1 + 2, y1 + 2, withAlpha(secondary, 230));
-                }
-            }
-            case DARK_CELESTIA -> {
-                ApexEditorComponents.drawRounded(g, cx - 12, cy - 23, cx + 12, cy + 18,
-                        8, 0xE00A0714);
-                drawPreviewRing(g, cx, cy - 16, 16, 2, withAlpha(accent, 225), phase);
-                g.fill(cx - 14, cy + 17, cx + 14, cy + 19, withAlpha(secondary, 180));
-            }
-            case SOUNDPHILE_HEAVEN -> {
-                drawPreviewRing(g, cx, cy + 9, 21, 2, withAlpha(accent, 205), phase);
-                drawPreviewRing(g, cx, cy + 9, 13, 2, withAlpha(secondary, 220), -phase);
-                for (int i = 0; i < 16; i++) {
-                    int bx = cx - 22 + i * 3;
-                    int height = 4 + Math.round(8 * (0.5f + 0.5f
-                            * (float) Math.sin(phase * 6.28f * 2.0f + i * 0.75f)));
-                    g.fill(bx, cy + 2 - height, bx + 2, cy + 3,
-                            withAlpha(i % 2 == 0 ? accent : secondary, 225));
-                }
-            }
-            case GLASS_FORM -> {
-                // Tiny model silhouette: translucent cyan glass body, no surrounding rings.
-                ApexEditorComponents.drawRounded(g, cx - 5, cy - 25, cx + 5, cy - 15,
-                        4, withAlpha(0xFFBDEEFF, 112));
-                ApexEditorComponents.drawRounded(g, cx - 8, cy - 14, cx + 8, cy + 5,
-                        5, withAlpha(0xFF73CDE4, 92));
-                ApexEditorComponents.drawRounded(g, cx - 13, cy - 13, cx - 8, cy + 4,
-                        3, withAlpha(0xFF8BDCF0, 78));
-                ApexEditorComponents.drawRounded(g, cx + 8, cy - 13, cx + 13, cy + 4,
-                        3, withAlpha(0xFF8BDCF0, 78));
-                ApexEditorComponents.drawRounded(g, cx - 7, cy + 6, cx - 1, cy + 22,
-                        3, withAlpha(0xFF75CBE7, 88));
-                ApexEditorComponents.drawRounded(g, cx + 1, cy + 6, cx + 7, cy + 22,
-                        3, withAlpha(0xFF75CBE7, 88));
-                int shine = withAlpha(0xFFFFFFFF, 215);
-                g.fill(cx - 3, cy - 23, cx - 1, cy - 17, shine);
-                g.fill(cx - 5, cy - 10, cx - 3, cy + 2, withAlpha(0xFFE5FBFF, 190));
-                g.fill(cx + 5, cy - 10, cx + 7, cy - 2, withAlpha(0xFFE5FBFF, 155));
-                g.fill(cx - 5, cy + 8, cx - 3, cy + 18, withAlpha(0xFFFFFFFF, 175));
-            }
-            case PRISM_SERAPH -> {
-                ApexEditorComponents.drawRounded(g, cx - 7, cy - 22, cx + 7, cy + 21,
-                        6, withAlpha(0xFF5241A7, 115));
-                for (int i = 0; i < 3; i++) {
-                    int y0 = cy + 15 - i * 14;
-                    g.fill(cx - 21 + i * 3, y0 - 2, cx + 18 - i * 3, y0,
-                            withAlpha(i == 1 ? secondary : accent, 220));
-                }
-                drawPreviewRing(g, cx, cy - 18, 16, 2, withAlpha(0xFFE4F9FF, 230), phase);
-                g.fill(cx - 22, cy - 19, cx - 12, cy - 16, withAlpha(0xFF66DFFF, 190));
-                g.fill(cx + 12, cy - 19, cx + 22, cy - 16, withAlpha(0xFFFF7BD9, 190));
-            }
-            case SOLAR_BLOOM -> {
-                ApexEditorComponents.drawRounded(g, cx - 6, cy - 11, cx + 6, cy + 22,
-                        5, withAlpha(0xFFFFA82C, 150));
-                for (int i = 0; i < 8; i++) {
-                    float a = phase * 0.5f + i * 6.28318f / 8.0f;
-                    int px = cx + Math.round((float) Math.cos(a) * 16);
-                    int py = cy + Math.round((float) Math.sin(a) * 18);
-                    g.fill(px - 2, py - 5, px + 3, py + 5,
-                            withAlpha(i % 2 == 0 ? accent : secondary, 190));
-                }
-                drawPreviewRing(g, cx, cy - 18, 16, 3, withAlpha(0xFFFFE9A1, 240), phase);
-            }
-            case NEBULA_DRIFT -> {
-                ApexEditorComponents.drawRounded(g, cx - 10, cy - 22, cx + 10, cy + 22,
-                        7, withAlpha(0xFF251C55, 185));
-                ApexEditorComponents.drawRounded(g, cx - 14, cy - 9, cx + 14, cy + 8,
-                        7, withAlpha(0xFF5363B9, 115));
-                drawPreviewRing(g, cx, cy - 17, 19, 2, withAlpha(0xFF83B8FF, 220), phase);
-                drawPreviewRing(g, cx, cy - 17, 13, 1, withAlpha(0xFFC99AFF, 190), -phase);
-                for (int i = 0; i < 7; i++) {
-                    int sx = cx - 18 + ((i * 13 + Math.round(phase * 13)) % 37);
-                    int sy = cy - 20 + (i * 7) % 36;
-                    g.fill(sx, sy, sx + 2, sy + 2, withAlpha(0xFFE2EEFF, 225));
-                }
-            }
-        }
-        String sub = VisualSettings.selfAuraEnabled ? "ENABLED  ·  LIVE IN WORLD"
-                : "PREVIEW  ·  ENABLE SELF COSMETIC AURA";
-        ApexEditorComponents.drawText(g, font, sub, x + 10, y + 33,
-                theme.textSecondary(), theme);
-    }
-
-    private void drawPreviewRing(GuiGraphics g, int cx, int cy, int radius,
-                                 int thickness, int color, float rotation) {
-        for (int i = 0; i < 56; i++) {
-            double a = rotation * Math.PI * 2.0 + Math.PI * 2.0 * i / 56.0;
-            int px = cx + (int) Math.round(Math.cos(a) * radius);
-            int py = cy + (int) Math.round(Math.sin(a) * radius);
-            g.fill(px - thickness / 2, py - thickness / 2,
-                    px + (thickness + 1) / 2, py + (thickness + 1) / 2, color);
-        }
     }
 
     private void drawHudEditorPreview(GuiGraphics g, int mouseX, int mouseY) {
@@ -927,17 +783,6 @@ public final class ApexClientScreen extends Screen {
                 y += h + gap;
                 addToggle(x, y, w, h, "Lightweight UI effects", VisualSettings.lightweightUi,
                         value -> VisualSettings.lightweightUi = value);
-                y += h + gap;
-                addToggle(x, y, w, h, "Self cosmetic aura", VisualSettings.selfAuraEnabled,
-                        value -> VisualSettings.selfAuraEnabled = value);
-                y += h + gap;
-                addCycleControl(x, y, w, h, "Aura style",
-                        ApexAuraStyle.fromIndex(VisualSettings.selfAuraStyle).displayName(),
-                        () -> VisualSettings.selfAuraStyle =
-                                ApexAuraStyle.fromIndex(VisualSettings.selfAuraStyle).next().index());
-                y += h + gap;
-                addSlider(x, y, w, h, "Aura intensity", VisualSettings.selfAuraIntensity, 0.0, 1.0,
-                        value -> VisualSettings.selfAuraIntensity = (float) value);
                 y += h + gap;
                 addSlider(x, y, w, h, "Background blur strength", VisualSettings.glassBlurStrength, 0, 100,
                         value -> VisualSettings.glassBlurStrength = (int) Math.round(value));
@@ -2607,7 +2452,6 @@ public final class ApexClientScreen extends Screen {
                 VisualSettings.glassBlur = false;
                 VisualSettings.animationsEnabled = false;
                 VisualSettings.reducedMotion = true;
-                VisualSettings.selfAuraEnabled = false;
             }
             case 1 -> {
                 client.options.renderDistance().set(10);
@@ -2798,8 +2642,6 @@ public final class ApexClientScreen extends Screen {
             VisualSettings.resetArmorHud();
             VisualSettings.resetHitColor();
             VisualSettings.resetHitSwingAnimation();
-            VisualSettings.selfAuraEnabled = false;
-            VisualSettings.selfAuraIntensity = 0.65f;
             VisualSettings.animationSpeed = 1.0f;
             VisualSettings.connectionEnabled = false;
             VisualSettings.adaptiveRenderDistance = false;
