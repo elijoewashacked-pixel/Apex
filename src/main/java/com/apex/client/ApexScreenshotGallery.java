@@ -38,8 +38,8 @@ import java.util.stream.Stream;
  * only these small previews stay in memory and are uploaded to the GPU on the render thread.
  */
 public final class ApexScreenshotGallery {
-    public static final int PREVIEW_WIDTH = 320;
-    public static final int PREVIEW_HEIGHT = 180;
+    public static final int PREVIEW_WIDTH = 640;
+    public static final int PREVIEW_HEIGHT = 360;
     private static final int MAX_ENTRIES = 24;
     private static final long TOAST_DURATION_NANOS = 3_600_000_000L;
     private static final DateTimeFormatter DATE_FORMAT =
@@ -242,6 +242,9 @@ public final class ApexScreenshotGallery {
 
             DynamicTexture texture = new DynamicTexture(
                     () -> "Apex screenshot preview", nativeImage);
+            // Screenshot cards are frequently rendered below native preview size.
+            // Linear sampling prevents Minecraft's default nearest-neighbour look.
+            texture.setFilter(true, false);
             try {
                 Minecraft.getInstance().getTextureManager().register(id, texture);
                 REGISTERED_TEXTURES.add(id);
