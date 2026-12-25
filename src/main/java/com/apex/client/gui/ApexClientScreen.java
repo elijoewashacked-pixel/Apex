@@ -139,6 +139,8 @@ public final class ApexClientScreen extends Screen {
     private Control draggingControl;
     private double draggingMouseX;
     private float frameDeltaSeconds;
+    // Independent perimeter clock keeps decorative orbits moving even when general UI motion is disabled.
+    private float ornamentOrbitDistance;
     private final Map<String, Float> toggleAnimations = new HashMap<>();
     private int hudPreviewCanvasX, hudPreviewCanvasY, hudPreviewCanvasW, hudPreviewCanvasH;
     private long nextHudPreviewUpdateNanos;
@@ -234,8 +236,9 @@ public final class ApexClientScreen extends Screen {
         }
         // Keep the sampled world visible through transparent materials; dense themes get a darker base.
         int tint = switch (ApexTheme.current().index()) {
+            case 3 -> 0x14050A12; // Teal Glass keeps the live world highly visible.
+            case 4 -> 0x20050A14; // Blue Glass uses a slightly denser cool backing.
             case 12 -> 0x26050A14; // Frosted haze remains the material's primary backing.
-            case 3, 4 -> 0x20050A14; // Liquid Glass / Glassmorphism expose more of the scene.
             case 10 -> 0x4D050A14; // Aurora keeps a darker, but still visible, world base.
             case 11 -> 0x52050A14; // Holographic contrast layer.
             case 5 -> 0x8C050A14; // Neumorphic cards need a stable backing.
@@ -340,22 +343,30 @@ public final class ApexClientScreen extends Screen {
     }
 
     /** Theme-specific Minecraft item ornaments sit directly on the frame, like the 0.9.1 reference UI. */
-    /** Theme-specific Minecraft item ornaments move clockwise along the GUI frame. */
+    /** Theme-specific Minecraft item ornaments continuously orbit just outside the GUI frame. */
     private void drawFloatingOrnaments(GuiGraphics g, long now, ApexTheme theme) {
-        boolean animated = VisualSettings.animationsEnabled && !VisualSettings.reducedMotion;
+        // Decorative ornaments keep their own motion clock. The general Animations
+        // switch controls menu transitions; Reduced Motion is the explicit stop switch.
+        boolean animated = !VisualSettings.reducedMotion;
         int virtualWidth = Math.max(1, (int) Math.ceil(width / (double) uiScale));
         int virtualHeight = Math.max(1, (int) Math.ceil(height / (double) uiScale));
 
-        // Follow the rectangular frame rather than an ellipse, keeping the ornaments
-        // on the perimeter instead of letting them drift across the content panels.
-        float left = panelX + 8.0f;
-        float top = panelY + 8.0f;
-        float right = panelX + panelW - 8.0f;
-        float bottom = panelY + panelH - 8.0f;
+        // Reserve enough screen margin for each 16x16 item and its halo.
+        float outside = Math.min(8.0f, Math.max(0.0f, Math.min(panelX, panelY) - 8.0f));
+        float left = panelX - outside;
+        float top = panelY - outside;
+        float right = panelX + panelW + outside;
+        float bottom = panelY + panelH + outside;
         float horizontal = Math.max(1.0f, right - left);
         float vertical = Math.max(1.0f, bottom - top);
         float perimeter = 2.0f * (horizontal + vertical);
-        float travel = animated ? (float) ((now / 12_000_000.0) % perimeter) : 0.0f;
+
+        if (animated) {
+            float orbitSpeed = 140.0f * VisualSettings.animationSpeed;
+            ornamentOrbitDistance = (ornamentOrbitDistance
+                    + frameDeltaSeconds * orbitSpeed) % perimeter;
+        }
+        float travel = animated ? ornamentOrbitDistance : 0.0f;
         final int ornamentCount = 8;
 
         for (int i = 0; i < ornamentCount; i++) {
@@ -377,22 +388,19 @@ public final class ApexClientScreen extends Screen {
             }
 
             float bob = animated
-                    ? (float) Math.sin(now / 900_000_000.0 + i * 1.13) * 1.0f
+                    ? (float) Math.sin(now / 760_000_000.0 + i * 1.13) * 1.5f
                     : 0.0f;
-            int x = Math.round(centerX - 8.0f);
-            int y = Math.round(centerY + bob - 8.0f);
-            x = Math.max(2, Math.min(virtualWidth - 18, x));
-            y = Math.max(2, Math.min(virtualHeight - 18, y));
+            int x = Math.max(2, Math.min(virtualWidth - 18,
+                    Math.round(centerX - 8.0f)));
+            int y = Math.max(2, Math.min(virtualHeight - 18,
+                    Math.round(centerY + bob - 8.0f)));
 
             float pulse = animated
-                    ? 0.5f + 0.5f * (float) Math.sin(now / 720_000_000.0 + i * 0.92)
+                    ? 0.5f + 0.5f * (float) Math.sin(now / 620_000_000.0 + i * 0.92)
                     : 0.5f;
-            if (!VisualSettings.lightweightUi) {
-                int halo = withAlpha(VisualSettings.accentColor,
-                        Math.round(24.0f + pulse * 28.0f));
-                round(g, x - 3, y - 3, x + 19, y + 19, 8, halo);
-            }
-
+            int haloColor = withAlpha(VisualSettings.accentColor,
+                    Math.round(42.0f + pulse * 42.0f));
+            round(g, x - 3, y - 3, x + 19, y + 19, 8, haloColor);
             g.renderItem(new ItemStack(ApexClassicTheme.ornamentItem(theme.index(), i)), x, y);
         }
     }
