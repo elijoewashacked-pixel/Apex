@@ -33,8 +33,8 @@ import java.util.Map;
 public final class ApexHudEditorScreen extends Screen {
     private static final int PANEL_WIDTH = 438;
     private static final int MAX_PANEL_HEIGHT = 660;
-    private static final int SLIDER_HEIGHT = 36;
-    private static final int SLIDER_STEP = 43;
+    private static final int SLIDER_HEIGHT = 40;
+    private static final int SLIDER_STEP = 48;
     private static final int[] INPUT_IDLE_COLORS = {
             0xFF101810, 0xFF151B24, 0xFF202631, 0xFF303744,
             0xFF171717, 0xFF232323, 0xFF26332C, 0xFF343434
