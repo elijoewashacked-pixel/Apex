@@ -2,8 +2,8 @@
 
 - Target Minecraft: 1.21.11
 - Java: 21
-- Current version: 0.8.1
-- Working branch: `third-person-freelook-fullbright`
+- Current version: 0.12.21
+- Working branch: `feat/hud-49-classic-097-ui`
 - The `main` branch is not modified by this work.
 
 ## Implemented source features
@@ -20,9 +20,8 @@
 - Live viewmodel editor with main-hand/off-hand position and rotation settings, scale, and configurable front/back swing speed, duration, intensity, depth, pitch, easing, and transition speed.
 - Dedicated Hit Color editor with enable toggle, RGB color, coverage/opacity/intensity, fade timings, transition smoothing, blend modes, real-time color preview, and isolated reset.
 - Separate Hit Swing Animation editor with its own reset-to-original action. Hit tint is applied in the entity render pipeline and does not alter hit detection, damage, or hitboxes.
-- Optional cosmetic aura; its vanilla render-pipeline accessor remains registered for the aura only, not for Liquid Glass.
 - Third-person Freelook and Fullbright source implementations.
-- Performance page with Competitive, Balanced, and Visuals graphics profiles; Competitive also disables blur/UI animation/cosmetic aura and lowers render load. Includes adaptive render distance, optimization-mod detection, 30-second FPS history, and current/average/low FPS plus derived frame-time readings.
+- Performance page with Competitive, Balanced, and Visuals graphics profiles; Competitive also disables blur and UI animation and lowers render load. Includes adaptive render distance, optimization-mod detection, 30-second FPS history, and current/average/low FPS plus derived frame-time readings.
 - Contrast diagnostic caching, precomputed rounded-corner masks, and Lightweight UI rendering reductions.
 
 ## CI and release verification
