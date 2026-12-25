@@ -558,8 +558,7 @@ public final class ApexHud {
             String line = visibleText(client, id, settings);
             if (line.isEmpty()) return null;
             boolean dawnCard = usesDawnTextCard(id);
-            boolean hasPanel = settings.backgroundEnabled
-                    && (!VisualSettings.neonHudEnabled || VisualSettings.neonHudBackgrounds);
+            boolean hasPanel = settings.backgroundEnabled;
             int paddingX = hasPanel ? (dawnCard ? 8 : 6) : 4;
             int paddingY = hasPanel ? 3 : 0;
             width = Math.max(1, client.font.width(line) + paddingX * 2
@@ -632,8 +631,7 @@ public final class ApexHud {
     private static String visibleText(Minecraft client, HudElementId id, HudElementSettings settings) {
         String line = textFor(id);
         float scale = VisualSettings.clamp(settings.scale, 0.5f, 2.5f);
-        int padding = settings.backgroundEnabled
-                && (!VisualSettings.neonHudEnabled || VisualSettings.neonHudBackgrounds) ? 18 : 2;
+        int padding = settings.backgroundEnabled ? 18 : 2;
         int availableWidth = Math.max(1,
                 (int) Math.floor(client.getWindow().getGuiScaledWidth() / (double) Math.max(0.5f, scale)) - padding);
         if (client.font.width(line) > availableWidth) line = client.font.plainSubstrByWidth(line, availableWidth);
