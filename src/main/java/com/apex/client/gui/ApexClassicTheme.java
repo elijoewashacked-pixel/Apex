@@ -250,7 +250,7 @@ public final class ApexClassicTheme {
     /** 0=soft outline, 1=animated glow, 2=high-contrast border, 3=minimal border. */
     public static int borderStyle(int index) {
         return switch (clamp(index, 0, PALETTES.length - 1)) {
-            case APEX_TRIUMPH, LIQUID_GLASS, AURORA, HOLOGRAPHIC -> 1;
+            case APEX_TRIUMPH, LIQUID_GLASS, AURORA -> 1;
             case SKEUOMORPHIC, MATERIAL -> 2;
             case FLAT, NEUMORPHIC, CLAYMORPHIC, HOLOGRAPHIC -> 3;
             default -> 0;
