@@ -1090,18 +1090,13 @@ public final class ApexHud {
             }
         }
 
-        // Fixed centre pointer with a fine dark keyline for contrast on every surface.
-        int shadow = withAlpha(0xFF030912, Math.round(alpha * 0.94f));
-        g.fill(center - 1, 12, center + 1, 13, shadow);
-        g.fill(center - 2, 13, center + 2, 14, shadow);
-        g.fill(center - 3, 14, center + 3, 15, shadow);
-        g.fill(center - 2, 15, center + 2, 16, shadow);
-        g.fill(center - 1, 16, center + 1, 22, shadow);
-        int pointer = withAlpha(color, alpha);
-        g.fill(center - 1, 12, center + 1, 13, pointer);
-        g.fill(center - 2, 13, center + 2, 14, pointer);
-        g.fill(center - 2, 14, center + 2, 15, pointer);
-        g.fill(center - 1, 15, center + 1, 21, pointer);
+        // A small, fixed centre dot is easier to read than the previous arrow marker.
+        int dotShadow = withAlpha(0xFF030912, Math.round(alpha * 0.94f));
+        int dotColor = withAlpha(color, alpha);
+        com.apex.client.gui.ApexEditorComponents.drawRounded(
+                g, center - 4, 15, center + 4, 23, 4, dotShadow);
+        com.apex.client.gui.ApexEditorComponents.drawRounded(
+                g, center - 3, 16, center + 3, 22, 3, dotColor);
 
         // Compact readout keeps the exact bearing and coarse direction readable.
         if (showBackground) {
