@@ -342,7 +342,6 @@ public final class ApexClientScreen extends Screen {
         }
     }
 
-    /** Theme-specific Minecraft item ornaments sit directly on the frame, like the 0.9.1 reference UI. */
     /** Theme-specific Minecraft item ornaments continuously orbit just outside the GUI frame. */
     private void drawFloatingOrnaments(GuiGraphics g, long now, ApexTheme theme) {
         // Decorative ornaments keep their own motion clock. The general Animations
