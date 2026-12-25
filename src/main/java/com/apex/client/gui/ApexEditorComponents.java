@@ -228,18 +228,32 @@ public final class ApexEditorComponents {
                             withAlpha(theme.specularColor(), 38), 0x00FFFFFF);
                 }
             }
-            case 2 -> { // Translucent Glass: low haze, no framebuffer sampling or blur shader.
-                drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, 24));
+            case 2 -> { // Translucent Glass: live-scene translucency with a distinct sea-glass finish.
+                boolean tealGlass = theme.index() == ApexClassicTheme.LIQUID_GLASS;
+                int glassAlpha = tealGlass
+                        ? Math.min(theme.surfaceAlpha(), 154)
+                        : theme.surfaceAlpha();
                 drawRounded(g, x1, y1, x2, y2, radius,
-                        withAlpha(face, theme.surfaceAlpha()));
+                        withAlpha(face, tealGlass ? 14 : 24));
+                drawRounded(g, x1, y1, x2, y2, radius, withAlpha(face, glassAlpha));
                 if (w > radius * 2 + 6 && h > 5) {
                     g.fillGradient(x1 + radius + 2, y1 + 2, x2 - radius - 2,
                             y1 + Math.max(3, h / 3),
-                            withAlpha(blendRgb(theme.gradientStart(), accent, 0.18f), 28),
+                            withAlpha(blendRgb(theme.gradientStart(), accent, tealGlass ? 0.08f : 0.18f),
+                                    tealGlass ? 42 : 28),
                             withAlpha(blendRgb(theme.gradientEnd(), secondary, 0.18f), 0));
                 }
+                if (tealGlass && !VisualSettings.lightweightUi && w > radius * 2 + 12) {
+                    int sheen = withAlpha(theme.specularColor(), 62);
+                    drawRounded(g, x1 + radius + 4, y1 + 2, x2 - radius - 4, y1 + 3,
+                            1, sheen);
+                    g.fillGradient(x1 + radius + 4, y1 + 4, x2 - radius - 4,
+                            y1 + Math.max(6, h / 5),
+                            withAlpha(theme.specularColor(), 24), 0x00FFFFFF);
+                }
                 drawBorder(g, x1, y1, x2, y2, radius, theme, 1,
-                        selected ? 186 : hovered ? 145 : 108);
+                        selected ? (tealGlass ? 214 : 186)
+                                : hovered ? (tealGlass ? 170 : 145) : (tealGlass ? 132 : 108));
             }
             case 3 -> { // Neumorphism: broad low-opacity paired shadows; selected parts are inset.
                 if (allowShadow && !largeSurface && !VisualSettings.lightweightUi) {
