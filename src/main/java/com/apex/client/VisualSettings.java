@@ -212,11 +212,6 @@ public final class VisualSettings {
     public static boolean glassBlur = true;
     /** 0 = no blur, 100 = maximum vanilla menu background blur. */
     public static int glassBlurStrength = 50;
-    /** Decorative aura around the local player only. */
-    public static boolean selfAuraEnabled = false;
-    public static float selfAuraIntensity = 0.65f;
-    /** 0 = Rings, 1 = Gold Redemption, 2 = Dark Celestia, 3 = SoundPhile Heaven, 4 = Glass Form. */
-    public static int selfAuraStyle = 0;
     /** The radial GTA-style inventory navigation is the default APEX interface. */
     public static boolean gtaInterface = true;
     public static float animationSpeed = 1.0f;
@@ -476,8 +471,6 @@ public final class VisualSettings {
             crosshairPixelColors = repaired;
         }
         glassBlurStrength = Math.max(0, Math.min(100, glassBlurStrength));
-        selfAuraIntensity = clamp(selfAuraIntensity, 0.0f, 1.0f);
-        selfAuraStyle = Math.max(0, Math.min(ApexAuraStyle.count() - 1, selfAuraStyle));
         freecamSpeed = clamp(freecamSpeed, 0.5f, 30.0f);
         animationSpeed = clamp(animationSpeed, 0.15f, 2.5f);
         uiSurfaceOpacity = clamp(uiSurfaceOpacity, 0.35f, 1.0f);
