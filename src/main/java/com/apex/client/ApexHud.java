@@ -527,8 +527,8 @@ public final class ApexHud {
             width = 76;
             height = 24;
         } else if (id == HudElementId.COMPASS) {
-            width = 112;
-            height = 30;
+            width = 136;
+            height = 42;
         } else if (id == HudElementId.INVENTORY_DISPLAY) {
             width = 166;
             height = 76;
@@ -1041,67 +1041,84 @@ public final class ApexHud {
         float headingDegrees = normalizeCompassHeading(client.player.getYRot());
         int heading = Math.floorMod(Math.round(headingDegrees), 360);
         String[] labels = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
+        String headingLabel = labels[Math.floorMod(Math.round(headingDegrees / 45.0f), 8)];
 
-        final int center = 56;
-        final int baseline = 20;
+        final int center = 68;
+        final int baseline = 27;
+        final float pixelsPerDegree = 0.50f;
 
-        // A compact, softly framed navigation strip. The translucent inner surface
-        // keeps the compass legible without turning it into a large opaque panel.
-        int frame = withAlpha(0xFF9AA9BC, Math.round(alpha * 0.30f));
-        int surface = withAlpha(0xFF101A28, Math.round(alpha * 0.78f));
+        // A wider, properly bounded instrument panel: quiet double border,
+        // a slim accent rail, and a recessed scale that remains legible in-game.
         if (showBackground) {
+            int frame = withAlpha(0xFFD5DFEC, Math.round(alpha * 0.24f));
+            int surface = withAlpha(0xFF0B1422, Math.round(alpha * 0.90f));
+            int inner = withAlpha(0xFF101D2D, Math.round(alpha * 0.92f));
             com.apex.client.gui.ApexEditorComponents.drawRounded(
-                    g, 2, 1, 110, 36, 7, frame);
+                    g, 1, 1, 135, 41, 9, frame);
             com.apex.client.gui.ApexEditorComponents.drawRounded(
-                    g, 3, 2, 109, 35, 6, surface);
+                    g, 2, 2, 134, 40, 8, surface);
+            com.apex.client.gui.ApexEditorComponents.drawRounded(
+                    g, 4, 4, 132, 29, 6, inner);
+            g.fill(12, 4, 124, 5, withAlpha(color, Math.round(alpha * 0.48f)));
+            g.fill(12, 28, 124, 29, withAlpha(0xFF71839A, Math.round(alpha * 0.22f)));
         }
 
-        // Soft centre guide and baseline separate the labels from the moving scale.
-        if (showBackground) {
-            g.fill(8, baseline, 104, baseline + 1,
-                    withAlpha(0xFF8192A8, Math.round(alpha * 0.30f)));
-            g.fill(center, 4, center + 1, 23,
-                    withAlpha(0xFF9AA9BC, Math.round(alpha * 0.12f)));
-        }
-
-        // The world bearings move underneath a fixed, small red heading pointer.
-        // Five-degree minor ticks provide finer heading feedback between cardinal labels.
+        // The heading stays fixed while the world bearings glide beneath it.
+        // Five-degree marks create a smooth scale without cluttering the strip.
         for (int tick = 0; tick < 72; tick++) {
             float bearing = tick * 5.0f;
             float relativeDegrees = signedCompassDifference(bearing - headingDegrees);
             if (Math.abs(relativeDegrees) > 112.5f) continue;
 
-            int x = center + Math.round(relativeDegrees * 0.42f);
+            int x = center + Math.round(relativeDegrees * pixelsPerDegree);
             boolean major = tick % 9 == 0;
             boolean medium = tick % 3 == 0;
-            int yTop = major ? baseline - 8 : medium ? baseline - 5 : baseline - 3;
-            int tickColor = withAlpha(major ? 0xFFEAF1FA : 0xFF9AA9BC,
-                    Math.round(alpha * (major ? 0.90f : medium ? 0.58f : 0.30f)));
-            g.fill(x, yTop, x + (major ? 2 : 1), baseline + 2, tickColor);
+            boolean nearPointer = Math.abs(relativeDegrees) <= 22.5f;
+            int yTop = major ? 18 : medium ? 21 : 24;
+            int tickHeight = major ? 9 : medium ? 6 : 3;
+            int tickColor = withAlpha(
+                    major && nearPointer ? color : major ? 0xFFEAF1FA : 0xFF91A2B8,
+                    Math.round(alpha * (major ? 0.94f : medium ? 0.62f : 0.32f)));
+            g.fill(x, yTop, x + (major ? 2 : 1), yTop + tickHeight, tickColor);
 
             if (major) {
                 String label = labels[tick / 9];
                 int labelX = x - client.font.width(label) / 2;
-                g.drawString(client.font, label, labelX, 5,
-                        withAlpha(0xFFF3F6FB, Math.round(alpha * 0.96f)), false);
+                int labelColor = nearPointer ? color : 0xFFEAF0F8;
+                g.drawString(client.font, label, labelX, 7,
+                        withAlpha(labelColor, Math.round(alpha * 0.96f)), false);
             }
         }
 
-        // Tiny upward-pointing red arrow: narrow tip, short shoulders, and a fine stem.
-        // A subtle dark offset keeps the red silhouette crisp over bright compass ticks.
-        int shadow = withAlpha(0xFF080D14, Math.round(alpha * 0.90f));
-        g.fill(center - 1, 13, center + 3, 14, shadow);
-        g.fill(center - 2, 14, center + 4, 15, shadow);
-        g.fill(center - 1, 15, center + 3, 18, shadow);
-        int pointer = withAlpha(0xFFFF5368, alpha);
-        g.fill(center, 12, center + 2, 13, pointer);
-        g.fill(center - 1, 13, center + 3, 14, pointer);
-        g.fill(center - 2, 14, center + 4, 15, pointer);
-        g.fill(center - 1, 15, center + 3, 18, pointer);
+        // Fixed centre pointer with a fine dark keyline for contrast on every surface.
+        int shadow = withAlpha(0xFF030912, Math.round(alpha * 0.94f));
+        g.fill(center - 1, 12, center + 1, 13, shadow);
+        g.fill(center - 2, 13, center + 2, 14, shadow);
+        g.fill(center - 3, 14, center + 3, 15, shadow);
+        g.fill(center - 2, 15, center + 2, 16, shadow);
+        g.fill(center - 1, 16, center + 1, 22, shadow);
+        int pointer = withAlpha(color, alpha);
+        g.fill(center - 1, 12, center + 1, 13, pointer);
+        g.fill(center - 2, 13, center + 2, 14, pointer);
+        g.fill(center - 2, 14, center + 2, 15, pointer);
+        g.fill(center - 1, 15, center + 1, 21, pointer);
 
+        // Compact readout keeps the exact bearing and coarse direction readable.
+        if (showBackground) {
+            com.apex.client.gui.ApexEditorComponents.drawRounded(
+                    g, center - 23, 31, center + 23, 40, 4,
+                    withAlpha(color, Math.round(alpha * 0.15f)));
+        }
         String degrees = String.format(java.util.Locale.ROOT, "%03d°", heading);
-        g.drawString(client.font, degrees, center - client.font.width(degrees) / 2,
-                25, withAlpha(0xFFEAF1FA, alpha), false);
+        int degreesX = center - client.font.width(degrees) / 2;
+        g.drawString(client.font, "HDG", 10, 32,
+                withAlpha(0xFF9CADC1, Math.round(alpha * 0.84f)), false);
+        g.drawString(client.font, degrees, degreesX, 32,
+                withAlpha(0xFFF4F7FC, alpha), false);
+        String directionText = headingLabel;
+        int directionX = 126 - client.font.width(directionText);
+        g.drawString(client.font, directionText, directionX, 32,
+                withAlpha(color, alpha), false);
     }
 
     private static float normalizeCompassHeading(float playerYaw) {
