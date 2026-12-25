@@ -355,7 +355,7 @@ public final class ApexClientScreen extends Screen {
         float horizontal = Math.max(1.0f, right - left);
         float vertical = Math.max(1.0f, bottom - top);
         float perimeter = 2.0f * (horizontal + vertical);
-        float travel = animated ? (float) ((now / 40_000_000.0) % perimeter) : 0.0f;
+        float travel = animated ? (float) ((now / 12_000_000.0) % perimeter) : 0.0f;
         final int ornamentCount = 8;
 
         for (int i = 0; i < ornamentCount; i++) {
