@@ -557,9 +557,8 @@ public final class ApexHud {
         } else {
             String line = visibleText(client, id, settings);
             if (line.isEmpty()) return null;
-            boolean dawnCard = usesDawnTextCard(id);
             boolean hasPanel = settings.backgroundEnabled;
-            int paddingX = hasPanel ? (dawnCard ? 8 : 6) : 4;
+            int paddingX = hasPanel ? 6 : 4;
             int paddingY = hasPanel ? 3 : 0;
             width = Math.max(1, client.font.width(line) + paddingX * 2
                     + (hasPanel ? 2 : 2));
@@ -618,16 +617,6 @@ public final class ApexHud {
         return new HudBounds(left, top, width, height, renderWidth, renderHeight, anchorX, top);
     }
 
-    private static boolean usesDawnTextCard(HudElementId id) {
-        if (!VisualSettings.dawnHudStyleEnabled) return false;
-        return switch (id) {
-            case INPUT_HUD, MOUSE_TRACKER, COMPASS, INVENTORY_DISPLAY,
-                    LMB, RMB, CPS, KEYSTROKES, ATTACK_COOLDOWN,
-                    ARMOR_STATUS, POTION_EFFECTS -> false;
-            default -> true;
-        };
-    }
-
     private static String visibleText(Minecraft client, HudElementId id, HudElementSettings settings) {
         String line = textFor(id);
         float scale = VisualSettings.clamp(settings.scale, 0.5f, 2.5f);
@@ -671,23 +660,18 @@ public final class ApexHud {
         float textVisibility = visibility * previewOpacity;
         float backgroundVisibility = visibility * previewBackgroundOpacity;
         int textAlpha = Math.round(textVisibility * 255.0f);
-        boolean dawnCard = usesDawnTextCard(id);
         boolean showBackground = settings.backgroundEnabled
                 && (!VisualSettings.neonHudEnabled || VisualSettings.neonHudBackgrounds);
-        int paddingX = showBackground ? (dawnCard ? 8 : 6) : 4;
-        int paddingY = showBackground ? (dawnCard ? 3 : 4) : 0;
+        int paddingX = showBackground ? 6 : 4;
+        int paddingY = showBackground ? 4 : 0;
 
         int baseColor;
         if (!settings.useThemeColor) {
             baseColor = settings.textColor;
-        } else if (dawnCard && !settings.dynamicColor) {
-            baseColor = 0xFFF1F4F8;
-        } else if (settings.dynamicColor || (!dawnCard
-                && VisualSettings.neonHudEnabled && VisualSettings.neonHudDynamic)) {
+        } else if (settings.dynamicColor
+                || (VisualSettings.neonHudEnabled && VisualSettings.neonHudDynamic)) {
             baseColor = blend(VisualSettings.accentColor, VisualSettings.secondaryColor,
                     0.5f + 0.5f * (float) Math.sin(phase + id.ordinal() * 0.65f));
-        } else if (dawnCard) {
-            baseColor = 0xFFF1F4F8;
         } else {
             baseColor = VisualSettings.accentColor;
         }
@@ -697,20 +681,9 @@ public final class ApexHud {
         graphics.pose().scale(scale, scale);
 
         if (showBackground && backgroundVisibility > 0.005f) {
-            if (dawnCard) {
-                int panelAlpha = Math.round(backgroundVisibility * 214.0f);
-                int borderAlpha = Math.round(backgroundVisibility * 92.0f);
-                com.apex.client.gui.ApexEditorComponents.drawRounded(
-                        graphics, 0, 0, bounds.width(), bounds.height(), 5,
-                        withAlpha(0xFF8794A5, borderAlpha));
-                com.apex.client.gui.ApexEditorComponents.drawRounded(
-                        graphics, 1, 1, bounds.width() - 1, bounds.height() - 1, 4,
-                        withAlpha(0xFF0D1219, panelAlpha));
-            } else {
-                com.apex.client.gui.ApexEditorComponents.drawFrostedOverlay(
-                        graphics, 0, 0, bounds.width(), bounds.height(),
-                        backgroundVisibility, baseColor);
-            }
+            com.apex.client.gui.ApexEditorComponents.drawFrostedOverlay(
+                    graphics, 0, 0, bounds.width(), bounds.height(),
+                    backgroundVisibility, baseColor);
         }
         if (id == HudElementId.INPUT_HUD) {
             drawInputHud(graphics, client, textAlpha, showBackground);
