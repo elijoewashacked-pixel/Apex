@@ -283,7 +283,7 @@ public final class ApexScreenshotGallery {
 
         AbstractTexture uploadedTexture = Minecraft.getInstance().getTextureManager().getTexture(texture);
         graphics.fill(RenderPipelines.GUI_TEXTURED,
-                TextureSetup.of(uploadedTexture.getTextureView(),
+                TextureSetup.singleTexture(uploadedTexture.getTextureView(),
                         RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)),
                 x, y, x + width, y + height);
     }
