@@ -8,6 +8,7 @@ import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
@@ -280,8 +281,9 @@ public final class ApexScreenshotGallery {
         }
         if (texture == null) return;
 
+        AbstractTexture uploadedTexture = Minecraft.getInstance().getTextureManager().getTexture(texture);
         graphics.fill(RenderPipelines.GUI_TEXTURED,
-                TextureSetup.of(texture.getTextureView(),
+                TextureSetup.of(uploadedTexture.getTextureView(),
                         RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)),
                 x, y, x + width, y + height);
     }
