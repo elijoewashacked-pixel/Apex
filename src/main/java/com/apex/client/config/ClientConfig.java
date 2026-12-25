@@ -25,7 +25,7 @@ import java.nio.file.AtomicMoveNotSupportedException;
 
 public final class ClientConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final int CURRENT_CONFIG_VERSION = 18;
+    private static final int CURRENT_CONFIG_VERSION = 19;
     private static final Path CONFIG_DIR = Minecraft.getInstance().gameDirectory.toPath().resolve("config");
     private static final Path FILE = CONFIG_DIR.resolve("apex-visuals.json");
     private static final Path PRESET_DIR = CONFIG_DIR.resolve("apex-presets");
@@ -685,8 +685,10 @@ public final class ClientConfig {
                     settings.textColor = VisualSettings.accentColor;
                     settings.fade = VisualSettings.hudFade;
                 }
+                if (source.equals(FILE) && storedVersion < 19) settings.backgroundEnabled = true;
                 settings.sanitize(id);
             }
+            if (source.equals(FILE) && storedVersion < 19) VisualSettings.armorHudBackground = true;
 
             VisualSettings.favoriteHudElements.clear();
             if (root.has("favoriteHudElements") && root.get("favoriteHudElements").isJsonArray()) {
