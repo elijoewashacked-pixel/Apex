@@ -90,7 +90,7 @@ public final class ApexClientScreen extends Screen {
             new Page("STYLE", "Customize accents and Soft UI surfaces", Items.RED_DYE),
             new Page("VIEWMODEL", "Tune the first-person hand and item", Items.SPYGLASS),
             new Page("MOTION & UI", "Tune movement, animations and effects", Items.CLOCK),
-            new Page("TOOLS", "Presets, saved servers, screenshots and replays", Items.BOOK),
+            new Page("TOOLS", "Chat, presets, saved servers, screenshots and replays", Items.BOOK),
             new Page("PERFORMANCE", "Tune render load and inspect optimization support", Items.REDSTONE),
             new Page("SCREENSHOTS", "Browse recent screenshots and open saved images", Items.PAINTING)
     };
@@ -1734,8 +1734,21 @@ public final class ApexClientScreen extends Screen {
 
     private void drawPresets(GuiGraphics g, int mouseX, int mouseY) {
         int x = detailX + 14;
-        int y = detailY + 84 - toolsScroll;
         int w = detailW - 28;
+        int chatHeaderY = detailY + 58 - toolsScroll;
+        ApexEditorComponents.drawText(g, font, "CHAT ENHANCEMENTS",
+                x + 2, chatHeaderY, ApexTheme.current().textSecondary(), ApexTheme.current());
+        int chatGap = 8;
+        int chatCardW = (w - chatGap) / 2;
+        int chatCardY = detailY + 76 - toolsScroll;
+        drawChatEnhancementToggle(g, mouseX, mouseY, x, chatCardY, chatCardW, 58,
+                "CHAT SEARCH", "Find messages in this session.",
+                VisualSettings.chatSearchEnabled);
+        drawChatEnhancementToggle(g, mouseX, mouseY, x + chatCardW + chatGap,
+                chatCardY, chatCardW, 58, "LONGER HISTORY",
+                "Keep up to 500 chat entries.", VisualSettings.chatHistoryEnabled);
+
+        int y = detailY + 156 - toolsScroll;
         ApexEditorComponents.drawText(g, font, "LOCAL CONFIGURATION PROFILES",
                 x + 2, y - 14, ApexTheme.current().textSecondary(), ApexTheme.current());
         for (int slot = 1; slot <= 3; slot++) {
@@ -1831,9 +1844,38 @@ public final class ApexClientScreen extends Screen {
                 x + 10, quickY + 49, ApexTheme.current().textSecondary(), ApexTheme.current());
     }
 
+    private void drawChatEnhancementToggle(GuiGraphics g, int mouseX, int mouseY,
+                                          int x, int y, int w, int h,
+                                          String title, String description, boolean enabled) {
+        boolean hovered = inside(mouseX, mouseY, x, y, w, h);
+        drawGlassSurface(g, x, y, x + w, y + h, 9,
+                enabled ? 0x96334456 : 0x79131F2D,
+                enabled ? 64 : 34, enabled ? 42 : 20);
+        g.fill(x + 1, y + 1, x + w - 1, y + 2,
+                withAlpha(enabled ? VisualSettings.accentColor : 0xFFFFFFFF,
+                        enabled ? 150 : 32));
+        ApexEditorComponents.drawText(g, font, title, x + 10, y + 10,
+                ApexTheme.current().textPrimary(), ApexTheme.current());
+        int descriptionWidth = Math.max(42, w - 70);
+        String visibleDescription = font.width(description) > descriptionWidth
+                ? font.plainSubstrByWidth(description, descriptionWidth) : description;
+        ApexEditorComponents.drawText(g, font, visibleDescription, x + 10, y + 31,
+                ApexTheme.current().textSecondary(), ApexTheme.current());
+        int toggleX = x + w - 43;
+        int toggleY = y + (h - 16) / 2;
+        round(g, toggleX, toggleY, toggleX + 34, toggleY + 16, 8,
+                enabled ? withAlpha(VisualSettings.accentColor, 220) : 0xAA39485A);
+        int knobX = enabled ? toggleX + 26 : toggleX + 8;
+        round(g, knobX - 5, toggleY + 3, knobX + 5, toggleY + 13, 5,
+                enabled ? 0xFFFFFFFF : 0xFF9AA9B8);
+        if (hovered) {
+            round(g, x, y, x + w, y + h, 9, 0x12000000);
+        }
+    }
+
     private int toolsContentBottom() {
-        // Relative to detailY; includes the quick-reference card at the bottom.
-        return 84 + 438 + 80;
+        // Includes the two chat enhancement switches and the quick-reference card.
+        return 156 + 438 + 80;
     }
 
     private int maxToolsScroll() {
@@ -2521,8 +2563,22 @@ public final class ApexClientScreen extends Screen {
 
     private boolean clickPreset(double mouseX, double mouseY) {
         int x = detailX + 14;
-        int y = detailY + 84 - toolsScroll;
+        int y = detailY + 156 - toolsScroll;
         int w = detailW - 28;
+
+        int chatGap = 8;
+        int chatCardW = (w - chatGap) / 2;
+        int chatCardY = detailY + 76 - toolsScroll;
+        if (inside(mouseX, mouseY, x, chatCardY, chatCardW, 58)) {
+            VisualSettings.chatSearchEnabled = !VisualSettings.chatSearchEnabled;
+            ClientConfig.save();
+            return true;
+        }
+        if (inside(mouseX, mouseY, x + chatCardW + chatGap, chatCardY, chatCardW, 58)) {
+            VisualSettings.chatHistoryEnabled = !VisualSettings.chatHistoryEnabled;
+            ClientConfig.save();
+            return true;
+        }
 
         int buttonW = 90;
         int gap = 8;

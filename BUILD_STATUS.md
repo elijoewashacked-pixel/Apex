@@ -2,11 +2,13 @@
 
 - Target Minecraft: 1.21.11
 - Java: 21
-- Current version: 0.12.22
+- Current version: 0.12.23
 - Working branch: `feat/hud-49-classic-097-ui`
 - The `main` branch is not modified by this work.
 
 ## Implemented source features
+
+- Optional Tools-page chat search overlay and extended 500-entry chat history, each independently enabled and saved in the client config.
 
 - Six-section visual studio with GTA-style radial navigation or Studio tabs.
 - Ten backend-neutral material themes, independent accent and secondary palettes, plus optional Minecraft menu background blur.

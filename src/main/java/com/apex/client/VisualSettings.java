@@ -166,6 +166,10 @@ public final class VisualSettings {
     /** Freecam movement speed, in blocks per second. */
     public static float freecamSpeed = 10.0f;
     public static boolean fullbrightEnabled = false;
+    /** Search recent chat messages from the current client session. */
+    public static boolean chatSearchEnabled = false;
+    /** Increase vanilla chat display and sent-message history to 500 entries. */
+    public static boolean chatHistoryEnabled = false;
     public static boolean hudBackground = false;
     public static boolean hudDynamicColor = true;
     public static boolean hudFade = true;

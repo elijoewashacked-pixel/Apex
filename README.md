@@ -1,9 +1,9 @@
 # APEX — Visual Client
 
-**Current version: 0.12.22**  
+**Current version: 0.12.23**  
 Minecraft **1.21.11** · Fabric · Java **21**
 
-Apex is a visual-first Fabric client with customizable HUDs, first-person presentation, camera tools, and client-side quality-of-life features. Its interface and render-facing features are designed to use Minecraft's GUI/rendering APIs rather than relying on a single custom shader backend.
+Apex is a visual-first Fabric client with customizable HUDs, first-person presentation, camera tools, in-chat search, extended chat history, and client-side quality-of-life features. Its interface and render-facing features are designed to use Minecraft's GUI/rendering APIs rather than relying on a single custom shader backend.
 
 Some features, such as the Crystal Optimizer, interact with local client prediction. The server remains authoritative, and compatible servers can opt out of that feature.
 
@@ -19,7 +19,7 @@ Some features, such as the Crystal Optimizer, interact with local client predict
 ### Install the client
 
 1. Install Fabric for Minecraft 1.21.11 and launch it once.
-2. Download the **Apex 0.12.22** JAR from the repository's successful GitHub Actions build artifact, or build it yourself using the instructions below.
+2. Download the **Apex 0.12.23** JAR from the repository's successful GitHub Actions build artifact, or build it yourself using the instructions below.
 3. Open the Minecraft mods folder:
    - Press `Win + R`
    - Enter `%appdata%\\.minecraft\\mods`
@@ -175,7 +175,7 @@ From the repository root:
 gradle clean build --no-daemon --stacktrace
 ```
 
-The remapped runtime JAR is produced under `build/libs/` as `apex-0.12.22.jar`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex 0.12.22** when the build succeeds.
+The remapped runtime JAR is produced under `build/libs/` as `apex-0.12.23.jar`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex 0.12.23** when the build succeeds.
 
 ## Compatibility
 
