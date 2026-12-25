@@ -577,16 +577,27 @@ public final class ApexEditorComponents {
                                   int x, int y, int w, int h, double value, double min, double max,
                                   ApexTheme theme, int accent, int secondary,
                                   boolean enabled, boolean hovered) {
-        drawSurface(g, x, y, x + w, y + h, theme, accent, secondary, hovered, false, false);
+        // Slider rows are intentionally shadow-free: nearby rows must never bleed into
+        // each other's labels or touch targets, even with high-elevation themes.
+        drawSurface(g, x, y, x + w, y + h, theme, accent, secondary,
+                hovered, false, false, false);
         String formatted = String.format(java.util.Locale.ROOT,
                 max - min <= 2.5 ? "%.2f" : "%.0f", value);
         int valueWidth = font.width(formatted);
-        int labelMax = Math.max(1, w - valueWidth - 24);
-        String shown = font.width(label) > labelMax
-                ? font.plainSubstrByWidth(label, labelMax) : label;
-        drawText(g, font, shown, x + 12, y + 5,
-                enabled ? theme.textPrimary() : theme.textDisabled(), theme);
-        drawText(g, font, formatted, x + w - valueWidth - 12, y + 5,
+        int labelX = x + 12;
+        int valueX = x + w - valueWidth - 12;
+        // drawText paints a small backing behind each string. Reserve space for both
+        // backings so long labels cannot visually collide with the numeric readout.
+        int labelMax = Math.max(0, valueX - labelX - 14);
+        if (labelMax > 0) {
+            String shown = font.width(label) > labelMax
+                    ? font.plainSubstrByWidth(label, labelMax) : label;
+            if (!shown.isEmpty()) {
+                drawText(g, font, shown, labelX, y + 5,
+                        enabled ? theme.textPrimary() : theme.textDisabled(), theme);
+            }
+        }
+        drawText(g, font, formatted, valueX, y + 5,
                 theme.textSecondary(), theme);
 
         int trackX = x + ApexUiMetrics.SLIDER_TRACK_INSET;
