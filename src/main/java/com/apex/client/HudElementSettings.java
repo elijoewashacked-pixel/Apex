@@ -26,7 +26,7 @@ public final class HudElementSettings {
         y = id.defaultY();
         scale = 1.0f;
         opacity = 0.88f;
-        backgroundEnabled = false;
+        backgroundEnabled = true;
         backgroundOpacity = 0.58f;
         useThemeColor = true;
         dynamicColor = false;
