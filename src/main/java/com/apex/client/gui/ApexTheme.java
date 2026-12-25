@@ -120,7 +120,7 @@ public record ApexTheme(
             case 6 -> 4;          // Skeuomorphic
             case 7 -> 5;          // Slate
             case 8 -> 6;          // Material
-            case 9 -> 7;          // Claymorphic
+            case 9 -> 5;          // Retired Claymorphic slot resolves to Slate
             case 10 -> 8;         // Aurora
             case 11 -> 9;         // Holographic
             case 12 -> 1;         // Frosted Glass
