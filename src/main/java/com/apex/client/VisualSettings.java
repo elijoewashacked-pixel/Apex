@@ -385,7 +385,7 @@ public final class VisualSettings {
 
     /** Select one of the thirteen original 0.9.7 appearance presets. */
     public static void setTheme(int index) {
-        themeIndex = Math.max(0, Math.min(MATERIAL_NAMES.length - 1, index));
+        themeIndex = ApexClassicTheme.normalizeSelectableIndex(index);
         accentColor = THEME_ACCENTS[themeIndex] | 0xFF000000;
         secondaryColor = THEME_SECONDARIES[themeIndex] | 0xFF000000;
     }
@@ -395,7 +395,7 @@ public final class VisualSettings {
     }
 
     public static void sanitize() {
-        themeIndex = Math.max(0, Math.min(MATERIAL_NAMES.length - 1, themeIndex));
+        themeIndex = ApexClassicTheme.normalizeSelectableIndex(themeIndex);
         accentColor |= 0xFF000000;
         secondaryColor |= 0xFF000000;
         crosshairColor |= 0xFF000000;
