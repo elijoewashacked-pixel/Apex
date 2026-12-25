@@ -1,7 +1,10 @@
 package com.apex.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.FilterMode;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -34,7 +37,7 @@ import java.util.stream.Stream;
 
 /**
  * Screenshot browser with real image previews backed by Minecraft dynamic textures.
- * Full-resolution PNGs are read off-thread and smoothly scaled to a 320x180 preview;
+ * Full-resolution PNGs are read off-thread and smoothly scaled to a 640x360 preview;
  * only these small previews stay in memory and are uploaded to the GPU on the render thread.
  */
 public final class ApexScreenshotGallery {
@@ -244,7 +247,6 @@ public final class ApexScreenshotGallery {
                     () -> "Apex screenshot preview", nativeImage);
             // Screenshot cards are frequently rendered below native preview size.
             // Linear sampling prevents Minecraft's default nearest-neighbour look.
-            texture.setFilter(true, false);
             try {
                 Minecraft.getInstance().getTextureManager().register(id, texture);
                 REGISTERED_TEXTURES.add(id);
@@ -278,8 +280,10 @@ public final class ApexScreenshotGallery {
         }
         if (texture == null) return;
 
-        graphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y,
-                0.0F, 0.0F, width, height, PREVIEW_WIDTH, PREVIEW_HEIGHT);
+        graphics.fill(RenderPipelines.GUI_TEXTURED,
+                TextureSetup.of(texture.getTextureView(),
+                        RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)),
+                x, y, x + width, y + height);
     }
 
     /** Small capture confirmation with the actual screenshot, not an enlarged pixel grid. */
