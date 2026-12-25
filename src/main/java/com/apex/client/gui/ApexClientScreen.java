@@ -1411,7 +1411,7 @@ public final class ApexClientScreen extends Screen {
         int contentW = detailW - 28;
         ApexEditorComponents.drawText(g, font, "APPEARANCE LIBRARY",
                 contentX, detailY + 55, theme.textPrimary(), theme);
-        ApexEditorComponents.drawText(g, font, "Thirteen distinct materials. Each card previews its own colors, surfaces and border.",
+        ApexEditorComponents.drawText(g, font, "Eleven curated appearances. Each card previews its own colors, surfaces and borders.",
                 contentX, detailY + 70, theme.textSecondary(), theme);
 
         int editW = 124, editH = 27;
@@ -1425,21 +1425,22 @@ public final class ApexClientScreen extends Screen {
         int gap = 8, cardH = 58, rowGap = 8;
         int[] widths = splitWidths(contentW, columns, gap);
         int gridY = detailY + 91;
-        for (int i = 0; i < ApexTheme.count(); i++) {
+        for (int i = 0; i < ApexClassicTheme.selectableCount(); i++) {
+            int themeIndex = ApexClassicTheme.selectableAt(i);
             int col = i % columns, row = i / columns;
             int x = contentX;
             for (int before = 0; before < col; before++) x += widths[before] + gap;
             int y = gridY + row * (cardH + rowGap);
-            ApexClassicTheme.Palette palette = ApexClassicTheme.get(i);
-            ApexTheme preview = ApexTheme.at(i);
-            boolean active = VisualSettings.themeIndex == i;
+            ApexClassicTheme.Palette palette = ApexClassicTheme.get(themeIndex);
+            ApexTheme preview = ApexTheme.at(themeIndex);
+            boolean active = VisualSettings.themeIndex == themeIndex;
             boolean hovered = inside(mouseX, mouseY, x, y, widths[col], cardH);
             ApexEditorComponents.drawSurface(g, x, y, x + widths[col], y + cardH,
                     preview, palette.accent(), palette.accentBright(), hovered, false, active, true);
-            g.renderItem(new ItemStack(ApexClassicTheme.iconItem(i)), x + 9, y + 10);
-            ApexEditorComponents.drawText(g, font, ApexClassicTheme.name(i),
+            g.renderItem(new ItemStack(ApexClassicTheme.iconItem(themeIndex)), x + 9, y + 10);
+            ApexEditorComponents.drawText(g, font, ApexClassicTheme.name(themeIndex),
                     x + 34, y + 9, active ? preview.textPrimary() : preview.textPrimary(), preview);
-            String subtitle = ApexClassicTheme.subtitle(i);
+            String subtitle = ApexClassicTheme.subtitle(themeIndex);
             int labelWidth = Math.max(30, widths[col] - 46);
             if (font.width(subtitle) > labelWidth) {
                 subtitle = font.plainSubstrByWidth(subtitle, Math.max(1, labelWidth - 7)) + "…";
@@ -1679,13 +1680,14 @@ public final class ApexClientScreen extends Screen {
             int gap = 8, cardH = 58, rowGap = 8;
             int[] widths = splitWidths(contentW, columns, gap);
             int gridY = detailY + 91;
-            for (int i = 0; i < ApexTheme.count(); i++) {
+            for (int i = 0; i < ApexClassicTheme.selectableCount(); i++) {
+                int themeIndex = ApexClassicTheme.selectableAt(i);
                 int col = i % columns, row = i / columns;
                 int x = contentX;
                 for (int before = 0; before < col; before++) x += widths[before] + gap;
                 int y = gridY + row * (cardH + rowGap);
                 if (inside(mouseX, mouseY, x, y, widths[col], cardH)) {
-                    VisualSettings.setTheme(i);
+                    VisualSettings.setTheme(themeIndex);
                     syncActiveColorModel();
                     saveCustomColors();
                     ClientConfig.save();
