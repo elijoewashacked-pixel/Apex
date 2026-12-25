@@ -9,8 +9,8 @@ import java.util.Set;
 public final class VisualSettings {
     public static final String[] MATERIAL_NAMES = {
             "Petal", "Midnight", "Crimson Edge", "Teal Glass", "Blue Glass",
-            "Porcelain", "Brass & Leather", "Slate", "Elevation",
-            "Soft Clay", "Northern Glow", "Prism", "Frosted Mist"
+            "Porcelain", "Slate", "Slate", "Elevation",
+            "Slate", "Northern Glow", "Slate", "Frosted Mist"
     };
 
     private static final int[] THEME_ACCENTS = {
