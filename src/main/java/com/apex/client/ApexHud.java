@@ -1077,8 +1077,6 @@ public final class ApexHud {
         }
         String degrees = String.format(java.util.Locale.ROOT, "%03d°", heading);
         int degreesX = center - client.font.width(degrees) / 2;
-        g.drawString(client.font, "HDG", 10, 32,
-                withAlpha(0xFF9CADC1, Math.round(alpha * 0.84f)), false);
         g.drawString(client.font, degrees, degreesX, 32,
                 withAlpha(0xFFF4F7FC, alpha), false);
         String directionText = headingLabel;
