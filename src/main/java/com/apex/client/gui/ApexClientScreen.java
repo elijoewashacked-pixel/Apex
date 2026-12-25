@@ -340,37 +340,40 @@ public final class ApexClientScreen extends Screen {
     }
 
     /** Theme-specific Minecraft item ornaments sit directly on the frame, like the 0.9.1 reference UI. */
+    /** Theme-specific Minecraft item ornaments make a slow, continuous orbit around the GUI frame. */
     private void drawFloatingOrnaments(GuiGraphics g, long now, ApexTheme theme) {
-        // Keep the decorations visible even with Lightweight UI enabled; only their animation/glow is reduced.
-        boolean animated = VisualSettings.animationsEnabled
-                && !VisualSettings.reducedMotion && !VisualSettings.lightweightUi;
+        boolean animated = VisualSettings.animationsEnabled && !VisualSettings.reducedMotion;
         int virtualWidth = Math.max(1, (int) Math.ceil(width / (double) uiScale));
         int virtualHeight = Math.max(1, (int) Math.ceil(height / (double) uiScale));
-        int[][] anchors = {
-                {panelX + panelW / 3 - 8, panelY + 2},
-                {panelX + (panelW * 2) / 3 - 8, panelY + 2},
-                {panelX - 8, panelY + panelH / 3},
-                {panelX + panelW - 8, panelY + panelH / 3},
-                {panelX - 8, panelY + (panelH * 2) / 3},
-                {panelX + panelW - 8, panelY + (panelH * 2) / 3},
-                {panelX + panelW / 3 - 8, panelY + panelH - 21},
-                {panelX + (panelW * 2) / 3 - 8, panelY + panelH - 21}
-        };
 
-        for (int i = 0; i < anchors.length; i++) {
-            int x = anchors[i][0];
-            int y = anchors[i][1];
-            if (animated) {
-                y += Math.round((float) Math.sin(now / 850_000_000.0 + i * 1.17) * 2.5f);
-            }
-            if (x < 2 || y < 2 || x + 16 > virtualWidth - 2 || y + 16 > virtualHeight - 2) {
-                continue;
-            }
+        // The orbit sits just outside the frame. Clamping keeps every 16x16 item visible
+        // on short or unusually narrow screens without moving it into the content area.
+        float centerX = panelX + panelW * 0.5f;
+        float centerY = panelY + panelH * 0.5f;
+        float radiusX = panelW * 0.5f + 5.0f;
+        float radiusY = panelH * 0.5f + 5.0f;
+        float rotation = animated ? (float) (now / 6_000_000_000.0) : 0.0f;
+        final int ornamentCount = 8;
 
+        for (int i = 0; i < ornamentCount; i++) {
+            float angle = rotation + (float) (Math.PI * 2.0 * i / ornamentCount);
+            float bob = animated
+                    ? (float) Math.sin(now / 900_000_000.0 + i * 1.13) * 1.25f
+                    : 0.0f;
+            int x = Math.round(centerX + (float) Math.cos(angle) * radiusX - 8.0f);
+            int y = Math.round(centerY + (float) Math.sin(angle) * radiusY + bob - 8.0f);
+            x = Math.max(2, Math.min(virtualWidth - 18, x));
+            y = Math.max(2, Math.min(virtualHeight - 18, y));
+
+            float pulse = animated
+                    ? 0.5f + 0.5f * (float) Math.sin(now / 720_000_000.0 + i * 0.92)
+                    : 0.5f;
             if (!VisualSettings.lightweightUi) {
-                int halo = withAlpha(VisualSettings.accentColor, animated ? 46 : 32);
-                round(g, x - 3, y - 3, x + 19, y + 19, 7, halo);
+                int halo = withAlpha(VisualSettings.accentColor,
+                        Math.round(24.0f + pulse * 28.0f));
+                round(g, x - 3, y - 3, x + 19, y + 19, 8, halo);
             }
+
             g.renderItem(new ItemStack(ApexClassicTheme.ornamentItem(theme.index(), i)), x, y);
         }
     }
