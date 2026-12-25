@@ -340,28 +340,47 @@ public final class ApexClientScreen extends Screen {
     }
 
     /** Theme-specific Minecraft item ornaments sit directly on the frame, like the 0.9.1 reference UI. */
-    /** Theme-specific Minecraft item ornaments make a slow, continuous orbit around the GUI frame. */
+    /** Theme-specific Minecraft item ornaments move clockwise along the GUI frame. */
     private void drawFloatingOrnaments(GuiGraphics g, long now, ApexTheme theme) {
         boolean animated = VisualSettings.animationsEnabled && !VisualSettings.reducedMotion;
         int virtualWidth = Math.max(1, (int) Math.ceil(width / (double) uiScale));
         int virtualHeight = Math.max(1, (int) Math.ceil(height / (double) uiScale));
 
-        // The orbit sits just outside the frame. Clamping keeps every 16x16 item visible
-        // on short or unusually narrow screens without moving it into the content area.
-        float centerX = panelX + panelW * 0.5f;
-        float centerY = panelY + panelH * 0.5f;
-        float radiusX = panelW * 0.5f + 5.0f;
-        float radiusY = panelH * 0.5f + 5.0f;
-        float rotation = animated ? (float) (now / 6_000_000_000.0) : 0.0f;
+        // Follow the rectangular frame rather than an ellipse, keeping the ornaments
+        // on the perimeter instead of letting them drift across the content panels.
+        float left = panelX + 8.0f;
+        float top = panelY + 8.0f;
+        float right = panelX + panelW - 8.0f;
+        float bottom = panelY + panelH - 8.0f;
+        float horizontal = Math.max(1.0f, right - left);
+        float vertical = Math.max(1.0f, bottom - top);
+        float perimeter = 2.0f * (horizontal + vertical);
+        float travel = animated ? (float) ((now / 40_000_000.0) % perimeter) : 0.0f;
         final int ornamentCount = 8;
 
         for (int i = 0; i < ornamentCount; i++) {
-            float angle = rotation + (float) (Math.PI * 2.0 * i / ornamentCount);
+            float distance = (travel + perimeter * i / ornamentCount) % perimeter;
+            float centerX;
+            float centerY;
+            if (distance < horizontal) {
+                centerX = left + distance;
+                centerY = top;
+            } else if (distance < horizontal + vertical) {
+                centerX = right;
+                centerY = top + distance - horizontal;
+            } else if (distance < horizontal * 2.0f + vertical) {
+                centerX = right - (distance - horizontal - vertical);
+                centerY = bottom;
+            } else {
+                centerX = left;
+                centerY = bottom - (distance - horizontal * 2.0f - vertical);
+            }
+
             float bob = animated
-                    ? (float) Math.sin(now / 900_000_000.0 + i * 1.13) * 1.25f
+                    ? (float) Math.sin(now / 900_000_000.0 + i * 1.13) * 1.0f
                     : 0.0f;
-            int x = Math.round(centerX + (float) Math.cos(angle) * radiusX - 8.0f);
-            int y = Math.round(centerY + (float) Math.sin(angle) * radiusY + bob - 8.0f);
+            int x = Math.round(centerX - 8.0f);
+            int y = Math.round(centerY + bob - 8.0f);
             x = Math.max(2, Math.min(virtualWidth - 18, x));
             y = Math.max(2, Math.min(virtualHeight - 18, y));
 
