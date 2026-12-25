@@ -248,9 +248,6 @@ public final class ClientConfig {
             root.addProperty("reducedMotion", VisualSettings.reducedMotion);
             root.addProperty("glassBlur", VisualSettings.glassBlur);
             root.addProperty("glassBlurStrength", VisualSettings.glassBlurStrength);
-            root.addProperty("selfAuraEnabled", VisualSettings.selfAuraEnabled);
-            root.addProperty("selfAuraIntensity", VisualSettings.selfAuraIntensity);
-            root.addProperty("selfAuraStyle", VisualSettings.selfAuraStyle);
             root.addProperty("gtaInterface", VisualSettings.gtaInterface);
             root.addProperty("animationSpeed", VisualSettings.animationSpeed);
             root.addProperty("uiSurfaceOpacity", VisualSettings.uiSurfaceOpacity);
@@ -702,9 +699,6 @@ public final class ClientConfig {
             VisualSettings.reducedMotion = bool(root, "reducedMotion", VisualSettings.reducedMotion);
             VisualSettings.glassBlur = bool(root, "glassBlur", VisualSettings.glassBlur);
             VisualSettings.glassBlurStrength = integer(root, "glassBlurStrength", VisualSettings.glassBlurStrength);
-            VisualSettings.selfAuraEnabled = bool(root, "selfAuraEnabled", VisualSettings.selfAuraEnabled);
-            VisualSettings.selfAuraIntensity = decimal(root, "selfAuraIntensity", VisualSettings.selfAuraIntensity);
-            VisualSettings.selfAuraStyle = integer(root, "selfAuraStyle", VisualSettings.selfAuraStyle);
             // Existing v0.10 configs opened the tab layout by default. Upgrade those
             // configs to the GTA-style radial navigation once; v12+ keeps the user's choice.
             VisualSettings.gtaInterface = source.equals(FILE) && storedVersion < 12
