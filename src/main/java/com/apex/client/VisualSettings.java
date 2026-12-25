@@ -380,7 +380,7 @@ public final class VisualSettings {
 
     private VisualSettings() {}
 
-    /** Select one of the thirteen original 0.9.7 appearance presets. */
+    /** Select one of the ten currently available presets; retired palette slots remain for config compatibility. */
     public static void setTheme(int index) {
         themeIndex = ApexClassicTheme.normalizeSelectableIndex(index);
         accentColor = THEME_ACCENTS[themeIndex] | 0xFF000000;
