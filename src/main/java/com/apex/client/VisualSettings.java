@@ -59,8 +59,6 @@ public final class VisualSettings {
     /** Opaque RGB tint applied to every food HUD preview sprite. */
     public static int foodHudColor = 0xFFFFFFFF;
 
-    /** Dawn-inspired compact, translucent cards for text-based HUD elements. */
-    public static boolean dawnHudStyleEnabled = true;
     public static boolean hudEnabled = true;
     public static boolean armorHudEnabled = true;
     /** Negative X keeps the armor HUD centered until the user repositions it. */
