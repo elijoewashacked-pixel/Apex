@@ -42,6 +42,11 @@ public final class ApexHud {
     private static long lastFrameNanos;
     private static long lastTextUpdateNanos;
     private static String cachedFpsLine = "FPS  --";
+    private static String cachedFrameTimeLine = "FRAME TIME  -- ms";
+    private static final float[] FRAME_TIME_SAMPLES = new float[48];
+    private static int frameTimeWriteIndex;
+    private static int frameTimeSampleCount;
+    private static float smoothedFrameTimeMs = 16.67f;
     private static String cachedCoordinatesLine = "XYZ  --";
     private static String cachedPingLine = "PING  --";
     private static String cachedWorldTimeLine = "TIME  --:--";
@@ -159,8 +164,16 @@ public final class ApexHud {
             return;
         }
 
-        float delta = lastFrameNanos == 0L ? 0.016f
-                : Math.max(0.0f, Math.min(0.05f, (now - lastFrameNanos) / 1_000_000_000.0f));
+        long elapsedNanos = lastFrameNanos == 0L ? 16_666_667L
+                : Math.max(0L, now - lastFrameNanos);
+        float delta = Math.max(0.0f, Math.min(0.05f, elapsedNanos / 1_000_000_000.0f));
+        // Keep a short render-thread history for the optional frame-time graph.
+        // The 250 ms cap prevents a paused/debugger frame from flattening the chart.
+        float frameTimeSample = Math.max(0.1f, Math.min(250.0f, elapsedNanos / 1_000_000.0f));
+        smoothedFrameTimeMs += (frameTimeSample - smoothedFrameTimeMs) * 0.18f;
+        FRAME_TIME_SAMPLES[frameTimeWriteIndex] = frameTimeSample;
+        frameTimeWriteIndex = (frameTimeWriteIndex + 1) % FRAME_TIME_SAMPLES.length;
+        frameTimeSampleCount = Math.min(FRAME_TIME_SAMPLES.length, frameTimeSampleCount + 1);
         lastFrameNanos = now;
         boolean masterVisible = VisualSettings.hudEnabled
                 && (!client.options.hideGui || VisualSettings.hudEditorActive);
@@ -208,6 +221,10 @@ public final class ApexHud {
 
         if (needsTelemetry(HudElementId.FPS, selectedForPreview)) {
             cachedFpsLine = "FPS  " + client.getFps();
+        }
+        if (needsTelemetry(HudElementId.FRAME_TIME, selectedForPreview)) {
+            cachedFrameTimeLine = String.format(java.util.Locale.ROOT,
+                    "FRAME TIME  %.1f ms", smoothedFrameTimeMs);
         }
         if (needsTelemetry(HudElementId.COORDINATES, selectedForPreview)) {
             cachedCoordinatesLine = "XYZ  " + formatCoordinate(client.player.getX())
@@ -472,6 +489,7 @@ public final class ApexHud {
     public static String textFor(HudElementId id) {
         return switch (id) {
             case FPS -> cachedFpsLine;
+            case FRAME_TIME -> cachedFrameTimeLine;
             case COORDINATES -> cachedCoordinatesLine;
             case PING -> cachedPingLine;
             case WORLD_TIME -> cachedWorldTimeLine;
@@ -547,6 +565,9 @@ public final class ApexHud {
         } else if (id == HudElementId.ARMOR_STATUS) {
             width = 132;
             height = 31;
+        } else if (id == HudElementId.FRAME_TIME) {
+            width = 168;
+            height = 52;
         } else if (id == HudElementId.POTION_EFFECTS) {
             java.util.List<MobEffectInstance> effects = visiblePotionEffects(client);
             int longest = client.font.width("NO ACTIVE EFFECTS");
@@ -705,6 +726,8 @@ public final class ApexHud {
             drawArmorBars(graphics, client, baseColor, textAlpha, showBackground);
         } else if (id == HudElementId.POTION_EFFECTS) {
             drawPotionEffectsWidget(graphics, client, textAlpha, Math.max(1, bounds.width() - 28));
+        } else if (id == HudElementId.FRAME_TIME) {
+            drawFrameTimeGraph(graphics, client, baseColor, textAlpha);
         } else {
             String line = visibleText(client, id, settings);
             if (textAlpha > 0) {
@@ -1083,6 +1106,44 @@ public final class ApexHud {
         int directionX = 126 - client.font.width(directionText);
         g.drawString(client.font, directionText, directionX, 32,
                 withAlpha(color, alpha), false);
+    }
+
+    /** Compact frame-pacing graph. Samples are recorded only on the HUD render thread. */
+    private static void drawFrameTimeGraph(GuiGraphics g, Minecraft client, int accent, int alpha) {
+        String label = "FRAME TIME";
+        String value = String.format(java.util.Locale.ROOT, "%.1f ms", smoothedFrameTimeMs);
+        g.drawString(client.font, label, 7, 4,
+                withAlpha(0xFFEAF1FA, alpha), false);
+        int valueX = 161 - client.font.width(value);
+        g.drawString(client.font, value, valueX, 4,
+                withAlpha(accent, alpha), false);
+
+        final int left = 8;
+        final int top = 22;
+        final int bottom = 47;
+        final int barWidth = 2;
+        final int barStride = 3;
+        final int graphHeight = bottom - top;
+        final float graphMaximumMs = 50.0f;
+        g.fill(left, bottom, left + FRAME_TIME_SAMPLES.length * barStride - 1,
+                bottom + 1, withAlpha(0xFF9BAEC5, Math.round(alpha * 0.32f)));
+        int targetY = bottom - Math.round((16.67f / graphMaximumMs) * graphHeight);
+        g.fill(left, targetY, left + FRAME_TIME_SAMPLES.length * barStride - 1,
+                targetY + 1, withAlpha(0xFFEAF1FA, Math.round(alpha * 0.24f)));
+
+        int first = Math.floorMod(frameTimeWriteIndex - frameTimeSampleCount,
+                FRAME_TIME_SAMPLES.length);
+        for (int i = 0; i < frameTimeSampleCount; i++) {
+            float sample = FRAME_TIME_SAMPLES[(first + i) % FRAME_TIME_SAMPLES.length];
+            int barHeight = Math.max(1, Math.min(graphHeight,
+                    Math.round((sample / graphMaximumMs) * graphHeight)));
+            int barColor = sample <= 16.67f ? accent
+                    : sample <= 33.33f ? blend(accent, 0xFFFFC76B, 0.55f)
+                    : blend(accent, 0xFFFF6262, 0.78f);
+            int x = left + i * barStride;
+            g.fill(x, bottom - barHeight, x + barWidth, bottom,
+                    withAlpha(barColor, alpha));
+        }
     }
 
     private static float normalizeCompassHeading(float playerYaw) {
