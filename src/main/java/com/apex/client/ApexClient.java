@@ -51,7 +51,6 @@ public final class ApexClient implements ClientModInitializer {
         ));
 
         ClientConfig.load();
-        ApexMotionBlur.enforceRendererCompatibility();
         ApexCrystalNetwork.register();
         ApexFreecam.register(category);
         ApexSnapLook.register(category);
@@ -62,6 +61,7 @@ public final class ApexClient implements ClientModInitializer {
         ApexArmorHud.register();
         CustomHudRegistry.register();
         ApexCrosshair.register();
+        ApexMotionBlur.enforceRendererCompatibility();
         ClientTickEvents.START_CLIENT_TICK.register(ApexFreecam::tick);
         ClientTickEvents.END_CLIENT_TICK.register(ApexClient::onClientTick);
     }
