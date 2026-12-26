@@ -7,9 +7,9 @@ import com.google.gson.JsonObject;
 import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.Camera;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -18,7 +18,6 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
-import net.minecraft.world.level.Level;
 
 import java.awt.Desktop;
 import java.io.BufferedOutputStream;
@@ -38,6 +37,7 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import net.minecraft.world.phys.Vec3;
 import java.util.UUID;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
@@ -161,6 +161,7 @@ public final class ApexNativeReplayRecorder implements ReplayBackend {
         if (!active.recording && !active.paused) return active.saving;
         active.recording = false;
         active.paused = false;
+        active.saving = true;
         active.stopRequested.set(true);
         return true;
     }
@@ -241,10 +242,12 @@ public final class ApexNativeReplayRecorder implements ReplayBackend {
 
     private void captureTick(Minecraft client) {
         Session active = session;
-        if (active == null || !active.recording || active.paused
-                || client == null || client.player == null || client.level == null) {
+        if (active == null || (!active.recording && !active.paused)) return;
+        if (client == null || client.player == null || client.level == null) {
+            finish();
             return;
         }
+        if (!active.recording || active.paused) return;
 
         long now = System.nanoTime();
         long elapsedNanos = Math.max(0L, now - active.startedNanos);
@@ -271,6 +274,11 @@ public final class ApexNativeReplayRecorder implements ReplayBackend {
                     active.settings.maxEntitiesPerFrame);
             Player player = client.player;
             EntitySnapshot localPlayer = snapshot(player);
+            Camera camera = client.gameRenderer.getMainCamera();
+            Vec3 cameraPosition = camera.position();
+            CameraSnapshot cameraSnapshot = new CameraSnapshot(
+                    cameraPosition.x, cameraPosition.y, cameraPosition.z,
+                    camera.yRot(), camera.xRot());
 
             FrameRecord frame = new FrameRecord(
                     elapsedNanos / 1_000_000L,
@@ -282,6 +290,7 @@ public final class ApexNativeReplayRecorder implements ReplayBackend {
                     client.level.getRainLevel(1.0f),
                     client.level.getThunderLevel(1.0f),
                     localPlayer,
+                    cameraSnapshot,
                     player.getInventory().getSelectedSlot(),
                     itemKey(player.getMainHandItem()),
                     entities
@@ -385,6 +394,11 @@ public final class ApexNativeReplayRecorder implements ReplayBackend {
                 key.bandY + active.settings.verticalBandHeight);
         if (maxY <= minY) {
             active.scheduledRegions.remove(key);
+            return;
+        }
+
+        if (active.queue.remainingCapacity() == 0) {
+            active.pendingRegions.addFirst(key);
             return;
         }
 
@@ -553,6 +567,11 @@ public final class ApexNativeReplayRecorder implements ReplayBackend {
             out.writeFloat(frame.rainLevel);
             out.writeFloat(frame.thunderLevel);
             writeEntity(out, frame.player);
+            out.writeDouble(frame.camera.x);
+            out.writeDouble(frame.camera.y);
+            out.writeDouble(frame.camera.z);
+            out.writeFloat(frame.camera.yaw);
+            out.writeFloat(frame.camera.pitch);
             out.writeInt(frame.selectedSlot);
             out.writeUTF(frame.mainHandItem);
             out.writeInt(frame.entities.size());
@@ -632,10 +651,13 @@ public final class ApexNativeReplayRecorder implements ReplayBackend {
                                   double velocityX, double velocityY, double velocityZ,
                                   float health, String pose, int flags) {}
 
+    private record CameraSnapshot(double x, double y, double z, float yaw, float pitch) {}
+
     private record FrameRecord(long elapsedMillis, long gameTime, String dimension,
                                long dayTime, boolean raining, boolean thundering,
                                float rainLevel, float thunderLevel,
-                               EntitySnapshot player, int selectedSlot, String mainHandItem,
+                               EntitySnapshot player, CameraSnapshot camera,
+                               int selectedSlot, String mainHandItem,
                                List<EntitySnapshot> entities) implements ReplayRecord {}
 
     private record ChunkSnapshotRecord(String dimension, int chunkX, int chunkZ,
@@ -682,7 +704,7 @@ public final class ApexNativeReplayRecorder implements ReplayBackend {
         private final AtomicLong captureErrors = new AtomicLong();
         private volatile boolean recording = true;
         private volatile boolean paused;
-        private volatile boolean saving = true;
+        private volatile boolean saving;
         private volatile Thread writerThread;
         private volatile String currentDimension;
         private long tickCounter;
