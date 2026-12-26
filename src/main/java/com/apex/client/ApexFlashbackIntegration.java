@@ -61,40 +61,94 @@ public final class ApexFlashbackIntegration {
         return state() == State.PAUSED ? "RESUME" : "PAUSE";
     }
 
-    public static boolean toggleRecording() {
-        if (!isInstalled()) {
-            lastError = "Flashback is not installed";
-            return false;
-        }
+    public static String versionText() {
+        return FabricLoader.getInstance().getModContainer(MOD_ID)
+                .map(container -> container.getMetadata().getVersion().getFriendlyString())
+                .orElse("not installed");
+    }
+
+    /**
+     * Verify the exact public entry points Apex calls before declaring Flashback
+     * compatible. Presence of the mod ID alone is not an integration.
+     */
+    public static boolean isCompatible() {
+        if (!isInstalled()) return false;
         try {
             Class<?> type = flashbackClass();
-            Object activeRecorder = recorder(type);
-            String methodName = activeRecorder == null
-                    ? "startRecordingReplay" : "finishRecordingReplay";
-            type.getMethod(methodName).invoke(null);
+            Field recorderField = type.getField("RECORDER");
+            type.getMethod("startRecordingReplay");
+            type.getMethod("finishRecordingReplay");
+            type.getMethod("pauseRecordingReplay", boolean.class);
+            type.getMethod("getReplayFolder");
+            recorderField.getType().getMethod("isPaused");
             lastError = "";
             return true;
+        } catch (ReflectiveOperationException | LinkageError error) {
+            lastError = "incompatible public API (" + error.getClass().getSimpleName() + ")";
+            return false;
+        }
+    }
+
+    public static boolean isRecording() {
+        State current = state();
+        return current == State.RECORDING || current == State.PAUSED;
+    }
+
+    public static boolean startRecording() {
+        if (!isInstalled() || !isCompatible()) return false;
+        if (state() != State.READY) return false;
+        try {
+            flashbackClass().getMethod("startRecordingReplay").invoke(null);
+            boolean started = isRecording();
+            lastError = started ? "" : "Flashback declined to start recording";
+            return started;
         } catch (ReflectiveOperationException | LinkageError error) {
             lastError = error.getClass().getSimpleName();
             return false;
         }
     }
 
-    public static boolean togglePause() {
-        if (!isInstalled()) return false;
+    public static boolean finishRecording() {
+        if (!isInstalled() || !isCompatible() || !isRecording()) return false;
         try {
-            Object activeRecorder = recorder();
-            if (activeRecorder == null) return false;
-            boolean paused = Boolean.TRUE.equals(
-                    activeRecorder.getClass().getMethod("isPaused").invoke(activeRecorder));
-            flashbackClass().getMethod("pauseRecordingReplay", boolean.class)
-                    .invoke(null, !paused);
-            lastError = "";
-            return true;
+            flashbackClass().getMethod("finishRecordingReplay").invoke(null);
+            boolean finished = state() == State.READY;
+            lastError = finished ? "" : "Flashback did not finish cleanly";
+            return finished;
         } catch (ReflectiveOperationException | LinkageError error) {
             lastError = error.getClass().getSimpleName();
             return false;
         }
+    }
+
+    public static boolean setPaused(boolean pause) {
+        if (!isInstalled() || !isCompatible() || !isRecording()) return false;
+        try {
+            Object activeRecorder = recorder();
+            if (activeRecorder == null) return false;
+            boolean currentlyPaused = Boolean.TRUE.equals(
+                    activeRecorder.getClass().getMethod("isPaused").invoke(activeRecorder));
+            if (currentlyPaused != pause) {
+                flashbackClass().getMethod("pauseRecordingReplay", boolean.class)
+                        .invoke(null, pause);
+            }
+            boolean changed = state() == (pause ? State.PAUSED : State.RECORDING);
+            lastError = changed ? "" : "Flashback did not change pause state";
+            return changed;
+        } catch (ReflectiveOperationException | LinkageError error) {
+            lastError = error.getClass().getSimpleName();
+            return false;
+        }
+    }
+
+    public static boolean toggleRecording() {
+        return isRecording() ? finishRecording() : startRecording();
+    }
+
+    public static boolean togglePause() {
+        State current = state();
+        if (current != State.RECORDING && current != State.PAUSED) return false;
+        return setPaused(current != State.PAUSED);
     }
 
     public static boolean openReplayFolder() {
