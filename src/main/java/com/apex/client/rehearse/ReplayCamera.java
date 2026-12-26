@@ -44,6 +44,33 @@ public final class ReplayCamera {
     public double focusDistance() { return focusDistance; }
     public boolean thirdPerson() { return thirdPerson; }
 
+    public double viewX(ReplayDocument.ReplayFrame frame) {
+        return thirdPerson && frame != null
+                ? frame.player().x() + 0.0 - forwardX() * focusDistance : x;
+    }
+
+    public double viewY(ReplayDocument.ReplayFrame frame) {
+        return thirdPerson && frame != null
+                ? frame.player().y() + 1.45 - forwardY() * focusDistance : y;
+    }
+
+    public double viewZ(ReplayDocument.ReplayFrame frame) {
+        return thirdPerson && frame != null
+                ? frame.player().z() + 0.0 - forwardZ() * focusDistance : z;
+    }
+
+    private double forwardX() {
+        return -Math.sin(Math.toRadians(yaw)) * Math.cos(Math.toRadians(pitch));
+    }
+
+    private double forwardY() {
+        return -Math.sin(Math.toRadians(pitch));
+    }
+
+    private double forwardZ() {
+        return Math.cos(Math.toRadians(yaw)) * Math.cos(Math.toRadians(pitch));
+    }
+
     public void look(double deltaX, double deltaY) {
         yaw = wrap(yaw + (float) (deltaX * sensitivity));
         pitch = clampPitch(pitch + (float) (deltaY * sensitivity));
@@ -76,6 +103,13 @@ public final class ReplayCamera {
     public void moveLocal(float forward, float strafe, float vertical,
                           float deltaSeconds, Map<Long, Integer> blocks) {
         float amount = moveSpeed * Math.max(0.0f, Math.min(0.1f, deltaSeconds));
+        if (thirdPerson) {
+            focusDistance = Math.max(1.0, Math.min(24.0,
+                    focusDistance - forward * amount));
+            yaw = wrap(yaw + strafe * amount * 9.0f);
+            pitch = clampPitch(pitch - vertical * amount * 6.0f);
+            return;
+        }
         double yawRadians = Math.toRadians(yaw);
         double pitchRadians = Math.toRadians(pitch);
         double cosPitch = Math.cos(pitchRadians);
