@@ -1100,7 +1100,7 @@ public final class ApexHudEditorScreen extends Screen {
             case ARMOR_STATUS -> 0;
             case KEYSTROKES, LMB, RMB -> 1;
             case MOUSE_TRACKER, INPUT_HUD -> 2;
-            case FPS -> 3;
+            case FPS, FRAME_TIME -> 3;
             case CPS -> 4;
             case COORDINATES, NETHER_COORDINATES -> 5;
             case COMPASS, DIRECTION -> 7;
