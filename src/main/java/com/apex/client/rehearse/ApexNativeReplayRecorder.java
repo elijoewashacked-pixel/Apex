@@ -138,7 +138,7 @@ public final class ApexNativeReplayRecorder implements ReplayBackend {
             return false;
         }
 
-        String dimension = client.level.dimension().location().toString();
+        String dimension = client.level.dimension().identifier().toString();
         byte[] metadata = createMetadata(client, settings, id, createdAt, dimension)
                 .getBytes(StandardCharsets.UTF_8);
         Session next = new Session(settings, now, createdAt, id, dimension,
@@ -259,7 +259,7 @@ public final class ApexNativeReplayRecorder implements ReplayBackend {
         if (active.tickCounter++ % active.settings.sampleIntervalTicks != 0) return;
 
         try {
-            String dimension = client.level.dimension().location().toString();
+            String dimension = client.level.dimension().identifier().toString();
             if (!dimension.equals(active.currentDimension)) {
                 active.currentDimension = dimension;
                 active.pendingRegions.clear();
@@ -331,7 +331,7 @@ public final class ApexNativeReplayRecorder implements ReplayBackend {
         float health = living ? ((LivingEntity) entity).getHealth() : -1.0f;
         String pose = living ? ((LivingEntity) entity).getPose().name() : "NONE";
         String type = String.valueOf(BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()));
-        int flags = (entity.isOnGround() ? 1 : 0)
+        int flags = (entity.onGround() ? 1 : 0)
                 | (living ? 2 : 0)
                 | (entity instanceof Player ? 4 : 0)
                 | (entity.isAlive() ? 8 : 0);
@@ -354,7 +354,7 @@ public final class ApexNativeReplayRecorder implements ReplayBackend {
         int bandHeight = active.settings.verticalBandHeight;
         int bandY = Math.floorDiv(client.player.blockPosition().getY(), bandHeight) * bandHeight;
         int radius = active.settings.chunkSnapshotRadius;
-        String dimension = client.level.dimension().location().toString();
+        String dimension = client.level.dimension().identifier().toString();
 
         for (int z = -radius; z <= radius; z++) {
             for (int x = -radius; x <= radius; x++) {
@@ -389,8 +389,8 @@ public final class ApexNativeReplayRecorder implements ReplayBackend {
             return;
         }
 
-        int minY = Math.max(client.level.getMinBuildHeight(), key.bandY);
-        int maxY = Math.min(client.level.getMaxBuildHeight(),
+        int minY = Math.max(client.level.getMinY(), key.bandY);
+        int maxY = Math.min(client.level.getMaxY(),
                 key.bandY + active.settings.verticalBandHeight);
         if (maxY <= minY) {
             active.scheduledRegions.remove(key);
@@ -442,7 +442,7 @@ public final class ApexNativeReplayRecorder implements ReplayBackend {
         int newId = Block.getId(newState);
         if (oldId == newId) return;
         offer(active, new BlockChangeRecord(
-                client.level.dimension().location().toString(),
+                client.level.dimension().identifier().toString(),
                 client.level.getGameTime(),
                 pos.getX(), pos.getY(), pos.getZ(), oldId, newId, flags));
     }
@@ -453,7 +453,7 @@ public final class ApexNativeReplayRecorder implements ReplayBackend {
         if (active == null || !active.recording || active.paused
                 || client.level == null || pos == null) return;
         offer(active, new LevelEventRecord(
-                client.level.dimension().location().toString(),
+                client.level.dimension().identifier().toString(),
                 client.level.getGameTime(), eventId, pos.getX(), pos.getY(), pos.getZ(),
                 source == null ? -1 : source.getId(), data));
     }
@@ -464,7 +464,7 @@ public final class ApexNativeReplayRecorder implements ReplayBackend {
         Minecraft client = Minecraft.getInstance();
         if (active == null || !active.recording || active.paused || client.level == null) return;
         offer(active, new InteractionRecord(
-                client.level.dimension().location().toString(), client.level.getGameTime(),
+                client.level.dimension().identifier().toString(), client.level.getGameTime(),
                 action, x, y, z, targetEntityId, detail == null ? "" : detail));
     }
 
