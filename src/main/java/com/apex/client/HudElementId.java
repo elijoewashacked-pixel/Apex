@@ -2,6 +2,7 @@ package com.apex.client;
 
 public enum HudElementId {
     FPS("fps", "FPS", 14, 14, true, Section.QUALITY_OF_LIFE),
+    FRAME_TIME("frameTime", "FRAME TIME GRAPH", 14, 614, false, Section.QUALITY_OF_LIFE),
     COORDINATES("coordinates", "COORDINATES", 14, 34, true, Section.QUALITY_OF_LIFE),
     PING("ping", "PING", 14, 54, true, Section.QUALITY_OF_LIFE),
     WORLD_TIME("worldTime", "WORLD TIME", 14, 74, false, Section.QUALITY_OF_LIFE),
