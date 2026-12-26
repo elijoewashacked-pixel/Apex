@@ -62,6 +62,7 @@ public final class ApexRehearseScreen extends Screen {
     private String renameBuffer = "";
     private boolean confirmDelete;
     private int sortMode;
+    private int listScroll;
     private boolean previewDragging;
     private boolean timelineDragging;
     private long currentTimeMillis;
@@ -286,12 +287,13 @@ public final class ApexRehearseScreen extends Screen {
         int listTop = top + 49;
         int rowH = 42;
         int visibleRows = Math.max(1, (panelBottom - listTop - 10) / rowH);
+        listScroll = Math.max(0, Math.min(listScroll, Math.max(0, visibleEntries.size() - visibleRows)));
         if (visibleEntries.isEmpty()) {
             g.drawString(font, scanFuture != null ? "Scanning…" : "No APXR recordings",
                     left + 12, listTop + 14, MUTED, false);
         } else {
-            for (int i = 0; i < Math.min(visibleRows, visibleEntries.size()); i++) {
-                ReplayLibrary.Entry entry = visibleEntries.get(i);
+            for (int i = 0; i < Math.min(visibleRows, visibleEntries.size() - listScroll); i++) {
+                ReplayLibrary.Entry entry = visibleEntries.get(listScroll + i);
                 int y = listTop + i * rowH;
                 boolean selected = selectedEntry != null
                         && selectedEntry.file().equals(entry.file());
@@ -347,9 +349,10 @@ public final class ApexRehearseScreen extends Screen {
 
     private void drawProperties(GuiGraphics g, int x, int y, int w, int h) {
         g.drawString(font, "CAMERA", x + 12, y + 11, TEXT, false);
-        g.drawString(font, "X  " + number(camera.x()) + "   Y  " + number(camera.y()),
+        g.drawString(font, "X  " + number(camera.viewX(currentFrame))
+                + "   Y  " + number(camera.viewY(currentFrame)),
                 x + 12, y + 34, MUTED, false);
-        g.drawString(font, "Z  " + number(camera.z()), x + 12, y + 49, MUTED, false);
+        g.drawString(font, "Z  " + number(camera.viewZ(currentFrame)), x + 12, y + 49, MUTED, false);
         g.drawString(font, "YAW  " + Math.round(camera.yaw())
                 + "°   PITCH  " + Math.round(camera.pitch()) + "°",
                 x + 12, y + 64, MUTED, false);
@@ -359,6 +362,8 @@ public final class ApexRehearseScreen extends Screen {
                 x + 12, y + 98, MUTED, false);
         g.drawString(font, "SENS  " + String.format(Locale.ROOT, "%.2f", camera.sensitivity()),
                 x + 12, y + 113, MUTED, false);
+        g.drawString(font, "FOCUS  " + String.format(Locale.ROOT, "%.1f", camera.focusDistance()),
+                x + 12, y + 148, MUTED, false);
         g.drawString(font, camera.thirdPerson() ? "THIRD PERSON ORBIT" : "FREE CAMERA",
                 x + 12, y + 133, RED, false);
         drawButton(g, x + 10, y + 151, w - 20, 23, "RESET TO RECORDED CAMERA", false);
@@ -416,15 +421,18 @@ public final class ApexRehearseScreen extends Screen {
         if (document == null || currentFrame == null) return;
 
         List<BlockDraw> visible = new ArrayList<>();
+        double cameraX = camera.viewX(currentFrame);
+        double cameraY = camera.viewY(currentFrame);
+        double cameraZ = camera.viewZ(currentFrame);
         double rangeSquared = 52.0 * 52.0;
         for (Map.Entry<Long, Integer> entry : worldBlocks.entrySet()) {
             long key = entry.getKey();
             double bx = ReplayDocument.unpackX(key) + 0.5;
             double by = ReplayDocument.unpackY(key) + 0.5;
             double bz = ReplayDocument.unpackZ(key) + 0.5;
-            double dx = bx - camera.x();
-            double dy = by - camera.y();
-            double dz = bz - camera.z();
+            double dx = bx - cameraX;
+            double dy = by - cameraY;
+            double dz = bz - cameraZ;
             if (dx * dx + dy * dy + dz * dz > rangeSquared) continue;
             double depth = cameraDepth(dx, dy, dz);
             if (depth > 0.2) visible.add(new BlockDraw(key, entry.getValue(), depth));
@@ -457,8 +465,6 @@ public final class ApexRehearseScreen extends Screen {
 
     private void drawEntityMarker(GuiGraphics g, int x, int y, int w, int h,
                                   ReplayDocument.EntityState entity, boolean localPlayer) {
-        double depth = cameraDepth(entity.x() - camera.x(),
-                entity.y() + 0.9 - camera.y(), entity.z() - camera.z());
         float[] point = project(entity.x(), entity.y() + 0.9, entity.z(), x, y, w, h);
         if (point == null || depth < 0.2 || point[0] < x || point[0] >= x + w
                 || point[1] < y || point[1] >= y + h) return;
@@ -516,9 +522,9 @@ public final class ApexRehearseScreen extends Screen {
 
     private float[] project(double worldX, double worldY, double worldZ,
                             int x, int y, int w, int h) {
-        double dx = worldX - camera.x();
-        double dy = worldY - camera.y();
-        double dz = worldZ - camera.z();
+        double dx = worldX - camera.viewX(currentFrame);
+        double dy = worldY - camera.viewY(currentFrame);
+        double dz = worldZ - camera.viewZ(currentFrame);
         double yaw = Math.toRadians(camera.yaw());
         double pitch = Math.toRadians(camera.pitch());
         double cosYaw = Math.cos(yaw);
@@ -737,7 +743,7 @@ public final class ApexRehearseScreen extends Screen {
         }
         int listTop = top + 49;
         if (inside(mx, my, left + 7, listTop, leftW - 14, panelBottom - listTop - 6)) {
-            int index = (int) ((my - listTop) / 42.0);
+                int index = listScroll + (int) ((my - listTop) / 42.0);
             selectByVisibleIndex(index);
             return true;
         }
@@ -844,6 +850,11 @@ public final class ApexRehearseScreen extends Screen {
     public boolean mouseScrolled(double mouseX, double mouseY, double horizontalAmount,
                                  double verticalAmount) {
         if (document == null) return super.mouseScrolled(mouseX, mouseY, horizontalAmount, verticalAmount);
+        if (mouseX < Math.min(228, width / 5 + 20)) {
+            listScroll = Math.max(0, Math.min(filteredEntries().size() - 1,
+                    listScroll - (int) Math.signum(verticalAmount) * 2));
+            return true;
+        }
         if (mouseX > width * 0.2 && mouseX < width * 0.8) {
             camera.dolly((float) verticalAmount * 0.8f, worldBlocks);
             return true;
@@ -897,7 +908,7 @@ public final class ApexRehearseScreen extends Screen {
         if (key == GLFW.GLFW_KEY_D && selectedEntry != null && event.hasControlDown()) {
             duplicateSelected(); return true;
         }
-        if (key == GLFW.GLFW_KEY_D && selectedEntry != null) {
+        if (key == GLFW.GLFW_KEY_DELETE && selectedEntry != null) {
             if (confirmDelete) deleteSelected(); else confirmDelete = true;
             return true;
         }
@@ -916,6 +927,8 @@ public final class ApexRehearseScreen extends Screen {
                 case GLFW.GLFW_KEY_MINUS, GLFW.GLFW_KEY_KP_SUBTRACT -> camera.adjustFov(3.0f);
                 case GLFW.GLFW_KEY_LEFT_BRACKET -> camera.adjustSpeed(-1.0f);
                 case GLFW.GLFW_KEY_RIGHT_BRACKET -> camera.adjustSpeed(1.0f);
+                case GLFW.GLFW_KEY_COMMA -> camera.adjustSensitivity(-0.02f);
+                case GLFW.GLFW_KEY_PERIOD -> camera.adjustSensitivity(0.02f);
                 case GLFW.GLFW_KEY_R -> { if (currentFrame != null) camera.reset(currentFrame.camera()); }
                 default -> { return super.keyPressed(event); }
             }
