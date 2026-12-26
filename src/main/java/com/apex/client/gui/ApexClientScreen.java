@@ -3,7 +3,7 @@ import com.apex.client.ApexHud;
 import com.apex.client.ApexScreenshotGallery;
 import com.apex.client.ApexProfileManager;
 import com.apex.client.ApexCaptureTools;
-import com.apex.client.ApexFlashbackIntegration;
+import com.apex.client.rehearse.ApexRehearse;
 import com.apex.client.ApexCinematicCamera;
 import com.apex.client.VisualSettings;
 import com.apex.client.HudElementId;
@@ -1817,9 +1817,9 @@ public final class ApexClientScreen extends Screen {
         drawGlassSurface(g, x, replayY, x + w, replayY + 62, 9,
                 0x85131F2D, 34, 20);
         drawShutterIcon(g, x + 8, replayY + 5);
-        ApexEditorComponents.drawText(g, font, "FLASHBACK  ·  REPLAY RECORDING",
+        ApexEditorComponents.drawText(g, font, "APEX REHEARSE  ·  WORLD RECORDING",
                 x + 31, replayY + 7, ApexTheme.current().textPrimary(), ApexTheme.current());
-        String replayStatus = ApexFlashbackIntegration.statusText();
+        String replayStatus = ApexRehearse.statusText();
         int replayStatusWidth = Math.max(50, w - 248);
         if (font.width(replayStatus) > replayStatusWidth) {
             replayStatus = font.plainSubstrByWidth(replayStatus, replayStatusWidth);
@@ -1827,21 +1827,15 @@ public final class ApexClientScreen extends Screen {
         ApexEditorComponents.drawText(g, font, replayStatus,
                 x + 10, replayY + 26, ApexTheme.current().textSecondary(), ApexTheme.current());
 
-        if (!ApexFlashbackIntegration.isInstalled()) {
-            drawPresetButton(g, mouseX, mouseY, x + w - 142, replayY + 20, 132, 26,
-                    "GET FLASHBACK", true);
-        } else {
-            ApexFlashbackIntegration.State replayState = ApexFlashbackIntegration.state();
-            boolean recording = replayState == ApexFlashbackIntegration.State.RECORDING
-                    || replayState == ApexFlashbackIntegration.State.PAUSED;
-            int controlsX = x + w - 226;
-            drawPresetButton(g, mouseX, mouseY, controlsX, replayY + 20, 64, 26,
-                    ApexFlashbackIntegration.recordButtonText(), true);
-            drawPresetButton(g, mouseX, mouseY, controlsX + 70, replayY + 20, 64, 26,
-                    ApexFlashbackIntegration.pauseButtonText(), recording);
-            drawPresetButton(g, mouseX, mouseY, controlsX + 140, replayY + 20, 86, 26,
-                    "REPLAYS", true);
-        }
+        int controlsX = x + w - 226;
+        String recordLabel = ApexRehearse.recordButtonText();
+        boolean recordEnabled = !ApexRehearse.isSaving() && !"EXTERNAL".equals(recordLabel);
+        drawPresetButton(g, mouseX, mouseY, controlsX, replayY + 20, 64, 26,
+                recordLabel, recordEnabled);
+        drawPresetButton(g, mouseX, mouseY, controlsX + 70, replayY + 20, 64, 26,
+                ApexRehearse.pauseButtonText(), ApexRehearse.canPause());
+        drawPresetButton(g, mouseX, mouseY, controlsX + 140, replayY + 20, 86, 26,
+                "OPEN FOLDER", true);
 
         int quickY = y + 438;
         drawGlassSurface(g, x, quickY, x + w, quickY + 80, 9,
@@ -1852,7 +1846,7 @@ public final class ApexClientScreen extends Screen {
                 "F2 / F6  ·  Save and copy a screenshot automatically.",
                 x + 10, quickY + 29, ApexTheme.current().textSecondary(), ApexTheme.current());
         ApexEditorComponents.drawText(g, font,
-                "F7  ·  Start / stop Flashback     F8  ·  Pause / resume",
+                "F7  ·  Start / stop Rehearse     F8  ·  Pause / resume",
                 x + 10, quickY + 49, ApexTheme.current().textSecondary(), ApexTheme.current());
     }
 
@@ -2723,28 +2717,21 @@ public final class ApexClientScreen extends Screen {
         }
 
         int replayY = y + 368;
-        if (!ApexFlashbackIntegration.isInstalled()) {
-            if (inside(mouseX, mouseY, x + w - 142, replayY + 20, 132, 26)) {
-                ApexFlashbackIntegration.openProjectPage();
-                return true;
+        int controlsX = x + w - 226;
+        if (inside(mouseX, mouseY, controlsX, replayY + 20, 64, 26)) {
+            if (!"EXTERNAL".equals(ApexRehearse.recordButtonText())
+                    && !ApexRehearse.isSaving()) {
+                ApexRehearse.toggleRecording();
             }
-        } else {
-            ApexFlashbackIntegration.State replayState = ApexFlashbackIntegration.state();
-            boolean recording = replayState == ApexFlashbackIntegration.State.RECORDING
-                    || replayState == ApexFlashbackIntegration.State.PAUSED;
-            int controlsX = x + w - 226;
-            if (inside(mouseX, mouseY, controlsX, replayY + 20, 64, 26)) {
-                ApexFlashbackIntegration.toggleRecording();
-                return true;
-            }
-            if (inside(mouseX, mouseY, controlsX + 70, replayY + 20, 64, 26) && recording) {
-                ApexFlashbackIntegration.togglePause();
-                return true;
-            }
-            if (inside(mouseX, mouseY, controlsX + 140, replayY + 20, 86, 26)) {
-                ApexFlashbackIntegration.openReplayFolder();
-                return true;
-            }
+            return true;
+        }
+        if (inside(mouseX, mouseY, controlsX + 70, replayY + 20, 64, 26)) {
+            if (ApexRehearse.canPause()) ApexRehearse.togglePause();
+            return true;
+        }
+        if (inside(mouseX, mouseY, controlsX + 140, replayY + 20, 86, 26)) {
+            ApexRehearse.openReplayFolder();
+            return true;
         }
 
         int resetY = y + 3 * 72 + 8;
