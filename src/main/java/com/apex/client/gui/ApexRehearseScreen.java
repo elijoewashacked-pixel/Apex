@@ -466,7 +466,7 @@ public final class ApexRehearseScreen extends Screen {
     private void drawEntityMarker(GuiGraphics g, int x, int y, int w, int h,
                                   ReplayDocument.EntityState entity, boolean localPlayer) {
         float[] point = project(entity.x(), entity.y() + 0.9, entity.z(), x, y, w, h);
-        if (point == null || depth < 0.2 || point[0] < x || point[0] >= x + w
+        if (point == null || point[0] < x || point[0] >= x + w
                 || point[1] < y || point[1] >= y + h) return;
         int px = Math.round(point[0]);
         int py = Math.round(point[1]);
