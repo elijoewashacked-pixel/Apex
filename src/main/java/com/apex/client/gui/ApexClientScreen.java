@@ -1816,8 +1816,9 @@ public final class ApexClientScreen extends Screen {
         int replayY = y + 368;
         drawGlassSurface(g, x, replayY, x + w, replayY + 62, 9,
                 0x85131F2D, 34, 20);
+        drawShutterIcon(g, x + 8, replayY + 5);
         ApexEditorComponents.drawText(g, font, "FLASHBACK  ·  REPLAY RECORDING",
-                x + 10, replayY + 7, ApexTheme.current().textPrimary(), ApexTheme.current());
+                x + 31, replayY + 7, ApexTheme.current().textPrimary(), ApexTheme.current());
         String replayStatus = ApexFlashbackIntegration.statusText();
         int replayStatusWidth = Math.max(50, w - 248);
         if (font.width(replayStatus) > replayStatusWidth) {
@@ -1853,6 +1854,96 @@ public final class ApexClientScreen extends Screen {
         ApexEditorComponents.drawText(g, font,
                 "F7  ·  Start / stop Flashback     F8  ·  Pause / resume",
                 x + 10, quickY + 49, ApexTheme.current().textSecondary(), ApexTheme.current());
+    }
+
+    /**
+     * Compact six-blade camera shutter mark for the replay controls.
+     * Kept as vector-like GUI geometry so it stays crisp at every UI scale.
+     */
+    private static void drawShutterIcon(GuiGraphics g, int x, int y) {
+        final int cx = x + 8;
+        final int cy = y + 8;
+        fillIconCircle(g, cx, cy, 8, 0xFF101319);
+
+        final double outerRadius = 7.1;
+        final double innerRadius = 2.35;
+        final double step = Math.PI * 2.0 / 6.0;
+        final double bladeGap = Math.toRadians(2.8);
+        final double twist = Math.toRadians(24.0);
+
+        for (int i = 0; i < 6; i++) {
+            double start = i * step + bladeGap;
+            double end = (i + 1) * step - bladeGap;
+            float[][] blade = {
+                    iconPoint(cx, cy, outerRadius, start),
+                    iconPoint(cx, cy, outerRadius, end),
+                    iconPoint(cx, cy, innerRadius, end + twist),
+                    iconPoint(cx, cy, innerRadius, start + twist)
+            };
+            fillIconPolygon(g, blade, (i & 1) == 0 ? 0xFFFF3B49 : 0xFFD92335);
+        }
+
+        drawIconRing(g, cx, cy, 7.65, 0xFF8F1827);
+        fillIconCircle(g, cx, cy, 2, 0xFF090B10);
+        drawIconRing(g, cx, cy, 2.7, 0xFFB51F31);
+        fillIconCircle(g, cx, cy, 1, 0xFF171A21);
+    }
+
+    private static float[] iconPoint(int cx, int cy, double radius, double angle) {
+        return new float[] {
+                (float) (cx + Math.cos(angle) * radius),
+                (float) (cy + Math.sin(angle) * radius)
+        };
+    }
+
+    private static void fillIconCircle(GuiGraphics g, int cx, int cy, int radius, int color) {
+        int radiusSquared = radius * radius;
+        for (int dy = -radius; dy <= radius; dy++) {
+            int halfWidth = (int) Math.floor(Math.sqrt(radiusSquared - dy * dy));
+            g.fill(cx - halfWidth, cy + dy, cx + halfWidth + 1, cy + dy + 1, color);
+        }
+    }
+
+    private static void drawIconRing(GuiGraphics g, int cx, int cy, double radius, int color) {
+        final int segments = 56;
+        for (int i = 0; i < segments; i++) {
+            double angle = Math.PI * 2.0 * i / segments;
+            int px = cx + (int) Math.round(Math.cos(angle) * radius);
+            int py = cy + (int) Math.round(Math.sin(angle) * radius);
+            g.fill(px, py, px + 1, py + 1, color);
+        }
+    }
+
+    private static void fillIconPolygon(GuiGraphics g, float[][] points, int color) {
+        float minY = Float.POSITIVE_INFINITY;
+        float maxY = Float.NEGATIVE_INFINITY;
+        for (float[] point : points) {
+            minY = Math.min(minY, point[1]);
+            maxY = Math.max(maxY, point[1]);
+        }
+
+        int firstY = (int) Math.floor(minY);
+        int lastY = (int) Math.ceil(maxY);
+        float[] intersections = new float[points.length];
+        for (int scanY = firstY; scanY < lastY; scanY++) {
+            float sampleY = scanY + 0.5f;
+            int count = 0;
+            for (int i = 0; i < points.length; i++) {
+                float[] a = points[i];
+                float[] b = points[(i + 1) % points.length];
+                if ((a[1] <= sampleY && b[1] > sampleY)
+                        || (b[1] <= sampleY && a[1] > sampleY)) {
+                    float t = (sampleY - a[1]) / (b[1] - a[1]);
+                    intersections[count++] = a[0] + t * (b[0] - a[0]);
+                }
+            }
+            java.util.Arrays.sort(intersections, 0, count);
+            for (int i = 0; i + 1 < count; i += 2) {
+                int left = (int) Math.ceil(intersections[i] - 0.5f);
+                int right = (int) Math.ceil(intersections[i + 1] - 0.5f);
+                if (right > left) g.fill(left, scanY, right, scanY + 1, color);
+            }
+        }
     }
 
     private void drawChatEnhancementToggle(GuiGraphics g, int mouseX, int mouseY,
