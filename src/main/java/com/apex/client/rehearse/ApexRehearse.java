@@ -35,7 +35,7 @@ public final class ApexRehearse {
 
         // Do not silently start a second capture alongside a Flashback session
         // that the user started through Flashback's own controls.
-        if (activeBackend == null && ApexFlashbackIntegration.isRecording()) {
+        if (activeBackend == null && ApexFlashbackIntegration.hasActiveRecorder()) {
             lastNotice = "Flashback is already recording outside Rehearse.";
             return false;
         }
@@ -96,7 +96,7 @@ public final class ApexRehearse {
         if (activeBackend != null && activeBackend.isSaving()) return "SAVING";
         if (activeBackend != null
                 && (activeBackend.isRecording() || activeBackend.isPaused())) return "FINISH";
-        if (activeBackend == null && ApexFlashbackIntegration.isRecording()) return "EXTERNAL";
+        if (activeBackend == null && ApexFlashbackIntegration.hasActiveRecorder()) return "EXTERNAL";
         return "RECORD";
     }
 
@@ -108,18 +108,33 @@ public final class ApexRehearse {
     public static synchronized String statusText() {
         refreshActiveBackend();
         if (activeBackend != null) return activeBackend.statusText();
-        if (ApexFlashbackIntegration.isRecording()) {
+        if (ApexFlashbackIntegration.hasActiveRecorder()) {
             return "FLASHBACK SESSION ACTIVE · CONTROL IT FROM FLASHBACK";
         }
+        boolean replayModLoaded = FabricLoader.getInstance().isModLoaded("replaymod");
+        String replayModVersion = FabricLoader.getInstance().getModContainer("replaymod")
+                .map(mod -> mod.getMetadata().getVersion().getFriendlyString())
+                .orElse("unknown");
         if (FLASHBACK.isAvailable() && FLASHBACK.isCompatible()) {
+            if (replayModLoaded) {
+                return "AUTO · FLASHBACK " + FLASHBACK.versionText()
+                        + " SELECTED · REPLAYMOD " + replayModVersion + " HAS NO VERIFIED ADAPTER";
+            }
             return "AUTO · FLASHBACK " + FLASHBACK.versionText()
                     + " AVAILABLE · APEX NATIVE FALLBACK READY";
         }
-        if (FLASHBACK.isAvailable()) {
-            return "FLASHBACK DETECTED · API NOT COMPATIBLE · APEX NATIVE READY";
+        if (FLASHBACK.isAvailable() && replayModLoaded) {
+            return "FLASHBACK " + FLASHBACK.versionText()
+                    + " INCOMPATIBLE · REPLAYMOD " + replayModVersion
+                    + " UNVERIFIED · APEX NATIVE SELECTED";
         }
-        if (FabricLoader.getInstance().isModLoaded("replaymod")) {
-            return "REPLAYMOD DETECTED · NO VERIFIED ADAPTER · APEX NATIVE READY";
+        if (FLASHBACK.isAvailable()) {
+            return "FLASHBACK " + FLASHBACK.versionText()
+                    + " API INCOMPATIBLE · APEX NATIVE SELECTED";
+        }
+        if (replayModLoaded) {
+            return "REPLAYMOD " + replayModVersion
+                    + " DETECTED · NO VERIFIED ADAPTER · APEX NATIVE SELECTED";
         }
         return NATIVE.statusText();
     }
