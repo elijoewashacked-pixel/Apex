@@ -1,6 +1,6 @@
 # APEX — Visual Client
 
-**Current version: 0.13.0-alpha.1**  
+**Current version: 0.13.0-alpha.2**  
 Minecraft **1.21.11** · Fabric · Java **21**
 
 Apex is a visual-first Fabric client with customizable HUDs, first-person presentation, camera tools, in-chat search, extended chat history, and client-side quality-of-life features. Its interface and render-facing features are designed to use Minecraft's GUI/rendering APIs rather than relying on a single custom shader backend.
@@ -19,7 +19,7 @@ Some features, such as the Crystal Optimizer, interact with local client predict
 ### Install the client
 
 1. Install Fabric for Minecraft 1.21.11 and launch it once.
-2. Download the **Apex 0.13.0-alpha.1** JAR from the repository's successful GitHub Actions build artifact, or build it yourself using the instructions below.
+2. Download the **Apex 0.13.0-alpha.2** JAR from the repository's successful GitHub Actions build artifact, or build it yourself using the instructions below.
 3. Open the Minecraft mods folder:
    - Press `Win + R`
    - Enter `%appdata%\\.minecraft\\mods`
@@ -139,14 +139,17 @@ Actual FPS gains depend on hardware, drivers, shaders, resource packs, and other
 - After a successful save, Apex adds a clickable **Screenshot Taken! [Copy]** message to the in-game chat. Click **[Copy]** only when you want the image placed on your operating-system clipboard; then use **Ctrl+V** in Discord, Paint or another application that accepts pasted images.
 - Each **[Copy]** action refers to its own saved PNG, so you can return to an earlier screenshot message and copy that specific image later. If the screenshot file has been deleted, Apex reports that it cannot be copied.
 - Clicking **[Copy]** runs an Apex-local action. The action is intercepted on the client before it can be sent to a multiplayer server. Clipboard copying uses Windows PowerShell/WinForms in a dedicated STA process on Windows; other desktop platforms retain the AWT path.
-- **Apex Rehearse** is the integrated replay-recording foundation in **Tools**. Its shutter icon identifies the recording panel.
+- **Apex Rehearse** is integrated under **Tools**. Open the **REHEARSE** button to browse recordings and open the native replay preview workspace.
 - **F7** starts or finishes a Rehearse recording; **F8** pauses or resumes it. Stopping a native recording finalizes the file asynchronously.
-- Rehearse automatically checks for Flashback and verifies the public methods it needs before selecting that backend. Flashback remains optional and is never bundled into Apex. If its API is missing or incompatible, Rehearse uses the independent Apex Native recorder.
-- ReplayMod is detected and its installed version is reported, but this release does **not** claim a ReplayMod adapter. Apex Native is used instead.
+- Rehearse checks Flashback presence and verifies the public methods it calls before selecting that backend. Flashback remains optional and is never bundled. If its API is unavailable or incompatible, Rehearse uses the independent Apex Native recorder.
+- ReplayMod is detected and its version is reported, but this release does **not** claim a ReplayMod adapter. Apex Native is used instead.
 - Native recordings are stored in `.minecraft/apex-rehearse/replays/`; capture settings are stored separately in `config/apex-rehearse.json`.
-- The native **APXR v1** format contains a versioned header, JSON session metadata (Minecraft/Apex/Java versions, dimension and loaded-mod fingerprint), and a zlib-compressed stream of typed records. Records currently include timestamped player/entity transform frames, independent camera position and rotation, time/weather samples, incremental loaded-chunk block-state snapshots, client-applied block changes, level events and basic player interactions.
+- The native **APXR v2** format contains a versioned header, JSON session metadata (Minecraft/Apex/Java versions, dimension and loaded-mod fingerprint), and a zlib-compressed stream of typed records. The reader also supports earlier APXR v1 files. Records include timestamped player/entity transform frames, independent camera position and rotation, time/weather samples, timestamped loaded-chunk block-state snapshots, client-applied block changes, level events and basic player interactions.
 - Capture is bounded for lower-end PCs: by default it samples once per tick, tracks up to 192 nearby entities within 96 blocks, snapshots one already-loaded nearby chunk per tick in a 48-block-high band, uses a bounded write queue, and compresses/files on a dedicated daemon thread. Sessions automatically stop at 15 minutes and when the client disconnects.
-- **Part 1 is a recording foundation, not yet a playable replay editor.** APXR playback/reconstruction, the library, cinematic timeline, audio/video editing and export are later-stage work. This build does not yet capture complete network packet streams, block-entity NBT, full inventory/container state, complete sound/particle streams or every animation channel. Chunk snapshots are limited to loaded nearby chunks and the vertical bands traversed during capture; a full world snapshot is not guaranteed.
+- **Replay library:** scans finalized APXR files, shows title/date/duration/file size/backend/status, searches names/backend, sorts by newest/oldest/name/duration, and supports rename, delete-with-confirmation and duplicate. The library recognizes unfinished and corrupt files without trying to load them.
+- **Playback preview:** loads APXR streams asynchronously, interpolates recorded player/entity transforms, replays captured chunk snapshots and block changes at the selected timestamp, and supports play/pause, scrubbing, seeking, speed changes and replay event inspection through the decoded model.
+- **Detached preview camera:** mouse-drag look, WASD movement, wheel dolly/focus distance, Q/E roll, +/- FOV, [/] movement speed, comma/period sensitivity, R resets to the recorded camera, and the camera-mode button toggles a player-anchored third-person orbit. Camera motion changes only the replay preview; it does not move or rotate the live player.
+- The current preview is an original lightweight voxel reconstruction with entity position markers, not a full Minecraft renderer. Exact entity models/animations, block-entity NBT, complete inventory/container state, network packet streams, all particles/sounds and every animation channel are not captured. A recording only contains loaded nearby chunk bands that were sampled while recording; it cannot reconstruct chunks the client never loaded. Thumbnail generation, folder organization, a visual import picker, ReplayMod playback, full 3D Minecraft entity rendering and video/audio export remain unfinished.
 
 ## Default keybinds
 
@@ -180,7 +183,7 @@ From the repository root:
 gradle clean build --no-daemon --stacktrace
 ```
 
-The remapped runtime JAR is produced under `build/libs/` as `apex-0.13.0-alpha.1.jar`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex 0.13.0-alpha.1** when the build succeeds.
+The remapped runtime JAR is produced under `build/libs/` as `apex-0.13.0-alpha.2.jar`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex 0.13.0-alpha.2** when the build succeeds.
 
 ## Compatibility
 
