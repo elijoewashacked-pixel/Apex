@@ -40,7 +40,7 @@ public final class ApexClient implements ClientModInitializer {
         toggleFlashbackRecording = KeyBindingHelper.registerKeyBinding(new KeyMapping(
                 "key.apex.flashback_toggle",
                 com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM,
-                GLFW.GLFW_KEY_F7,
+                GLFW.GLFW_KEY_F10,
                 category
         ));
         pauseFlashbackRecording = KeyBindingHelper.registerKeyBinding(new KeyMapping(

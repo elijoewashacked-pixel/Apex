@@ -1841,7 +1841,7 @@ public final class ApexClientScreen extends Screen {
 
         int controlsX = x + w - 226;
         String recordLabel = ApexRehearse.recordButtonText();
-        boolean recordEnabled = !ApexRehearse.isSaving() && !"EXTERNAL".equals(recordLabel);
+        boolean recordEnabled = ApexRehearse.isFeatureAvailable() && !ApexRehearse.isSaving() && !"EXTERNAL".equals(recordLabel);
         drawPresetButton(g, mouseX, mouseY, controlsX, replayY + 20, 64, 26,
                 recordLabel, recordEnabled);
         drawPresetButton(g, mouseX, mouseY, controlsX + 70, replayY + 20, 64, 26,
@@ -1858,7 +1858,7 @@ public final class ApexClientScreen extends Screen {
                 "F2 / F6  ·  Save and copy a screenshot automatically.",
                 x + 10, quickY + 29, ApexTheme.current().textSecondary(), ApexTheme.current());
         ApexEditorComponents.drawText(g, font,
-                "F7  ·  Start / stop Rehearse     F8  ·  Pause / resume",
+                "F10  ·  Start / stop Rehearse     F8  ·  Pause / resume",
                 x + 10, quickY + 49, ApexTheme.current().textSecondary(), ApexTheme.current());
     }
 
@@ -2742,7 +2742,7 @@ public final class ApexClientScreen extends Screen {
             return true;
         }
         if (inside(mouseX, mouseY, controlsX + 140, replayY + 20, 86, 26)) {
-            Minecraft.getInstance().setScreen(new ApexRehearseScreen(this));
+            Minecraft.getInstance().setScreen(new ApexFlashbackLibraryScreen(this));
             return true;
         }
 

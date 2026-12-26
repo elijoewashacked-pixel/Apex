@@ -5,15 +5,12 @@ import net.fabricmc.loader.api.FabricLoader;
 import java.awt.Desktop;
 import java.io.IOException;
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 
-/**
- * Optional reflection-only bridge to Flashback. Apex stays fully usable without the
- * separately licensed Flashback mod and never bundles or links against its JAR.
- */
+/** Optional reflection-only bridge to a separately installed Flashback mod. */
 public final class ApexFlashbackIntegration {
     private static final String MOD_ID = "flashback";
     private static final String FLASHBACK_CLASS = "com.moulberry.flashback.Flashback";
@@ -42,35 +39,13 @@ public final class ApexFlashbackIntegration {
         }
     }
 
-    public static String statusText() {
-        return switch (state()) {
-            case NOT_INSTALLED -> "OPTIONAL · INSTALL FLASHBACK FOR MC 1.21.11";
-            case READY -> "READY · NO ACTIVE RECORDING";
-            case RECORDING -> "RECORDING · GAMEPLAY IS BEING RECORDED";
-            case PAUSED -> "PAUSED · RECORDING CAN BE RESUMED";
-            case ERROR -> "FLASHBACK FOUND · API ERROR " + lastError;
-        };
-    }
-
-    public static String recordButtonText() {
-        State current = state();
-        return current == State.RECORDING || current == State.PAUSED ? "FINISH" : "START";
-    }
-
-    public static String pauseButtonText() {
-        return state() == State.PAUSED ? "RESUME" : "PAUSE";
-    }
-
     public static String versionText() {
         return FabricLoader.getInstance().getModContainer(MOD_ID)
                 .map(container -> container.getMetadata().getVersion().getFriendlyString())
                 .orElse("not installed");
     }
 
-    /**
-     * Verify the exact public entry points Apex calls before declaring Flashback
-     * compatible. Presence of the mod ID alone is not an integration.
-     */
+    /** Verify every public method Apex relies on before enabling Rehearse. */
     public static boolean isCompatible() {
         if (!isInstalled()) return false;
         try {
@@ -80,6 +55,7 @@ public final class ApexFlashbackIntegration {
             type.getMethod("finishRecordingReplay");
             type.getMethod("pauseRecordingReplay", boolean.class);
             type.getMethod("getReplayFolder");
+            type.getMethod("openReplayWorld", Path.class);
             recorderField.getType().getMethod("isPaused");
             lastError = "";
             return true;
@@ -89,12 +65,6 @@ public final class ApexFlashbackIntegration {
         }
     }
 
-    public static boolean isRecording() {
-        State current = state();
-        return current == State.RECORDING || current == State.PAUSED;
-    }
-
-    /** True when Flashback has a live recorder object, even if its API is incompatible. */
     public static boolean hasActiveRecorder() {
         if (!isInstalled()) return false;
         try {
@@ -106,11 +76,10 @@ public final class ApexFlashbackIntegration {
     }
 
     public static boolean startRecording() {
-        if (!isInstalled() || !isCompatible()) return false;
-        if (state() != State.READY) return false;
+        if (!isInstalled() || !isCompatible() || state() != State.READY) return false;
         try {
             flashbackClass().getMethod("startRecordingReplay").invoke(null);
-            boolean started = isRecording();
+            boolean started = state() == State.RECORDING;
             lastError = started ? "" : "Flashback declined to start recording";
             return started;
         } catch (ReflectiveOperationException | LinkageError error) {
@@ -120,9 +89,12 @@ public final class ApexFlashbackIntegration {
     }
 
     public static boolean finishRecording() {
-        if (!isInstalled() || !isCompatible() || !isRecording()) return false;
+        if (!isInstalled() || !isCompatible()) return false;
+        State current = state();
+        if (current != State.RECORDING && current != State.PAUSED) return false;
         try {
             flashbackClass().getMethod("finishRecordingReplay").invoke(null);
+            // Flashback may continue exporting or show its own save screen after handoff.
             boolean finished = state() == State.READY;
             lastError = finished ? "" : "Flashback did not finish cleanly";
             return finished;
@@ -133,16 +105,12 @@ public final class ApexFlashbackIntegration {
     }
 
     public static boolean setPaused(boolean pause) {
-        if (!isInstalled() || !isCompatible() || !isRecording()) return false;
+        if (!isInstalled() || !isCompatible()) return false;
+        State current = state();
+        if (current != State.RECORDING && current != State.PAUSED) return false;
+        if ((current == State.PAUSED) == pause) return true;
         try {
-            Object activeRecorder = recorder();
-            if (activeRecorder == null) return false;
-            boolean currentlyPaused = Boolean.TRUE.equals(
-                    activeRecorder.getClass().getMethod("isPaused").invoke(activeRecorder));
-            if (currentlyPaused != pause) {
-                flashbackClass().getMethod("pauseRecordingReplay", boolean.class)
-                        .invoke(null, pause);
-            }
+            flashbackClass().getMethod("pauseRecordingReplay", boolean.class).invoke(null, pause);
             boolean changed = state() == (pause ? State.PAUSED : State.RECORDING);
             lastError = changed ? "" : "Flashback did not change pause state";
             return changed;
@@ -152,18 +120,26 @@ public final class ApexFlashbackIntegration {
         }
     }
 
-    public static boolean toggleRecording() {
-        return isRecording() ? finishRecording() : startRecording();
-    }
-
-    public static boolean togglePause() {
-        State current = state();
-        if (current != State.RECORDING && current != State.PAUSED) return false;
-        return setPaused(current != State.PAUSED);
+    /** Open an existing Flashback .zip through Flashback's replay-world loader. */
+    public static boolean openReplay(Path replayFile) {
+        if (!isInstalled() || !isCompatible() || replayFile == null) return false;
+        Path normalized = replayFile.toAbsolutePath().normalize();
+        if (!Files.isRegularFile(normalized)
+                || !normalized.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".zip")) {
+            lastError = "Select an existing Flashback .zip replay.";
+            return false;
+        }
+        try {
+            flashbackClass().getMethod("openReplayWorld", Path.class).invoke(null, normalized);
+            lastError = "";
+            return true;
+        } catch (ReflectiveOperationException | LinkageError error) {
+            lastError = error.getClass().getSimpleName();
+            return false;
+        }
     }
 
     public static boolean openReplayFolder() {
-        if (!isInstalled()) return false;
         try {
             Path folder = replayFolder();
             Files.createDirectories(folder);
@@ -192,9 +168,13 @@ public final class ApexFlashbackIntegration {
             Object result = flashbackClass().getMethod("getReplayFolder").invoke(null);
             if (result instanceof Path path) return path;
         } catch (ReflectiveOperationException | LinkageError ignored) {
-            // Use Flashback's standard default folder if its public helper changes.
+            // Retain the conventional location for indexing already-saved archives.
         }
         return FabricLoader.getInstance().getGameDir().resolve("flashback").resolve("replays");
+    }
+
+    public static String lastError() {
+        return lastError;
     }
 
     private static Class<?> flashbackClass() throws ClassNotFoundException {
@@ -202,11 +182,7 @@ public final class ApexFlashbackIntegration {
     }
 
     private static Object recorder() throws ReflectiveOperationException {
-        return recorder(flashbackClass());
-    }
-
-    private static Object recorder(Class<?> type) throws ReflectiveOperationException {
-        Field field = type.getField("RECORDER");
+        Field field = flashbackClass().getField("RECORDER");
         return field.get(null);
     }
 }
