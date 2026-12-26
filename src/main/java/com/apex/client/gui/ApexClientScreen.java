@@ -1835,7 +1835,7 @@ public final class ApexClientScreen extends Screen {
         drawPresetButton(g, mouseX, mouseY, controlsX + 70, replayY + 20, 64, 26,
                 ApexRehearse.pauseButtonText(), ApexRehearse.canPause());
         drawPresetButton(g, mouseX, mouseY, controlsX + 140, replayY + 20, 86, 26,
-                "OPEN FOLDER", true);
+                "REHEARSE", true);
 
         int quickY = y + 438;
         drawGlassSurface(g, x, quickY, x + w, quickY + 80, 9,
@@ -2730,7 +2730,7 @@ public final class ApexClientScreen extends Screen {
             return true;
         }
         if (inside(mouseX, mouseY, controlsX + 140, replayY + 20, 86, 26)) {
-            ApexRehearse.openReplayFolder();
+            Minecraft.getInstance().setScreen(new ApexRehearseScreen(this));
             return true;
         }
 
