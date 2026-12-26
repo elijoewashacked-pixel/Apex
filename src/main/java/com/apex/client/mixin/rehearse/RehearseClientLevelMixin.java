@@ -6,7 +6,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -15,15 +14,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Captures client-applied block deltas and deterministic level events. */
 @Mixin(ClientLevel.class)
 public abstract class RehearseClientLevelMixin {
-    @Shadow
-    public abstract BlockState getBlockState(BlockPos pos);
-
     @Inject(method = "setBlock", at = @At("HEAD"))
     private void apex$rehearse$recordBlockChange(BlockPos pos, BlockState nextState,
                                                  int flags, int maxUpdateDepth,
                                                  CallbackInfoReturnable<Boolean> cir) {
         if (pos == null || nextState == null) return;
-        BlockState previousState = getBlockState(pos);
+        BlockState previousState = ((ClientLevel) (Object) this).getBlockState(pos);
         ApexNativeReplayRecorder.recordBlockChange(pos, previousState, nextState, flags);
     }
 
