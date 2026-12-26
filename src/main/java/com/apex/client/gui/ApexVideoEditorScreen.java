@@ -324,7 +324,8 @@ public final class ApexVideoEditorScreen extends Screen {
         ApexEditProject.AudioTrack audio = project.findAudioTrack(selectedAudioId);
         g.drawString(font, "AUDIO TRACKS", x + 12, y + 8, TEXT, false);
         g.drawString(font, audio == null ? "No selected audio" :
-                truncate(Path.of(audio.file).getFileName().toString(), w - 28),
+                (audio.file.isBlank() ? "Missing audio path"
+                        : truncate(Path.of(audio.file).getFileName().toString(), w - 28)),
                 x + 12, y + 27, audio == null ? MUTED : BLUE, false);
         if (audio != null) {
             g.drawString(font, "VOL " + Math.round(audio.volume * 100) + "%  ·  "
@@ -348,9 +349,12 @@ public final class ApexVideoEditorScreen extends Screen {
 
     private void drawTimeline(GuiGraphics g, int x, int y, int w) {
         g.drawString(font, "TIMELINE", x + 12, y + 8, TEXT, false);
-        g.drawString(font, formatTime(playheadMillis) + "  /  "
-                + formatTime(project.timelineDurationMillis()) + "  ·  "
-                + String.format(Locale.ROOT, "%.2fx", playbackSpeed), x + 120, y + 8, MUTED, false);
+        g.fill(x + 116, y + 4, x + Math.min(w - 236, 292), y + 24, 0xFF0A1119);
+        String timeLabel = timeEntryMode ? "GO TO: " + timeBuffer + "_"
+                : formatTime(playheadMillis) + " / " + formatTime(project.timelineDurationMillis())
+                + " · " + String.format(Locale.ROOT, "%.2fx", playbackSpeed);
+        g.drawString(font, truncate(timeLabel, Math.max(20, Math.min(w - 252, 170))),
+                x + 122, y + 8, timeEntryMode ? RED : MUTED, false);
         drawButton(g, x + w - 224, y + 4, 48, 20, "ZOOM -", true);
         drawButton(g, x + w - 172, y + 4, 48, 20, "ZOOM +", true);
         drawButton(g, x + w - 118, y + 4, 48, 20, "SNAP", snapOn);
@@ -566,8 +570,8 @@ public final class ApexVideoEditorScreen extends Screen {
 
     private void drawTextOverlays(GuiGraphics g, int x, int y, int w, int h) {
         for (ApexEditProject.TextOverlay overlay : project.textOverlays()) {
-            if (gameTimeMillis < overlay.startMillis || gameTimeMillis > overlay.endMillis) continue;
-            double progress = (gameTimeMillis - overlay.startMillis)
+            if (playheadMillis < overlay.startMillis || playheadMillis > overlay.endMillis) continue;
+            double progress = (playheadMillis - overlay.startMillis)
                     / (double) Math.max(1L, overlay.endMillis - overlay.startMillis);
             int color = overlay.color;
             if (overlay.animation == ApexEditProject.TextAnimation.FADE) {
@@ -1050,17 +1054,21 @@ public final class ApexVideoEditorScreen extends Screen {
         ApexEditProject.VideoClip clip = selectedClip();
         if (clip == null) return;
         int row = (int) ((y - 16) / 26.0);
+        long clipOffset = playheadMillis - clip.timelineStartMillis;
+        boolean playheadInsideClip = clipOffset >= 0L && clipOffset <= clip.durationMillis();
         long sourceNow = clip.sourceInMillis
-                + Math.max(0L, Math.min(clip.durationMillis(), playheadMillis - clip.timelineStartMillis));
+                + Math.max(0L, Math.min(clip.durationMillis(), clipOffset));
         switch (row) {
             case 1 -> {
-                if (sourceNow >= 0 && sourceNow < clip.sourceOutMillis) mutate(() -> {
+                if (!playheadInsideClip) notice = "Place the playhead inside the selected clip to trim its start.";
+                else if (sourceNow < clip.sourceOutMillis) mutate(() -> {
                     clip.sourceInMillis = Math.max(0L, sourceNow);
                     clip.timelineStartMillis = playheadMillis;
                 });
             }
             case 2 -> {
-                if (sourceNow > clip.sourceInMillis && sourceNow <= clip.sourceOutMillis)
+                if (!playheadInsideClip) notice = "Place the playhead inside the selected clip to trim its end.";
+                else if (sourceNow > clip.sourceInMillis && sourceNow <= clip.sourceOutMillis)
                     mutate(() -> clip.sourceOutMillis = sourceNow);
             }
             case 3 -> {
