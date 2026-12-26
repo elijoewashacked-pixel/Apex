@@ -1159,27 +1159,36 @@ public final class ApexClientScreen extends Screen {
                 visual += (target - visual) * Math.min(1.0f, frameDeltaSeconds * 16.0f);
                 if (Math.abs(target - visual) < 0.003f) visual = target;
                 toggleAnimations.put(control.label(), visual);
-                int switchW = 42, switchH = 20;
+                int switchW = Math.min(42, Math.max(22, control.w() / 3));
+                int switchH = Math.min(20, Math.max(14, control.h() - 4));
                 int switchX = control.x() + control.w() - switchW - 10;
                 int switchY = control.y() + (control.h() - switchH) / 2;
-                int labelMaxWidth = Math.max(24, switchX - labelX - 12);
-                String label = font.width(control.label()) > labelMaxWidth
-                        ? font.plainSubstrByWidth(control.label(), labelMaxWidth) : control.label();
-                ApexEditorComponents.drawText(g, font, label, labelX, textY,
-                        theme.textPrimary(), theme);
+                int labelMaxWidth = Math.max(0, switchX - labelX - 10);
+                if (labelMaxWidth >= 6) {
+                    String label = font.width(control.label()) > labelMaxWidth
+                            ? font.plainSubstrByWidth(control.label(), labelMaxWidth) : control.label();
+                    if (!label.isEmpty()) ApexEditorComponents.drawText(g, font, label, labelX, textY,
+                            theme.textPrimary(), theme);
+                }
                 ApexEditorComponents.drawToggle(g, switchX, switchY, switchW, switchH, theme, visual);
             } else {
-                int chipW = Math.max(42, font.width(control.value()) + 12);
+                int chipW = Math.min(Math.max(24, control.w() - 24),
+                        Math.max(42, font.width(control.value()) + 12));
                 int chipX = control.x() + control.w() - chipW - 9;
-                int labelMaxWidth = Math.max(28, chipX - labelX - 12);
-                String label = font.width(control.label()) > labelMaxWidth
-                        ? font.plainSubstrByWidth(control.label(), labelMaxWidth) : control.label();
+                int labelMaxWidth = Math.max(0, chipX - labelX - 10);
+                String chipLabel = font.width(control.value()) > chipW - 10
+                        ? font.plainSubstrByWidth(control.value(), Math.max(1, chipW - 14))
+                        : control.value();
                 ApexEditorComponents.drawButton(g, font, chipX, control.y() + 4,
-                        chipW, Math.max(1, control.h() - 8), control.value(), theme,
+                        chipW, Math.max(1, control.h() - 8), chipLabel, theme,
                         VisualSettings.accentColor, VisualSettings.secondaryColor,
                         true, hovered, false);
-                ApexEditorComponents.drawText(g, font, label, labelX, textY,
-                        theme.textPrimary(), theme);
+                if (labelMaxWidth >= 6) {
+                    String label = font.width(control.label()) > labelMaxWidth
+                            ? font.plainSubstrByWidth(control.label(), labelMaxWidth) : control.label();
+                    if (!label.isEmpty()) ApexEditorComponents.drawText(g, font, label, labelX, textY,
+                            theme.textPrimary(), theme);
+                }
             }
         }
     }
