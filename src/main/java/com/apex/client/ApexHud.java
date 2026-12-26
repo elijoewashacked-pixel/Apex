@@ -40,6 +40,7 @@ public final class ApexHud {
     private static boolean hasLastMouseLook;
     private static float trackerOffsetX, trackerOffsetY;
     private static long lastFrameNanos;
+    private static long lastEditorPreviewNanos;
     private static long lastTextUpdateNanos;
     private static String cachedFpsLine = "FPS  --";
     private static String cachedFrameTimeLine = "FRAME TIME  -- ms";
@@ -164,16 +165,11 @@ public final class ApexHud {
             return;
         }
 
+        lastEditorPreviewNanos = 0L;
         long elapsedNanos = lastFrameNanos == 0L ? 16_666_667L
                 : Math.max(0L, now - lastFrameNanos);
         float delta = Math.max(0.0f, Math.min(0.05f, elapsedNanos / 1_000_000_000.0f));
-        // Keep a short render-thread history for the optional frame-time graph.
-        // The 250 ms cap prevents a paused/debugger frame from flattening the chart.
-        float frameTimeSample = Math.max(0.1f, Math.min(250.0f, elapsedNanos / 1_000_000.0f));
-        smoothedFrameTimeMs += (frameTimeSample - smoothedFrameTimeMs) * 0.18f;
-        FRAME_TIME_SAMPLES[frameTimeWriteIndex] = frameTimeSample;
-        frameTimeWriteIndex = (frameTimeWriteIndex + 1) % FRAME_TIME_SAMPLES.length;
-        frameTimeSampleCount = Math.min(FRAME_TIME_SAMPLES.length, frameTimeSampleCount + 1);
+        recordFrameTimeSample(elapsedNanos);
         lastFrameNanos = now;
         boolean masterVisible = VisualSettings.hudEnabled
                 && (!client.options.hideGui || VisualSettings.hudEditorActive);
@@ -210,6 +206,15 @@ public final class ApexHud {
 
     private static void resetVisibility() {
         for (HudElementId id : HudElementId.values()) VISIBILITY.put(id, 0.0f);
+    }
+
+    private static void recordFrameTimeSample(long elapsedNanos) {
+        // The 250 ms cap prevents a paused/debugger frame from flattening the chart.
+        float sample = Math.max(0.1f, Math.min(250.0f, elapsedNanos / 1_000_000.0f));
+        smoothedFrameTimeMs += (sample - smoothedFrameTimeMs) * 0.18f;
+        FRAME_TIME_SAMPLES[frameTimeWriteIndex] = sample;
+        frameTimeWriteIndex = (frameTimeWriteIndex + 1) % FRAME_TIME_SAMPLES.length;
+        frameTimeSampleCount = Math.min(FRAME_TIME_SAMPLES.length, frameTimeSampleCount + 1);
     }
 
     private static void updateTelemetry(Minecraft client, long now) {
@@ -653,6 +658,10 @@ public final class ApexHud {
         Minecraft client = Minecraft.getInstance();
         if (client.player == null) return;
         long now = System.nanoTime();
+        if (lastEditorPreviewNanos != 0L) {
+            recordFrameTimeSample(Math.max(0L, now - lastEditorPreviewNanos));
+        }
+        lastEditorPreviewNanos = now;
         updateTelemetry(client, now, selected);
         float phase = now / 5_000_000_000.0f;
         for (HudElementId id : HudElementId.values()) {
