@@ -1,6 +1,6 @@
 # APEX — Visual Client
 
-**Current version: 0.13.0-alpha.5**  
+**Current version: 0.13.0-alpha.6**  
 Minecraft **1.21.11** · Fabric · Java **21**
 
 Apex is a visual-first Fabric client with customizable HUDs, first-person presentation, camera tools, in-chat search, extended chat history, and client-side quality-of-life features. Its interface and render-facing features are designed to use Minecraft's GUI/rendering APIs rather than relying on a single custom shader backend.
@@ -19,7 +19,7 @@ Some features, such as the Crystal Optimizer, interact with local client predict
 ### Install the client
 
 1. Install Fabric for Minecraft 1.21.11 and launch it once.
-2. Download the **Apex 0.13.0-alpha.5** JAR from the repository's successful GitHub Actions build artifact, or build it yourself using the instructions below.
+2. Download the **Apex 0.13.0-alpha.6** JAR from the repository's successful GitHub Actions build artifact, or build it yourself using the instructions below.
 3. Open the Minecraft mods folder:
    - Press `Win + R`
    - Enter `%appdata%\\.minecraft\\mods`
@@ -140,9 +140,9 @@ Actual FPS gains depend on hardware, drivers, shaders, resource packs, and other
 - Each **[Copy]** action refers to its own saved PNG, so you can return to an earlier screenshot message and copy that specific image later. If the screenshot file has been deleted, Apex reports that it cannot be copied.
 - Clicking **[Copy]** runs an Apex-local action. The action is intercepted on the client before it can be sent to a multiplayer server. Clipboard copying uses Windows PowerShell/WinForms in a dedicated STA process on Windows; other desktop platforms retain the AWT path.
 - **Apex Rehearse** is integrated under **Tools**. Open the **REHEARSE** button to browse recordings and open the native replay preview workspace.
-- **F10** starts or finishes a Flashback recording; **F8** pauses or resumes it. F7 is left untouched for other mods or Minecraft controls.
+- **F10** starts or finishes a Flashback recording; **F8** pauses or resumes it. F7 is left untouched for other mods or Minecraft controls. Attempting to use Rehearse without Flashback shows a compact three-second notice; the Rehearse library does not open in an unavailable state.
 - Rehearse requires the separately installed, compatible Flashback mod. Flashback is not bundled or redistributed. If it is missing or its public API is incompatible, only Rehearse is disabled; the rest of Apex remains usable.
-- The Apex-owned Rehearse library indexes Flashback's native .zip archives, validates metadata and referenced chunk entries without extracting or rewriting the archives, and supports search, sort, rename, delete-with-confirmation, folder access and opening a replay through Flashback's own replay-world loader.
+- The Apex-owned Rehearse library indexes Flashback's native .zip archives, validates metadata and referenced chunk entries without extracting or rewriting the archives, and supports search, sort, rename, delete-with-confirmation, folder access and opening a replay through Flashback's own replay-world loader. Apex renames the archive filename without rewriting the Flashback archive's contents.
 - Existing APXR v1/v2 recordings are preserved. Choose **LEGACY APXR** in the Rehearse library to access the older Apex-native preview/editor. Apex no longer creates new APXR recordings.
 - Rehearse checks Flashback presence and verifies the public methods it calls before selecting that backend. Flashback remains optional and is never bundled. If its API is unavailable or incompatible, Rehearse uses the independent Apex Native recorder.
 - ReplayMod is not selected as a recording backend. Flashback is the sole Rehearse engine.
@@ -194,7 +194,7 @@ From the repository root:
 gradle clean build --no-daemon --stacktrace
 ```
 
-The remapped runtime JAR is produced under `build/libs/` as `apex-0.13.0-alpha.5.jar`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex 0.13.0-alpha.5** when the build succeeds.
+The remapped runtime JAR is produced under `build/libs/` as `apex-0.13.0-alpha.6.jar`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex 0.13.0-alpha.6** when the build succeeds.
 
 ## Compatibility
 

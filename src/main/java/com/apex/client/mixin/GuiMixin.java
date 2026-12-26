@@ -3,6 +3,7 @@ package com.apex.client.mixin;
 import com.apex.client.VisualSettings;
 import com.apex.client.ApexFoodHud;
 import com.apex.client.HudElementId;
+import com.apex.client.rehearse.ApexRehearse;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.Minecraft;
@@ -38,6 +39,14 @@ public abstract class GuiMixin {
      * widget is enabled. When the widget or master HUD is disabled, vanilla rendering
      * remains untouched.
      */
+    @Inject(method = "render", at = @At("TAIL"))
+    private void apex$renderRehearseNotice(GuiGraphics graphics, DeltaTracker tickCounter,
+                                           CallbackInfo ci) {
+        if (Minecraft.getInstance().screen == null) {
+            ApexRehearse.renderAvailabilityToast(graphics);
+        }
+    }
+
     @Inject(method = "renderEffects", at = @At("HEAD"), cancellable = true)
     private void apex$hideVanillaPotionEffects(GuiGraphics graphics,
                                                 DeltaTracker tickCounter,

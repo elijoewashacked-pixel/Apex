@@ -86,8 +86,11 @@ public final class FlashbackReplayLibrary {
                                 "A replay chunk listed in metadata is missing or invalid.");
                     }
                 }
-                String title = root.get("name").getAsString();
-                if (title == null || title.isBlank()) title = fallback;
+                // Use the archive filename as the Apex library label so Rename remains
+                // visible without rewriting Flashback's third-party archive metadata.
+                String title = fallback.toLowerCase(Locale.ROOT).endsWith(".zip")
+                        ? fallback.substring(0, fallback.length() - 4) : fallback;
+                if (title.isBlank()) title = root.get("name").getAsString();
                 long ticks = root.has("total_ticks") ? Math.max(0L, root.get("total_ticks").getAsLong()) : 0L;
                 long duration;
                 try {

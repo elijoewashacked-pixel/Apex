@@ -313,6 +313,7 @@ public final class ApexClientScreen extends Screen {
         // Render ornaments last so the header, navigation and content panels cannot cover them.
         drawFloatingOrnaments(graphics, now, ApexTheme.current());
         graphics.pose().popMatrix();
+        ApexRehearse.renderAvailabilityToast(graphics);
     }
 
     private void drawBackdrop(GuiGraphics g, long now) {
@@ -2742,7 +2743,11 @@ public final class ApexClientScreen extends Screen {
             return true;
         }
         if (inside(mouseX, mouseY, controlsX + 140, replayY + 20, 86, 26)) {
-            Minecraft.getInstance().setScreen(new ApexFlashbackLibraryScreen(this));
+            if (ApexRehearse.isFeatureAvailable()) {
+                Minecraft.getInstance().setScreen(new ApexFlashbackLibraryScreen(this));
+            } else {
+                ApexRehearse.notifyUnavailable();
+            }
             return true;
         }
 

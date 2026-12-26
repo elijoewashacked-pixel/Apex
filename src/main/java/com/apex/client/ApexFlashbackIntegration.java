@@ -16,6 +16,7 @@ public final class ApexFlashbackIntegration {
     private static final String FLASHBACK_CLASS = "com.moulberry.flashback.Flashback";
     private static final String PROJECT_URL = "https://modrinth.com/mod/flashback";
     private static volatile String lastError = "";
+    private static volatile int compatibilityCache;
 
     public enum State { NOT_INSTALLED, READY, RECORDING, PAUSED, ERROR }
 
@@ -48,20 +49,28 @@ public final class ApexFlashbackIntegration {
     /** Verify every public method Apex relies on before enabling Rehearse. */
     public static boolean isCompatible() {
         if (!isInstalled()) return false;
-        try {
-            Class<?> type = flashbackClass();
-            Field recorderField = type.getField("RECORDER");
-            type.getMethod("startRecordingReplay");
-            type.getMethod("finishRecordingReplay");
-            type.getMethod("pauseRecordingReplay", boolean.class);
-            type.getMethod("getReplayFolder");
-            type.getMethod("openReplayWorld", Path.class);
-            recorderField.getType().getMethod("isPaused");
-            lastError = "";
-            return true;
-        } catch (ReflectiveOperationException | LinkageError error) {
-            lastError = "incompatible public API (" + error.getClass().getSimpleName() + ")";
-            return false;
+        int cached = compatibilityCache;
+        if (cached != 0) return cached > 0;
+        synchronized (ApexFlashbackIntegration.class) {
+            cached = compatibilityCache;
+            if (cached != 0) return cached > 0;
+            try {
+                Class<?> type = flashbackClass();
+                Field recorderField = type.getField("RECORDER");
+                type.getMethod("startRecordingReplay");
+                type.getMethod("finishRecordingReplay");
+                type.getMethod("pauseRecordingReplay", boolean.class);
+                type.getMethod("getReplayFolder");
+                type.getMethod("openReplayWorld", Path.class);
+                recorderField.getType().getMethod("isPaused");
+                lastError = "";
+                compatibilityCache = 1;
+                return true;
+            } catch (ReflectiveOperationException | LinkageError error) {
+                lastError = "incompatible public API (" + error.getClass().getSimpleName() + ")";
+                compatibilityCache = -1;
+                return false;
+            }
         }
     }
 
