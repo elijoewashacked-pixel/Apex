@@ -272,6 +272,7 @@ public final class ApexRehearseScreen extends Screen {
         drawButton(g, closeX, 17, 58, 23, "CLOSE", false);
         drawButton(g, closeX - 94, 17, 86, 23, "OPEN FOLDER", false);
         drawButton(g, closeX - 188, 17, 86, 23, "REFRESH", false);
+        drawButton(g, closeX - 282, 17, 86, 23, "EDIT STUDIO", document != null);
 
         int left = 20;
         int top = 61;
@@ -733,6 +734,11 @@ public final class ApexRehearseScreen extends Screen {
         }
         if (inside(mx, my, width - 270, 17, 86, 23)) {
             refreshLibrary(); return true;
+        }
+        if (inside(mx, my, width - 364, 17, 86, 23) && document != null) {
+            Minecraft.getInstance().setScreen(new ApexVideoEditorScreen(this, document,
+                    selectedEntry == null ? document.file() : selectedEntry.file(), camera));
+            return true;
         }
 
         int left = 20;

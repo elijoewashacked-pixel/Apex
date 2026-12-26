@@ -1,6 +1,6 @@
 # APEX — Visual Client
 
-**Current version: 0.13.0-alpha.2**  
+**Current version: 0.13.0-alpha.3**  
 Minecraft **1.21.11** · Fabric · Java **21**
 
 Apex is a visual-first Fabric client with customizable HUDs, first-person presentation, camera tools, in-chat search, extended chat history, and client-side quality-of-life features. Its interface and render-facing features are designed to use Minecraft's GUI/rendering APIs rather than relying on a single custom shader backend.
@@ -19,7 +19,7 @@ Some features, such as the Crystal Optimizer, interact with local client predict
 ### Install the client
 
 1. Install Fabric for Minecraft 1.21.11 and launch it once.
-2. Download the **Apex 0.13.0-alpha.2** JAR from the repository's successful GitHub Actions build artifact, or build it yourself using the instructions below.
+2. Download the **Apex 0.13.0-alpha.3** JAR from the repository's successful GitHub Actions build artifact, or build it yourself using the instructions below.
 3. Open the Minecraft mods folder:
    - Press `Win + R`
    - Enter `%appdata%\\.minecraft\\mods`
@@ -149,6 +149,13 @@ Actual FPS gains depend on hardware, drivers, shaders, resource packs, and other
 - **Replay library:** scans finalized APXR files, shows title/date/duration/file size/backend/status, searches names/backend, sorts by newest/oldest/name/duration, and supports rename, delete-with-confirmation and duplicate. The library recognizes unfinished and corrupt files without trying to load them.
 - **Playback preview:** loads APXR streams asynchronously, interpolates recorded player/entity transforms, replays captured chunk snapshots and block changes at the selected timestamp, and supports play/pause, scrubbing, seeking, speed changes and replay event inspection through the decoded model.
 - **Detached preview camera:** mouse-drag look, WASD movement, wheel dolly/focus distance, Q/E roll, +/- FOV, [/] movement speed, comma/period sensitivity, R resets to the recorded camera, and the camera-mode button toggles a player-anchored third-person orbit. Camera motion changes only the replay preview; it does not move or rotate the live player.
+- **Video Studio:** open a loaded APXR replay and press EDIT STUDIO. It creates or opens a separate .apexedit.json project under .minecraft/apex-rehearse/replays/projects/; source APXR files remain read-only.
+- **Camera keyframe timeline:** add, delete, duplicate, drag and retime camera keyframes; update a key from the current detached camera; cycle Linear, Smooth, Ease In, Ease Out, Ease In/Out and Custom Bezier interpolation. The custom-curve control provides a quick editable Bezier shape. Camera playback is separate from recorded-gameplay playback.
+- **Video clip editing:** trim clip in/out points at the playhead, split, duplicate, swap order with adjacent clips, move clips between three video tracks, delete, and combine adjacent source-contiguous clips on the same track. Timeline zoom, horizontal scroll, snap-to-100-ms, timestamp entry, scrubbing, speed control and Ctrl+Z/Ctrl+Y undo/redo are available. Clips are non-destructive references to the selected APXR source.
+- **Preview grading and framing:** brightness, contrast, saturation, exposure, color temperature, vignette, preview-local edge contrast, FOV and Original/16:9/9:16/1:1/4:3 framing are adjustable and saved in the project.
+- **Titles and overlays:** add and edit title text, position it, cycle colors, select None/Fade/Slide animation, and toggle watermark positioning. Text is rendered with Minecraft's bundled font.
+- **Audio tracks:** import WAV, AIFF or AU files supported by Java Sound; place and sync tracks, trim in/out, adjust volume, mute/unmute, and preview them while game playback is running. Audio references are saved in the project sidecar.
+- The editing preview is an editor-space reconstruction; grading, title overlays and camera framing are preview settings, not a rendered movie. Multiple video tracks can contain segments of the selected APXR source, but importing a second APXR source into the same project, arbitrary external fonts, precise pixel-level sharpening, advanced transitions/effects, and final MP4/video export are not implemented. Java Sound support and available audio devices/codecs vary by operating system. The preview remains a simplified voxel reconstruction rather than Minecraft's complete world renderer.
 - The current preview is an original lightweight voxel reconstruction with entity position markers, not a full Minecraft renderer. Exact entity models/animations, block-entity NBT, complete inventory/container state, network packet streams, all particles/sounds and every animation channel are not captured. A recording only contains loaded nearby chunk bands that were sampled while recording; it cannot reconstruct chunks the client never loaded. Thumbnail generation, folder organization, a visual import picker, ReplayMod playback, full 3D Minecraft entity rendering and video/audio export remain unfinished.
 
 ## Default keybinds
@@ -183,7 +190,7 @@ From the repository root:
 gradle clean build --no-daemon --stacktrace
 ```
 
-The remapped runtime JAR is produced under `build/libs/` as `apex-0.13.0-alpha.2.jar`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex 0.13.0-alpha.2** when the build succeeds.
+The remapped runtime JAR is produced under `build/libs/` as `apex-0.13.0-alpha.3.jar`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex 0.13.0-alpha.3** when the build succeeds.
 
 ## Compatibility
 

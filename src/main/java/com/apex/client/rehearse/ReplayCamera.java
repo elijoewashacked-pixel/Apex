@@ -31,6 +31,19 @@ public final class ReplayCamera {
         initialized = true;
     }
 
+    public void setPose(double x, double y, double z,
+                         float yaw, float pitch, float roll, float fov) {
+        this.x = x;
+        this.y = y;
+        this.z = z;
+        this.yaw = wrap(yaw);
+        this.pitch = clampPitch(pitch);
+        this.roll = wrap(roll);
+        this.fov = Math.max(35.0f, Math.min(110.0f, fov));
+        this.thirdPerson = false;
+        this.initialized = true;
+    }
+
     public boolean isInitialized() { return initialized; }
     public double x() { return x; }
     public double y() { return y; }
