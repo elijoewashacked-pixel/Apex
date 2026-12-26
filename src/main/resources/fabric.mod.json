@@ -3,7 +3,7 @@
   "id": "apex",
   "version": "${version}",
   "name": "The Apex",
-  "description": "A customizable visual client for Minecraft 1.21.11, focused on UI, HUD, materials, motion and first-person presentation.",
+  "description": "A customizable visual client for Minecraft 1.21.11 with integrated Apex Rehearse replay recording, HUD and camera tools.",
   "environment": "client",
   "entrypoints": {
     "client": [
