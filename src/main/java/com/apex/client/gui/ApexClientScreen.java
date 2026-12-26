@@ -565,6 +565,7 @@ public final class ApexClientScreen extends Screen {
             if (!element.enabled || rowsDrawn >= maxRows) continue;
             String value = switch (id) {
                 case FPS -> hudPreviewFpsText;
+                case FRAME_TIME -> "FRAME TIME  16.7 ms";
                 case COORDINATES -> hudPreviewCoordinatesText;
                 case PING -> hudPreviewPingText;
                 case WORLD_TIME -> hudPreviewTimeText;
