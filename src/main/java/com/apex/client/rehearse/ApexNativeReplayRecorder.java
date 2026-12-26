@@ -59,7 +59,7 @@ public final class ApexNativeReplayRecorder implements ReplayBackend {
     private static final ApexNativeReplayRecorder INSTANCE = new ApexNativeReplayRecorder();
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
     private static final int MAGIC = 0x41505852; // "APXR"
-    private static final short FORMAT_VERSION = 1;
+    private static final short FORMAT_VERSION = 2;
     private static final int QUEUE_CAPACITY = 256;
 
     private static final byte RECORD_END = 0;
@@ -417,7 +417,8 @@ public final class ApexNativeReplayRecorder implements ReplayBackend {
             }
         }
 
-        offer(active, new ChunkSnapshotRecord(key.dimension, key.chunkX, key.chunkZ,
+        offer(active, new ChunkSnapshotRecord(
+                elapsedMillis(active), key.dimension, key.chunkX, key.chunkZ,
                 minY, maxY, states));
     }
 
@@ -443,7 +444,7 @@ public final class ApexNativeReplayRecorder implements ReplayBackend {
         int newId = Block.getId(newState);
         if (oldId == newId) return;
         offer(active, new BlockChangeRecord(
-                client.level.dimension().identifier().toString(),
+                elapsedMillis(active), client.level.dimension().identifier().toString(),
                 client.level.getGameTime(),
                 pos.getX(), pos.getY(), pos.getZ(), oldId, newId, flags));
     }
@@ -454,7 +455,7 @@ public final class ApexNativeReplayRecorder implements ReplayBackend {
         if (active == null || !active.recording || active.paused
                 || client.level == null || pos == null) return;
         offer(active, new LevelEventRecord(
-                client.level.dimension().identifier().toString(),
+                elapsedMillis(active), client.level.dimension().identifier().toString(),
                 client.level.getGameTime(), eventId, pos.getX(), pos.getY(), pos.getZ(),
                 source == null ? -1 : source.getId(), data));
     }
@@ -465,8 +466,13 @@ public final class ApexNativeReplayRecorder implements ReplayBackend {
         Minecraft client = Minecraft.getInstance();
         if (active == null || !active.recording || active.paused || client.level == null) return;
         offer(active, new InteractionRecord(
-                client.level.dimension().identifier().toString(), client.level.getGameTime(),
-                action, x, y, z, targetEntityId, detail == null ? "" : detail));
+                elapsedMillis(active), client.level.dimension().identifier().toString(),
+                client.level.getGameTime(), action, x, y, z, targetEntityId,
+                detail == null ? "" : detail));
+    }
+
+    private static long elapsedMillis(Session active) {
+        return Math.max(0L, (System.nanoTime() - active.startedNanos) / 1_000_000L);
     }
 
     private static String createMetadata(Minecraft client, ReplaySettings settings,
@@ -540,6 +546,24 @@ public final class ApexNativeReplayRecorder implements ReplayBackend {
             } catch (AtomicMoveNotSupportedException unsupported) {
                 Files.move(active.partial, active.target, StandardCopyOption.REPLACE_EXISTING);
             }
+            active.durationMillis = Math.max(0L,
+                    (System.nanoTime() - active.startedNanos) / 1_000_000L);
+            JsonObject summary = new JsonObject();
+            summary.addProperty("format", "APXR");
+            summary.addProperty("formatVersion", FORMAT_VERSION);
+            summary.addProperty("title", active.target.getFileName().toString()
+                    .replaceFirst("\\.apexreplay$", ""));
+            summary.addProperty("createdAtEpochMs", active.createdAtEpochMs);
+            summary.addProperty("durationMillis", active.durationMillis);
+            summary.addProperty("frames", active.framesWritten.get());
+            summary.addProperty("chunkSnapshots", active.chunksWritten.get());
+            summary.addProperty("blockChanges", active.blockChangesWritten.get());
+            summary.addProperty("levelEvents", active.levelEventsWritten.get());
+            summary.addProperty("interactions", active.interactionsWritten.get());
+            summary.addProperty("droppedRecords", active.droppedRecords.get());
+            summary.addProperty("backend", "apex-native");
+            Path sidecar = active.target.resolveSibling(active.target.getFileName() + ".json");
+            Files.writeString(sidecar, GSON.toJson(summary), StandardCharsets.UTF_8);
             INSTANCE.lastReplay = active.target;
             INSTANCE.lastError = "";
         } catch (Exception error) {
@@ -584,6 +608,7 @@ public final class ApexNativeReplayRecorder implements ReplayBackend {
             session.framesWritten.incrementAndGet();
         } else if (record instanceof ChunkSnapshotRecord chunk) {
             out.writeByte(RECORD_CHUNK_SNAPSHOT);
+            out.writeLong(chunk.elapsedMillis);
             out.writeUTF(chunk.dimension);
             out.writeInt(chunk.chunkX);
             out.writeInt(chunk.chunkZ);
@@ -595,6 +620,7 @@ public final class ApexNativeReplayRecorder implements ReplayBackend {
         } else if (record instanceof BlockChangeRecord block) {
             out.writeByte(RECORD_BLOCK_CHANGE);
             out.writeUTF(block.dimension);
+            out.writeLong(block.elapsedMillis);
             out.writeLong(block.gameTime);
             out.writeInt(block.x);
             out.writeInt(block.y);
@@ -606,6 +632,7 @@ public final class ApexNativeReplayRecorder implements ReplayBackend {
         } else if (record instanceof LevelEventRecord event) {
             out.writeByte(RECORD_LEVEL_EVENT);
             out.writeUTF(event.dimension);
+            out.writeLong(event.elapsedMillis);
             out.writeLong(event.gameTime);
             out.writeInt(event.eventId);
             out.writeInt(event.x);
@@ -617,6 +644,7 @@ public final class ApexNativeReplayRecorder implements ReplayBackend {
         } else if (record instanceof InteractionRecord interaction) {
             out.writeByte(RECORD_INTERACTION);
             out.writeUTF(interaction.dimension);
+            out.writeLong(interaction.elapsedMillis);
             out.writeLong(interaction.gameTime);
             out.writeUTF(interaction.action);
             out.writeInt(interaction.x);
@@ -665,21 +693,21 @@ public final class ApexNativeReplayRecorder implements ReplayBackend {
                                int selectedSlot, String mainHandItem,
                                List<EntitySnapshot> entities) implements ReplayRecord {}
 
-    private record ChunkSnapshotRecord(String dimension, int chunkX, int chunkZ,
-                                       int minY, int maxY, int[] blockStateIds)
-            implements ReplayRecord {}
+    private record ChunkSnapshotRecord(long elapsedMillis, String dimension,
+                                       int chunkX, int chunkZ, int minY, int maxY,
+                                       int[] blockStateIds) implements ReplayRecord {}
 
-    private record BlockChangeRecord(String dimension, long gameTime,
+    private record BlockChangeRecord(long elapsedMillis, String dimension, long gameTime,
                                      int x, int y, int z, int oldStateId, int newStateId,
                                      int flags) implements ReplayRecord {}
 
-    private record LevelEventRecord(String dimension, long gameTime, int eventId,
-                                    int x, int y, int z, int sourceEntityId, int data)
-            implements ReplayRecord {}
+    private record LevelEventRecord(long elapsedMillis, String dimension, long gameTime,
+                                    int eventId, int x, int y, int z,
+                                    int sourceEntityId, int data) implements ReplayRecord {}
 
-    private record InteractionRecord(String dimension, long gameTime, String action,
-                                     int x, int y, int z, int targetEntityId, String detail)
-            implements ReplayRecord {}
+    private record InteractionRecord(long elapsedMillis, String dimension, long gameTime,
+                                     String action, int x, int y, int z,
+                                     int targetEntityId, String detail) implements ReplayRecord {}
 
     private record RegionKey(String dimension, int chunkX, int chunkZ, int bandY) {}
 
@@ -711,6 +739,7 @@ public final class ApexNativeReplayRecorder implements ReplayBackend {
         private volatile boolean paused;
         private volatile boolean saving;
         private volatile boolean failed;
+        private volatile long durationMillis;
         private volatile Thread writerThread;
         private volatile String currentDimension;
         private long tickCounter;
