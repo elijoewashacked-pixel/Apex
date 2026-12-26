@@ -5,8 +5,8 @@ import net.minecraft.client.Minecraft;
 import java.nio.file.Path;
 
 /**
- * Small capability contract shared by Apex's native recorder and optional
- * replay-mod adapters. An adapter is not selected unless its API is verified.
+ * Capability contract for the separately installed Flashback recording adapter.
+ * APXR remains a read-only legacy file format; it has no capture backend.
  */
 public interface ReplayBackend {
     String id();

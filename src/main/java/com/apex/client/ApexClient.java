@@ -70,7 +70,6 @@ public final class ApexClient implements ClientModInitializer {
         ApexFreeLook.tick(client);
         ApexZoom.tick(client);
         ApexCinematicCamera.tick(client);
-        ApexRehearse.onClientTick(client);
         ApexFullbright.tick(client);
         PerformanceMonitor.tick(client);
         AdaptiveOptimizer.tick(client);

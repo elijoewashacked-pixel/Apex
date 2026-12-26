@@ -1,9 +1,13 @@
 package com.apex.client.rehearse;
 
 import com.apex.client.ApexFlashbackIntegration;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 
+import java.awt.Desktop;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 
 /** Apex-owned controls for the separately installed Flashback replay engine. */
@@ -192,16 +196,26 @@ public final class ApexRehearse {
 
     public static synchronized Path replayDirectory() {
         if (FLASHBACK.isAvailable()) return ApexFlashbackIntegration.replayFolder();
-        return ApexNativeReplayRecorder.getInstance().replayDirectory();
+        return legacyReplayDirectory();
     }
 
+    /** Opens the preserved APXR archive location without starting a legacy recorder. */
     public static synchronized boolean openLegacyReplayFolder() {
-        return ApexNativeReplayRecorder.getInstance().openReplayDirectory();
+        try {
+            Path directory = legacyReplayDirectory();
+            Files.createDirectories(directory);
+            if (!Desktop.isDesktopSupported()) return false;
+            Desktop.getDesktop().open(directory.toFile());
+            return true;
+        } catch (IOException | UnsupportedOperationException | SecurityException error) {
+            lastNotice = "Could not open the legacy APXR replay folder.";
+            return false;
+        }
     }
 
-    /** Flashback captures the live game through its own event pipeline. */
-    public static void onClientTick(Minecraft client) {
-        // Deliberately no APXR capture fallback.
+    private static Path legacyReplayDirectory() {
+        return FabricLoader.getInstance().getGameDir()
+                .resolve("apex-rehearse").resolve("replays");
     }
 
     private static void refreshActiveBackend() {

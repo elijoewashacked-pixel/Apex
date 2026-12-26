@@ -23,8 +23,6 @@
     "crystal.ApexMinecraftMixin",
     "crystal.ApexMultiPlayerGameModeMixin",
     "LightTextureMixin",
-    "rehearse.RehearseClientLevelMixin",
-    "rehearse.RehearseGameModeMixin",
     "motionblur.ApexPostChainAccessor",
     "motionblur.ApexPostPassAccessor",
     "motionblur.GameRendererMotionBlurMixin"
