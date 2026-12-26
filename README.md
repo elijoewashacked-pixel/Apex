@@ -296,3 +296,11 @@ A successful compile or CI build confirms that the source builds in that environ
 ### Documentation rule
 
 The README is part of each Apex update. For every future feature addition, behaviour change, or bug fix, update this file in the same change set with the new version, a concise update note, affected controls/settings, and any compatibility or installation changes. Keep the documentation aligned with what the code actually implements.
+
+
+#### Screenshot UV0 crash correction (1.21.11)
+- Apex continues to capture the already-rendered main render target through Minecraft's native `Screenshot.grab` API. The F2 redirect only routes the native callback through Apex's filename/notification flow; F6 and the Tools action use the same native capture/write path. Apex does not rebuild the world or render an extra scene to take a screenshot.
+- The screenshot-triggered preview path was the incompatible operation: `ApexScreenshotGallery.drawThumbnail` submitted a solid rectangle with `GuiGraphics.fill(RenderPipelines.GUI_TEXTURED, ...)`. A solid fill does not provide texture coordinates, while `GUI_TEXTURED` requires UV0. The gallery preview is also drawn by the screenshot toast immediately after a successful capture, which explains why taking a screenshot exposed the error.
+- The preview now uses Minecraft's `GuiGraphics.blit(RenderPipelines.GUI_TEXTURED, ...)` textured-quad API with the full dynamic texture dimensions. This generates the proper UV mapping instead of supplying dummy coordinates. The original captured framebuffer and saved PNG are unchanged.
+- The save notification now exposes an actual clickable `[Copy]` action associated with that screenshot filename. Clipboard copying remains an explicit background operation that reads the saved PNG; capture no longer automatically copies the image.
+- The crash report file itself was not present as an attachment in the source context inspected for this change. The offending Apex source call is identified from the screenshot callback → gallery refresh/toast → textured thumbnail path. Runtime confirmation, including VulkanMod 0.6.8 + Not Enough Vulkan, is still required before claiming the crash is resolved on that configuration.

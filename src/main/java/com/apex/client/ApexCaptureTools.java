@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.util.Util;
 
 import java.awt.EventQueue;
@@ -103,14 +104,12 @@ public final class ApexCaptureTools {
                         final String verificationError = saveError;
                         client.execute(() -> {
                             if (screenshotSaved) {
-                                status = "Screenshot saved · copying to clipboard…";
+                                status = "Screenshot saved · click [Copy] to copy the image";
                                 ApexScreenshotGallery.screenshotSaved(client, savedFile);
                                 if (client.gui != null) {
                                     client.gui.getChat().addMessage(
                                             createScreenshotTakenMessage(client, fileName));
                                 }
-                                // Copy only after Minecraft confirms the PNG exists.
-                                copySavedScreenshot(fileName);
                             } else {
                                 String detail = !verificationError.isBlank() ? verificationError
                                         : !callbackResult.isBlank() ? callbackResult
@@ -143,8 +142,14 @@ public final class ApexCaptureTools {
     }
 
     private static Component createScreenshotTakenMessage(Minecraft client, String fileName) {
-        return Component.literal("Screenshot Taken · copying image to clipboard")
-                .withStyle(ChatFormatting.GREEN);
+        return Component.literal("Screenshot Taken! ")
+                .withStyle(ChatFormatting.GREEN)
+                .append(Component.literal("[Copy]")
+                        .withStyle(style -> style
+                                .withColor(ChatFormatting.AQUA)
+                                .withUnderlined(true)
+                                .withClickEvent(new ClickEvent.RunCommand(
+                                        "/" + COPY_COMMAND + " " + fileName))));
     }
 
     /**

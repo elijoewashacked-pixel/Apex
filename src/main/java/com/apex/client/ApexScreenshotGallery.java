@@ -1,14 +1,10 @@
 package com.apex.client;
 
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.textures.FilterMode;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Util;
@@ -281,11 +277,14 @@ public final class ApexScreenshotGallery {
         }
         if (texture == null) return;
 
-        AbstractTexture uploadedTexture = Minecraft.getInstance().getTextureManager().getTexture(texture);
-        graphics.fill(RenderPipelines.GUI_TEXTURED,
-                TextureSetup.singleTexture(uploadedTexture.getTextureView(),
-                        RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR)),
-                x, y, x + width, y + height);
+        // A textured GUI pipeline requires position, color and UV0 on every vertex.
+        // GuiGraphics.fill(...) emits a solid rectangle, so pairing it with
+        // GUI_TEXTURED leaves UV0 absent (and VulkanMod correctly rejects the draw).
+        // blit(...) is Minecraft's native textured-quad path and supplies normalized
+        // UV coordinates for the full dynamic texture.
+        graphics.blit(RenderPipelines.GUI_TEXTURED, texture,
+                x, y, 0.0f, 0.0f, width, height,
+                PREVIEW_WIDTH, PREVIEW_HEIGHT);
     }
 
     /** Small capture confirmation with the actual screenshot, not an enlarged pixel grid. */
