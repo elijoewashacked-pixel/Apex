@@ -51,6 +51,7 @@ public final class ApexClient implements ClientModInitializer {
         ));
 
         ClientConfig.load();
+        ApexMotionBlur.enforceRendererCompatibility();
         ApexCrystalNetwork.register();
         ApexFreecam.register(category);
         ApexSnapLook.register(category);

@@ -806,9 +806,12 @@ public final class ApexClientScreen extends Screen {
                 addToggle(x, y, w, h, "Reduced motion", VisualSettings.reducedMotion,
                         value -> VisualSettings.reducedMotion = value);
                 y += h + gap;
-                addToggle(x, y, w, h, "World motion blur", VisualSettings.motionBlurEnabled,
+                boolean motionBlurSupported = ApexMotionBlur.isRendererSupported();
+                addToggle(x, y, w, h,
+                        motionBlurSupported ? "World motion blur" : "World motion blur (Vulkan unsupported)",
+                        motionBlurSupported && VisualSettings.motionBlurEnabled,
                         value -> {
-                            VisualSettings.motionBlurEnabled = value;
+                            VisualSettings.motionBlurEnabled = motionBlurSupported && value;
                             ApexMotionBlur.requestHistoryReset();
                         });
                 y += h + gap;

@@ -1,11 +1,13 @@
 package com.apex.client;
 
+import com.apex.client.config.ClientConfig;
 import com.apex.client.mixin.motionblur.ApexPostChainAccessor;
 import com.apex.client.mixin.motionblur.ApexPostPassAccessor;
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
 import com.mojang.blaze3d.systems.RenderSystem;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelTargetBundle;
@@ -47,8 +49,31 @@ public final class ApexMotionBlur {
 
     private ApexMotionBlur() {}
 
+    /**
+     * The temporal post-chain is only enabled on the standard Minecraft renderer.
+     * VulkanMod supplies a different GPU backend, and this custom persistent-target
+     * pass is not safe to assume compatible with it.
+     */
+    public static boolean isRendererSupported() {
+        return !FabricLoader.getInstance().isModLoaded("vulkanmod");
+    }
+
+    /** Fail closed on Vulkan so an old saved ON setting cannot enter the custom post-chain. */
+    public static void enforceRendererCompatibility() {
+        if (isRendererSupported()) return;
+        wasActive = false;
+        historyNeedsReset = true;
+        if (VisualSettings.motionBlurEnabled) {
+            VisualSettings.motionBlurEnabled = false;
+            LOGGER.warn("World motion blur was disabled because VulkanMod is installed; Apex's temporal post-chain is not enabled on the Vulkan renderer.");
+            ClientConfig.save();
+        }
+    }
+
     public static void render(Minecraft client, GraphicsResourceAllocator allocator,
                               boolean renderWorld) {
+        enforceRendererCompatibility();
+        if (!isRendererSupported()) return;
         float strength = VisualSettings.clamp(VisualSettings.motionBlurStrength, 0.0f, 0.88f);
         boolean active = VisualSettings.motionBlurEnabled && strength > 0.001f
                 && renderWorld && client.level != null && client.player != null

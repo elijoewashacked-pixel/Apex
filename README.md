@@ -1,6 +1,6 @@
 # APEX — Visual Client
 
-**Current version: 0.13.0-alpha.7**  
+**Current version: 0.13.0-alpha.8**  
 Minecraft **1.21.11** · Fabric · Java **21**
 
 Apex is a visual-first Fabric client with customizable HUDs, first-person presentation, camera tools, in-chat search, extended chat history, and client-side quality-of-life features. Its interface and render-facing features are designed to use Minecraft's GUI/rendering APIs rather than relying on a single custom shader backend.
@@ -19,7 +19,7 @@ Some features, such as the Crystal Optimizer, interact with local client predict
 ### Install the client
 
 1. Install Fabric for Minecraft 1.21.11 and launch it once.
-2. Download the **Apex 0.13.0-alpha.7** JAR from the repository's successful GitHub Actions build artifact, or build it yourself using the instructions below.
+2. Download the **Apex 0.13.0-alpha.8** JAR from the repository's successful GitHub Actions build artifact, or build it yourself using the instructions below.
 3. Open the Minecraft mods folder:
    - Press `Win + R`
    - Enter `%appdata%\\.minecraft\\mods`
@@ -130,6 +130,7 @@ The Crystal Optimizer implementation is adapted from Marlow's Crystal Optimizer 
 - Apex can detect selected optimization mods already loaded in the instance.
 - Optional adaptive render distance can adjust the vanilla render-distance setting toward a configured FPS target.
 - The GUI uses Minecraft GUI primitives rather than the removed Apex custom fragment-shader glass pipeline. This avoids depending on that custom shader path, but does not guarantee compatibility with every third-party renderer or mod combination.
+- Apex's temporal world motion blur uses Minecraft's persistent post-processing targets. It is automatically disabled and saved OFF when VulkanMod is detected, preventing the unvalidated custom post-chain from running on the Vulkan renderer. Motion blur remains opt-in on the standard renderer.
 
 Actual FPS gains depend on hardware, drivers, shaders, resource packs, and other installed mods. Renderer compatibility and performance should be tested in the user's actual modpack before treating a build as release-certified.
 
@@ -195,7 +196,7 @@ From the repository root:
 gradle clean build --no-daemon --stacktrace
 ```
 
-The remapped runtime JAR is produced under `build/libs/` as `apex-0.13.0-alpha.7.jar`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex 0.13.0-alpha.7** when the build succeeds.
+The remapped runtime JAR is produced under `build/libs/` as `apex-0.13.0-alpha.8.jar`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex 0.13.0-alpha.8** when the build succeeds.
 
 ## Compatibility
 
