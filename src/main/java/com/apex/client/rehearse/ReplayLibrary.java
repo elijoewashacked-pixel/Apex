@@ -173,7 +173,7 @@ public final class ReplayLibrary {
 
     private static String sanitizeTitle(String title) {
         if (title == null) return "";
-        return title.trim().replaceAll("[\\\\/:*?\\"<>|]", "_")
+        return title.trim().replaceAll("[\\\\/:*?\"<>|]", "_")
                 .replaceAll("[. ]+$", "");
     }
 
