@@ -25,7 +25,7 @@ import java.nio.file.AtomicMoveNotSupportedException;
 
 public final class ClientConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-    private static final int CURRENT_CONFIG_VERSION = 19;
+    private static final int CURRENT_CONFIG_VERSION = 20;
     private static final Path CONFIG_DIR = Minecraft.getInstance().gameDirectory.toPath().resolve("config");
     private static final Path FILE = CONFIG_DIR.resolve("apex-visuals.json");
     private static final Path PRESET_DIR = CONFIG_DIR.resolve("apex-presets");
@@ -249,6 +249,8 @@ public final class ClientConfig {
             root.addProperty("reducedMotion", VisualSettings.reducedMotion);
             root.addProperty("glassBlur", VisualSettings.glassBlur);
             root.addProperty("glassBlurStrength", VisualSettings.glassBlurStrength);
+            root.addProperty("motionBlurEnabled", VisualSettings.motionBlurEnabled);
+            root.addProperty("motionBlurStrength", VisualSettings.motionBlurStrength);
             root.addProperty("gtaInterface", VisualSettings.gtaInterface);
             root.addProperty("animationSpeed", VisualSettings.animationSpeed);
             root.addProperty("uiSurfaceOpacity", VisualSettings.uiSurfaceOpacity);
@@ -703,6 +705,9 @@ public final class ClientConfig {
             VisualSettings.reducedMotion = bool(root, "reducedMotion", VisualSettings.reducedMotion);
             VisualSettings.glassBlur = bool(root, "glassBlur", VisualSettings.glassBlur);
             VisualSettings.glassBlurStrength = integer(root, "glassBlurStrength", VisualSettings.glassBlurStrength);
+            VisualSettings.motionBlurEnabled = bool(root, "motionBlurEnabled", VisualSettings.motionBlurEnabled);
+            VisualSettings.motionBlurStrength = VisualSettings.clamp(
+                    decimal(root, "motionBlurStrength", VisualSettings.motionBlurStrength), 0.0f, 0.88f);
             // Existing v0.10 configs opened the tab layout by default. Upgrade those
             // configs to the GTA-style radial navigation once; v12+ keeps the user's choice.
             VisualSettings.gtaInterface = source.equals(FILE) && storedVersion < 12

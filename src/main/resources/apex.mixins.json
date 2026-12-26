@@ -24,7 +24,10 @@
     "crystal.ApexMultiPlayerGameModeMixin",
     "LightTextureMixin",
     "rehearse.RehearseClientLevelMixin",
-    "rehearse.RehearseGameModeMixin"
+    "rehearse.RehearseGameModeMixin",
+    "motionblur.ApexPostChainAccessor",
+    "motionblur.ApexPostPassAccessor",
+    "motionblur.GameRendererMotionBlurMixin"
   ],
   "injectors": {
     "defaultRequire": 1

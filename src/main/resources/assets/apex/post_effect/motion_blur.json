@@ -1,0 +1,77 @@
+{
+  "targets": {
+    "apex:scratch": {},
+    "apex:history": {
+      "persistent": true,
+      "clear_color": 0
+    }
+  },
+  "passes": [
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "apex:post/temporal",
+      "uniforms": {
+        "ApexMotionBlurSettings": [
+          {
+            "name": "MotionBlur",
+            "type": "vec4",
+            "value": [0.38, 0.0, 0.0, 0.0]
+          }
+        ]
+      },
+      "inputs": [
+        {
+          "sampler_name": "Current",
+          "target": "minecraft:main",
+          "bilinear": true
+        },
+        {
+          "sampler_name": "History",
+          "target": "apex:history",
+          "bilinear": true
+        }
+      ],
+      "output": "apex:scratch"
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "minecraft:post/blit",
+      "uniforms": {
+        "BlitConfig": [
+          {
+            "name": "ColorModulate",
+            "type": "vec4",
+            "value": [1.0, 1.0, 1.0, 1.0]
+          }
+        ]
+      },
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "apex:scratch"
+        }
+      ],
+      "output": "apex:history"
+    },
+    {
+      "vertex_shader": "minecraft:core/screenquad",
+      "fragment_shader": "minecraft:post/blit",
+      "uniforms": {
+        "BlitConfig": [
+          {
+            "name": "ColorModulate",
+            "type": "vec4",
+            "value": [1.0, 1.0, 1.0, 1.0]
+          }
+        ]
+      },
+      "inputs": [
+        {
+          "sampler_name": "In",
+          "target": "apex:scratch"
+        }
+      ],
+      "output": "minecraft:main"
+    }
+  ]
+}

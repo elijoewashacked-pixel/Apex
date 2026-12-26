@@ -9,5 +9,7 @@
   "key.apex.freelook": "Hold to Freelook (detached camera)",
   "key.apex.freelook_toggle": "Toggle Freelook on or off",
   "key.apex.freecam": "Toggle Freecam",
-  "key.apex.freecam_movement": "Switch between camera and player movement"
+  "key.apex.freecam_movement": "Switch between camera and player movement",
+  "motionBlur.name": "World motion blur",
+  "motionBlur.description": "Blend the current world image with the previous frame."
 }

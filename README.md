@@ -1,6 +1,6 @@
 # APEX — Visual Client
 
-**Current version: 0.13.0-alpha.3**  
+**Current version: 0.13.0-alpha.4**  
 Minecraft **1.21.11** · Fabric · Java **21**
 
 Apex is a visual-first Fabric client with customizable HUDs, first-person presentation, camera tools, in-chat search, extended chat history, and client-side quality-of-life features. Its interface and render-facing features are designed to use Minecraft's GUI/rendering APIs rather than relying on a single custom shader backend.
@@ -19,7 +19,7 @@ Some features, such as the Crystal Optimizer, interact with local client predict
 ### Install the client
 
 1. Install Fabric for Minecraft 1.21.11 and launch it once.
-2. Download the **Apex 0.13.0-alpha.3** JAR from the repository's successful GitHub Actions build artifact, or build it yourself using the instructions below.
+2. Download the **Apex 0.13.0-alpha.4** JAR from the repository's successful GitHub Actions build artifact, or build it yourself using the instructions below.
 3. Open the Minecraft mods folder:
    - Press `Win + R`
    - Enter `%appdata%\\.minecraft\\mods`
@@ -191,7 +191,7 @@ From the repository root:
 gradle clean build --no-daemon --stacktrace
 ```
 
-The remapped runtime JAR is produced under `build/libs/` as `apex-0.13.0-alpha.3.jar`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex 0.13.0-alpha.3** when the build succeeds.
+The remapped runtime JAR is produced under `build/libs/` as `apex-0.13.0-alpha.4.jar`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex 0.13.0-alpha.4** when the build succeeds.
 
 ## Compatibility
 
@@ -304,3 +304,9 @@ The README is part of each Apex update. For every future feature addition, behav
 - The preview now uses Minecraft's `GuiGraphics.blit(RenderPipelines.GUI_TEXTURED, ...)` textured-quad API with the full dynamic texture dimensions. This generates the proper UV mapping instead of supplying dummy coordinates. The original captured framebuffer and saved PNG are unchanged.
 - The save notification now exposes an actual clickable `[Copy]` action associated with that screenshot filename. Clipboard copying remains an explicit background operation that reads the saved PNG; capture no longer automatically copies the image.
 - The crash report file itself was not present as an attachment in the source context inspected for this change. The offending Apex source call is identified from the screenshot callback → gallery refresh/toast → textured thumbnail path. Runtime confirmation, including VulkanMod 0.6.8 + Not Enough Vulkan, is still required before claiming the crash is resolved on that configuration.
+
+### Temporal motion blur
+- The **Motion & UI** page includes an opt-in **World motion blur** toggle and **Motion blur strength** slider. It is disabled by default and does not require another mod.
+- Apex blends the current world frame with a persistent previous-frame render target through Minecraft's post-processing pipeline. It runs after the world render and before HUD/GUI rendering, so chat, the Apex HUD and screen UI remain sharp.
+- The effect uses the active main render target and Minecraft's graphics resource abstractions rather than an OpenGL-only framebuffer path. It clears frame history after disabling, changing worlds/dimensions, opening a screen, pausing, or resizing the render target. Settings are saved in `config/apex-visuals.json`.
+- Motion blur adds a full-screen post-processing pass plus a persistent history target and scratch target. Leave it disabled on systems where the extra GPU bandwidth is not worthwhile. VulkanMod compatibility is intended through Minecraft's graphics abstraction, but still needs confirmation in an in-game Vulkan runtime test.

@@ -214,6 +214,10 @@ public final class VisualSettings {
     public static boolean glassBlur = true;
     /** 0 = no blur, 100 = maximum vanilla menu background blur. */
     public static int glassBlurStrength = 50;
+    /** Temporal world-frame accumulation is opt-in because it adds a full-screen post pass. */
+    public static boolean motionBlurEnabled = false;
+    /** Previous-frame contribution; clamped to 0.0–0.88 by the renderer. */
+    public static float motionBlurStrength = 0.38f;
     /** The radial GTA-style inventory navigation is the default APEX interface. */
     public static boolean gtaInterface = true;
     public static float animationSpeed = 1.0f;
@@ -473,6 +477,7 @@ public final class VisualSettings {
             crosshairPixelColors = repaired;
         }
         glassBlurStrength = Math.max(0, Math.min(100, glassBlurStrength));
+        motionBlurStrength = clamp(motionBlurStrength, 0.0f, 0.88f);
         freecamSpeed = clamp(freecamSpeed, 0.5f, 30.0f);
         animationSpeed = clamp(animationSpeed, 0.15f, 2.5f);
         uiSurfaceOpacity = clamp(uiSurfaceOpacity, 0.35f, 1.0f);

@@ -1,4 +1,6 @@
 package com.apex.client.gui;
+
+import com.apex.client.ApexMotionBlur;
 import com.apex.client.ApexHud;
 import com.apex.client.ApexScreenshotGallery;
 import com.apex.client.ApexProfileManager;
@@ -71,7 +73,7 @@ public final class ApexClientScreen extends Screen {
     private static final int MOTION_CONTROL_TOP = 62;
     private static final int MOTION_CONTROL_ROW_HEIGHT = 23;
     private static final int MOTION_CONTROL_ROW_GAP = 2;
-    private static final int MOTION_CONTROL_COUNT = 19;
+    private static final int MOTION_CONTROL_COUNT = 21;
     private static final int MAX_CACHED_CORNER_RADIUS = 64;
     private static final int[][] ROUND_CORNER_INSETS = buildRoundCornerInsets();
     private static final String[][] PERFORMANCE_MODS = {
@@ -802,6 +804,16 @@ public final class ApexClientScreen extends Screen {
                 y += h + gap;
                 addToggle(x, y, w, h, "Reduced motion", VisualSettings.reducedMotion,
                         value -> VisualSettings.reducedMotion = value);
+                y += h + gap;
+                addToggle(x, y, w, h, "World motion blur", VisualSettings.motionBlurEnabled,
+                        value -> {
+                            VisualSettings.motionBlurEnabled = value;
+                            ApexMotionBlur.requestHistoryReset();
+                        });
+                y += h + gap;
+                addSlider(x, y, w, h, "Motion blur strength",
+                        VisualSettings.motionBlurStrength * 100.0f, 0.0, 88.0,
+                        value -> VisualSettings.motionBlurStrength = (float) value / 100.0f);
                 y += h + gap;
                 addToggle(x, y, w, h, "Menu background blur", VisualSettings.glassBlur,
                         value -> VisualSettings.glassBlur = value);
@@ -2807,6 +2819,9 @@ public final class ApexClientScreen extends Screen {
             VisualSettings.reducedMotion = false;
             VisualSettings.glassBlur = true;
             VisualSettings.glassBlurStrength = 50;
+            VisualSettings.motionBlurEnabled = false;
+            VisualSettings.motionBlurStrength = 0.38f;
+            ApexMotionBlur.requestHistoryReset();
             VisualSettings.uiSurfaceOpacity = 0.88f;
             VisualSettings.uiCornerScale = 1.0f;
             VisualSettings.lightweightUi = false;
