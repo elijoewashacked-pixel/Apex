@@ -22,7 +22,9 @@
     "crystal.ApexLevelMixin",
     "crystal.ApexMinecraftMixin",
     "crystal.ApexMultiPlayerGameModeMixin",
-    "LightTextureMixin"
+    "LightTextureMixin",
+    "rehearse.RehearseClientLevelMixin",
+    "rehearse.RehearseGameModeMixin"
   ],
   "injectors": {
     "defaultRequire": 1
