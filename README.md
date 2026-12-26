@@ -1,6 +1,6 @@
 # APEX — Visual Client
 
-**Current version: 0.12.23**  
+**Current version: 0.13.0-alpha.1**  
 Minecraft **1.21.11** · Fabric · Java **21**
 
 Apex is a visual-first Fabric client with customizable HUDs, first-person presentation, camera tools, in-chat search, extended chat history, and client-side quality-of-life features. Its interface and render-facing features are designed to use Minecraft's GUI/rendering APIs rather than relying on a single custom shader backend.
@@ -19,7 +19,7 @@ Some features, such as the Crystal Optimizer, interact with local client predict
 ### Install the client
 
 1. Install Fabric for Minecraft 1.21.11 and launch it once.
-2. Download the **Apex 0.12.23** JAR from the repository's successful GitHub Actions build artifact, or build it yourself using the instructions below.
+2. Download the **Apex 0.13.0-alpha.1** JAR from the repository's successful GitHub Actions build artifact, or build it yourself using the instructions below.
 3. Open the Minecraft mods folder:
    - Press `Win + R`
    - Enter `%appdata%\\.minecraft\\mods`
@@ -133,15 +133,20 @@ The Crystal Optimizer implementation is adapted from Marlow's Crystal Optimizer 
 
 Actual FPS gains depend on hardware, drivers, shaders, resource packs, and other installed mods. Renderer compatibility and performance should be tested in the user's actual modpack before treating a build as release-certified.
 
-### Screenshots and Flashback
+### Screenshots and Apex Rehearse
 
 - Press Minecraft's normal **F2** key, Apex's **F6** key, or **Tools → TAKE SCREENSHOT** to save a screenshot through Minecraft's normal screenshot writer.
 - After a successful save, Apex adds a clickable **Screenshot Taken! [Copy]** message to the in-game chat. Click **[Copy]** only when you want the image placed on your operating-system clipboard; then use **Ctrl+V** in Discord, Paint or another application that accepts pasted images.
 - Each **[Copy]** action refers to its own saved PNG, so you can return to an earlier screenshot message and copy that specific image later. If the screenshot file has been deleted, Apex reports that it cannot be copied.
 - Clicking **[Copy]** runs an Apex-local action. The action is intercepted on the client before it can be sent to a multiplayer server. Clipboard copying uses Windows PowerShell/WinForms in a dedicated STA process on Windows; other desktop platforms retain the AWT path.
-- **F7** starts or finishes a Flashback recording.
-- **F8** pauses or resumes a Flashback recording.
-- Flashback support is optional. Install a compatible Flashback build separately; Apex does not bundle Flashback. The F7/F8 integration reports unavailable when Flashback is not installed.
+- **Apex Rehearse** is the integrated replay-recording foundation in **Tools**. Its shutter icon identifies the recording panel.
+- **F7** starts or finishes a Rehearse recording; **F8** pauses or resumes it. Stopping a native recording finalizes the file asynchronously.
+- Rehearse automatically checks for Flashback and verifies the public methods it needs before selecting that backend. Flashback remains optional and is never bundled into Apex. If its API is missing or incompatible, Rehearse uses the independent Apex Native recorder.
+- ReplayMod is detected and its installed version is reported, but this release does **not** claim a ReplayMod adapter. Apex Native is used instead.
+- Native recordings are stored in `.minecraft/apex-rehearse/replays/`; capture settings are stored separately in `config/apex-rehearse.json`.
+- The native **APXR v1** format contains a versioned header, JSON session metadata (Minecraft/Apex/Java versions, dimension and loaded-mod fingerprint), and a zlib-compressed stream of typed records. Records currently include timestamped player/entity transform frames, independent camera position and rotation, time/weather samples, incremental loaded-chunk block-state snapshots, client-applied block changes, level events and basic player interactions.
+- Capture is bounded for lower-end PCs: by default it samples once per tick, tracks up to 192 nearby entities within 96 blocks, snapshots one already-loaded nearby chunk per tick in a 48-block-high band, uses a bounded write queue, and compresses/files on a dedicated daemon thread. Sessions automatically stop at 15 minutes and when the client disconnects.
+- **Part 1 is a recording foundation, not yet a playable replay editor.** APXR playback/reconstruction, the library, cinematic timeline, audio/video editing and export are later-stage work. This build does not yet capture complete network packet streams, block-entity NBT, full inventory/container state, complete sound/particle streams or every animation channel. Chunk snapshots are limited to loaded nearby chunks and the vertical bands traversed during capture; a full world snapshot is not guaranteed.
 
 ## Default keybinds
 
@@ -157,8 +162,8 @@ Actual FPS gains depend on hardware, drivers, shaders, resource packs, and other
 | G | Toggle Fullbright |
 | F2 | Save screenshot and show **Screenshot Taken! [Copy]** in chat |
 | F6 | Apex screenshot shortcut; shows the same chat **[Copy]** action |
-| F7 | Start/finish Flashback recording (Flashback required) |
-| F8 | Pause/resume Flashback recording (Flashback required) |
+| F7 | Start/finish Apex Rehearse recording (native backend available without Flashback) |
+| F8 | Pause/resume the active Rehearse recording |
 
 Keys can be changed from Apex settings where supported, or from Minecraft's Controls menu for registered key mappings.
 
@@ -175,7 +180,7 @@ From the repository root:
 gradle clean build --no-daemon --stacktrace
 ```
 
-The remapped runtime JAR is produced under `build/libs/` as `apex-0.12.23.jar`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex 0.12.23** when the build succeeds.
+The remapped runtime JAR is produced under `build/libs/` as `apex-0.13.0-alpha.1.jar`. The GitHub Actions workflow also builds the client and uploads an artifact named **Apex 0.13.0-alpha.1** when the build succeeds.
 
 ## Compatibility
 
@@ -186,7 +191,7 @@ The remapped runtime JAR is produced under `build/libs/` as `apex-0.12.23.jar`. 
 | Fabric API | 0.141.7+1.21.11 |
 | Java | 21 |
 
-Apex is a client-side Fabric mod. Optional integrations such as Flashback are not bundled. VulkanMod and other renderer combinations should be tested with the exact versions used by the player; Apex does not bundle, patch, or replace those renderers.
+Apex is a client-side Fabric mod. Optional integrations such as Flashback are not bundled; Rehearse falls back to its independent native APXR recorder when a supported integration is unavailable. VulkanMod and other renderer combinations should be tested with the exact versions used by the player; Apex does not bundle, patch, or replace those renderers.
 
 ## 0.12.16 update notes
 
