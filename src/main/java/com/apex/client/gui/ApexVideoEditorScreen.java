@@ -600,9 +600,20 @@ public final class ApexVideoEditorScreen extends Screen {
         g.fill(x + w - bandX, y, x + w, y + h, shade);
     }
 
+    private long activeSourceTime(long timelineMillis) {
+        ApexEditProject.VideoClip selected = null;
+        for (ApexEditProject.VideoClip clip : project.videoClips()) {
+            if (timelineMillis >= clip.timelineStartMillis && timelineMillis < clip.timelineEndMillis()) {
+                if (selected == null || clip.track > selected.track) selected = clip;
+            }
+        }
+        return selected == null ? -1L
+                : selected.sourceInMillis + Math.max(0L, timelineMillis - selected.timelineStartMillis);
+    }
+
     private void refreshPreview(boolean force) {
         if (project == null) return;
-        long sourceTime = project.sourceTimeAt(gameTimeMillis, 0);
+        long sourceTime = activeSourceTime(gameTimeMillis);
         if (sourceTime < 0L) {
             previewSourceTime = -1L;
             lastPreviewSource = Long.MIN_VALUE;
@@ -662,7 +673,7 @@ public final class ApexVideoEditorScreen extends Screen {
         else if (playheadMillis > scrollMillis + visibleMillis) {
             scrollMillis = Math.max(0L, playheadMillis - visibleMillis / 2L);
         }
-        refreshPreview(true);
+        refreshPreview(false);
         if (cameraPlaying) applyCinematicCamera();
         lastClockNanos = System.nanoTime();
     }
@@ -740,8 +751,18 @@ public final class ApexVideoEditorScreen extends Screen {
         if (project == null) return;
         project.checkpoint();
         action.run();
-        project.save();
+        persistProject();
         refreshPreview(true);
+    }
+
+    private void persistProject() {
+        if (project == null) return;
+        try {
+            project.save();
+            error = "";
+        } catch (IOException failure) {
+            error = "Could not save project: " + messageOf(failure);
+        }
     }
 
     private ApexEditProject.VideoClip selectedClip() {
@@ -764,7 +785,7 @@ public final class ApexVideoEditorScreen extends Screen {
         ApexEditProject.CameraKeyframe key = project.addKeyframe(playheadMillis, camera);
         if (key != null) {
             selectedKeyframeId = key.id;
-            project.save();
+            persistProject();
         }
     }
 
@@ -812,7 +833,7 @@ public final class ApexVideoEditorScreen extends Screen {
     private void addTitle() {
         ApexEditProject.TextOverlay overlay = project.addTextOverlay(playheadMillis);
         selectedTextId = overlay.id;
-        project.save();
+        persistProject();
         notice = "Title overlay added.";
     }
 
@@ -931,7 +952,7 @@ public final class ApexVideoEditorScreen extends Screen {
             return true;
         }
 
-        if (inside(mx, my, right, 106, rightWidth, timelineTop - 160)) {
+        if (inside(mx, my, right, 106, rightWidth, timelineTop - 116)) {
             double localY = my - 106;
             switch (activePanel) {
                 case "CAMERA" -> handleCameraPanel(mx, localY, right, rightWidth);
@@ -947,13 +968,13 @@ public final class ApexVideoEditorScreen extends Screen {
         int centerW = centerRight - centerX;
         if (inside(mx, my, centerX + 12, timelineTop + 4, centerW - 236, 20)) return false;
         if (inside(mx, my, centerX + centerW - 224, timelineTop + 4, 48, 20)) {
-            project.setPixelsPerSecond(project.pixelsPerSecond() / 1.25); project.save(); return true;
+            project.setPixelsPerSecond(project.pixelsPerSecond() / 1.25); persistProject(); return true;
         }
         if (inside(mx, my, centerX + centerW - 172, timelineTop + 4, 48, 20)) {
-            project.setPixelsPerSecond(project.pixelsPerSecond() * 1.25); project.save(); return true;
+            project.setPixelsPerSecond(project.pixelsPerSecond() * 1.25); persistProject(); return true;
         }
         if (inside(mx, my, centerX + centerW - 118, timelineTop + 4, 48, 20)) {
-            snapOn = !snapOn; project.setSnapping(snapOn); project.save(); return true;
+            snapOn = !snapOn; project.setSnapping(snapOn); persistProject(); return true;
         }
         if (inside(mx, my, centerX + centerW - 64, timelineTop + 4, 54, 20)) {
             timeEntryMode = true; timeBuffer = formatTime(playheadMillis); return true;
@@ -1001,7 +1022,7 @@ public final class ApexVideoEditorScreen extends Screen {
             }
             case 5 -> {
                 ApexEditProject.CameraKeyframe copy = project.duplicateKeyframe(selectedKeyframe());
-                if (copy != null) { selectedKeyframeId = copy.id; project.save(); }
+                if (copy != null) { selectedKeyframeId = copy.id; persistProject(); }
             }
             case 6 -> {
                 ApexEditProject.CameraKeyframe key = selectedKeyframe();
@@ -1044,11 +1065,11 @@ public final class ApexVideoEditorScreen extends Screen {
             }
             case 3 -> {
                 ApexEditProject.VideoClip second = project.splitVideoClip(clip, playheadMillis);
-                if (second != null) { selectedClipId = second.id; project.save(); }
+                if (second != null) { selectedClipId = second.id; persistProject(); }
             }
             case 4 -> {
                 ApexEditProject.VideoClip copy = project.duplicateVideoClip(clip);
-                if (copy != null) { selectedClipId = copy.id; project.save(); }
+                if (copy != null) { selectedClipId = copy.id; persistProject(); }
             }
             case 5 -> moveClip(clip, -1);
             case 6 -> moveClip(clip, 1);
@@ -1059,7 +1080,7 @@ public final class ApexVideoEditorScreen extends Screen {
                 if (clip.track < 2) mutate(() -> clip.track++);
             }
             case 9 -> {
-                if (project.combineWithNext(clip)) project.save();
+                if (project.combineWithNext(clip)) persistProject();
                 else notice = "Combine requires adjacent clips from the same source and track.";
             }
             case 10 -> {
@@ -1210,7 +1231,7 @@ public final class ApexVideoEditorScreen extends Screen {
             } else {
                 project.setPixelsPerSecond(project.pixelsPerSecond()
                         * (verticalAmount > 0 ? 1.12 : 0.89));
-                project.save();
+                persistProject();
             }
             return true;
         }
