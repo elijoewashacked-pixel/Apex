@@ -43,8 +43,15 @@ public final class ApexEditProject {
     }
 
     public static ApexEditProject open(Path sourceFile, long sourceDurationMillis) throws IOException {
+        return openInDirectory(sourceFile, sourceDurationMillis,
+                ReplayLibrary.directory().resolve("projects"));
+    }
+
+    /** Opens a sidecar project in the supplied directory (also useful for portable test fixtures). */
+    public static ApexEditProject openInDirectory(Path sourceFile, long sourceDurationMillis,
+                                                   Path projectDirectory) throws IOException {
         Path normalized = sourceFile.toAbsolutePath().normalize();
-        Path directory = ReplayLibrary.directory().resolve("projects");
+        Path directory = projectDirectory.toAbsolutePath().normalize();
         Files.createDirectories(directory);
         String filename = normalized.getFileName() == null ? "replay" : normalized.getFileName().toString();
         String base = filename.endsWith(".apxr")

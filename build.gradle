@@ -24,6 +24,8 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
 }
 
 processResources {
@@ -33,7 +35,6 @@ processResources {
     }
 }
 
-
 java {
     toolchain {
         languageVersion = JavaLanguageVersion.of(21)
@@ -41,17 +42,19 @@ java {
     withSourcesJar()
 }
 
-// Apex Client is a Fabric client project. The repository checkout previously
-// contained stale Apex AC (Paper plugin) tests under src/test/java/com/apexac.
-// Those tests belong to a separate project and reference classes/dependencies
-// that are not part of this client. Keep the client test source set empty.
+// The old Apex AC (Paper plugin) tests belonged to a separate project.
+// Keep the test source set focused on Apex Rehearse model tests.
 sourceSets {
     test {
-        java.setSrcDirs([])
+        java.setSrcDirs(['src/test/java'])
     }
 }
 
 tasks.withType(JavaCompile).configureEach {
     options.release = 21
     options.encoding = 'UTF-8'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
 }
