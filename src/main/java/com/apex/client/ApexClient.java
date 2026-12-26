@@ -1,6 +1,7 @@
 package com.apex.client;
 
 import com.apex.client.config.ClientConfig;
+import com.apex.client.rehearse.ApexRehearse;
 import com.apex.client.gui.ApexClientScreen;
 import com.apex.client.gui.ApexHudEditorScreen;
 import com.apex.client.optimization.AdaptiveOptimizer;
@@ -69,6 +70,7 @@ public final class ApexClient implements ClientModInitializer {
         ApexFreeLook.tick(client);
         ApexZoom.tick(client);
         ApexCinematicCamera.tick(client);
+        ApexRehearse.onClientTick(client);
         ApexFullbright.tick(client);
         PerformanceMonitor.tick(client);
         AdaptiveOptimizer.tick(client);
@@ -76,10 +78,10 @@ public final class ApexClient implements ClientModInitializer {
             ApexCaptureTools.captureAndOfferCopy(client);
         }
         while (toggleFlashbackRecording.consumeClick()) {
-            ApexFlashbackIntegration.toggleRecording();
+            ApexRehearse.toggleRecording();
         }
         while (pauseFlashbackRecording.consumeClick()) {
-            ApexFlashbackIntegration.togglePause();
+            ApexRehearse.togglePause();
         }
         while (openHudCanvas.consumeClick()) {
             if (client.screen instanceof ApexHudEditorScreen editor) {
