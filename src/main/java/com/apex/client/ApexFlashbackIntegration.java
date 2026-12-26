@@ -94,6 +94,17 @@ public final class ApexFlashbackIntegration {
         return current == State.RECORDING || current == State.PAUSED;
     }
 
+    /** True when Flashback has a live recorder object, even if its API is incompatible. */
+    public static boolean hasActiveRecorder() {
+        if (!isInstalled()) return false;
+        try {
+            return recorder() != null;
+        } catch (ReflectiveOperationException | LinkageError error) {
+            lastError = error.getClass().getSimpleName();
+            return false;
+        }
+    }
+
     public static boolean startRecording() {
         if (!isInstalled() || !isCompatible()) return false;
         if (state() != State.READY) return false;
