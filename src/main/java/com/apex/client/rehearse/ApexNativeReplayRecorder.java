@@ -223,6 +223,7 @@ public final class ApexNativeReplayRecorder implements ReplayBackend {
         if (active != null && active.recording) {
             return "APEX NATIVE · RECORDING WORLD + ENTITY DATA";
         }
+        if (active != null && active.failed) return "APEX NATIVE · SAVE FAILED";
         if (!lastError.isBlank()) return "APEX NATIVE · " + lastError;
         return "APEX NATIVE · STANDALONE RECORDER READY";
     }
@@ -390,7 +391,7 @@ public final class ApexNativeReplayRecorder implements ReplayBackend {
         }
 
         int minY = Math.max(client.level.getMinY(), key.bandY);
-        int maxY = Math.min(client.level.getMaxY(),
+        int maxY = Math.min(client.level.getMaxY() + 1,
                 key.bandY + active.settings.verticalBandHeight);
         if (maxY <= minY) {
             active.scheduledRegions.remove(key);
@@ -543,6 +544,10 @@ public final class ApexNativeReplayRecorder implements ReplayBackend {
             INSTANCE.lastError = "";
         } catch (Exception error) {
             INSTANCE.lastError = "Replay save failed: " + error.getClass().getSimpleName();
+            active.failed = true;
+            active.recording = false;
+            active.paused = false;
+            active.stopRequested.set(true);
             try {
                 Files.deleteIfExists(active.partial);
             } catch (IOException ignored) {
@@ -705,6 +710,7 @@ public final class ApexNativeReplayRecorder implements ReplayBackend {
         private volatile boolean recording = true;
         private volatile boolean paused;
         private volatile boolean saving;
+        private volatile boolean failed;
         private volatile Thread writerThread;
         private volatile String currentDimension;
         private long tickCounter;
