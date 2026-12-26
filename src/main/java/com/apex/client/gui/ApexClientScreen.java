@@ -67,7 +67,7 @@ public final class ApexClientScreen extends Screen {
     private static final int HUD_CONTROL_VIEW_TOP = 197;
     private static final int HUD_CONTROL_ROW_HEIGHT = 21;
     private static final int HUD_CONTROL_ROW_GAP = 1;
-    private static final int HUD_CONTROL_COUNT = 20;
+    private static final int HUD_CONTROL_COUNT = 21;
     private static final int MOTION_CONTROL_TOP = 62;
     private static final int MOTION_CONTROL_ROW_HEIGHT = 23;
     private static final int MOTION_CONTROL_ROW_GAP = 2;
@@ -714,6 +714,10 @@ public final class ApexClientScreen extends Screen {
                 y += h + gap;
                 addToggle(x, y, w, h, "Show FPS", VisualSettings.hudElement(HudElementId.FPS).enabled,
                         value -> VisualSettings.hudElement(HudElementId.FPS).enabled = value);
+                y += h + gap;
+                addToggle(x, y, w, h, "Frame time graph",
+                        VisualSettings.hudElement(HudElementId.FRAME_TIME).enabled,
+                        value -> VisualSettings.hudElement(HudElementId.FRAME_TIME).enabled = value);
                 y += h + gap;
                 addToggle(x, y, w, h, "Show coordinates", VisualSettings.hudElement(HudElementId.COORDINATES).enabled,
                         value -> VisualSettings.hudElement(HudElementId.COORDINATES).enabled = value);
